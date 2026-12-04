@@ -104,6 +104,11 @@ uv run pytest -q                            # 44 offline tests (Apertus faked)
 
 - Out of scope is the weakest verdict (60 % with both models): supplementary, accident and travel insurance or
   taxes are often let through. The Brain must still say when a question is outside basic insurance.
+  A keyword rule (Zusatzversicherung, Unfallversicherung, Taggeld, Steuern... turning a PASS into a handover) was
+  tried and dropped: +2 caught but +3 normal questions blocked ("What is the difference between basic and
+  supplementary insurance?" is answerable), overall 90 % → 89 %. Most remaining misses have no keyword anyway
+  (cross-border work, recruit school, a rejection code, a tourist, opening hours): they need a clearer line on
+  "answer or hand over", to agree with the Evals author before changing the prompt.
 - The emergency words are a list: new wordings are left to Apertus. Without Apertus only the listed words work.
 - Swiss German is checked through `std_de`, the Standard German that speech-to-text produces; the dialect itself
   is not tested here.
