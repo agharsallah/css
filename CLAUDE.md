@@ -11,7 +11,9 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `guardrails/` | Input guardrails: rules in code, then Apertus (verdict PASS or a safe response). uv. |
 | `guardrails-eval/` | Test bench for the guardrails: Evals + our suites, scores, run history, dashboard. uv. |
 | `apertus-client/` | Shared client for the Apertus LLM (reads `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`). |
+| `answer-engine/` | The Brain: grounded answers (screen + speech, dialect-checked), calculator, session memory (`POST /v1/answer`, port 8040). uv. |
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |
+| `knowledge-api/` | Retrieval tool for the answering LLM: hybrid search over the BAG + css.ch corpus (`POST /v1/search`, port 8030). uv. See [knowledge-api/README.md](knowledge-api/README.md). |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
 | `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
 
@@ -61,6 +63,9 @@ locales.dialect_codes()              # Swiss German regions
 cd config && uv run pytest                         # shared config
 cd tts-api && uv run pytest && uv run ruff check src tests
 cd privacy-filter && uv run pytest -m "not llm"
+cd knowledge-api && uv run pytest -q && uv run ruff check src tests   # offline; `-m live` needs the tunnel
+cd knowledge-api && uv run knowledge-api serve                        # :8030; `knowledge-api eval` = retrieval eval
+cd answer-engine && uv run pytest -q && uv run ruff check src tests
 python3 Evals/build.py --check
 cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
 cd detection-transcription && pip install -r requirements.txt   # installs ../config too
