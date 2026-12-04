@@ -1,6 +1,6 @@
 .venv/
 __pycache__/
 .env
-# Generated audio is large (about 0.5 MB per clip). audio/manifest.json is kept so anyone can regenerate it.
-#Paudio/**/*.wav
+# The 100 clips are committed on purpose so the team can listen. Uncomment to stop tracking new audio.
+# audio/**/*.wav
 mcp-output/

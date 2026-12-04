@@ -72,5 +72,6 @@ The order matters: cheap levers first, and every change is judged on the **real*
   (`"reviewed": false`). Corrections from a speaker are welcome.
 - **Real recordings.** They are recordings of real people. `transcribe.py` sends them to ElevenLabs only with
   `--real-to-elevenlabs`.
-- **Audio not in git.** The WAVs are gitignored. `audio/manifest.json` records voice, model, seed and text hash,
-  so anyone can regenerate them.
+- **Audio is in git.** The 100 WAVs (about 38 MB) are committed so the team can listen without an ElevenLabs key.
+  `audio/manifest.json` records voice, model, seed and text hash of each clip. Avoid committing more audio runs:
+  the repo already holds about 95 MB of WAVs.
