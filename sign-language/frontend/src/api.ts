@@ -1,6 +1,6 @@
 /** Typed client for sign-api. Reusable on its own: new SignApi("http://host:8050"). */
 
-import type { EvalResponse, Frame, Mode, SampleDetail, SampleInfo, SignInResponse, VocabularyResponse } from "./types";
+import type { ComposeResponse, EvalResponse, Frame, Mode, SampleDetail, SampleInfo, SignInResponse, VocabularyResponse } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -35,11 +35,19 @@ export class SignApi {
     );
   }
 
-  signIn(frames: Frame[], opts: { mode?: Mode; locale?: string; compose?: boolean; aspect?: number } = {}) {
+  signIn(
+    frames: Frame[],
+    opts: { mode?: Mode; locale?: string; compose?: boolean; aspect?: number; glosses?: string[]; top_n?: number } = {},
+  ) {
     return this.request<SignInResponse>("/v1/sign-in", {
       method: "POST",
       body: JSON.stringify({ frames, source: `web-mediapipe-${__MEDIAPIPE_VERSION__}`, ...opts }),
     });
+  }
+
+  /** Glosses the user picked one by one -> German sentence. */
+  compose(glosses: string[], locale?: string) {
+    return this.request<ComposeResponse>("/v1/compose", { method: "POST", body: JSON.stringify({ glosses, locale }) });
   }
 
   vocabulary() {

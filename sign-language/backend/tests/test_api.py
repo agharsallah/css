@@ -97,3 +97,27 @@ def test_sample_detail_replays_a_saved_sign(client):
     assert 6 <= d["start"] < d["end"] <= 6 + 20  # the sign, not the rest around it
     assert client.get("/v1/samples/000000000000").status_code == 404
     assert client.get("/v1/samples/../etc").status_code == 404
+
+
+def test_word_list_limits_the_choices_and_top_n_the_alternatives(client):
+    _train(client)
+    clip = rest_frames(4) + sign_frames("CIRCLE", seed=91, n=20) + rest_frames(4)
+    body = client.post("/v1/sign-in", json={"mode": "single", "frames": to_json(clip), "compose": False,
+                                            "glosses": ["WECHSELN", "WANN"], "top_n": 5}).json()
+    assert body["glosses"][0] in {"WECHSELN", "WANN", "?"}
+    assert {a["gloss"] for a in body["signs"][0]["alternatives"]} <= {"WECHSELN", "WANN"}
+    wide = client.post("/v1/sign-in", json={"mode": "single", "frames": to_json(clip), "compose": False,
+                                            "top_n": 5}).json()
+    assert wide["glosses"] == ["FRANCHISE"]
+    assert len(wide["signs"][0]["alternatives"]) == 5  # FRANCHISE, WECHSELN, WANN, A, B
+    bad = client.post("/v1/sign-in", json={"frames": to_json(clip), "glosses": ["NOPE"]})
+    assert bad.status_code == 422
+
+
+def test_compose_from_picked_glosses(client):
+    r = client.post("/v1/compose", json={"glosses": ["FRANCHISE", "WECHSELN", "WANN"], "locale": "DSGS"})
+    assert r.status_code == 200, r.text
+    assert r.json()["text_de"] == "Franchise wechseln wann?"
+    assert r.json()["locale"] == "sgg-CH"
+    assert client.post("/v1/compose", json={"glosses": ["NOPE"]}).status_code == 422
+    assert client.post("/v1/compose", json={"glosses": []}).status_code == 422

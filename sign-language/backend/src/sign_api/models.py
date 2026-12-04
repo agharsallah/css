@@ -52,6 +52,24 @@ class SignInRequest(Clip):
         "sentence", description="sentence: cut the clip into signs at pauses; single: the clip is one sign; "
                                 "spell: fingerspelling, each held handshape is a letter or digit")
     compose: bool = Field(True, description="also write a German sentence from the glosses")
+    glosses: list[str] | None = Field(
+        None, description="only consider these signs (e.g. the words of one topic): fewer choices, fewer mistakes")
+    top_n: int | None = Field(None, ge=1, le=10, description="alternatives per sign (default from config)")
+
+
+class ComposeRequest(BaseModel):
+    """Glosses the user already picked (word by word) -> one German sentence."""
+
+    glosses: list[str] = Field(..., min_length=1)
+    locale: str | None = None
+
+
+class ComposeResponse(BaseModel):
+    locale: str
+    glosses: list[str]
+    text_de: str
+    composer: str
+    warnings: list[str] = Field(default_factory=list)
 
 
 class Candidate(BaseModel):

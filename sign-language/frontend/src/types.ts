@@ -39,6 +39,14 @@ export interface SignInResponse {
   warnings: string[];
 }
 
+export interface ComposeResponse {
+  locale: string;
+  glosses: string[];
+  text_de: string;
+  composer: string;
+  warnings: string[];
+}
+
 export interface VocabularyEntry {
   gloss: string;
   text: string;

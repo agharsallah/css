@@ -1,6 +1,7 @@
 """HTTP API. Run: `uv run sign-api serve` (default http://127.0.0.1:8050, docs at /docs).
 
     POST   /v1/sign-in          landmarks of a clip -> glosses + German sentence (always confirm with the user)
+    POST   /v1/compose          glosses picked one by one -> German sentence
     GET    /v1/vocabulary       the signs, with how many samples each has
     GET    /v1/samples          recorded samples (?gloss=FRANCHISE), with source and reference link
     GET    /v1/samples/{id}     one sample with its landmarks and where the sign starts/ends (to replay it)
@@ -17,6 +18,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
 from .models import (
+    ComposeRequest,
+    ComposeResponse,
     EvalResponse,
     SampleDetail,
     SampleIn,
@@ -46,6 +49,13 @@ def create_app(service: SignService | None = None) -> FastAPI:
     def sign_in(request: SignInRequest) -> SignInResponse:
         try:
             return service.recognize(request)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/v1/compose", response_model=ComposeResponse)
+    def compose(request: ComposeRequest) -> ComposeResponse:
+        try:
+            return service.compose(request)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
