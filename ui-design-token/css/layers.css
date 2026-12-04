@@ -1,0 +1,14 @@
+/**
+ * CSS Insurance Switzerland — Z-Index Layer Scale
+ * Source: my.css.ch (--mycss_layer_*)
+ */
+
+:root {
+  --css-layer-base: 0;
+  --css-layer-raised: 1;
+  --css-layer-nav: 9;
+  --css-layer-flyout: 99;
+  --css-layer-sticky: 999;
+  --css-layer-overlay: 9999;
+  --css-layer-above-overlay: 99999;
+}

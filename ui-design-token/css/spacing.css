@@ -1,0 +1,89 @@
+/**
+ * CSS Insurance Switzerland — Spacing Scale & Responsive Size Curves
+ * Extracted from css.ch (:root --size-curve-*, --typo-spacing-curve-*)
+ */
+
+:root {
+  /* Static spacing scale (4px / 0.25rem base unit) */
+  --css-space-0: 0rem;
+  --css-space-1: 0.25rem;
+  --css-space-2: 0.5rem;
+  --css-space-3: 0.75rem;
+  --css-space-4: 1rem;
+  --css-space-5: 1.25rem;
+  --css-space-6: 1.5rem;
+  --css-space-7: 1.75rem;
+  --css-space-8: 2rem;
+  --css-space-10: 2.5rem;
+  --css-space-12: 3rem;
+  --css-space-14: 3.5rem;
+  --css-space-16: 4rem;
+  --css-space-20: 5rem;
+  --css-space-24: 6rem;
+
+  /* Responsive Size Curves — Base (< 600px) */
+  --css-size-curve-tiny: 0.25rem;
+  --css-size-curve-small: 0.5rem;
+  --css-size-curve-smaller-regular: 1rem;
+  --css-size-curve-regular: 1.5rem;
+  --css-size-curve-smaller-medium: 1rem;
+  --css-size-curve-medium: 1.5rem;
+  --css-size-curve-smaller-large: 2rem;
+  --css-size-curve-large: 3rem;
+  --css-size-curve-big: 3rem;
+
+  /* Responsive Heading Spacing Curves — Base */
+  --css-typo-spacing-tiny: 1rem;
+  --css-typo-spacing-small: 1rem;
+  --css-typo-spacing-regular: 1rem;
+  --css-typo-spacing-medium: 1rem;
+  --css-typo-spacing-large: 1.25rem;
+}
+
+/* sm: >= 600px (37.5em) */
+@media (min-width: 37.5em) {
+  :root {
+    --css-size-curve-smaller-regular: 1.5rem;
+    --css-size-curve-smaller-medium: 1.5rem;
+    --css-size-curve-medium: 2rem;
+    --css-size-curve-smaller-large: 3rem;
+    --css-size-curve-large: 3.5rem;
+    --css-size-curve-big: 3.5rem;
+
+    --css-typo-spacing-regular: 1.25rem;
+    --css-typo-spacing-medium: 1.25rem;
+    --css-typo-spacing-large: 1.5rem;
+  }
+}
+
+/* md: >= 840px (52.5em) */
+@media (min-width: 52.5em) {
+  :root {
+    --css-size-curve-regular: 2rem;
+  }
+}
+
+/* lg: >= 1024px (64em) */
+@media (min-width: 64em) {
+  :root {
+    --css-size-curve-smaller-regular: 2rem;
+    --css-size-curve-smaller-medium: 2rem;
+    --css-size-curve-medium: 2.5rem;
+    --css-size-curve-smaller-large: 4rem;
+    --css-size-curve-large: 5rem;
+    --css-size-curve-big: 5rem;
+
+    --css-typo-spacing-small: 1.25rem;
+  }
+}
+
+/* xl: >= 1280px (80em) */
+@media (min-width: 80em) {
+  :root {
+    --css-size-curve-smaller-medium: 2.5rem;
+    --css-size-curve-medium: 3rem;
+    --css-size-curve-big: 6rem;
+
+    --css-typo-spacing-medium: 1.5rem;
+  }
+}

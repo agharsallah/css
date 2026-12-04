@@ -1,0 +1,16 @@
+/**
+ * CSS Insurance Switzerland — Border Radius Tokens
+ * Sources: my.css.ch (--mycss_border-radius_*) & css.ch
+ */
+
+:root {
+  --css-radius-none: 0px;
+  --css-radius-xs: 2px;
+  --css-radius-sm: 4px;
+  --css-radius-md: 8px;
+  --css-radius-lg: 12px;
+  --css-radius-xl: 16px;
+  --css-radius-button-sm: 1.5rem;
+  --css-radius-button: 2rem;
+  --css-radius-full: 9999px;
+}

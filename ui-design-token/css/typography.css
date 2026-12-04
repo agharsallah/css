@@ -1,0 +1,198 @@
+/**
+ * CSS Insurance Switzerland — Typography Tokens & Responsive Type Curves
+ * Extracted from css.ch (:root --typo-curve-*) & my.css.ch
+ */
+
+:root {
+  /* Font families */
+  --css-font-family-sans: "MuseoSans", "Nunito Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --css-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Font weights */
+  --css-font-weight-thin: 100;
+  --css-font-weight-light: 300;
+  --css-font-weight-regular: 400;
+  --css-font-weight-medium: 500;
+  --css-font-weight-bold: 700;
+
+  /* Line heights */
+  --css-line-height-brand: 1.1;
+  --css-line-height-display: 1.2;
+  --css-line-height-heading-tight: 1.3;
+  --css-line-height-heading: 1.4;
+  --css-line-height-subheading: 1.5;
+  --css-line-height-ui: 1.6;
+  --css-line-height-body: 1.8;
+
+  /* Letter spacing */
+  --css-letter-spacing-tight: -0.01em;
+  --css-letter-spacing-normal: 0em;
+  --css-letter-spacing-btn-sm: 0.5px;
+  --css-letter-spacing-btn-lg: 1px;
+
+  /* Responsive Typography Curves — Base (< 600px / 37.5em) */
+  --css-typo-tiny-size: 0.8125rem;
+  --css-typo-tiny-lh-text: 1.8;
+  --css-typo-tiny-lh-heading: 1.4;
+  --css-typo-tiny-spacing: 0.625rem;
+
+  --css-typo-small-size: 0.875rem;
+  --css-typo-small-lh-text: 1.8;
+  --css-typo-small-lh-heading: 1.4;
+  --css-typo-small-spacing: 0.75rem;
+
+  --css-typo-medium-size: 1rem;
+  --css-typo-medium-lh-text: 1.8;
+  --css-typo-medium-lh-heading: 1.5;
+  --css-typo-medium-spacing: 0.75rem;
+
+  --css-typo-regular-size: 1.125rem;
+  --css-typo-regular-lh-text: 1.8;
+  --css-typo-regular-lh-heading: 1.4;
+  --css-typo-regular-spacing: 0.875rem;
+
+  --css-typo-large-size: 1.125rem;
+  --css-typo-large-lh-text: 1.8;
+  --css-typo-large-lh-heading: 1.4;
+  --css-typo-large-spacing: 0.875rem;
+
+  --css-typo-smaller-big-size: 1.25rem;
+  --css-typo-smaller-big-lh-text: 1.8;
+  --css-typo-smaller-big-lh-heading: 1.4;
+  --css-typo-smaller-big-spacing: 1rem;
+
+  --css-typo-big-size: 1.25rem;
+  --css-typo-big-lh-text: 1.8;
+  --css-typo-big-lh-heading: 1.4;
+  --css-typo-big-spacing: 1rem;
+
+  --css-typo-bigger-big-size: 1.5rem;
+  --css-typo-bigger-big-lh-text: 1.8;
+  --css-typo-bigger-big-lh-heading: 1.4;
+  --css-typo-bigger-big-spacing: 1.125rem;
+
+  --css-typo-smaller-huge-size: 1.75rem;
+  --css-typo-smaller-huge-lh-text: 1.8;
+  --css-typo-smaller-huge-lh-heading: 1.4;
+  --css-typo-smaller-huge-spacing: 1.3125rem;
+
+  --css-typo-huge-size: 2rem;
+  --css-typo-huge-lh-text: 1.8;
+  --css-typo-huge-lh-heading: 1.3;
+  --css-typo-huge-spacing: 1.5rem;
+
+  --css-typo-brand-size: 2rem;
+  --css-typo-brand-lh-heading: 1.2;
+
+  --css-typo-campaign-size: 2rem;
+  --css-typo-campaign-lh-heading: 1.4;
+
+  /* Button typography curve (base) */
+  --css-btn-height: 3rem;
+  --css-btn-font-size: 0.75rem;
+  --css-btn-padding-x: 2rem;
+  --css-btn-line-height: 0.875rem;
+  --css-btn-letter-spacing: 0.5px;
+}
+
+/* sm: >= 600px (37.5em) */
+@media (min-width: 37.5em) {
+  :root {
+    --css-typo-tiny-size: 0.875rem;
+    --css-typo-tiny-spacing: 0.75rem;
+
+    --css-typo-small-size: 1rem;
+    --css-typo-small-lh-heading: 1.5;
+
+    --css-typo-regular-size: 1.25rem;
+    --css-typo-regular-spacing: 1rem;
+
+    --css-typo-large-size: 1.25rem;
+    --css-typo-large-spacing: 1rem;
+
+    --css-typo-smaller-big-size: 1.5rem;
+    --css-typo-smaller-big-spacing: 1.125rem;
+
+    --css-typo-big-size: 1.5rem;
+    --css-typo-big-spacing: 1.125rem;
+
+    --css-typo-bigger-big-size: 1.75rem;
+    --css-typo-bigger-big-spacing: 1.3125rem;
+
+    --css-typo-smaller-huge-size: 2rem;
+    --css-typo-smaller-huge-lh-heading: 1.3;
+    --css-typo-smaller-huge-spacing: 1.5rem;
+
+    --css-typo-huge-size: 2.5rem;
+    --css-typo-huge-spacing: 1.875rem;
+
+    --css-typo-brand-size: 2.5rem;
+
+    --css-typo-campaign-size: 3rem;
+    --css-typo-campaign-lh-heading: 1.3;
+  }
+}
+
+/* lg: >= 1024px (64em) */
+@media (min-width: 64em) {
+  :root {
+    --css-typo-medium-size: 1.25rem;
+    --css-typo-medium-lh-heading: 1.4;
+    --css-typo-medium-spacing: 1rem;
+
+    --css-typo-large-size: 1.5rem;
+    --css-typo-large-spacing: 1.125rem;
+
+    --css-typo-big-size: 1.75rem;
+    --css-typo-big-spacing: 1.3125rem;
+
+    --css-typo-bigger-big-size: 2rem;
+    --css-typo-bigger-big-lh-heading: 1.3;
+    --css-typo-bigger-big-spacing: 1.5rem;
+
+    --css-typo-smaller-huge-size: 2.5rem;
+    --css-typo-smaller-huge-spacing: 1.875rem;
+
+    --css-typo-huge-size: 3rem;
+    --css-typo-huge-lh-heading: 1.2;
+    --css-typo-huge-spacing: 2.25rem;
+
+    --css-typo-brand-size: 3rem;
+    --css-typo-brand-lh-heading: 1.1;
+
+    --css-typo-campaign-size: 4.5rem;
+  }
+}
+
+/* xl: >= 1280px (80em) */
+@media (min-width: 80em) {
+  :root {
+    --css-typo-bigger-big-size: 2.5rem;
+    --css-typo-bigger-big-spacing: 1.875rem;
+
+    --css-typo-smaller-huge-size: 3rem;
+    --css-typo-smaller-huge-lh-heading: 1.2;
+    --css-typo-smaller-huge-spacing: 2.25rem;
+
+    --css-typo-huge-size: 4rem;
+    --css-typo-huge-spacing: 2.75rem;
+
+    --css-typo-brand-size: 4rem;
+
+    --css-typo-campaign-size: 5rem;
+    --css-typo-campaign-lh-heading: 1.2;
+
+    --css-btn-height: 4rem;
+    --css-btn-font-size: 0.875rem;
+    --css-btn-padding-x: 3.5rem;
+    --css-btn-line-height: 1.0625rem;
+    --css-btn-letter-spacing: 1px;
+  }
+}
+
+/* xxl: >= 1440px (90em) */
+@media (min-width: 90em) {
+  :root {
+    --css-typo-campaign-size: 6rem;
+  }
+}

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSS Insurance Switzerland — UI Design Tokens</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/css-favicon.svg" />
+  <link rel="stylesheet" href="./css/index.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <style>
+    .hero {
+      background: var(--css-gradient-brand-tricolor);
+      color: var(--css-color-text-inverse);
+      padding: var(--css-space-12) var(--css-space-6);
+    }
+    .hero__inner,
+    .section {
+      max-width: var(--css-app-width);
+      margin: 0 auto;
+    }
+    .hero h1 {
+      color: var(--css-color-text-inverse);
+      margin-top: var(--css-space-6);
+      margin-bottom: var(--css-space-3);
+    }
+    .hero p {
+      color: var(--css-primitive-white-80);
+      font-size: var(--css-typo-regular-size);
+      margin: 0;
+      max-width: 40rem;
+    }
+    .main {
+      padding: var(--css-space-10) var(--css-space-6) var(--css-space-16);
+      display: flex;
+      flex-direction: column;
+      gap: var(--css-space-12);
+    }
+    .section__header {
+      margin-bottom: var(--css-space-5);
+      border-bottom: 1px solid var(--css-color-border-default);
+      padding-bottom: var(--css-space-3);
+    }
+    .section__header h2 {
+      margin-bottom: var(--css-space-1);
+    }
+    .section__header p {
+      margin: 0;
+      color: var(--css-color-text-secondary);
+      font-size: var(--css-typo-small-size);
+    }
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: var(--css-space-4);
+    }
+    .swatch {
+      background: var(--css-color-surface-card);
+      border: 1px solid var(--css-color-border-default);
+      border-radius: var(--css-radius-md);
+      overflow: hidden;
+      box-shadow: var(--css-shadow-sm);
+    }
+    .swatch__color {
+      height: 68px;
+      border-bottom: 1px solid var(--css-color-border-subtle);
+    }
+    .swatch__meta {
+      padding: var(--css-space-3);
+      font-size: 0.75rem;
+    }
+    .swatch__name {
+      font-weight: var(--css-font-weight-medium);
+      color: var(--css-color-text-primary);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .swatch__val {
+      font-family: var(--css-font-family-mono);
+      color: var(--css-color-text-secondary);
+      font-size: 0.7rem;
+    }
+    .gradient-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: var(--css-space-4);
+    }
+    .gradient-card {
+      height: 112px;
+      border-radius: var(--css-radius-lg);
+      padding: var(--css-space-4);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      color: var(--css-color-text-inverse);
+      box-shadow: var(--css-shadow-lg);
+    }
+    .gradient-card code {
+      font-size: 0.75rem;
+      opacity: 0.9;
+    }
+    .type-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--css-space-4);
+      padding: var(--css-space-4) 0;
+      border-bottom: 1px solid var(--css-color-border-subtle);
+    }
+    .type-row__meta {
+      font-family: var(--css-font-family-mono);
+      font-size: 0.75rem;
+      color: var(--css-color-text-secondary);
+    }
+    .component-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--css-space-4);
+    }
+    .shadow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: var(--css-space-6);
+    }
+    .shadow-box {
+      background: var(--css-color-surface-card);
+      border-radius: var(--css-radius-md);
+      padding: var(--css-space-6);
+      text-align: center;
+      font-size: 0.8125rem;
+      font-weight: var(--css-font-weight-medium);
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero__inner">
+      <img src="./assets/brand/css-logo-white.svg" alt="CSS" width="88" />
+      <h1>CSS Switzerland — UI Design Tokens</h1>
+      <p>
+        Extracted from <strong>css.ch</strong> and <strong>my.css.ch</strong>.
+        Modular tokens for MuseoSans typography, brand &amp; semantic colors, SIA AI gradients,
+        responsive spacing curves, elevations, and accessible UI primitives.
+      </p>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="section">
+      <div class="section__header">
+        <h2>Core Brand &amp; Semantic Colors</h2>
+        <p>Primary CSS Dark Blue text/CTAs, Brand Cyan accents, warm off-white surfaces, and WCAG AA status colors.</p>
+      </div>
+      <div class="swatch-grid" id="color-swatches"></div>
+    </section>
+
+    <section class="section">
+      <div class="section__header">
+        <h2>Official Gradients</h2>
+        <p>Brand blue headers from css.ch &amp; myCSS, plus the SIA purple-indigo AI assistant gradient.</p>
+      </div>
+      <div class="gradient-grid">
+        <div class="gradient-card" style="background: var(--css-gradient-brand-primary)">
+          <strong>Brand Primary (myCSS)</strong>
+          <code>--css-gradient-brand-primary</code>
+        </div>
+        <div class="gradient-card" style="background: var(--css-gradient-brand-tricolor)">
+          <strong>Brand Tricolor (css.ch)</strong>
+          <code>--css-gradient-brand-tricolor</code>
+        </div>
+        <div class="gradient-card" style="background: var(--css-gradient-ai-sia)">
+          <strong>AI / SIA Assistant</strong>
+          <code>--css-gradient-ai-sia</code>
+        </div>
+        <div class="gradient-card" style="background: var(--css-gradient-brand-secondary)">
+          <strong>Brand Secondary</strong>
+          <code>--css-gradient-brand-secondary</code>
+        </div>
+        <div class="gradient-card" style="background: var(--css-gradient-status-success)">
+          <strong>Status Success</strong>
+          <code>--css-gradient-status-success</code>
+        </div>
+        <div class="gradient-card" style="background: var(--css-gradient-status-error)">
+          <strong>Status Error</strong>
+          <code>--css-gradient-status-error</code>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section__header">
+        <h2>Typography — MuseoSans</h2>
+        <p>All 6 extracted weights/styles (100, 300, 300 Italic, 500, 500 Italic, 700) and responsive heading curves.</p>
+      </div>
+      <div class="css-card">
+        <div class="type-row">
+          <span style="font-size: var(--css-typo-huge-size); font-weight: 100; line-height: 1.2">MuseoSans 100 Thin</span>
+          <span class="type-row__meta">font-weight: 100 • Display</span>
+        </div>
+        <div class="type-row">
+          <span style="font-size: var(--css-typo-smaller-huge-size); font-weight: 300; line-height: 1.3">MuseoSans 300 Light (CSS Default)</span>
+          <span class="type-row__meta">font-weight: 300 • H1–H4 &amp; Body</span>
+        </div>
+        <div class="type-row">
+          <span style="font-size: var(--css-typo-big-size); font-weight: 300; font-style: italic">MuseoSans 300 Italic — Grüezi &amp; Bonjour</span>
+          <span class="type-row__meta">font-weight: 300 • italic</span>
+        </div>
+        <div class="type-row">
+          <span style="font-size: var(--css-typo-large-size); font-weight: 500">MuseoSans 500 Medium — Buttons &amp; UI Labels</span>
+          <span class="type-row__meta">font-weight: 500 • H5–H6 &amp; CTAs</span>
+        </div>
+        <div class="type-row">
+          <span style="font-size: var(--css-typo-regular-size); font-weight: 500; font-style: italic">MuseoSans 500 Italic — Versicherungsdeckung</span>
+          <span class="type-row__meta">font-weight: 500 • italic</span>
+        </div>
+        <div class="type-row" style="border-bottom: 0">
+          <span style="font-size: var(--css-typo-regular-size); font-weight: 700">MuseoSans 700 Bold — Active Navigation &amp; Strong Emphasis</span>
+          <span class="type-row__meta">font-weight: 700 • Strong</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section__header">
+        <h2>Elevations &amp; Shadows</h2>
+        <p>myCSS portal elevations and css.ch multi-layered soft card shadows.</p>
+      </div>
+      <div class="shadow-grid">
+        <div class="shadow-box" style="box-shadow: var(--css-shadow-sm)">--css-shadow-sm</div>
+        <div class="shadow-box" style="box-shadow: var(--css-shadow-lg)">--css-shadow-lg</div>
+        <div class="shadow-box" style="box-shadow: var(--css-shadow-xl)">--css-shadow-xl</div>
+        <div class="shadow-box" style="box-shadow: var(--css-shadow-card)">--css-shadow-card</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section__header">
+        <h2>Reusable UI Primitives</h2>
+        <p>Styled strictly with design tokens from <code>css/components.css</code>.</p>
+      </div>
+      <div class="css-card" style="display: flex; flex-direction: column; gap: var(--css-space-6)">
+        <div class="component-row">
+          <button class="css-btn css-btn--small">Primary CTA</button>
+          <button class="css-btn css-btn--small css-btn--secondary">Secondary</button>
+          <button class="css-btn css-btn--small css-btn--ai">Ask Voicebot (SIA)</button>
+          <button class="css-btn css-btn--small css-btn--invert">Inverted</button>
+        </div>
+
+        <div class="component-row">
+          <span class="css-badge">Standard</span>
+          <span class="css-badge css-badge--info">Grundversicherung</span>
+          <span class="css-badge css-badge--ai">SIA Voicebot</span>
+          <span class="css-badge css-badge--success">Verified</span>
+          <span class="css-badge css-badge--warning">Attention</span>
+          <span class="css-badge css-badge--error">Blocked</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--css-space-4)">
+          <input class="css-input" type="text" placeholder="Ask a Swiss health insurance question..." />
+          <input class="css-input css-input--error" type="text" value="Invalid policy format" />
+        </div>
+
+        <div class="css-alert css-alert--info">
+          <div>
+            <strong>CSS Voicebot Ready</strong> — Using official CSS Switzerland palette, warm surfaces, and MuseoSans typography.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const swatches = [
+      ["Blue 100 (Primary)", "--css-primitive-blue-100", "#00327d"],
+      ["Cyan AA (Action)", "--css-primitive-cyan-aa", "#0078bb"],
+      ["Cyan 100 (Brand)", "--css-primitive-cyan-100", "#00a4e0"],
+      ["Blue 70 (Secondary)", "--css-primitive-blue-70", "#4d70a4"],
+      ["Blue 30 (Input)", "--css-primitive-blue-30", "#b3c2d8"],
+      ["Blue 10 (Tint)", "--css-primitive-blue-10", "#e6ebf2"],
+      ["Cyan 10 (Info BG)", "--css-primitive-cyan-10", "#e6f6fc"],
+      ["SIA Indigo (AI)", "--css-primitive-purple-indigo", "#454f9a"],
+      ["SIA Orchid (AI)", "--css-primitive-purple-orchid", "#8c439d"],
+      ["Purple Bright (Hover)", "--css-primitive-purple-bright-100", "#9b50c8"],
+      ["Purple 10 (AI BG)", "--css-primitive-purple-bright-10", "#f5eefa"],
+      ["Magenta Dark", "--css-primitive-magenta-dark", "#a40664"],
+      ["Green Dark AA", "--css-primitive-green-dark-aa", "#007d57"],
+      ["Green Bright", "--css-primitive-green-bright", "#00e09d"],
+      ["System Red", "--css-primitive-red", "#d53419"],
+      ["System Orange", "--css-primitive-orange", "#bb4d00"],
+      ["Warning Yellow", "--css-primitive-yellow", "#ffc015"],
+      ["Page Background", "--css-primitive-background-primary", "#f7f7f4"],
+      ["Warm Stone", "--css-primitive-gray-warm-bright", "#f2f2ed"],
+      ["Card Border", "--css-primitive-card-border", "#e8e9e7"],
+    ];
+    const grid = document.getElementById("color-swatches");
+    for (const [name, token, hex] of swatches) {
+      const el = document.createElement("div");
+      el.className = "swatch";
+      el.innerHTML = `
+        <div class="swatch__color" style="background: var(${token})"></div>
+        <div class="swatch__meta">
+          <span class="swatch__name">${name}</span>
+          <span class="swatch__val">${hex}</span>
+        </div>`;
+      grid.appendChild(el);
+    }
+  </script>
+</body>
+</html>

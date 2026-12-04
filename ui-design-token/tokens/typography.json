@@ -1,0 +1,112 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "typography": {
+    "fontFamily": {
+      "$type": "fontFamily",
+      "sans": {
+        "$value": ["MuseoSans", "Nunito Sans", "Helvetica Neue", "Helvetica", "Arial", "sans-serif"],
+        "$description": "Primary CSS Switzerland corporate & myCSS font family"
+      },
+      "mono": {
+        "$value": ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
+        "$description": "Monospace stack for debug logs, transcripts, and policy numbers"
+      }
+    },
+    "fontWeight": {
+      "$type": "fontWeight",
+      "thin": { "$value": 100, "$description": "MuseoSans 100 — large display accents" },
+      "light": { "$value": 300, "$description": "MuseoSans 300 — default CSS body text & H1/H2 headings" },
+      "regular": { "$value": 400, "$description": "Mapped to MuseoSans 300 in myCSS app" },
+      "medium": { "$value": 500, "$description": "MuseoSans 500 — buttons, H3–H6 emphasis, UI labels" },
+      "bold": { "$value": 700, "$description": "MuseoSans 700 — strong emphasis, active nav, badges" }
+    },
+    "lineHeight": {
+      "$type": "number",
+      "brand": { "$value": 1.1 },
+      "display": { "$value": 1.2 },
+      "heading-tight": { "$value": 1.3 },
+      "heading": { "$value": 1.4 },
+      "subheading": { "$value": 1.5 },
+      "ui": { "$value": 1.6 },
+      "body": { "$value": 1.8 }
+    },
+    "letterSpacing": {
+      "$type": "dimension",
+      "tight": { "$value": "-0.01em" },
+      "normal": { "$value": "0em" },
+      "button-sm": { "$value": "0.5px", "$description": "css.ch compact button letter spacing" },
+      "button-lg": { "$value": "1px", "$description": "css.ch desktop button letter spacing" }
+    },
+    "scale": {
+      "$description": "Responsive typography curves extracted from css.ch (:root --typo-curve-*)",
+      "tiny": {
+        "size": { "base": "0.8125rem", "sm": "0.875rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": 1.4,
+        "spacing": { "base": "0.625rem", "sm": "0.75rem" }
+      },
+      "small": {
+        "size": { "base": "0.875rem", "sm": "1rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": { "base": 1.4, "sm": 1.5 },
+        "spacing": { "base": "0.75rem", "sm": "0.75rem" }
+      },
+      "medium": {
+        "size": { "base": "1rem", "lg": "1.25rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": { "base": 1.5, "lg": 1.4 },
+        "spacing": { "base": "0.75rem", "lg": "1rem" }
+      },
+      "regular": {
+        "size": { "base": "1.125rem", "sm": "1.25rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": 1.4,
+        "spacing": { "base": "0.875rem", "sm": "1rem" }
+      },
+      "large": {
+        "size": { "base": "1.125rem", "sm": "1.25rem", "lg": "1.5rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": 1.4,
+        "spacing": { "base": "0.875rem", "sm": "1rem", "lg": "1.125rem" }
+      },
+      "smaller-big": {
+        "size": { "base": "1.25rem", "sm": "1.5rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": 1.4,
+        "spacing": { "base": "1rem", "sm": "1.125rem" }
+      },
+      "big": {
+        "size": { "base": "1.25rem", "sm": "1.5rem", "lg": "1.75rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": 1.4,
+        "spacing": { "base": "1rem", "sm": "1.125rem", "lg": "1.3125rem" }
+      },
+      "bigger-big": {
+        "size": { "base": "1.5rem", "sm": "1.75rem", "lg": "2rem", "xl": "2.5rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": { "base": 1.4, "lg": 1.3 },
+        "spacing": { "base": "1.125rem", "sm": "1.3125rem", "lg": "1.5rem", "xl": "1.875rem" }
+      },
+      "smaller-huge": {
+        "size": { "base": "1.75rem", "sm": "2rem", "lg": "2.5rem", "xl": "3rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": { "base": 1.4, "sm": 1.3, "xl": 1.2 },
+        "spacing": { "base": "1.3125rem", "sm": "1.5rem", "lg": "1.875rem", "xl": "2.25rem" }
+      },
+      "huge": {
+        "size": { "base": "2rem", "sm": "2.5rem", "lg": "3rem", "xl": "4rem" },
+        "lineHeightText": 1.8,
+        "lineHeightHeading": { "base": 1.3, "lg": 1.2 },
+        "spacing": { "base": "1.5rem", "sm": "1.875rem", "lg": "2.25rem", "xl": "2.75rem" }
+      },
+      "brand": {
+        "size": { "base": "2rem", "sm": "2.5rem", "lg": "3rem", "xl": "4rem" },
+        "lineHeightHeading": { "base": 1.2, "lg": 1.1 }
+      },
+      "campaign": {
+        "size": { "base": "2rem", "sm": "3rem", "lg": "4.5rem", "xl": "5rem", "xxl": "6rem" },
+        "lineHeightHeading": { "base": 1.4, "sm": 1.3, "xl": 1.2 }
+      }
+    }
+  }
+}

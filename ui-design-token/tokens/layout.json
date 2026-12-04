@@ -1,0 +1,50 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "layout": {
+    "breakpoints": {
+      "$type": "dimension",
+      "xs": { "$value": "360px", "$description": "22.5em — small mobile (css.ch)" },
+      "sm": { "$value": "600px", "$description": "37.5em — tablet portrait (css.ch)" },
+      "md": { "$value": "840px", "$description": "52.5em — tablet landscape (css.ch)" },
+      "lg": { "$value": "1024px", "$description": "64em — desktop (css.ch & myCSS mobile/desktop cutover)" },
+      "xl": { "$value": "1280px", "$description": "80em — wide desktop (css.ch)" },
+      "xxl": { "$value": "1440px", "$description": "90em — max layout width (css.ch)" }
+    },
+    "mycssBreakpoints": {
+      "$type": "dimension",
+      "narrow-mobile": { "$value": "400px" },
+      "tablet": { "$value": "750px" },
+      "desktop": { "$value": "1024px" },
+      "wide": { "$value": "1200px" },
+      "ultra-wide": { "$value": "1328px" }
+    },
+    "grid": {
+      "columns": { "base": 4, "md": 8, "xl": 12 },
+      "gap": { "base": "1rem", "lg": "1.5rem" }
+    },
+    "container": {
+      "$type": "dimension",
+      "content": { "$value": "78rem", "$description": "1248px — css.ch standard maxwidth at >=90em" },
+      "wide": { "$value": "84rem", "$description": "1344px — css.ch wide maxwidth at >=90em" },
+      "wide-extra": { "$value": "90rem", "$description": "1440px — css.ch extra-wide maxwidth" },
+      "app": { "$value": "856px", "$description": "myCSS main application column (--mycss_site-width)" },
+      "app-narrow": { "$value": "640px", "$description": "myCSS narrow flow / chat width (--mycss_site-width_narrow)" },
+      "app-extra-narrow": { "$value": "480px", "$description": "myCSS compact card / login width (--mycss_site-width_extra-narrow)" }
+    },
+    "chrome": {
+      "$type": "dimension",
+      "nav-width-desktop": { "$value": "296px", "$description": "myCSS sidebar width (--mycss_nav_width-desktop)" },
+      "nav-height-mobile": { "$value": "83px", "$description": "myCSS bottom nav height" },
+      "header-height-mobile": { "$value": "4rem", "$description": "64px — css.ch header bar height" },
+      "header-height-tablet": { "$value": "5rem", "$description": "80px — css.ch header bar height" },
+      "header-height-desktop": { "$value": "5.5rem", "$description": "88px — css.ch header bar height" },
+      "header-height-wide": { "$value": "6rem", "$description": "96px — css.ch header bar height" },
+      "site-padding-mobile": { "$value": "16px", "$description": "--mycss_site-padding_mobile" },
+      "site-padding-desktop": { "$value": "64px", "$description": "--mycss_site-padding_desktop" },
+      "site-padding-overlay": { "$value": "24px", "$description": "--mycss_site-padding_desktop-overlay" },
+      "logo-width-mobile": { "$value": "64px", "$description": "--mycss_logo-width_mobile" },
+      "logo-width-desktop": { "$value": "88px", "$description": "--mycss_logo-width_desktop" },
+      "logo-width-large": { "$value": "140px", "$description": "--mycss_logo-width_large" }
+    }
+  }
+}

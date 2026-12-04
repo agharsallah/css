@@ -1,0 +1,135 @@
+/**
+ * CSS Insurance Switzerland — myCSS Portal Compatibility Aliases
+ * Optional stylesheet mapping exact my.css.ch (--mycss_*) variable names
+ * onto the canonical --css-* tokens defined in ./index.css.
+ */
+
+:root {
+  /* Colors */
+  --mycss_color_black: var(--css-primitive-black);
+  --mycss_color_black-5: var(--css-primitive-black-5);
+  --mycss_color_black-7: var(--css-primitive-black-7);
+  --mycss_color_black-10: var(--css-primitive-black-10);
+  --mycss_color_black-20: var(--css-primitive-black-20);
+  --mycss_color_black-25: var(--css-primitive-black-25);
+  --mycss_color_black-50: var(--css-primitive-black-50);
+  --mycss_color_black-secondary: var(--css-primitive-black-secondary);
+  --mycss_color_black-hover: var(--css-primitive-black-hover);
+
+  --mycss_color_white: var(--css-primitive-white);
+  --mycss_color_white-80: var(--css-primitive-white-80);
+  --mycss_color_white-50: var(--css-primitive-white-50);
+  --mycss_color_white-20: var(--css-primitive-white-20);
+  --mycss_color_white-10: var(--css-primitive-white-10);
+
+  --mycss_color_blue: var(--css-primitive-blue-100);
+  --mycss_color_blue-70: var(--css-primitive-blue-70);
+  --mycss_color_blue-60: var(--css-primitive-blue-60);
+  --mycss_color_blue-50: var(--css-primitive-blue-50);
+  --mycss_color_blue-40: var(--css-primitive-blue-40);
+  --mycss_color_blue-30: var(--css-primitive-blue-30);
+  --mycss_color_blue-20: var(--css-primitive-blue-20);
+  --mycss_color_blue-15: var(--css-primitive-blue-15);
+  --mycss_color_blue-10: var(--css-primitive-blue-10);
+  --mycss_color_blue-5: var(--css-primitive-blue-5);
+  --mycss_color_blue-2-transparent: var(--css-primitive-blue-2-transparent);
+
+  --mycss_color_cyan-aa: var(--css-primitive-cyan-aa);
+  --mycss_color_cyan-100: var(--css-primitive-cyan-100);
+  --mycss_color_cyan-40: var(--css-primitive-cyan-40);
+  --mycss_color_cyan-30: var(--css-primitive-cyan-30);
+  --mycss_color_cyan-20: var(--css-primitive-cyan-20);
+  --mycss_color_cyan-10: var(--css-primitive-cyan-10);
+  --mycss_color_cyan-hover: var(--css-primitive-cyan-hover);
+
+  --mycss_color_purple-dark: var(--css-primitive-purple-dark);
+  --mycss_color_purple-bright-100: var(--css-primitive-purple-bright-100);
+  --mycss_color_purple-bright-20: var(--css-primitive-purple-bright-20);
+  --mycss_color_purple-bright-10: var(--css-primitive-purple-bright-10);
+  --mycss_color_purple-bright-5: var(--css-primitive-purple-bright-5);
+  --mycss_color_purple-dark-transparent-20: var(--css-primitive-purple-dark-transparent);
+  --mycss_color_purple-hover: var(--css-primitive-purple-hover);
+
+  --mycss_color_magenta-dark: var(--css-primitive-magenta-dark);
+  --mycss_color_magenta-bright-100: var(--css-primitive-magenta-bright-100);
+  --mycss_color_magenta-bright-10: var(--css-primitive-magenta-bright-10);
+
+  --mycss_color_system-red: var(--css-primitive-red);
+  --mycss_color_system-red-10: var(--css-primitive-red-10);
+  --mycss_color_system-orange: var(--css-primitive-orange);
+  --mycss_color_system-orange-10: var(--css-primitive-orange-10);
+  --mycss_color_system-orange-20: var(--css-primitive-orange-20);
+
+  --mycss_color_green-dark-aa: var(--css-primitive-green-dark-aa);
+  --mycss_color_green-dark-100: var(--css-primitive-green-dark-100);
+  --mycss_color_green-dark-10: var(--css-primitive-green-dark-10);
+  --mycss_color_green-dark-5: var(--css-primitive-green-dark-5);
+  --mycss_color_green-bright: var(--css-primitive-green-bright);
+
+  --mycss_color_gray-warm-dark: var(--css-primitive-gray-warm-dark);
+  --mycss_color_gray-warm-bright: var(--css-primitive-gray-warm-bright);
+  --mycss_color_gray: var(--css-primitive-gray);
+  --mycss_color_gray-bright: var(--css-primitive-gray-bright);
+  --mycss_color_background-primary: var(--css-primitive-background-primary);
+  --mycss_color_card-border: var(--css-primitive-card-border);
+  --mycss_color_card-border-transparent: var(--css-primitive-card-border-transparent);
+
+  /* Gradients */
+  --mycss_gradient_primary-start: var(--css-gradient-primary-start);
+  --mycss_gradient_primary-end: var(--css-gradient-primary-end);
+  --mycss_gradient_secondary-start: var(--css-gradient-secondary-start);
+  --mycss_gradient_secondary-end: var(--css-gradient-secondary-end);
+  --mycss_gradient_light-start: var(--css-gradient-light-start);
+  --mycss_gradient_light-end: var(--css-gradient-light-end);
+  --mycss_gradient_purple-start: var(--css-gradient-purple-start);
+  --mycss_gradient_purple-end: var(--css-gradient-purple-end);
+  --mycss_gradient_purple: var(--css-gradient-ai-purple);
+
+  /* Radii */
+  --mycss_border-radius_xs: var(--css-radius-xs);
+  --mycss_border-radius_s: var(--css-radius-sm);
+  --mycss_border-radius_m: var(--css-radius-md);
+  --mycss_border-radius_l: var(--css-radius-lg);
+  --mycss_border-radius_xl: var(--css-radius-xl);
+
+  /* Shadows */
+  --mycss_box-shadow_s: var(--css-shadow-sm);
+  --mycss_box-shadow_l: var(--css-shadow-lg);
+  --mycss_box-shadow_xl: var(--css-shadow-xl);
+  --mycss_box-shadow_xl-up: var(--css-shadow-xl-up);
+  --mycss_box-shadow_nav-item: var(--css-shadow-nav-item);
+
+  /* Layers */
+  --mycss_layer_nav: var(--css-layer-nav);
+  --mycss_layer_flyout: var(--css-layer-flyout);
+  --mycss_layer_sticky: var(--css-layer-sticky);
+  --mycss_layer_overlay: var(--css-layer-overlay);
+  --mycss_layer_above-overlay: var(--css-layer-above-overlay);
+
+  /* Layout */
+  --mycss_site-width: var(--css-app-width);
+  --mycss_site-width_narrow: var(--css-app-width-narrow);
+  --mycss_site-width_extra-narrow: var(--css-app-width-extra-narrow);
+  --mycss_site-padding_mobile: var(--css-app-padding-mobile);
+  --mycss_site-padding_desktop: var(--css-app-padding-desktop);
+  --mycss_site-padding_desktop-overlay: var(--css-app-padding-overlay);
+  --mycss_nav_width-desktop: var(--css-nav-width-desktop);
+  --mycss_logo-width_mobile: var(--css-logo-width-mobile);
+  --mycss_logo-width_desktop: var(--css-logo-width-desktop);
+  --mycss_logo-width_large: var(--css-logo-width-large);
+
+  /* Motion */
+  --mycss_hover_duration-short: var(--css-duration-fast);
+  --mycss_hover_duration: var(--css-duration-base);
+  --mycss_hover_duration-long: var(--css-duration-long);
+  --mycss_hover_easing: var(--css-easing-mycss);
+  --mycss_hover_easing-bounce: var(--css-easing-hover-bounce);
+  --mycss_hover_offset: var(--css-hover-offset-lift);
+  --mycss_hover_offset-top: var(--css-hover-offset-drop);
+  --mycss_bounce_easing: var(--css-easing-bounce);
+  --mycss_transition_duration-short: var(--css-duration-short);
+  --mycss_transition_duration-medium: var(--css-duration-medium);
+  --mycss_transition_duration: var(--css-duration-slow);
+  --mycss_transition_easing: var(--css-easing-mycss);
+  --mycss_transition_easing-linear: var(--css-easing-linear);
+}

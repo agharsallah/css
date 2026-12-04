@@ -1,0 +1,22 @@
+/**
+ * CSS Insurance Switzerland — Master Design Tokens Entrypoint
+ *
+ * Pure CSS custom properties + @font-face declarations.
+ * Zero global element resets — safe to import into any framework (React, Vue,
+ * Tailwind, Svelte, or plain HTML).
+ *
+ * For optional base typography/reset styles, also import "./base.css".
+ * For optional pre-styled UI primitives, also import "./components.css".
+ * For legacy --mycss_* variable names, also import "./mycss-compat.css".
+ */
+
+@import "./fonts.css";
+@import "./colors.css";
+@import "./gradients.css";
+@import "./typography.css";
+@import "./spacing.css";
+@import "./layout.css";
+@import "./radii.css";
+@import "./shadows.css";
+@import "./motion.css";
+@import "./layers.css";

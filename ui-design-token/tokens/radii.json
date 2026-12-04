@@ -1,0 +1,15 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "radius": {
+    "$type": "dimension",
+    "none": { "$value": "0px" },
+    "xs": { "$value": "2px", "$description": "--mycss_border-radius_xs (0.125rem)" },
+    "sm": { "$value": "4px", "$description": "--mycss_border-radius_s (0.25rem)" },
+    "md": { "$value": "8px", "$description": "--mycss_border-radius_m (0.5rem — cards, notifications, inputs)" },
+    "lg": { "$value": "12px", "$description": "--mycss_border-radius_l (0.75rem)" },
+    "xl": { "$value": "16px", "$description": "--mycss_border-radius_xl (1rem)" },
+    "button-sm": { "$value": "1.5rem", "$description": "24px — css.ch small pill button (.c-btn--small)" },
+    "button": { "$value": "2rem", "$description": "32px — css.ch default pill button (.c-btn)" },
+    "full": { "$value": "9999px", "$description": "Full pill / circular elements" }
+  }
+}

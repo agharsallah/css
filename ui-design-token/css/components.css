@@ -1,0 +1,246 @@
+/**
+ * CSS Insurance Switzerland — Optional Modular UI Primitives
+ * Built strictly on top of CSS design tokens (requires ./index.css).
+ */
+
+/* ==========================================================================
+   BUTTONS (.css-btn)
+   Matches css.ch pill button geometry, typography curve, and SIA AI variant
+   ========================================================================== */
+
+.css-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--css-space-2);
+  height: var(--css-btn-height);
+  padding: 0 var(--css-btn-padding-x);
+  border: 0;
+  border-radius: var(--css-radius-button);
+  background-color: var(--css-color-action-primary-bg);
+  color: var(--css-color-action-primary-text);
+  font-family: var(--css-font-family-sans);
+  font-size: var(--css-btn-font-size);
+  font-weight: var(--css-font-weight-medium);
+  line-height: var(--css-btn-line-height);
+  letter-spacing: var(--css-btn-letter-spacing);
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--css-duration-fast) var(--css-easing-standard),
+    border-color var(--css-duration-fast) var(--css-easing-standard),
+    color var(--css-duration-fast) var(--css-easing-standard),
+    box-shadow var(--css-duration-fast) var(--css-easing-standard),
+    transform var(--css-duration-instant) var(--css-easing-decelerate);
+}
+
+.css-btn:hover:not(:disabled) {
+  background-color: var(--css-color-action-primary-bg-hover);
+  color: var(--css-color-text-inverse);
+  box-shadow: var(--css-focus-ring-cyan);
+}
+
+.css-btn:active:not(:disabled) {
+  background-color: var(--css-color-action-primary-bg-active);
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.css-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.css-btn--small {
+  --css-btn-height: 3rem;
+  --css-btn-font-size: 0.75rem;
+  --css-btn-padding-x: 2rem;
+  --css-btn-line-height: 0.875rem;
+  --css-btn-letter-spacing: 0.5px;
+  border-radius: var(--css-radius-button-sm);
+}
+
+.css-btn--secondary {
+  background-color: var(--css-color-action-secondary-bg);
+  color: var(--css-color-action-secondary-text);
+  border: 1px solid var(--css-color-action-secondary-border);
+}
+
+.css-btn--secondary:hover:not(:disabled) {
+  background-color: var(--css-color-action-primary-bg-hover);
+  border-color: var(--css-color-action-primary-bg-hover);
+  color: var(--css-color-text-inverse);
+}
+
+.css-btn--invert {
+  background-color: var(--css-color-surface-card);
+  color: var(--css-color-brand-primary);
+  box-shadow: var(--css-shadow-card);
+}
+
+.css-btn--invert:hover:not(:disabled) {
+  background-color: var(--css-color-brand-primary);
+  color: var(--css-color-text-inverse);
+  box-shadow: 0 0 0 0.125rem var(--css-color-brand-primary);
+}
+
+/* CSS SIA / Voicebot AI Gradient Button */
+.css-btn--ai {
+  background: var(--css-gradient-ai-sia);
+  color: var(--css-color-text-inverse);
+}
+
+.css-btn--ai:hover:not(:disabled) {
+  background: var(--css-color-ai-hover);
+  box-shadow: var(--css-focus-ring-ai);
+}
+
+.css-btn--ai:active:not(:disabled) {
+  background: var(--css-color-ai-active);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   CARDS (.css-card)
+   ========================================================================== */
+
+.css-card {
+  background-color: var(--css-color-surface-card);
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-md);
+  padding: var(--css-space-6);
+  box-shadow: var(--css-shadow-card);
+  transition: box-shadow var(--css-duration-base) var(--css-easing-mycss);
+}
+
+.css-card--interactive:hover {
+  box-shadow: var(--css-shadow-card-hover);
+}
+
+.css-card--subtle {
+  background-color: var(--css-color-surface-subtle);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   INPUTS (.css-input)
+   ========================================================================== */
+
+.css-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--css-space-3) var(--css-space-4);
+  border: 1px solid var(--css-color-border-input);
+  border-radius: var(--css-radius-md);
+  background-color: var(--css-color-surface-card);
+  color: var(--css-color-text-primary);
+  font-family: var(--css-font-family-sans);
+  font-size: 1rem;
+  font-weight: var(--css-font-weight-light);
+  transition:
+    border-color var(--css-duration-fast) var(--css-easing-standard),
+    box-shadow var(--css-duration-fast) var(--css-easing-standard);
+}
+
+.css-input::placeholder {
+  color: var(--css-color-text-muted);
+}
+
+.css-input:hover:not(:disabled) {
+  border-color: var(--css-color-border-strong);
+}
+
+.css-input:focus {
+  outline: none;
+  border-color: var(--css-color-border-focus);
+  box-shadow: inset 0 0 0 1px var(--css-color-border-focus);
+}
+
+.css-input--error {
+  border-color: var(--css-color-status-error);
+  box-shadow: var(--css-focus-ring-error);
+}
+
+/* ==========================================================================
+   BADGES / PILLS (.css-badge)
+   ========================================================================== */
+
+.css-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--css-space-1);
+  padding: var(--css-space-1) var(--css-space-3);
+  border-radius: var(--css-radius-full);
+  background-color: var(--css-color-surface-tint-blue);
+  color: var(--css-color-text-primary);
+  font-size: var(--css-typo-tiny-size);
+  font-weight: var(--css-font-weight-medium);
+  line-height: 1.4;
+}
+
+.css-badge--info {
+  background-color: var(--css-color-status-info-bg);
+  color: var(--css-color-status-info);
+}
+
+.css-badge--success {
+  background-color: var(--css-color-status-success-bg);
+  color: var(--css-color-status-success);
+}
+
+.css-badge--warning {
+  background-color: var(--css-color-status-warning-bg);
+  color: var(--css-color-status-warning);
+}
+
+.css-badge--error {
+  background-color: var(--css-color-status-error-bg);
+  color: var(--css-color-status-error);
+}
+
+.css-badge--ai {
+  background-color: var(--css-color-ai-surface);
+  color: var(--css-color-ai-primary);
+}
+
+/* ==========================================================================
+   ALERTS / NOTIFICATIONS (.css-alert)
+   ========================================================================== */
+
+.css-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--css-space-3);
+  padding: var(--css-space-4);
+  border-radius: var(--css-radius-md);
+  background-color: var(--css-color-surface-card);
+  border: 1px solid var(--css-color-border-default);
+  box-shadow: var(--css-shadow-card);
+}
+
+.css-alert--info {
+  background-color: var(--css-color-status-info-bg);
+  border-color: var(--css-primitive-cyan-30);
+  color: var(--css-color-text-primary);
+}
+
+.css-alert--success {
+  background-color: var(--css-color-status-success-bg);
+  border-color: var(--css-color-status-success);
+  color: var(--css-color-status-success);
+}
+
+.css-alert--warning {
+  background-color: var(--css-color-status-warning-bg);
+  border-color: var(--css-color-status-warning);
+  color: var(--css-color-status-warning);
+}
+
+.css-alert--error {
+  background-color: var(--css-color-status-error-bg);
+  border-color: var(--css-color-status-error);
+  color: var(--css-color-status-error);
+}

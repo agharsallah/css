@@ -1,0 +1,19 @@
+{
+  "name": "CSS Insurance Switzerland — UI Design Tokens",
+  "version": "1.0.0",
+  "sources": [
+    "https://www.css.ch/etc.clientlibs/css/core/clientlibs/publish/main/resources/css/style.-QmUqN10.css",
+    "https://my.css.ch/styles-HUEKNKUO.css"
+  ],
+  "modules": {
+    "colors": "./colors.json",
+    "gradients": "./gradients.json",
+    "typography": "./typography.json",
+    "spacing": "./spacing.json",
+    "layout": "./layout.json",
+    "radii": "./radii.json",
+    "shadows": "./shadows.json",
+    "motion": "./motion.json",
+    "layers": "./layers.json"
+  }
+}

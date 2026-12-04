@@ -1,0 +1,30 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "instant": { "$value": "100ms", "$description": "Micro-interaction transforms (css.ch)" },
+      "fast": { "$value": "150ms", "$description": "Short hover & color transitions (--mycss_hover_duration-short / css.ch)" },
+      "short": { "$value": "200ms", "$description": "Fast UI transitions (--mycss_transition_duration-short)" },
+      "base": { "$value": "250ms", "$description": "Standard hover & collapse transitions (--mycss_hover_duration / css.ch)" },
+      "medium": { "$value": "300ms", "$description": "Panel & modal transitions (--mycss_transition_duration-medium)" },
+      "slow": { "$value": "400ms", "$description": "Page & route transitions (--mycss_transition_duration)" },
+      "long": { "$value": "500ms", "$description": "Long emphasis hover transitions (--mycss_hover_duration-long)" }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "linear": { "$value": "linear", "$description": "--mycss_transition_easing-linear" },
+      "standard": { "$value": "cubic-bezier(0.4, 0, 0.2, 1)", "$description": "css.ch standard UI easing" },
+      "decelerate": { "$value": "cubic-bezier(0, 0, 0.2, 1)", "$description": "css.ch entrance easing" },
+      "accelerate": { "$value": "cubic-bezier(0.4, 0, 1, 1)", "$description": "css.ch exit easing" },
+      "mycss": { "$value": "cubic-bezier(0.39, 0.575, 0.565, 1)", "$description": "myCSS signature smooth ease-out (--mycss_transition_easing)" },
+      "hover-bounce": { "$value": "cubic-bezier(0.34, 1.56, 0.64, 1)", "$description": "myCSS playful hover bounce (--mycss_hover_easing-bounce)" },
+      "bounce": { "$value": "cubic-bezier(0.52, 1.99, 0.69, 1.62)", "$description": "myCSS spring bounce (--mycss_bounce_easing)" }
+    },
+    "offset": {
+      "$type": "dimension",
+      "hover-lift": { "$value": "-8px", "$description": "--mycss_hover_offset" },
+      "hover-drop": { "$value": "8px", "$description": "--mycss_hover_offset-top" }
+    }
+  }
+}

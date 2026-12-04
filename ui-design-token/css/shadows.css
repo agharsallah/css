@@ -1,0 +1,39 @@
+/**
+ * CSS Insurance Switzerland — Elevation Shadows & Focus Rings
+ * Sources: my.css.ch (--mycss_box-shadow_*) & css.ch
+ */
+
+:root {
+  /* Elevation Shadows (myCSS) */
+  --css-shadow-none: none;
+  --css-shadow-sm: 0 8px 24px -12px rgba(0, 0, 0, 0.08);
+  --css-shadow-lg: 0 12px 24px -8px rgba(0, 0, 0, 0.08);
+  --css-shadow-xl: 0 12px 48px -8px rgba(0, 0, 0, 0.12);
+  --css-shadow-xl-up: 0 12px 48px 8px rgba(0, 0, 0, 0.12);
+  --css-shadow-nav-item:
+    0 0 2px 0 rgba(0, 0, 0, 0.04),
+    0 2px 4px 0 rgba(0, 0, 0, 0.06),
+    0 8px 12px 0 rgba(0, 0, 0, 0.04);
+
+  /* Layered Soft Card Elevations (css.ch) */
+  --css-shadow-card:
+    0 1rem 4rem rgba(98, 104, 116, 0.08),
+    0 0.5rem 1rem rgba(98, 104, 116, 0.04),
+    0 0.25rem 0.5rem rgba(98, 104, 116, 0.02),
+    0 0.125rem 0.125rem rgba(98, 104, 116, 0.01);
+  --css-shadow-card-hover:
+    0 1rem 1rem rgba(98, 104, 116, 0.01),
+    0 0.5rem 0.5rem rgba(98, 104, 116, 0.02),
+    0 0.25rem 0.25rem rgba(98, 104, 116, 0.04),
+    0 0.125rem 0.125rem rgba(98, 104, 116, 0.06);
+  --css-shadow-card-pressed:
+    0 0.5rem 0.5rem rgba(98, 104, 116, 0.01),
+    0 0.25rem 0.25rem rgba(98, 104, 116, 0.04),
+    0 0.125rem 0.125rem rgba(98, 104, 116, 0.12);
+
+  /* Accessible Focus & Interactive Rings (css.ch) */
+  --css-focus-ring-primary: 0 0 0 0.125rem #ffffff, 0 0 0 0.25rem #00327d;
+  --css-focus-ring-cyan: 0 0 0 0.125rem #0078bb;
+  --css-focus-ring-ai: 0 0 0 0.125rem #9b50c8;
+  --css-focus-ring-error: inset 0 0 0 1px #d53419;
+}

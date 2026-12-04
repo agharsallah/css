@@ -1,0 +1,169 @@
+/**
+ * CSS Insurance Switzerland — Color Design Tokens
+ * Layer 1: Primitive palette (exact values from my.css.ch & css.ch)
+ * Layer 2: Semantic tokens for reusable UI theming
+ */
+
+:root {
+  /* ==========================================================================
+     PRIMITIVE PALETTE
+     ========================================================================== */
+
+  /* Brand Blue */
+  --css-primitive-blue-100: #00327d;
+  --css-primitive-blue-deep: #0d358c;
+  --css-primitive-blue-70: #4d70a4;
+  --css-primitive-blue-60: #6684b1;
+  --css-primitive-blue-50: #8098be;
+  --css-primitive-blue-40: #99adcb;
+  --css-primitive-blue-30: #b3c2d8;
+  --css-primitive-blue-20: #ccd6e5;
+  --css-primitive-blue-15: #d9e0ec;
+  --css-primitive-blue-10: #e6ebf2;
+  --css-primitive-blue-5: #f2f5f9;
+  --css-primitive-blue-slate: #73859f;
+  --css-primitive-blue-2-transparent: rgba(0, 50, 125, 0.02);
+
+  /* Brand Cyan */
+  --css-primitive-cyan-aa: #0078bb;
+  --css-primitive-cyan-active: #008bca;
+  --css-primitive-cyan-100: #00a4e0;
+  --css-primitive-cyan-logo: #11a4de;
+  --css-primitive-cyan-40: #99dbf3;
+  --css-primitive-cyan-30: #b3e4f6;
+  --css-primitive-cyan-20: #d5edfa;
+  --css-primitive-cyan-10: #e6f6fc;
+  --css-primitive-cyan-hover: rgba(0, 164, 224, 0.1);
+
+  /* Brand Purple / SIA AI Assistant */
+  --css-primitive-purple-dark: #462564;
+  --css-primitive-purple-deep: #5b317c;
+  --css-primitive-purple-violet: #70317c;
+  --css-primitive-purple-indigo: #454f9a;
+  --css-primitive-purple-orchid: #8c439d;
+  --css-primitive-purple-bright-100: #9b50c8;
+  --css-primitive-purple-bright-active: #b44ccc;
+  --css-primitive-purple-bright-20: #ebdcf4;
+  --css-primitive-purple-bright-10: #f5eefa;
+  --css-primitive-purple-bright-5: #faf6fc;
+  --css-primitive-purple-hover: rgba(155, 80, 200, 0.1);
+  --css-primitive-purple-dark-transparent: rgba(70, 37, 100, 0.5);
+
+  /* Brand Magenta */
+  --css-primitive-magenta-dark: #a40664;
+  --css-primitive-magenta-vivid: #c91b82;
+  --css-primitive-magenta-rose: #f03a76;
+  --css-primitive-magenta-bright-100: #ff548c;
+  --css-primitive-magenta-bright-10: #ffeef4;
+
+  /* Green / Health & Success */
+  --css-primitive-green-dark-aa: #007d57;
+  --css-primitive-green-dark-100: #009467;
+  --css-primitive-green-dark-10: #e6f4f0;
+  --css-primitive-green-dark-5: #f2faf7;
+  --css-primitive-green-bright: #00e09d;
+  --css-primitive-green-success-web: #0e8411;
+  --css-primitive-green-success-dark: #107212;
+  --css-primitive-green-success-deep: #045005;
+  --css-primitive-green-success-light: #3ea325;
+
+  /* System Status (Red / Orange / Yellow) */
+  --css-primitive-red: #d53419;
+  --css-primitive-red-dark: #bd2d14;
+  --css-primitive-red-deep: #9d1700;
+  --css-primitive-red-10: #fee9e7;
+  --css-primitive-orange: #bb4d00;
+  --css-primitive-orange-20: #f6e9e1;
+  --css-primitive-orange-10: #fcf6f2;
+  --css-primitive-amber: #f89f1b;
+  --css-primitive-amber-dark: #8f6019;
+  --css-primitive-yellow: #ffc015;
+
+  /* Warm & Cool Neutrals */
+  --css-primitive-white: #ffffff;
+  --css-primitive-white-80: rgba(255, 255, 255, 0.8);
+  --css-primitive-white-50: rgba(255, 255, 255, 0.5);
+  --css-primitive-white-20: rgba(255, 255, 255, 0.2);
+  --css-primitive-white-10: rgba(255, 255, 255, 0.1);
+  --css-primitive-warm-alabaster: #fbfaf9;
+  --css-primitive-background-primary: #f7f7f4;
+  --css-primitive-gray-warm-bright: #f2f2ed;
+  --css-primitive-card-border: #e8e9e7;
+  --css-primitive-card-border-transparent: rgba(195, 197, 193, 0.4);
+  --css-primitive-gray-warm-dark: #dededc;
+  --css-primitive-gray-bright: #f2f2f2;
+  --css-primitive-gray: #e4e4e4;
+  --css-primitive-black-secondary: #646464;
+  --css-primitive-black: #000000;
+  --css-primitive-black-50: rgba(0, 0, 0, 0.5);
+  --css-primitive-black-25: rgba(0, 0, 0, 0.25);
+  --css-primitive-black-20: rgba(0, 0, 0, 0.2);
+  --css-primitive-black-10: rgba(0, 0, 0, 0.1);
+  --css-primitive-black-7: rgba(0, 0, 0, 0.07);
+  --css-primitive-black-5: rgba(0, 0, 0, 0.05);
+  --css-primitive-black-hover: rgba(0, 0, 0, 0.03);
+
+  /* ==========================================================================
+     SEMANTIC COLOR TOKENS
+     ========================================================================== */
+
+  /* Brand */
+  --css-color-brand-primary: var(--css-primitive-blue-100);
+  --css-color-brand-accent: var(--css-primitive-cyan-100);
+  --css-color-brand-interactive: var(--css-primitive-cyan-aa);
+  --css-color-brand-magenta: var(--css-primitive-magenta-dark);
+
+  /* Text */
+  --css-color-text-primary: var(--css-primitive-blue-100);
+  --css-color-text-secondary: var(--css-primitive-blue-70);
+  --css-color-text-muted: var(--css-primitive-blue-50);
+  --css-color-text-link: var(--css-primitive-blue-100);
+  --css-color-text-link-hover: var(--css-primitive-cyan-aa);
+  --css-color-text-inverse: var(--css-primitive-white);
+
+  /* Surfaces */
+  --css-color-surface-page: var(--css-primitive-background-primary);
+  --css-color-surface-card: var(--css-primitive-white);
+  --css-color-surface-subtle: var(--css-primitive-gray-warm-bright);
+  --css-color-surface-tint-blue: var(--css-primitive-blue-5);
+  --css-color-surface-tint-cyan: var(--css-primitive-cyan-10);
+  --css-color-surface-tint-purple: var(--css-primitive-purple-bright-5);
+  --css-color-surface-inverse: var(--css-primitive-blue-100);
+  --css-color-surface-overlay: var(--css-primitive-black-50);
+
+  /* Borders */
+  --css-color-border-default: var(--css-primitive-card-border);
+  --css-color-border-subtle: var(--css-primitive-gray-warm-bright);
+  --css-color-border-strong: var(--css-primitive-blue-70);
+  --css-color-border-input: var(--css-primitive-blue-30);
+  --css-color-border-focus: var(--css-primitive-blue-100);
+
+  /* Interactive Actions */
+  --css-color-action-primary-bg: var(--css-primitive-blue-100);
+  --css-color-action-primary-bg-hover: var(--css-primitive-cyan-aa);
+  --css-color-action-primary-bg-active: var(--css-primitive-cyan-active);
+  --css-color-action-primary-text: var(--css-primitive-white);
+  --css-color-action-secondary-bg: transparent;
+  --css-color-action-secondary-border: var(--css-primitive-blue-70);
+  --css-color-action-secondary-text: var(--css-primitive-blue-100);
+
+  /* AI / Voicebot (CSS SIA Palette) */
+  --css-color-ai-primary: var(--css-primitive-purple-indigo);
+  --css-color-ai-accent: var(--css-primitive-purple-orchid);
+  --css-color-ai-hover: var(--css-primitive-purple-bright-100);
+  --css-color-ai-active: var(--css-primitive-purple-bright-active);
+  --css-color-ai-surface: var(--css-primitive-purple-bright-10);
+
+  /* Semantic Status */
+  --css-color-status-success: var(--css-primitive-green-dark-aa);
+  --css-color-status-success-solid: var(--css-primitive-green-dark-100);
+  --css-color-status-success-bg: var(--css-primitive-green-dark-10);
+  --css-color-status-warning: var(--css-primitive-orange);
+  --css-color-status-warning-bg: var(--css-primitive-orange-10);
+  --css-color-status-warning-banner: var(--css-primitive-yellow);
+  --css-color-status-error: var(--css-primitive-red);
+  --css-color-status-error-dark: var(--css-primitive-red-dark);
+  --css-color-status-error-bg: var(--css-primitive-red-10);
+  --css-color-status-info: var(--css-primitive-cyan-aa);
+  --css-color-status-info-bg: var(--css-primitive-cyan-10);
+}

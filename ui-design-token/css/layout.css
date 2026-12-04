@@ -1,0 +1,98 @@
+/**
+ * CSS Insurance Switzerland — Layout, Grid & Container Tokens
+ * Sources: css.ch & my.css.ch
+ */
+
+:root {
+  /* Breakpoint reference values (CSS media queries cannot use var() directly) */
+  --css-breakpoint-xs: 360px;    /* 22.5em */
+  --css-breakpoint-sm: 600px;    /* 37.5em */
+  --css-breakpoint-md: 840px;    /* 52.5em */
+  --css-breakpoint-lg: 1024px;   /* 64em */
+  --css-breakpoint-xl: 1280px;   /* 80em */
+  --css-breakpoint-xxl: 1440px;  /* 90em */
+
+  /* Responsive grid */
+  --css-grid-cols: 4;
+  --css-grid-gap: 1rem;
+
+  /* Responsive container max-widths & offsets (css.ch) */
+  --css-container-max-width: calc(100% - 2 * 1rem);
+  --css-container-wide-max-width: calc(100% - 2 * 0.5rem);
+  --css-container-wide-extra-max-width: 100%;
+  --css-container-offset: 1rem;
+  --css-container-offset-wide: 0.5rem;
+
+  /* Application layout widths (my.css.ch) */
+  --css-app-width: 856px;
+  --css-app-width-narrow: 640px;
+  --css-app-width-extra-narrow: 480px;
+  --css-app-padding-mobile: 16px;
+  --css-app-padding-desktop: 64px;
+  --css-app-padding-overlay: 24px;
+
+  /* Navigation & Header chrome */
+  --css-nav-width-desktop: 296px;
+  --css-nav-height-mobile: 83px;
+  --css-header-bar-height: 4rem;
+  --css-logo-width-mobile: 64px;
+  --css-logo-width-desktop: 88px;
+  --css-logo-width-large: 140px;
+}
+
+@media (min-width: 22.5em) {
+  :root {
+    --css-container-max-width: calc(100% - 2 * 1.5rem);
+    --css-container-wide-max-width: calc(100% - 2 * 0.75rem);
+    --css-container-offset: 1.5rem;
+    --css-container-offset-wide: 0.75rem;
+  }
+}
+
+@media (min-width: 37.5em) {
+  :root {
+    --css-container-max-width: calc(100% - 2 * 3rem);
+    --css-container-wide-max-width: calc(100% - 2 * 1.5rem);
+    --css-container-offset: 3rem;
+    --css-container-offset-wide: 1.5rem;
+    --css-header-bar-height: 5rem;
+  }
+}
+
+@media (min-width: 52.5em) {
+  :root {
+    --css-grid-cols: 8;
+    --css-container-max-width: calc(100% - 2 * 3.5rem);
+    --css-container-wide-max-width: calc(100% - 2 * 1.75rem);
+    --css-container-offset: 3.5rem;
+    --css-container-offset-wide: 1.75rem;
+  }
+}
+
+@media (min-width: 64em) {
+  :root {
+    --css-grid-gap: 1.5rem;
+    --css-header-bar-height: 5.5rem;
+  }
+}
+
+@media (min-width: 80em) {
+  :root {
+    --css-grid-cols: 12;
+    --css-container-max-width: calc(100% - 2 * 4.5rem);
+    --css-container-wide-max-width: calc(100% - 2 * 2.25rem);
+    --css-container-offset: 4.5rem;
+    --css-container-offset-wide: 2.25rem;
+    --css-header-bar-height: 6rem;
+  }
+}
+
+@media (min-width: 90em) {
+  :root {
+    --css-container-max-width: 78rem;
+    --css-container-wide-max-width: 84rem;
+    --css-container-wide-extra-max-width: 90rem;
+    --css-container-offset: 0rem;
+    --css-container-offset-wide: 3rem;
+  }
+}

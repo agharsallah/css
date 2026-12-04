@@ -1,0 +1,39 @@
+{
+  "name": "@css-voicebot/ui-design-token",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Modular, reusable design tokens, fonts, colors, and UI primitives extracted from CSS Insurance Switzerland (css.ch & my.css.ch).",
+  "exports": {
+    ".": "./ts/index.ts",
+    "./css": "./css/index.css",
+    "./css/fonts": "./css/fonts.css",
+    "./css/colors": "./css/colors.css",
+    "./css/gradients": "./css/gradients.css",
+    "./css/typography": "./css/typography.css",
+    "./css/spacing": "./css/spacing.css",
+    "./css/layout": "./css/layout.css",
+    "./css/radii": "./css/radii.css",
+    "./css/shadows": "./css/shadows.css",
+    "./css/motion": "./css/motion.css",
+    "./css/layers": "./css/layers.css",
+    "./css/base": "./css/base.css",
+    "./css/components": "./css/components.css",
+    "./css/mycss-compat": "./css/mycss-compat.css",
+    "./tokens": "./tokens/index.json",
+    "./tokens/*": "./tokens/*.json",
+    "./ts/*": "./ts/*.ts",
+    "./tailwind/theme.css": "./tailwind/theme.css",
+    "./tailwind/preset": "./tailwind/preset.js",
+    "./assets/brand/*": "./assets/brand/*",
+    "./assets/fonts/*": "./assets/fonts/*"
+  },
+  "files": [
+    "assets",
+    "css",
+    "tailwind",
+    "tokens",
+    "ts",
+    "README.md"
+  ]
+}

@@ -1,0 +1,106 @@
+/**
+ * CSS Insurance Switzerland — Optional Base Brand Defaults
+ * Applies MuseoSans typography, CSS Dark Blue text (#00327d), warm off-white
+ * canvas (#f7f7f4), accessible links, and focus-visible rings.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--css-color-text-primary);
+  background-color: var(--css-color-surface-page);
+  font-family: var(--css-font-family-sans);
+  font-weight: var(--css-font-weight-light);
+  line-height: var(--css-line-height-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin-top: 0;
+  color: var(--css-color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: var(--css-typo-huge-size);
+  line-height: var(--css-typo-huge-lh-heading);
+  margin-bottom: var(--css-typo-spacing-large);
+  font-weight: var(--css-font-weight-light);
+}
+
+h2 {
+  font-size: var(--css-typo-smaller-huge-size);
+  line-height: var(--css-typo-smaller-huge-lh-heading);
+  margin-bottom: var(--css-typo-spacing-medium);
+  font-weight: var(--css-font-weight-light);
+}
+
+h3 {
+  font-size: var(--css-typo-bigger-big-size);
+  line-height: var(--css-typo-bigger-big-lh-heading);
+  margin-bottom: var(--css-typo-spacing-regular);
+  font-weight: var(--css-font-weight-light);
+}
+
+h4 {
+  font-size: var(--css-typo-big-size);
+  line-height: var(--css-typo-big-lh-heading);
+  margin-bottom: var(--css-typo-spacing-small);
+  font-weight: var(--css-font-weight-light);
+}
+
+h5 {
+  font-size: var(--css-typo-large-size);
+  line-height: var(--css-typo-large-lh-heading);
+  margin-bottom: var(--css-typo-spacing-tiny);
+  font-weight: var(--css-font-weight-medium);
+}
+
+h6 {
+  font-size: var(--css-typo-medium-size);
+  line-height: var(--css-typo-medium-lh-heading);
+  margin-bottom: var(--css-typo-spacing-tiny);
+  font-weight: var(--css-font-weight-medium);
+}
+
+a {
+  color: var(--css-color-text-link);
+  text-decoration: underline;
+  text-underline-offset: 0.3125rem;
+  text-decoration-thickness: 0.06em;
+  text-decoration-color: color-mix(in srgb, currentColor 70%, transparent);
+  transition: color var(--css-duration-fast) var(--css-easing-standard);
+}
+
+a:hover {
+  color: var(--css-color-text-link-hover);
+}
+
+:focus-visible {
+  outline: 0.125rem solid var(--css-color-border-focus);
+  outline-offset: 0.125rem;
+  box-shadow: 0 0 0 0.125rem var(--css-color-surface-card);
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--css-font-family-mono);
+}

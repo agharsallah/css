@@ -1,0 +1,55 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "shadow": {
+    "$type": "shadow",
+    "none": { "$value": "none" },
+    "sm": {
+      "$value": "0 8px 24px -12px rgba(0, 0, 0, 0.08)",
+      "$description": "myCSS subtle elevation (--mycss_box-shadow_s)"
+    },
+    "lg": {
+      "$value": "0 12px 24px -8px rgba(0, 0, 0, 0.08)",
+      "$description": "myCSS elevated card (--mycss_box-shadow_l)"
+    },
+    "xl": {
+      "$value": "0 12px 48px -8px rgba(0, 0, 0, 0.12)",
+      "$description": "myCSS modal / flyout elevation (--mycss_box-shadow_xl)"
+    },
+    "xl-up": {
+      "$value": "0 12px 48px 8px rgba(0, 0, 0, 0.12)",
+      "$description": "myCSS upward sticky bar elevation (--mycss_box-shadow_xl-up)"
+    },
+    "nav-item": {
+      "$value": "0 0 2px 0 rgba(0, 0, 0, 0.04), 0 2px 4px 0 rgba(0, 0, 0, 0.06), 0 8px 12px 0 rgba(0, 0, 0, 0.04)",
+      "$description": "myCSS active navigation pill (--mycss_box-shadow_nav-item)"
+    },
+    "card": {
+      "$value": "0 1rem 4rem rgba(98, 104, 116, 0.08), 0 0.5rem 1rem rgba(98, 104, 116, 0.04), 0 0.25rem 0.5rem rgba(98, 104, 116, 0.02), 0 0.125rem 0.125rem rgba(98, 104, 116, 0.01)",
+      "$description": "css.ch multi-layered soft card & notification elevation"
+    },
+    "card-hover": {
+      "$value": "0 1rem 1rem rgba(98, 104, 116, 0.01), 0 0.5rem 0.5rem rgba(98, 104, 116, 0.02), 0 0.25rem 0.25rem rgba(98, 104, 116, 0.04), 0 0.125rem 0.125rem rgba(98, 104, 116, 0.06)",
+      "$description": "css.ch interactive card hover elevation"
+    },
+    "card-pressed": {
+      "$value": "0 0.5rem 0.5rem rgba(98, 104, 116, 0.01), 0 0.25rem 0.25rem rgba(98, 104, 116, 0.04), 0 0.125rem 0.125rem rgba(98, 104, 116, 0.12)",
+      "$description": "css.ch compact pressed/subtle card shadow"
+    },
+    "focus-ring-primary": {
+      "$value": "0 0 0 0.125rem #ffffff, 0 0 0 0.25rem #00327d",
+      "$description": "Accessible double focus ring on light surfaces (css.ch)"
+    },
+    "focus-ring-cyan": {
+      "$value": "0 0 0 0.125rem #0078bb",
+      "$description": "Primary hover ring (css.ch)"
+    },
+    "focus-ring-ai": {
+      "$value": "0 0 0 0.125rem #9b50c8",
+      "$description": "CSS SIA / AI interactive purple ring (css.ch)"
+    },
+    "focus-ring-error": {
+      "$value": "inset 0 0 0 1px #d53419",
+      "$description": "Invalid input inner border ring (css.ch)"
+    }
+  }
+}

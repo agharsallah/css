@@ -1,0 +1,13 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "layer": {
+    "$type": "number",
+    "base": { "$value": 0 },
+    "raised": { "$value": 1 },
+    "nav": { "$value": 9, "$description": "--mycss_layer_nav" },
+    "flyout": { "$value": 99, "$description": "Dropdowns, popovers, tooltips (--mycss_layer_flyout)" },
+    "sticky": { "$value": 999, "$description": "Sticky headers & floating controls (--mycss_layer_sticky)" },
+    "overlay": { "$value": 9999, "$description": "Modals, drawers, voice overlays (--mycss_layer_overlay)" },
+    "above-overlay": { "$value": 99999, "$description": "Toasts, critical alerts above modals (--mycss_layer_above-overlay)" }
+  }
+}

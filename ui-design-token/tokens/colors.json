@@ -1,0 +1,164 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "color": {
+    "$type": "color",
+    "primitive": {
+      "blue": {
+        "100": { "$value": "#00327d", "$description": "CSS Dark Blue — primary brand navy, headings, default body text (--mycss_color_blue)" },
+        "deep": { "$value": "#0d358c", "$description": "CSS Deep Blue — active dark-blue button state (css.ch)" },
+        "70": { "$value": "#4d70a4", "$description": "CSS Blue 70% — secondary text, meta navigation, subtle borders (--mycss_color_blue-70)" },
+        "60": { "$value": "#6684b1", "$description": "CSS Blue 60% (--mycss_color_blue-60)" },
+        "50": { "$value": "#8098be", "$description": "CSS Blue 50% (--mycss_color_blue-50)" },
+        "40": { "$value": "#99adcb", "$description": "CSS Blue 40% (--mycss_color_blue-40)" },
+        "30": { "$value": "#b3c2d8", "$description": "CSS Blue 30% (--mycss_color_blue-30)" },
+        "20": { "$value": "#ccd6e5", "$description": "CSS Blue 20% (--mycss_color_blue-20)" },
+        "15": { "$value": "#d9e0ec", "$description": "CSS Blue 15% (--mycss_color_blue-15)" },
+        "10": { "$value": "#e6ebf2", "$description": "CSS Blue 10% (--mycss_color_blue-10)" },
+        "5": { "$value": "#f2f5f9", "$description": "CSS Blue 5% — light tinted surface (--mycss_color_blue-5)" },
+        "slate": { "$value": "#73859f", "$description": "Muted blue-slate accent (css.ch)" },
+        "2-transparent": { "$value": "rgba(0, 50, 125, 0.02)", "$description": "Ultra-subtle blue wash (--mycss_color_blue-2-transparent)" }
+      },
+      "cyan": {
+        "aa": { "$value": "#0078bb", "$description": "CSS Action Cyan AA — WCAG AA interactive links, primary hover (--mycss_color_cyan-aa)" },
+        "active": { "$value": "#008bca", "$description": "CSS Mid Cyan — active pressed button state (css.ch)" },
+        "100": { "$value": "#00a4e0", "$description": "CSS Brand Cyan — wordmark logo, brand highlights, gradient end (--mycss_color_cyan-100)" },
+        "logo": { "$value": "#11a4de", "$description": "CSS Favicon Cyan variant (css.ch favicon.svg)" },
+        "40": { "$value": "#99dbf3", "$description": "CSS Cyan 40% (--mycss_color_cyan-40)" },
+        "30": { "$value": "#b3e4f6", "$description": "CSS Cyan 30% (--mycss_color_cyan-30)" },
+        "20": { "$value": "#d5edfa", "$description": "CSS Cyan 20% (--mycss_color_cyan-20)" },
+        "10": { "$value": "#e6f6fc", "$description": "CSS Cyan 10% — light cyan callout surface (--mycss_color_cyan-10)" },
+        "hover": { "$value": "rgba(0, 164, 224, 0.1)", "$description": "Cyan translucent hover wash (--mycss_color_cyan-hover)" }
+      },
+      "purple": {
+        "dark": { "$value": "#462564", "$description": "CSS Dark Purple (--mycss_color_purple-dark)" },
+        "deep": { "$value": "#5b317c", "$description": "CSS Deep Purple — campaign & editorial accent (css.ch)" },
+        "violet": { "$value": "#70317c", "$description": "CSS Violet accent (css.ch)" },
+        "indigo": { "$value": "#454f9a", "$description": "CSS SIA Indigo — AI/assistant gradient start (css.ch & myCSS)" },
+        "orchid": { "$value": "#8c439d", "$description": "CSS SIA Orchid — AI/assistant gradient end (css.ch & myCSS)" },
+        "bright-100": { "$value": "#9b50c8", "$description": "CSS Bright Purple — SIA hover & purple focus highlight (--mycss_color_purple-bright-100)" },
+        "bright-active": { "$value": "#b44ccc", "$description": "CSS Bright Purple active state (css.ch)" },
+        "bright-20": { "$value": "#ebdcf4", "$description": "CSS Purple 20% (--mycss_color_purple-bright-20)" },
+        "bright-10": { "$value": "#f5eefa", "$description": "CSS Purple 10% (--mycss_color_purple-bright-10)" },
+        "bright-5": { "$value": "#faf6fc", "$description": "CSS Purple 5% (--mycss_color_purple-bright-5)" },
+        "hover": { "$value": "rgba(155, 80, 200, 0.1)", "$description": "Purple hover wash (--mycss_color_purple-hover)" },
+        "dark-transparent": { "$value": "rgba(70, 37, 100, 0.5)", "$description": "Dark purple translucent overlay (--mycss_color_purple-dark-transparent-20)" }
+      },
+      "magenta": {
+        "dark": { "$value": "#a40664", "$description": "CSS Magenta Dark — health/vitality campaign & highlights (--mycss_color_magenta-dark)" },
+        "vivid": { "$value": "#c91b82", "$description": "CSS Vivid Magenta (css.ch)" },
+        "rose": { "$value": "#f03a76", "$description": "CSS Rose Pink accent (css.ch)" },
+        "bright-100": { "$value": "#ff548c", "$description": "CSS Bright Magenta (--mycss_color_magenta-bright-100)" },
+        "bright-10": { "$value": "#ffeef4", "$description": "CSS Bright Magenta 10% tint (--mycss_color_magenta-bright-10)" }
+      },
+      "green": {
+        "dark-aa": { "$value": "#007d57", "$description": "CSS Green Dark AA — accessible green text/icons (--mycss_color_green-dark-aa)" },
+        "dark-100": { "$value": "#009467", "$description": "CSS Green Dark 100 (--mycss_color_green-dark-100)" },
+        "dark-10": { "$value": "#e6f4f0", "$description": "CSS Green Dark 10% surface (--mycss_color_green-dark-10)" },
+        "dark-5": { "$value": "#f2faf7", "$description": "CSS Green Dark 5% surface (--mycss_color_green-dark-5)" },
+        "bright": { "$value": "#00e09d", "$description": "CSS Bright Mint Green (--mycss_color_green-bright)" },
+        "success-web": { "$value": "#0e8411", "$description": "Web notification success green (css.ch)" },
+        "success-dark": { "$value": "#107212", "$description": "Web dark success green (css.ch)" },
+        "success-deep": { "$value": "#045005", "$description": "Web deep success green (css.ch)" },
+        "success-light": { "$value": "#3ea325", "$description": "Web light success green (css.ch)" }
+      },
+      "system": {
+        "red": { "$value": "#d53419", "$description": "CSS System Red — errors, destructive states (--mycss_color_system-red)" },
+        "red-dark": { "$value": "#bd2d14", "$description": "Dark error red (css.ch)" },
+        "red-deep": { "$value": "#9d1700", "$description": "Deep error red (css.ch)" },
+        "red-10": { "$value": "#fee9e7", "$description": "Error tint surface (--mycss_color_system-red-10)" },
+        "orange": { "$value": "#bb4d00", "$description": "CSS System Orange — warnings (--mycss_color_system-orange)" },
+        "orange-20": { "$value": "#f6e9e1", "$description": "Warning tint 20% (--mycss_color_system-orange-20)" },
+        "orange-10": { "$value": "#fcf6f2", "$description": "Warning tint 10% (--mycss_color_system-orange-10)" },
+        "amber": { "$value": "#f89f1b", "$description": "Warm amber highlight (css.ch)" },
+        "amber-dark": { "$value": "#8f6019", "$description": "Dark amber text/border (css.ch)" },
+        "yellow": { "$value": "#ffc015", "$description": "Warning banner yellow (css.ch)" }
+      },
+      "neutral": {
+        "white": { "$value": "#ffffff", "$description": "Pure white (--mycss_color_white)" },
+        "white-80": { "$value": "rgba(255, 255, 255, 0.8)", "$description": "White 80% (--mycss_color_white-80)" },
+        "white-50": { "$value": "rgba(255, 255, 255, 0.5)", "$description": "White 50% (--mycss_color_white-50)" },
+        "white-20": { "$value": "rgba(255, 255, 255, 0.2)", "$description": "White 20% (--mycss_color_white-20)" },
+        "white-10": { "$value": "rgba(255, 255, 255, 0.1)", "$description": "White 10% (--mycss_color_white-10)" },
+        "warm-alabaster": { "$value": "#fbfaf9", "$description": "Subtle warm white (css.ch)" },
+        "background-primary": { "$value": "#f7f7f4", "$description": "CSS Primary Warm Page Background (--mycss_color_background-primary)" },
+        "gray-warm-bright": { "$value": "#f2f2ed", "$description": "CSS Warm Stone Surface — cards, sections, dividers (--mycss_color_gray-warm-bright)" },
+        "card-border": { "$value": "#e8e9e7", "$description": "CSS Card Border (--mycss_color_card-border)" },
+        "card-border-transparent": { "$value": "rgba(195, 197, 193, 0.4)", "$description": "CSS Translucent Card Border (--mycss_color_card-border-transparent)" },
+        "gray-warm-dark": { "$value": "#dededc", "$description": "CSS Warm Gray Dark border (--mycss_color_gray-warm-dark)" },
+        "gray-bright": { "$value": "#f2f2f2", "$description": "Cool Light Gray (--mycss_color_gray-bright)" },
+        "gray": { "$value": "#e4e4e4", "$description": "Neutral Gray (--mycss_color_gray)" },
+        "black-secondary": { "$value": "#646464", "$description": "Neutral Secondary Text (--mycss_color_black-secondary)" },
+        "black": { "$value": "#000000", "$description": "Pure Black (--mycss_color_black)" },
+        "black-50": { "$value": "rgba(0, 0, 0, 0.5)", "$description": "Backdrop overlay 50% (--mycss_color_black-50)" },
+        "black-25": { "$value": "rgba(0, 0, 0, 0.25)", "$description": "Overlay 25% (--mycss_color_black-25)" },
+        "black-20": { "$value": "rgba(0, 0, 0, 0.2)", "$description": "Overlay 20% (--mycss_color_black-20)" },
+        "black-10": { "$value": "rgba(0, 0, 0, 0.1)", "$description": "Subtle divider 10% (--mycss_color_black-10)" },
+        "black-7": { "$value": "rgba(0, 0, 0, 0.07)", "$description": "Hairline 7% (--mycss_color_black-7)" },
+        "black-5": { "$value": "rgba(0, 0, 0, 0.05)", "$description": "Subtle fill 5% (--mycss_color_black-5)" },
+        "black-hover": { "$value": "rgba(0, 0, 0, 0.03)", "$description": "Row hover wash 3% (--mycss_color_black-hover)" }
+      }
+    },
+    "semantic": {
+      "brand": {
+        "primary": { "$value": "{color.primitive.blue.100}", "$description": "Primary brand dark blue (#00327d)" },
+        "accent": { "$value": "{color.primitive.cyan.100}", "$description": "Brand cyan wordmark & highlight (#00a4e0)" },
+        "interactive": { "$value": "{color.primitive.cyan.aa}", "$description": "WCAG AA interactive blue (#0078bb)" },
+        "magenta": { "$value": "{color.primitive.magenta.dark}", "$description": "Secondary brand magenta (#a40664)" }
+      },
+      "text": {
+        "primary": { "$value": "{color.primitive.blue.100}", "$description": "Default headings and body text (#00327d)" },
+        "secondary": { "$value": "{color.primitive.blue.70}", "$description": "Muted captions, metadata, helper text (#4d70a4)" },
+        "muted": { "$value": "{color.primitive.blue.50}", "$description": "Placeholders and disabled hints (#8098be)" },
+        "link": { "$value": "{color.primitive.blue.100}", "$description": "Default inline link color (#00327d)" },
+        "link-hover": { "$value": "{color.primitive.cyan.aa}", "$description": "Link hover color (#0078bb)" },
+        "inverse": { "$value": "{color.primitive.neutral.white}", "$description": "Text on dark or gradient surfaces (#ffffff)" }
+      },
+      "surface": {
+        "page": { "$value": "{color.primitive.neutral.background-primary}", "$description": "Warm app page canvas (#f7f7f4)" },
+        "card": { "$value": "{color.primitive.neutral.white}", "$description": "Elevated card / modal surface (#ffffff)" },
+        "subtle": { "$value": "{color.primitive.neutral.gray-warm-bright}", "$description": "Warm stone section & panel fill (#f2f2ed)" },
+        "tint-blue": { "$value": "{color.primitive.blue.5}", "$description": "Cool blue-tinted panel (#f2f5f9)" },
+        "tint-cyan": { "$value": "{color.primitive.cyan.10}", "$description": "Cyan info callout fill (#e6f6fc)" },
+        "tint-purple": { "$value": "{color.primitive.purple.bright-5}", "$description": "AI / assistant subtle fill (#faf6fc)" },
+        "inverse": { "$value": "{color.primitive.blue.100}", "$description": "Dark blue header/banner surface (#00327d)" },
+        "overlay": { "$value": "{color.primitive.neutral.black-50}", "$description": "Modal backdrop scrim" }
+      },
+      "border": {
+        "default": { "$value": "{color.primitive.neutral.card-border}", "$description": "Default card & container border (#e8e9e7)" },
+        "subtle": { "$value": "{color.primitive.neutral.gray-warm-bright}", "$description": "Section hairline divider (#f2f2ed)" },
+        "strong": { "$value": "{color.primitive.blue.70}", "$description": "Secondary button & input border (#4d70a4)" },
+        "input": { "$value": "{color.primitive.blue.30}", "$description": "Form input resting border (#b3c2d8)" },
+        "focus": { "$value": "{color.primitive.blue.100}", "$description": "Keyboard focus outline (#00327d)" }
+      },
+      "action": {
+        "primary-bg": { "$value": "{color.primitive.blue.100}", "$description": "Primary CTA background (#00327d)" },
+        "primary-bg-hover": { "$value": "{color.primitive.cyan.aa}", "$description": "Primary CTA hover (#0078bb)" },
+        "primary-bg-active": { "$value": "{color.primitive.cyan.active}", "$description": "Primary CTA pressed (#008bca)" },
+        "primary-text": { "$value": "{color.primitive.neutral.white}", "$description": "Primary CTA label (#ffffff)" },
+        "secondary-bg": { "$value": "transparent", "$description": "Secondary button fill" },
+        "secondary-border": { "$value": "{color.primitive.blue.70}", "$description": "Secondary button border (#4d70a4)" },
+        "secondary-text": { "$value": "{color.primitive.blue.100}", "$description": "Secondary button label (#00327d)" }
+      },
+      "ai": {
+        "primary": { "$value": "{color.primitive.purple.indigo}", "$description": "CSS SIA / Voicebot AI primary indigo (#454f9a)" },
+        "accent": { "$value": "{color.primitive.purple.orchid}", "$description": "CSS SIA / Voicebot AI orchid (#8c439d)" },
+        "hover": { "$value": "{color.primitive.purple.bright-100}", "$description": "AI interactive hover & focus ring (#9b50c8)" },
+        "active": { "$value": "{color.primitive.purple.bright-active}", "$description": "AI interactive pressed state (#b44ccc)" },
+        "surface": { "$value": "{color.primitive.purple.bright-10}", "$description": "AI badge / bubble background (#f5eefa)" }
+      },
+      "status": {
+        "success": { "$value": "{color.primitive.green.dark-aa}", "$description": "Success foreground WCAG AA (#007d57)" },
+        "success-solid": { "$value": "{color.primitive.green.dark-100}", "$description": "Success solid fill (#009467)" },
+        "success-bg": { "$value": "{color.primitive.green.dark-10}", "$description": "Success callout surface (#e6f4f0)" },
+        "warning": { "$value": "{color.primitive.system.orange}", "$description": "Warning foreground (#bb4d00)" },
+        "warning-bg": { "$value": "{color.primitive.system.orange-10}", "$description": "Warning callout surface (#fcf6f2)" },
+        "warning-banner": { "$value": "{color.primitive.system.yellow}", "$description": "High-visibility warning banner (#ffc015)" },
+        "error": { "$value": "{color.primitive.system.red}", "$description": "Error foreground & border (#d53419)" },
+        "error-dark": { "$value": "{color.primitive.system.red-dark}", "$description": "Error hover/emphasis (#bd2d14)" },
+        "error-bg": { "$value": "{color.primitive.system.red-10}", "$description": "Error callout surface (#fee9e7)" },
+        "info": { "$value": "{color.primitive.cyan.aa}", "$description": "Info foreground (#0078bb)" },
+        "info-bg": { "$value": "{color.primitive.cyan.10}", "$description": "Info callout surface (#e6f6fc)" }
+      }
+    }
+  }
+}

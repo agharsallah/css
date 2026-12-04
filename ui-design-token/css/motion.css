@@ -1,0 +1,38 @@
+/**
+ * CSS Insurance Switzerland — Motion, Durations & Easing Tokens
+ * Sources: my.css.ch (--mycss_transition_*, --mycss_hover_*) & css.ch
+ */
+
+:root {
+  --css-motion-multiplier: 1;
+
+  /* Durations */
+  --css-duration-instant: calc(100ms * var(--css-motion-multiplier));
+  --css-duration-fast: calc(150ms * var(--css-motion-multiplier));
+  --css-duration-short: calc(200ms * var(--css-motion-multiplier));
+  --css-duration-base: calc(250ms * var(--css-motion-multiplier));
+  --css-duration-medium: calc(300ms * var(--css-motion-multiplier));
+  --css-duration-slow: calc(400ms * var(--css-motion-multiplier));
+  --css-duration-long: calc(500ms * var(--css-motion-multiplier));
+
+  /* Easing Curves */
+  --css-easing-linear: linear;
+  --css-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --css-easing-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --css-easing-accelerate: cubic-bezier(0.4, 0, 1, 1);
+  --css-easing-mycss: cubic-bezier(0.39, 0.575, 0.565, 1);
+  --css-easing-hover-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --css-easing-bounce: cubic-bezier(0.52, 1.99, 0.69, 1.62);
+
+  /* Hover offsets */
+  --css-hover-offset-lift: -8px;
+  --css-hover-offset-drop: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --css-motion-multiplier: 0;
+    --css-hover-offset-lift: 0px;
+    --css-hover-offset-drop: 0px;
+  }
+}

@@ -1,0 +1,74 @@
+/**
+ * CSS Insurance Switzerland — Font Faces (MuseoSans)
+ * Sources: css.ch & my.css.ch
+ *
+ * Weights available:
+ *   100 (Thin), 300 (Light / default body), 400 (mapped to 300 as in myCSS),
+ *   500 (Medium / UI labels & buttons), 700 (Bold)
+ *   plus 300 Italic & 500 Italic.
+ */
+
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-100.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-300.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-300-Italic.woff2") format("woff2");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Alias 400 to MuseoSans 300 (matches my.css.ch body weight mapping) */
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-300.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-300-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-500-Italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MuseoSans";
+  src: url("../assets/fonts/MuseoSans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
