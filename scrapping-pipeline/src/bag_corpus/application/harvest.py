@@ -11,6 +11,7 @@ from bag_corpus.domain.ports import (
     FetchDisallowed,
     NoContent,
     PageRepository,
+    PageSource,
     RunLog,
     SiteGateway,
     SiteUnavailable,
@@ -20,7 +21,7 @@ PROGRESS_EVERY = 100
 
 
 def _store_raw(ctx: Context, snapshot: PageSnapshot, kind: str):  # noqa: ANN202
-    ext = "json"
+    ext = snapshot.raw_format or "json"
     return lambda: ctx.blobs.put(snapshot.raw, kind=kind, extension=ext) if snapshot.raw else (None, None)
 
 
@@ -35,15 +36,18 @@ def _limit_per_language(locators: list[PageLocator], limit: int) -> list[PageLoc
 
 
 def harvest_pages(
-    ctx: Context, site: SiteGateway, repo: PageRepository, runs: RunLog, *,
+    ctx: Context, site: PageSource, repo: PageRepository, runs: RunLog, *,
     langs: Sequence[Language], limit: int | None = None, force: bool = False, site_marker: str | None = None,
+    step: str = "pages", source: SourceKind = SourceKind.PAGE,
 ) -> StepResult:
     """Fetch every page of the inventory once. A complete sweep (no ``limit``) also tombstones pages that the
     site no longer lists for ``removed_after_missing_runs`` sweeps in a row. When the site has published
-    nothing since the last complete sweep, the run stops after one request."""
-    log = ctx.log.bind(step="pages")
+    nothing since the last complete sweep, the run stops after one request. When discovery already knows a
+    page's id and last change (a sitemap's lastmod) and the stored version has that date, the page is not
+    fetched again (``force`` fetches everything)."""
+    log = ctx.log.bind(step=step)
     result = StepResult(status="succeeded")
-    last = runs.last_run("pages")
+    last = runs.last_run(step)
     if (not force and limit is None and site_marker and last and last.get("site_marker") == site_marker
             and (last.get("stats") or {}).get("complete")):
         result.status = "skipped"
@@ -59,6 +63,13 @@ def harvest_pages(
     result.stats["attempted"] = len(locators)
 
     for n, loc in enumerate(locators, 1):
+        if not force and loc.hint_id and loc.hint_updated_at:
+            key = PageKey(source, loc.hint_id)
+            if repo.current_source_updated_at(key) == loc.hint_updated_at:
+                repo.touch(key, run_id=ctx.run_id)
+                result.stats["not_modified"] += 1
+                ctx.progress(n, len(locators), phase=step, **result.stats)
+                continue
         try:
             snapshot = site.fetch_page(loc)
         except SiteUnavailable:
@@ -81,15 +92,15 @@ def harvest_pages(
             log.info(f"page.{saved.change.value}", key=str(snapshot.key), url=snapshot.url, version=saved.version_no)
         if snapshot.metadata.get("unknown_components"):
             result.stats["pages_with_unknown_components"] += 1
-        ctx.progress(n, len(locators), phase="pages", **result.stats)
+        ctx.progress(n, len(locators), phase=step, **result.stats)
         if n % PROGRESS_EVERY == 0:
-            log.info("pages.progress", done=n, total=len(locators), **{k: v for k, v in result.stats.items()
+            log.info(f"{step}.progress", done=n, total=len(locators), **{k: v for k, v in result.stats.items()
                                                                        if isinstance(v, int)})
 
     attempted = len(locators)
     error_ratio = result.stats["errors"] / attempted if attempted else 0
     if complete and attempted and error_ratio < 0.02:
-        removed = repo.mark_missing(SourceKind.PAGE, run_id=ctx.run_id, langs=langs,
+        removed = repo.mark_missing(source, run_id=ctx.run_id, langs=langs,
                                     threshold=ctx.settings.removed_after_missing_runs)
         result.stats["removed"] = len(removed)
         for key in removed:

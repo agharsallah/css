@@ -7,7 +7,7 @@ into a **versioned, multilingual Markdown corpus** for retrieval-augmented gener
   and every **document** (PDF, DOCX) those pages link to, with the text extracted;
 - **Postgres** as the system of record: append-only versions, tombstones, full-text search per language, exact
   substring matching, and an audit log of every HTTP request;
-- **Qdrant** for vector search, with embeddings computed **locally** (`intfloat/multilingual-e5-large`: one
+- **Qdrant** for vector search, with embeddings computed **locally** (`multilingual-e5-large`, int8-quantized: one
   vector space for all four languages, and no text leaves the server);
 - a **Markdown export** with governance front matter, for any other loader;
 - a small **dashboard** showing what was collected, how often, how politely, and what changed.
@@ -99,6 +99,25 @@ module (`livingdocs.py`). A CMS component the renderer does not know is counted 
 (`pages_with_unknown_components` in the run stats), so a site redesign shows up on the dashboard instead of
 silently losing text.
 
+## Second source: www.css.ch (step `css_pages`)
+
+The insurer's public pages (by default the private-customer section in de/fr/it/en, ≈ 5,200 pages; setting
+`BAGCORPUS_CSS_SECTIONS`) are collected as source `css_page` next to the BAG pages, through the same use case
+(`harvest_pages`) and the same polite client.
+
+- **Inventory**: the four language sitemaps named in css.ch's robots.txt. Author profiles, search, error and
+  newsletter pages are skipped. Insurance pages come first, then services, then the health magazine.
+- **Incremental**: every sitemap entry has a `lastmod`. A page whose stored version carries the same date is not
+  fetched again, so after the first sweep (≈ 1.5 h at 1 request/s) a run costs 4 sitemap requests plus the
+  changed pages. `--force` re-fetches everything.
+- **Parsing** (`infrastructure/css_pages.py`): server-rendered AEM HTML, no browser needed. The content modules
+  of `main#l-main` become Markdown: text, FAQ accordions (one `###` heading per question), product
+  comparison tables (one column per tier, ✓ / – / the amount) and download lists. Teasers, navigation, forms,
+  calculators and service cards are dropped; an unknown module is kept and counted in `unknown_components`.
+- **Identity**: the language path (`en/private-customers/…/telmed`); the German path is the translation group.
+  Linked PDFs under `/content/dam/` become documents (`css_…` media ids), re-checked when their page changes.
+- **Indexing order**: German, then French, Italian, English; within a language css.ch pages first.
+
 ## Data model and versioning
 
 Three layers:
@@ -162,19 +181,29 @@ the embedding model, so every retrieved chunk can be cited and traced back to a 
 
 ## Querying (for the RAG side)
 
+Both sites are in Postgres, query-ready, as soon as a page is collected (no need to wait for embedding).
+Connect as the read-only role `bag_corpus_reader` (or the owner) and use the query layer below; the storage tables
+underneath may change, these names will not.
+
+| Object | One row per | Use |
+|---|---|---|
+| `corpus.content` | live page of bag.admin.ch or css.ch: `id`, `site`, `kind`, `lang`, `url`, `title`, `description`, `markdown`, `content_type`, `translation_group`, `translations`, `published_at`, `source_updated_at`, `collected_at`, `version`, `keywords`, `breadcrumb`, `author` | whole pages, filters, joins |
+| `corpus.content_chunk` | passage: `id` (= Qdrant point id), `content_id`, `site`, `lang`, `title`, `url`, `heading_path`, `text` | fetch the passages a vector search returned |
+| `corpus.search_content(q, lang, site, lim)` | ranked full-text hit with a `«highlighted»` snippet; without `lang`, all four languages, each page with its own stemming | keyword search |
+| `corpus.find_exact(q, lang, site, lim)` | case-insensitive substring hit (trigram index) with the text around it | amounts, article numbers, phone numbers, product names |
+
 ```sql
--- ranked full text in the chunk's own language (German stemming for de, French for fr…)
-SELECT title, url, heading_path, ts_headline(corpus.ts_config(lang), text, q) AS snippet
-FROM corpus.chunk, websearch_to_tsquery('german', 'Franchise Selbstbehalt') q
-WHERE lang = 'de' AND search @@ q ORDER BY ts_rank_cd(search, q) DESC LIMIT 10;
-
--- exact wording (trigram index): amounts, article numbers, product names
-SELECT title, url, text FROM corpus.chunk WHERE text ILIKE '%CHF 700%';
-
--- current page by URL, its versions, its translations
-SELECT * FROM corpus.current_page WHERE url = 'https://www.bag.admin.ch/de/…';
-SELECT * FROM corpus.translation_group WHERE group_id = 'Wgpq8hXvEsqm';
+SELECT id, url, snippet FROM corpus.search_content('Franchise ändern', lang => 'de', lim => 5);
+SELECT id, url, snippet FROM corpus.search_content('assurance complémentaire', site => 'css.ch');
+SELECT id, url, snippet FROM corpus.find_exact('Art. 64a KVG');
+SELECT title, url, markdown FROM corpus.content WHERE site = 'css.ch' AND content_type = 'insurance' AND lang = 'fr';
+SELECT c.lang, c.url FROM corpus.content c WHERE c.translation_group = (
+    SELECT translation_group FROM corpus.content WHERE url = 'https://www.css.ch/de/privatkunden/richtig-versichert.html');
+SELECT * FROM corpus.content_chunk WHERE id = ANY('{…point ids from Qdrant…}'::uuid[]);
 ```
+
+`site` is `bag.admin.ch` or `css.ch`; `kind` is `page`, `press_release` or `css_page`; for css.ch pages
+`content_type` is the section (`insurance`, `service`, `health`).
 
 Vector search: collection `bag_corpus`, cosine distance, filter on `lang` / `owner_kind` / `content_type`.
 Embed the query with the same model and the `query: ` prefix (`bagcorpus search --mode vector` shows how).

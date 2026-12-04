@@ -17,9 +17,10 @@ from bag_corpus.application import documents, export, harvest, indexing
 from bag_corpus.application.context import Context, StepResult
 from bag_corpus.application.pipeline import STEPS, Step, run_pipeline
 from bag_corpus.config import Settings
-from bag_corpus.domain.model import Language
+from bag_corpus.domain.model import Language, SourceKind
 from bag_corpus.infrastructure import postgres, queries
 from bag_corpus.infrastructure.bag_site import BagSite
+from bag_corpus.infrastructure.css_site import CssSite
 from bag_corpus.infrastructure.extract import DefaultExtractor
 from bag_corpus.infrastructure.http import PoliteClient
 from bag_corpus.infrastructure.storage import FileBlobStore
@@ -52,6 +53,7 @@ class App:
         self.blobs = FileBlobStore(settings.raw_dir)
         self._client: PoliteClient | None = None
         self._site: BagSite | None = None
+        self._css: CssSite | None = None
         self._embedder = None
         self._vectors = None
 
@@ -80,6 +82,13 @@ class App:
                                  publisher_id=s.news_publisher_id)
         return self._site
 
+    @property
+    def css(self) -> CssSite:
+        if self._css is None:
+            self._css = CssSite(self.client, base_url=self.settings.css_base_url,
+                                sections=self.settings.css_section_list)
+        return self._css
+
     def vector_adapters(self, *, enabled: bool = True):  # noqa: ANN201
         s = self.settings
         if not enabled or not s.qdrant_url:
@@ -103,6 +112,12 @@ class App:
         self.repo.set_site_marker(ctx.run_id, marker)
         return harvest.harvest_pages(ctx, self.site, self.repo, self.repo, langs=langs, limit=limit, force=force,
                                      site_marker=marker)
+
+    def _css_pages(self, ctx: Context, *, langs: Sequence[Language], limit: int | None, force: bool) -> StepResult:
+        marker = self.css.site_marker()
+        self.repo.set_site_marker(ctx.run_id, marker)
+        return harvest.harvest_pages(ctx, self.css, self.repo, self.repo, langs=langs, limit=limit, force=force,
+                                     site_marker=marker, step="css_pages", source=SourceKind.CSS_PAGE)
 
     def _press(self, ctx: Context, *, langs: Sequence[Language], limit: int | None,
                since: datetime | None) -> StepResult:
@@ -136,6 +151,7 @@ class App:
         actions = {
             "pages": partial(self._pages, langs=langs, limit=limit, force=force),
             "press_releases": partial(self._press, langs=langs, limit=limit, since=since),
+            "css_pages": partial(self._css_pages, langs=langs, limit=limit, force=force),
             "documents": partial(self._documents, limit=None if limit is None else limit * 5),
             "export": self._export,
             "index": partial(self._index, limit=None, vectors=vectors, rebuild=rebuild),

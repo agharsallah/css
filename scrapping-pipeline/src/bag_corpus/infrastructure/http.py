@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 import httpx
 import structlog
 
+from bag_corpus.domain.model import DocumentRef, FetchedFile, FetchOutcome, sha256_bytes
 from bag_corpus.domain.ports import FetchDisallowed, SiteUnavailable
 
 log = structlog.get_logger(__name__)
@@ -228,3 +229,21 @@ def _parse_retry_after(value: str) -> float | None:
     except (TypeError, ValueError):
         return None
     return max(0.0, when.timestamp() - time.time())
+
+
+def fetch_file(http: PoliteClient, ref: DocumentRef, *, etag: str | None, last_modified: str | None) -> FetchedFile:
+    """A linked file by plain (conditional) GET: any site's documents download the same way."""
+    headers = {}
+    if etag:
+        headers["If-None-Match"] = etag
+    if last_modified:
+        headers["If-Modified-Since"] = last_modified
+    r = http.get(ref.download_url, purpose="document", headers=headers or None)
+    if r.status == 304:
+        return FetchedFile(ref, FetchOutcome.NOT_MODIFIED, etag=etag, last_modified=last_modified)
+    if r.status in (404, 410):
+        return FetchedFile(ref, FetchOutcome.NOT_FOUND)
+    if not r.ok:
+        return FetchedFile(ref, FetchOutcome.ERROR)
+    return FetchedFile(ref, FetchOutcome.OK, content=r.content, sha256=sha256_bytes(r.content),
+                       etag=r.headers.get("etag"), last_modified=r.headers.get("last-modified"))

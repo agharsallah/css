@@ -3,7 +3,7 @@
 <h1>Browse the corpus</h1>
 <form class="filters" method="get">
 <label>type <select name="kind" onchange="this.form.submit()">
-{% for v, l in [("page","pages"),("press_release","press releases"),("document","documents")] %}<option value="{{ v }}" {{ "selected" if f.kind == v }}>{{ l }}</option>{% endfor %}</select></label>
+{% for v, l in [("page","BAG pages"),("press_release","BAG press releases"),("css_page","css.ch pages"),("document","documents")] %}<option value="{{ v }}" {{ "selected" if f.kind == v }}>{{ l }}</option>{% endfor %}</select></label>
 <label>language <select name="lang" onchange="this.form.submit()"><option value="">all</option>
 {% for l in langs %}<option value="{{ l.value }}" {{ "selected" if f.lang == l.value }}>{{ l.value }}</option>{% endfor %}</select></label>
 <label>state <select name="state" onchange="this.form.submit()">

@@ -240,3 +240,59 @@ def test_export_items_selects_whole_pages_and_documents_by_topic(pg_corpus, pg_c
     assert queries.export_items(pg_conn, q="Krankenversicherung", kind="page", count_only=True) == 1
     assert owners(queries.export_items(pg_conn, q="prim", match="title", kind="page")) == ["page:ld_3"]
     assert len(queries.export_items(pg_conn, kind="page", lang="de")) == 2
+
+
+# ---------------------------------------------------------------- query API (views and SQL functions)
+def css_snapshot(path: str, lang: Language, markdown: str):  # noqa: ANN201
+    from bag_corpus.domain.model import PageKey, SourceKind
+
+    snap = make_snapshot(path, lang=lang, markdown=markdown, title=path.rsplit("/", 1)[-1])
+    snap.key = PageKey(SourceKind.CSS_PAGE, f"{lang.value}/{path}")
+    return snap
+
+
+def seed_both_sites(pg_corpus) -> None:  # noqa: ANN001
+    run = new_run(pg_corpus)
+    pg_corpus.save_snapshot(make_snapshot("ld_1", lang=Language.DE, title="Krankenversicherung",
+                                          markdown="# KVG\n\nDie Franchisen der Krankenversicherung."), run_id=run)
+    pg_corpus.save_snapshot(css_snapshot("privatkunden/franchise", Language.DE,
+                                         "# Franchise\n\nSie können Ihre Franchise ändern. Tel. 058 277 77 77."),
+                            run_id=run)
+    pg_corpus.save_snapshot(css_snapshot("clients-prives/franchise", Language.FR,
+                                         "# Franchise\n\nVous pouvez modifier vos franchises."), run_id=run)
+    pg_corpus.save_snapshot(make_snapshot("ld_2", lang=Language.DE, robots="noindex",
+                                          markdown="# Hidden\n\nFranchise hidden."), run_id=run)
+
+
+def test_content_view_lists_live_pages_of_both_sites(pg_corpus, pg_conn) -> None:  # noqa: ANN001
+    seed_both_sites(pg_corpus)
+
+    rows = pg_conn.execute("SELECT id, site, kind, lang FROM corpus.content ORDER BY id").fetchall()
+
+    assert [(r["site"], r["kind"], r["lang"]) for r in rows] == [
+        ("css.ch", "css_page", "de"), ("css.ch", "css_page", "fr"),
+        ("bag.admin.ch", "page", "de"), ("bag.admin.ch", "page", "de")]
+
+
+def test_search_content_stems_per_language_filters_by_site_and_skips_noindex(pg_corpus, pg_conn) -> None:  # noqa: ANN001
+    seed_both_sites(pg_corpus)
+
+    every = pg_conn.execute("SELECT id, snippet FROM corpus.search_content('Franchise')").fetchall()
+    css_fr = pg_conn.execute("SELECT id FROM corpus.search_content('franchise', lang => 'fr', site => 'css.ch')"
+                             ).fetchall()
+
+    assert sorted(r["id"] for r in every) == ["css_page:de/privatkunden/franchise",
+                                               "css_page:fr/clients-prives/franchise", "page:ld_1"]
+    assert any("«" in r["snippet"] for r in every)
+    assert [r["id"] for r in css_fr] == ["css_page:fr/clients-prives/franchise"]
+
+
+def test_find_exact_matches_a_literal_substring_with_wildcards_escaped(pg_corpus, pg_conn) -> None:  # noqa: ANN001
+    seed_both_sites(pg_corpus)
+
+    phone = pg_conn.execute("SELECT id, snippet FROM corpus.find_exact('058 277 77 77')").fetchall()
+    wildcard = pg_conn.execute("SELECT id FROM corpus.find_exact('Fran_hise')").fetchall()
+
+    assert [r["id"] for r in phone] == ["css_page:de/privatkunden/franchise"]
+    assert "058 277 77 77" in phone[0]["snippet"]
+    assert wildcard == []

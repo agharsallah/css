@@ -37,6 +37,7 @@ class Language(StrEnum):
 class SourceKind(StrEnum):
     PAGE = "page"                      # CMS page (collector API)
     PRESS_RELEASE = "press_release"    # federal news service, BAG as publisher
+    CSS_PAGE = "css_page"              # www.css.ch (CSS health insurance), found through its sitemaps
 
 
 class ChangeKind(StrEnum):

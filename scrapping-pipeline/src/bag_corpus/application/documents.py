@@ -18,8 +18,8 @@ from bag_corpus.domain.model import FetchOutcome
 from bag_corpus.domain.ports import (
     DocumentRepository,
     FetchDisallowed,
+    PageSource,
     PendingDocument,
-    SiteGateway,
     SiteUnavailable,
     StoredDocument,
     TextExtractor,
@@ -52,7 +52,7 @@ class InlineExecutor(Executor):
 
 
 def harvest_documents(
-    ctx: Context, site: SiteGateway, repo: DocumentRepository, extractor: TextExtractor, *,
+    ctx: Context, site: PageSource, repo: DocumentRepository, extractor: TextExtractor, *,
     limit: int | None = None, workers: int = 0, time_budget_seconds: float | None = None,
     clock: Callable[[], float] = time.monotonic,
 ) -> StepResult:
