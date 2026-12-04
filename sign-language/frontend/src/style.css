@@ -1,0 +1,102 @@
+:root {
+  --bg: #0f1418;
+  --panel: #172027;
+  --line: #2a3640;
+  --text: #e8eef2;
+  --muted: #8a9aa6;
+  --accent: #4fd1c5;
+  --warn: #f6ad55;
+  --bad: #fc8181;
+  --rec: #ff5c5c;
+  color-scheme: dark;
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.9rem; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: #062421; border-color: var(--accent); font-weight: 600; }
+button.big { font-size: 1.15rem; padding: 0.8rem 1.6rem; min-width: 10rem; }
+button.link { background: none; border: none; color: var(--bad); padding: 0; text-decoration: underline; }
+input, select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.6rem; }
+textarea { width: 100%; resize: vertical; font-size: 1.2rem; }
+
+header { display: flex; align-items: center; gap: 1.5rem; padding: 0.8rem 1.5rem; border-bottom: 1px solid var(--line); }
+header h1 { font-size: 1.2rem; margin: 0; }
+.health { margin-left: auto; font-size: 0.85rem; color: var(--warn); }
+.health[data-ok] { color: var(--muted); }
+.tabs { display: flex; gap: 0.3rem; }
+.tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+
+main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); gap: 1.5rem; padding: 1.5rem; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+footer { padding: 0 1.5rem 1.5rem; color: var(--muted); font-size: 0.85rem; }
+
+.stage-wrap { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+.stage { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 12px; overflow: hidden; }
+/* mirror the picture for the signer (like a mirror); landmarks are computed on the unmirrored image */
+.stage-video, .stage-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+/* demo replay: show the signer as the audience sees them (not mirrored), skeleton on dark */
+.stage.replay .stage-video { visibility: hidden; }
+.stage.replay .stage-overlay { transform: none; }
+.stage-badge {
+  position: absolute; top: 0.8rem; left: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6); font-weight: 600; font-size: 0.95rem;
+}
+.stage-badge[data-tone="armed"] { color: var(--warn); }
+.stage-badge[data-tone="rec"] { color: #fff; background: var(--rec); }
+.stage-badge[data-tone="error"] { color: var(--bad); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.panel h2 { margin: 0; font-size: 1.15rem; }
+.panel h3 { margin: 0.5rem 0 0; font-size: 1rem; }
+.panel h3 small { color: var(--muted); font-weight: normal; }
+.hint, .muted { color: var(--muted); margin: 0; }
+.small { font-size: 0.8rem; }
+.status { min-height: 1.4em; margin: 0; }
+.warning { color: var(--warn); margin: 0; }
+.row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; color: var(--muted); }
+.check { display: flex; gap: 0.5rem; align-items: center; font-size: 0.9rem; color: var(--muted); }
+
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; align-self: flex-start; }
+.segmented button { border: none; border-radius: 0; }
+.segmented button[aria-checked="true"] { background: var(--accent); color: #062421; }
+
+.result { display: flex; flex-direction: column; gap: 0.7rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { display: inline-flex; gap: 0.4rem; align-items: baseline; padding: 0.3rem 0.6rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+.chip small { color: var(--muted); }
+.chip.unsure { border-color: var(--warn); }
+.chip.unknown { border-color: var(--bad); color: var(--bad); }
+.history { margin: 0; padding-left: 1.2rem; color: var(--muted); }
+
+.train-grid { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; min-height: 16rem; }
+.vocab { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.vocab button { width: 100%; display: flex; justify-content: space-between; border: none; border-radius: 0; background: none; padding: 0.35rem 0.6rem; }
+.vocab li.selected button { background: var(--bg); color: var(--accent); }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.count.some { color: var(--warn); }
+.count.ok { color: var(--accent); }
+.samples { margin: 0; padding-left: 1rem; font-size: 0.85rem; color: var(--muted); max-height: 14rem; overflow: auto; }
+.eval p { margin: 0.2rem 0; }
+
+.scenarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem; }
+.scenario { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; }
+.scenario small { color: var(--muted); font-size: 0.75rem; }
+.scenario[disabled] { opacity: 0.45; cursor: not-allowed; }
+.answer { width: 100%; }
+.answer .question { color: var(--muted); margin: 0; font-style: italic; }
+.answer-text { margin: 0; font-size: 1.1rem; white-space: pre-wrap; }
+.citations { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; }
+.citations a { color: var(--accent); }
+.scenario.easy { border-color: var(--accent); }
+.badge { font-size: 0.7rem; color: #062421; background: var(--accent); border-radius: 999px; padding: 0.05rem 0.5rem; }
+.learn { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.learn a { color: var(--accent); }
