@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from locales import LOCALES, resolve
+from css_config.locales import get, resolve
 
 ROOT = Path(__file__).resolve().parent.parent
 PROTOTYPES = ROOT / "models" / "dialect_prototypes.npz"  # for the base model
@@ -49,7 +49,7 @@ def tag_from_filename(path: Path) -> str | None:
     """NN_<region>_*.wav -> Swiss German locale code (gsw-BS, ...), None for other languages or no region."""
     parts = path.stem.split("_")
     code = resolve(parts[1]) if len(parts) > 1 else None
-    return code if code and LOCALES[code].kind == "dialect" else None
+    return code if code and get(code).is_dialect else None
 
 
 def pool(encoder_frames: np.ndarray) -> np.ndarray:

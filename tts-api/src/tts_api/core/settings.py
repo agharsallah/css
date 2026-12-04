@@ -10,14 +10,6 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
-def _default_locales_path() -> Path:
-    """Repo-wide config/locales.yaml: copied to <project>/config in the image, one level up in the repo."""
-    for root in (PROJECT_ROOT, PROJECT_ROOT.parent):
-        if (root / "config" / "locales.yaml").is_file():
-            return root / "config" / "locales.yaml"
-    return PROJECT_ROOT.parent / "config" / "locales.yaml"
-
-
 def _csv(value: str | list[str] | None) -> list[str]:
     if value is None:
         return []
@@ -42,10 +34,6 @@ class Settings(BaseSettings):
 
     # --- catalog ---
     catalog_path: Path = PROJECT_ROOT / "config" / "catalog.yaml"
-    locales_path: Path = Field(
-        default_factory=_default_locales_path,
-        validation_alias=AliasChoices("locales_path", "TTS_LOCALES_PATH", "CSS_LOCALES_PATH"),
-    )
 
     # --- ElevenLabs ---
     elevenlabs_api_key: SecretStr | None = Field(
@@ -84,7 +72,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _absolute_paths(self):
         """Relative paths are relative to the project root, not to the directory the server was started from."""
-        for name in ("catalog_path", "locales_path", "piper_voice_dir", "audit_log_path"):
+        for name in ("catalog_path", "piper_voice_dir", "audit_log_path"):
             value = getattr(self, name)
             if value is not None and not value.is_absolute():
                 setattr(self, name, PROJECT_ROOT / value)

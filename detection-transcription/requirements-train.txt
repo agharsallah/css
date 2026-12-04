@@ -10,3 +10,5 @@ av==19.0.2
 numpy==2.5.5
 ctranslate2==4.9.1
 huggingface_hub
+# Shared config (dialect codes for manifest.py): run pip from detection-transcription/
+-e ../config

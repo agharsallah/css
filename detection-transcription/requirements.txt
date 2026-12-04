@@ -3,8 +3,9 @@ faster-whisper==1.2.1
 ctranslate2==4.9.1
 av==19.0.2
 numpy==2.5.5
-# Language/dialect codes from the repo-wide config/locales.yaml (src/locales.py)
-pyyaml==6.0.4
+# Shared config (language/dialect codes, insurance vocabulary): the repo's config/ package. Path is relative
+# to this folder: run pip install -r requirements.txt from detection-transcription/.
+-e ../config
 # GPU runtime libraries for CTranslate2 (CUDA 12); drop them for CPU-only
 nvidia-cublas-cu12==12.9.2.10
 nvidia-cudnn-cu12==9.29.0.40

@@ -1,0 +1,74 @@
+# CSS voicebot — working notes
+
+Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner CSS). One folder per module.
+
+| Folder | What |
+|---|---|
+| `config/` | **css-config**: configuration shared by every module (locale codes, insurance vocabulary). See [config/README.md](config/README.md). |
+| `detection-transcription/` | Speech-in: audio → language, dialect, Standard German text (`POST /v1/speech-in`). pip + `requirements.txt`. |
+| `tts-api/` | Speech-out: text → audio in a locale/dialect. uv, Docker. |
+| `privacy-filter/` | Removes personal data from transcripts. uv. |
+| `apertus-client/` | Shared client for the Apertus LLM (reads `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`). |
+| `scrapping-pipeline/` | BAG corpus scraping and indexing. |
+| `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
+| `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
+
+## Shared configuration: the rule
+
+If a value is needed by more than one module, it lives in `config/` and is read through `css_config`.
+Never hard-code a locale code, dialect name or insurance term table in a module.
+
+- `config/locales.yaml` — language and dialect codes.
+- `config/glossary.yaml` — domain terms, organisations, places, read-back labels, STT prompts.
+- Module-specific settings (ports, model names, timeouts) stay in the module (env vars or its own config).
+
+## Locales: how to use them
+
+Codes are BCP-47 style. Swiss German dialects are `gsw-<canton>`:
+
+| Code | id (show this to people) |
+|---|---|
+| `gsw-BS` | `Basel-gsw-BS` |
+| `gsw-BE` | `Bern-gsw-BE` |
+| `gsw-VS` | `Wallis-gsw-VS` |
+| `gsw-LU` | `Innerschweiz-gsw-LU` |
+| `fr-CH` | `French-fr-CH` |
+
+Also `de-CH`, `de-DE`, `it-CH`, `en`, `gsw-ZH`, `gsw-AG`, `gsw-GR`, `gsw-SG`, and `gsw` (Swiss German,
+region unknown: Speech-in only).
+
+```python
+from css_config import locales
+
+code = locales.resolve(user_input)   # any spelling -> "gsw-LU" (or None): "IS", "innerschweiz", "Innerschweiz-gsw-LU"
+loc = locales.get(code)              # .label "Innerschweiz", .id "Innerschweiz-gsw-LU", .language "de", .kind, .safe_fallback
+locales.for_language("fr")           # "fr-CH": whisper language -> default locale
+locales.dialect_codes()              # Swiss German regions
+```
+
+- **Store and send codes** (`gsw-LU`), show `id`/`label`, **accept any spelling** via `resolve()`.
+- In APIs the field is `locale`. Speech-in returns `locale` and `dialect.{locale,label,id,confidence}`;
+  tts-api takes `locale` and lists them at `GET /v1/locales`.
+- **Add a dialect or language:** edit `config/locales.yaml` only, then for speech output add
+  `<code>: {providers: [...]}` to `tts-api/config/catalog.yaml` with a voice. Never repeat names or
+  fallbacks in the catalog (startup fails).
+
+## Commands
+
+```bash
+cd config && uv run pytest                         # shared config
+cd tts-api && uv run pytest && uv run ruff check src tests
+cd privacy-filter && uv run pytest -m "not llm"
+python3 Evals/build.py --check
+cd detection-transcription && pip install -r requirements.txt   # installs ../config too
+```
+
+- tts-api Docker: `docker build --build-context repo-config=../config -t tts-api .` (from `tts-api/`).
+- uv modules depend on css-config with `[tool.uv.sources] css-config = { path = "../config", editable = true }`.
+- Heavy models (whisper, Nemotron, dialect classifiers) run on Hugging Face Jobs, not on this laptop.
+
+## Conventions
+
+- Python: uv for projects; pnpm for any node/frontend work.
+- Secrets live in each module's `.env` (git-ignored); never commit them.
+- No Claude attribution lines in commits or PRs.

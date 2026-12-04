@@ -1,0 +1,42 @@
+# Health-insurance vocabulary shared by the modules: the ONE place it is defined for the whole repo.
+# Read it through css_config.glossary (see README.md). Words are lower-case unless noted.
+#
+# Who uses what:
+#   domain_terms   privacy-filter never masks them (they are not personal data, and the calculator and
+#                  retrieval need them)
+#   organisations  same, for organisations, laws and official sites
+#   places         same, for countries, cantons and cities (the locale labels and aliases in locales.yaml
+#                  are added automatically, so a new dialect region is protected without editing this file)
+#   amount_labels  Speech-in read-back (detection-transcription/src/confirm.py): words that say what an
+#                  amount is, matched as prefix or suffix ("Arztrechnung", "Jahresfranchise")
+#   stt_prompt     Speech-in: whisper's initial prompt per language. Exact strings, case kept: the WER in
+#                  detection-transcription/technical_report.md was measured with these.
+version: "2026-12-04"
+
+domain_terms:
+  de: [franchise, selbstbehalt, kostenbeteiligung, prämie, praemie, grundversicherung, zusatzversicherung,
+       krankenkasse, krankenversicherung, versicherung, versicherer, rechnung, arztrechnung, leistungsabrechnung,
+       arzt, ärztin, arztpraxis, hausarzt, hausärztin, spital, apotheke, behandlung, termin, medikament,
+       medikamente, kalenderjahr, jahr, spitalbeitrag, versichertennummer, versicherungsnummer]
+  fr: [quote-part, prime, assurance, assureur, assurance de base, facture, médecin, medecin, hôpital, hopital,
+       pharmacie, traitement, année, numéro d'assuré]
+  it: [aliquota, premio, assicurazione, fattura, medico, ospedale, farmacia, trattamento]
+
+organisations: [css, bag, ofsp, ufsp, foph, kvg, lamal, lamal/kvg, priminfo, ch.ch, admin.ch]
+
+places: [schweiz, suisse, svizzera, basel, bâle, bern, berne, wallis, valais, vallese, innerschweiz, zentralschweiz,
+         zürich, zurich, luzern, lucerne, genf, genève, geneve, lausanne, waadt, vaud, tessin, ticino, graubünden,
+         aargau, argovie, solothurn, st. gallen, freiburg, fribourg, neuenburg, neuchâtel, jura, schwyz, uri,
+         obwalden, nidwalden, zug, glarus, thurgau, schaffhausen, appenzell, baselland, basel-stadt,
+         basel-landschaft]
+
+amount_labels:
+  de: [franchise, selbstbehalt, prämie, rechnung, kosten, betrag, spitalbeitrag, leistung]
+  fr: [franchise, quote-part, prime, facture, montant, frais, contribution]
+  it: [franchigia, aliquota, premio, fattura, importo, costi]
+  en: [deductible, franchise, premium, bill, invoice, amount, cost]
+
+stt_prompt:
+  de: "Franchise, Selbstbehalt, Prämie, Krankenkasse, CSS, Leistungsabrechnung, Franken, Hausarzt"
+  fr: "franchise, quote-part, prime, caisse maladie, CSS, décompte de prestations, francs, médecin"
+  it: "franchigia, aliquota percentuale, premio, cassa malati, CSS, conteggio delle prestazioni, franchi"

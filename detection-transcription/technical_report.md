@@ -147,7 +147,7 @@ exact commit.
 Speech-in (Python 3.12, NVIDIA GPU with CUDA 12; CPU works with `int8`, slower):
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt     # from detection-transcription/; also installs ../config (css-config)
 python src/speech_in.py --eval        # downloads whisper-large-v3 (~3 GB) on first run
 python src/dialect_id.py fit          # optional: rebuild models/dialect_prototypes.npz
 python src/speech_in.py data/02_basel_frage02.wav   # step-4 response as JSON

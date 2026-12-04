@@ -56,7 +56,7 @@ class Container:
 
 
 def build_container(settings: Settings, registry: ProviderRegistry | None = None) -> Container:
-    catalog = load_catalog(settings.catalog_path, settings.locales_path)
+    catalog = load_catalog(settings.catalog_path)
     registry = registry or ProviderRegistry.from_settings(settings)
     return Container(
         settings=settings,

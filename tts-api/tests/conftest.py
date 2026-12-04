@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
 import pytest
+from css_config import locales as shared_locales
 from fastapi.testclient import TestClient
 
 from tts_api.catalog.schema import Catalog, load_catalog, merge_shared_locales, read_yaml
@@ -22,7 +23,6 @@ from tts_api.providers.base import SynthesisJob
 from tts_api.providers.registry import ProviderRegistry
 
 CATALOG_PATH = PROJECT_ROOT / "config" / "catalog.yaml"
-LOCALES_PATH = PROJECT_ROOT.parent / "config" / "locales.yaml"  # repo-wide codes
 SAMPLE_RATE = 22050
 
 
@@ -96,7 +96,6 @@ def make_settings(tmp_path: Path) -> Callable[..., Settings]:
             "audit_log_path": tmp_path / "audit.jsonl",
             "rate_limit_per_minute": 1000,
             "catalog_path": CATALOG_PATH,
-            "locales_path": LOCALES_PATH,
         }
         values.update(overrides)
         return Settings(**values)
@@ -113,13 +112,13 @@ def make_registry(elevenlabs: bool = True, piper: bool = True) -> ProviderRegist
 
 @pytest.fixture(scope="session")
 def catalog() -> Catalog:
-    return load_catalog(CATALOG_PATH, LOCALES_PATH)
+    return load_catalog(CATALOG_PATH)
 
 
 @pytest.fixture
 def catalog_data() -> dict:
     """catalog.yaml merged with config/locales.yaml, as a fresh dict per test so tests can mutate it."""
-    return copy.deepcopy(merge_shared_locales(read_yaml(CATALOG_PATH), read_yaml(LOCALES_PATH)))
+    return copy.deepcopy(merge_shared_locales(read_yaml(CATALOG_PATH), shared_locales.load()))
 
 
 @pytest.fixture
@@ -129,8 +128,8 @@ def raw_catalog_data() -> dict:
 
 
 @pytest.fixture
-def shared_locales() -> dict:
-    return read_yaml(LOCALES_PATH)
+def repo_locales() -> shared_locales.Locales:
+    return shared_locales.load()
 
 
 @pytest.fixture

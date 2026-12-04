@@ -31,7 +31,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from speech_in import MAX_AUDIO_S, MODEL_NAME, SAMPLE_RATE, SUPPORTED, SpeechIn, load_audio  # noqa: E402
-from locales import LOCALES, resolve  # noqa: E402
+from css_config import locales  # noqa: E402
+from css_config.locales import resolve  # noqa: E402
 
 from starlette.applications import Starlette  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
@@ -77,11 +78,11 @@ async def speech_in(request: Request) -> JSONResponse:
     lang = hints["lang"].lower() if hints["lang"] else None
     if lang and lang not in SUPPORTED:
         if not (code := resolve(lang)):
-            return error(422, f"lang must be one of {sorted(SUPPORTED)} or a locale: {sorted(LOCALES)}")
-        lang = LOCALES[code].language
+            return error(422, f"lang must be one of {sorted(SUPPORTED)} or a locale: {locales.load().codes()}")
+        lang = locales.get(code).language
     dialect = resolve(hints["dialect"])
     if hints["dialect"] and not dialect:
-        return error(422, f"dialect must be a locale from config/locales.yaml: {sorted(LOCALES)}")
+        return error(422, f"dialect must be a locale from config/locales.yaml: {locales.load().codes()}")
 
     try:
         audio = await run_in_threadpool(load_audio, data)

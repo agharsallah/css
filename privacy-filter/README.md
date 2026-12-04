@@ -130,7 +130,7 @@ uv run python eval/speech_chain.py           # or --no-llm
 |---|---|---|
 | 1. Regex rules ([regex_rules.py](src/privacy_filter/regex_rules.py)) | AHV (756…, EAN-13 check digit), IBAN (mod-97), insurance-card numbers (80756…), numbers after "Versichertennummer / numéro d'assuré / …", phone, email, birth dates, street addresses, numbers read aloud digit by digit ("sieben fünf sechs Punkt …"), any 8+ digit run | Exact and testable. Runs **first**, so these identifiers never reach the LLM gateway. |
 | 2. Apertus ([llm_detector.py](src/privacy_filter/llm_detector.py), prompt in [prompt.toml](prompt.toml)) | Names, addresses, ages, health details, anything indirect | Needs language understanding. Apertus only **lists** findings as JSON (temperature 0, few-shot DE/FR, the transcript wrapped as data against prompt injection). It never rewrites the text. |
-| 3. Checks ([anonymize.py](src/privacy_filter/anonymize.py), [allowlist.py](src/privacy_filter/allowlist.py)) | A finding is used only if it is really in the text (whole word) and not on the allowlist (amounts, percentages, insurance terms, months, cantons, CSS/BAG) | The model cannot invent content or mask what the calculator needs ("300 Franken"). |
+| 3. Checks ([anonymize.py](src/privacy_filter/anonymize.py), [allowlist.py](src/privacy_filter/allowlist.py)) | A finding is used only if it is really in the text (whole word) and not on the allowlist (amounts, percentages, months, plus the insurance terms, cantons, dialect regions and CSS/BAG from the shared [config/glossary.yaml](../config/glossary.yaml)) | The model cannot invent content or mask what the calculator needs ("300 Franken"). |
 
 ## Tests and evaluation
 

@@ -54,7 +54,8 @@ from faster_whisper import WhisperModel
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from confirm import LOW, flag_words, read_back
 from dialect_id import DialectClassifier, pool, tag_from_filename
-from locales import UNKNOWN_DIALECT, for_language, get, resolve
+from css_config import glossary, locales
+from css_config.locales import for_language, get, resolve
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("speech_in")
@@ -76,11 +77,7 @@ LID_MIN_CONF = 0.6
 DIALECT_MIN_CONF = 0.7  # archi-pt2 §4: dialect voice only if confidence > 0.7
 STT_MIN_CONF = 0.5  # exp(mean avg_logprob); below this the UI should insist on confirmation
 LOW_WORD_SHARE = 0.1  # >= 10% unsure words: only Basel clip 01 (the dropped "nicht") on the test set
-TERMS = {
-    "de": "Franchise, Selbstbehalt, Prämie, Krankenkasse, CSS, Leistungsabrechnung, Franken, Hausarzt",
-    "fr": "franchise, quote-part, prime, caisse maladie, CSS, décompte de prestations, francs, médecin",
-    "it": "franchigia, aliquota percentuale, premio, cassa malati, CSS, conteggio delle prestazioni, franchi",
-}
+UNKNOWN_DIALECT = locales.unknown_dialect()  # "gsw": Swiss German, region not known
 
 
 @dataclass
@@ -221,7 +218,7 @@ class SpeechIn:
         """Return (text, clip confidence, words). Each word carries whisper's probability `p`."""
         segments, _ = self.model.transcribe(
             audio, language=lang, beam_size=5, temperature=0, vad_filter=True,
-            initial_prompt=TERMS.get(lang), condition_on_previous_text=False, word_timestamps=True,
+            initial_prompt=glossary.stt_prompt(lang),  # config/glossary.yaml condition_on_previous_text=False, word_timestamps=True,
         )
         segments = list(segments)
         text = " ".join(s.text.strip() for s in segments).strip()

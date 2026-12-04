@@ -6,29 +6,11 @@ a month or a canton is not personal data, and masking it would break the calcula
 
 import re
 
-DOMAIN_TERMS = {
-    # de
-    "franchise", "selbstbehalt", "kostenbeteiligung", "prämie", "praemie", "grundversicherung",
-    "zusatzversicherung", "krankenkasse", "krankenversicherung", "versicherung", "versicherer", "rechnung",
-    "arztrechnung", "leistungsabrechnung", "arzt", "ärztin", "arztpraxis", "hausarzt", "hausärztin", "spital",
-    "apotheke", "behandlung", "termin", "medikament", "medikamente", "kalenderjahr", "jahr", "spitalbeitrag",
-    "versichertennummer", "versicherungsnummer",
-    # fr
-    "quote-part", "prime", "assurance", "assureur", "assurance de base", "facture", "médecin", "medecin",
-    "hôpital", "hopital", "pharmacie", "traitement", "année", "numéro d'assuré",
-    # it
-    "aliquota", "premio", "assicurazione", "fattura", "medico", "ospedale", "farmacia", "trattamento",
-    # organisations and laws
-    "css", "bag", "ofsp", "ufsp", "foph", "kvg", "lamal", "lamal/kvg", "priminfo", "ch.ch", "admin.ch",
-}
+from css_config import glossary
 
-CANTONS_AND_REGIONS = {
-    "schweiz", "suisse", "svizzera", "basel", "bâle", "bern", "berne", "wallis", "valais", "vallese",
-    "innerschweiz", "zentralschweiz", "zürich", "zurich", "luzern", "lucerne", "genf", "genève", "geneve",
-    "lausanne", "waadt", "vaud", "tessin", "ticino", "graubünden", "aargau", "argovie", "solothurn", "st. gallen",
-    "freiburg", "fribourg", "neuenburg", "neuchâtel", "jura", "schwyz", "uri", "obwalden", "nidwalden", "zug",
-    "glarus", "thurgau", "schaffhausen", "appenzell", "baselland", "basel-stadt", "basel-landschaft",
-}
+# Domain terms, amount labels, organisations and places (cantons, cities, every dialect region and alias from
+# config/locales.yaml) are defined once for the repo in config/glossary.yaml; see config/README.md.
+PROTECTED_WORDS = glossary.protected_words()
 
 _MONTHS_DAYS = re.compile(
     r"^(?:januar|jänner|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|"
@@ -48,4 +30,4 @@ def is_protected(value: str) -> bool:
     v = value.strip().strip(".,;:!?\"'«»").lower()
     if len(v) < 2:
         return True
-    return v in DOMAIN_TERMS or v in CANTONS_AND_REGIONS or bool(_MONTHS_DAYS.match(v)) or bool(_AMOUNT.match(v))
+    return v in PROTECTED_WORDS or bool(_MONTHS_DAYS.match(v)) or bool(_AMOUNT.match(v))

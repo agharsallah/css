@@ -61,6 +61,23 @@ wheels = [
 ]
 
 [[package]]
+name = "css-config"
+version = "0.1.0"
+source = { editable = "../config" }
+dependencies = [
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pyyaml", specifier = ">=6.0" }]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+
+[[package]]
 name = "fastapi"
 version = "0.165.1"
 source = { registry = "https://pypi.org/simple" }
@@ -892,6 +909,7 @@ name = "tts-api"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "css-config" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "lameenc" },
@@ -917,6 +935,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "css-config", editable = "../config" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "huggingface-hub", marker = "extra == 'piper'", specifier = ">=0.24" },
