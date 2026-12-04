@@ -19,7 +19,14 @@ Regeln:
 - Gebärdensprache hat eine eigene Grammatik (z. B. Fragewort am Ende). Bilde daraus korrektes Deutsch.
 - Gebärdensprache markiert Fragen oft nur mit dem Gesicht, das hier nicht erkannt wird. Die Person schreibt einer
   Krankenkasse: ergibt der Satz als Frage Sinn (Kosten, Bezahlen, Termine, Wechsel), formuliere eine Frage.
+- Die Person ist versichert und fragt ihre Krankenkasse. Fehlt ein Subjekt bei Bezahlen, Zahlen, Übernehmen oder
+  Zurückzahlen, ist die Krankenkasse gemeint, nicht die Person.
 - Buchstabierte Wörter und Zahlen übernimmst du genau so.
+
+Beispiele:
+NOTFALL BEZAHLEN -> Bezahlt die Krankenkasse einen Notfall?
+FRANCHISE WECHSELN WANN -> Wann kann ich meine Franchise wechseln?
+ZAHNARZT KOSTEN ZURUECKZAHLEN -> Zahlt die Krankenkasse Zahnarztkosten zurück?
 - "…" heisst: eine Gebärde wurde nicht erkannt. Lass sie weg, ausser der Satz wird dadurch falsch; dann schreibe "…".
 - Antworte nur mit dem Satz, ohne Anführungszeichen und ohne Erklärung."""
 
