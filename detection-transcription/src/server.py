@@ -15,7 +15,6 @@ Errors: 400 no or undecodable audio, 413 longer than 60 s or file too big, 422 u
 
 Usage:
   python src/server.py            # http://127.0.0.1:8001  (SPEECH_IN_HOST / SPEECH_IN_PORT to change)
-                                  # open that URL in a browser for the test page
 """
 from __future__ import annotations
 
@@ -28,19 +27,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from speech_in import (DATA, MAX_AUDIO_S, MODEL_NAME, SAMPLE_RATE, SUPPORTED, SpeechIn,  # noqa: E402
-                       load_audio, load_references)
-from dialect_id import TAG_LABELS, tag_from_filename  # noqa: E402
-import recorder  # noqa: E402
+from speech_in import MAX_AUDIO_S, MODEL_NAME, SAMPLE_RATE, SUPPORTED, SpeechIn, load_audio  # noqa: E402
+from dialect_id import TAG_LABELS  # noqa: E402
 
 from starlette.applications import Starlette  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
 from starlette.requests import Request  # noqa: E402
-from starlette.responses import FileResponse, JSONResponse  # noqa: E402
-from starlette.routing import Mount, Route  # noqa: E402
-from starlette.staticfiles import StaticFiles  # noqa: E402
-
-STATIC = Path(__file__).resolve().parent / "static"
+from starlette.responses import JSONResponse  # noqa: E402
+from starlette.routing import Route  # noqa: E402
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 60 s of 48 kHz stereo 16-bit wav is ~11 MB
 DIALECT_HINTS = {t for t in TAG_LABELS if t != "CH-DE"}
@@ -108,23 +102,6 @@ async def speech_in(request: Request) -> JSONResponse:
     return JSONResponse(body)
 
 
-async def samples(request: Request) -> JSONResponse:
-    """The bundled test clips with their expected dialect and reference text, for the test page."""
-    refs = load_references()
-    out = []
-    for wav in sorted(DATA.glob("*.wav")):
-        num = int(wav.name[:2]) if wav.name[:2].isdigit() else None
-        ref = refs.get(num, {})
-        tag = tag_from_filename(wav) or {"fr": "FR", "it": "IT"}.get(ref.get("lang"), "")
-        out.append({"file": wav.name, "url": f"/samples/{wav.name}", "dialect": tag,
-                    "label": TAG_LABELS.get(tag, tag), "reference": ref.get("ref"), "lang": ref.get("lang")})
-    return JSONResponse(out)
-
-
-async def index(request: Request) -> FileResponse:
-    return FileResponse(STATIC / "index.html")
-
-
 async def health(request: Request) -> JSONResponse:
     speech: SpeechIn | None = state["speech"]
     return JSONResponse({
@@ -150,15 +127,6 @@ async def lifespan(app):
 app = Starlette(routes=[
     Route("/v1/speech-in", speech_in, methods=["POST"]),
     Route("/health", health, methods=["GET"]),
-    # Test page: pick a test clip, upload or record, see what the orchestrator would get back.
-    Route("/", index, methods=["GET"]),
-    Route("/v1/samples", samples, methods=["GET"]),
-    Mount("/samples", StaticFiles(directory=DATA), name="samples"),
-    # Team recordings for fine-tuning (recorder.py); saved under recordings/, never committed.
-    Route("/record", recorder.page, methods=["GET"]),
-    Route("/v1/recordings/sentences", recorder.list_sentences, methods=["GET"]),
-    Route("/v1/recordings/stats", recorder.stats, methods=["GET"]),
-    Route("/v1/recordings", recorder.save, methods=["POST"]),
 ], lifespan=lifespan)
 
 

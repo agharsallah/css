@@ -5,7 +5,7 @@ still runs one model. The 10 CSS clips are never trained on: `manifest.py` and `
 both refuse their audio and any near-copy of their questions.
 
 ```
-recordings (/record) ─┐
+generated clips (TSV)─┐
 STT4SG-350 (TSV)     ─┼─> manifest.py ─> train.jsonl / dev.jsonl (speaker-disjoint)
 Swiss Parliaments    ─┘                         │
                                     train_lora.py (LoRA r=32, bf16)
@@ -19,18 +19,17 @@ Swiss Parliaments    ─┘                         │
 
 | Source | What | Licence | How |
 |---|---|---|---|
-| Team recordings | 146 insurance sentences, read in your dialect | your own, with consent | `python src/server.py`, open http://127.0.0.1:8001/record |
+| Generated clips (e.g. ElevenLabs) | insurance sentences in Swiss German voices | check the provider's terms | TSV with file, Standard German text, dialect, voice; then `manifest.py tsv` (voice as speaker) |
 | STT4SG-350 | ~343 h, many speakers, dialect region per clip | check before use; registration needed | download, then `manifest.py tsv` |
 | Swiss Parliaments Corpus | Bernese parliament speech | not stated on the HF card | `manifest.py spc` (smoke tests only) |
 
 Aim for 2–10 hours, with at least two speakers per dialect so the dev set can score every
-dialect. Recordings live in `recordings/`, which is git-ignored. Delete a speaker's folder when
-they ask.
+dialect. Mix generated clips with real speech: synthetic audio alone can make real speakers worse.
+Keep audio out of git (`recordings/` and `work/` are ignored).
 
 ```powershell
 # training venv
 .\.venv-train\Scripts\Activate.ps1
-python src/finetune/manifest.py recordings --out work/all.jsonl
 python src/finetune/manifest.py tsv --index D:/stt4sg/train.tsv --audio-dir D:/stt4sg/clips `
     --audio-col path --text-col sentence --dialect-col dialect_region --speaker-col client_id `
     --source stt4sg --out work/all.jsonl          # check the column names in your copy first

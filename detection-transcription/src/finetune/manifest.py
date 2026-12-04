@@ -3,8 +3,7 @@
     {"audio": "<path to audio>", "text": "<Standard German>", "dialect": "BS", "speaker": "...", "source": "..."}
 
 Sources (each command appends to the manifest given with --out):
-  recordings   team recordings made on the test page (/record), read from recordings/manifest.jsonl
-  tsv          any corpus with a TSV/CSV index, e.g. STT4SG-350 after you download it
+  tsv          any corpus with a TSV/CSV index, e.g. STT4SG-350 or generated clips
   spc          Swiss Parliaments Corpus from Hugging Face (Bernese parliament speech; for smoke tests)
 
 Then `split` writes train.jsonl / dev.jsonl with no speaker in both.
@@ -14,7 +13,6 @@ byte-identical to data/*.wav, or if its text is a near copy (similarity >= 0.85)
 the CSS questions in data/data_description.md. Training on them would make the WER meaningless.
 
 Usage:
-  python src/finetune/manifest.py recordings --out work/all.jsonl
   python src/finetune/manifest.py tsv --index D:/stt4sg/train.tsv --audio-dir D:/stt4sg/clips \\
       --audio-col path --text-col sentence --dialect-col dialect_region --speaker-col client_id --out work/all.jsonl
   python src/finetune/manifest.py spc --shards 1 --max-hours 2 --out work/all.jsonl
@@ -36,7 +34,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
-RECORDINGS = ROOT / "recordings"
 WORK = ROOT / "work"
 TEXT_SIMILARITY_LIMIT = 0.85
 
@@ -110,20 +107,6 @@ def append(out: Path, rows: list[dict]) -> None:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     by = Counter(r["dialect"] for r in rows)
     print(f"appended {len(rows)} clips to {out}: {dict(by)}")
-
-
-def from_recordings(args, guard: Guard) -> list[dict]:
-    index = RECORDINGS / "manifest.jsonl"
-    if not index.exists():
-        sys.exit(f"no recordings yet ({index}); record some on http://127.0.0.1:8001/record")
-    rows = []
-    for line in index.read_text(encoding="utf-8").splitlines():
-        r = json.loads(line)
-        path = RECORDINGS / r["audio"]
-        if path.exists() and r.get("consent") and guard.ok(path, r["text"]):
-            rows.append({"audio": str(path), "text": r["text"], "dialect": r["dialect"],
-                         "speaker": f"team-{r['speaker']}", "source": "team"})
-    return rows
 
 
 def from_tsv(args, guard: Guard) -> list[dict]:
@@ -229,7 +212,7 @@ def split(args) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("recordings", "tsv", "spc"):
+    for name in ("tsv", "spc"):
         p = sub.add_parser(name)
         p.add_argument("--out", default=str(WORK / "all.jsonl"))
     sub.choices["tsv"].add_argument("--index", required=True)
@@ -253,7 +236,7 @@ def main() -> None:
     if args.cmd == "split":
         return split(args)
     guard = Guard()
-    rows = {"recordings": from_recordings, "tsv": from_tsv, "spc": from_spc}[args.cmd](args, guard)
+    rows = {"tsv": from_tsv, "spc": from_spc}[args.cmd](args, guard)
     guard.report()
     append(Path(args.out), rows)
 

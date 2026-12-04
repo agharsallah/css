@@ -150,7 +150,7 @@ python src/speech_in.py --eval        # downloads whisper-large-v3 (~3 GB) on fi
 python src/dialect_id.py fit          # optional: rebuild models/dialect_prototypes.npz
 python src/speech_in.py data/02_basel_frage02.wav   # step-4 response as JSON
 
-python src/server.py                  # http://127.0.0.1:8001 — open it for the test page
+python src/server.py                  # http://127.0.0.1:8001
 curl -F "audio=@data/02_basel_frage02.wav" http://127.0.0.1:8001/v1/speech-in
 ```
 
