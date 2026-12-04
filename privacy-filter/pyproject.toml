@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.34",
     "apertus-client",
+    "css-config",  # shared insurance vocabulary (../config/glossary.yaml)
 ]
 
 [project.scripts]
@@ -36,3 +37,4 @@ markers = ["llm: calls the real Apertus endpoint (needs LLM_* variables)"]
 
 [tool.uv.sources]
 apertus-client = { path = "../apertus-client", editable = true }
+css-config = { path = "../config", editable = true }

@@ -32,13 +32,15 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from css_config import locales
+from css_config.locales import get, resolve
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 WORK = ROOT / "work"
 TEXT_SIMILARITY_LIMIT = 0.85
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from locales import LOCALES, UNKNOWN_DIALECT, resolve  # noqa: E402
+UNKNOWN_DIALECT = locales.unknown_dialect()
 
 # Corpus quirk: a dialect column holding the canton "FR" means Fribourg German, which is Bernese. Every other
 # spelling (region, canton, city, old short tag) is resolved by config/locales.yaml.
@@ -51,7 +53,7 @@ def dialect_tag(value: str | None) -> str:
     if v in CORPUS_OVERRIDES:
         return CORPUS_OVERRIDES[v]
     code = resolve(v)
-    return code if code and LOCALES[code].kind == "dialect" else UNKNOWN_DIALECT
+    return code if code and get(code).is_dialect else UNKNOWN_DIALECT
 
 
 class Guard:
@@ -221,7 +223,8 @@ def main() -> None:
     sub.choices["tsv"].add_argument("--dialect-col")
     sub.choices["tsv"].add_argument("--speaker-col")
     sub.choices["tsv"].add_argument("--source", default="corpus")
-    sub.choices["tsv"].add_argument("--dialects", nargs="*", help="keep only these locales, e.g. gsw-BS gsw-VS (or basel wallis)")
+    sub.choices["tsv"].add_argument("--dialects", nargs="*",
+                                    help="keep only these locales, e.g. gsw-BS gsw-VS (or basel wallis)")
     sub.choices["tsv"].add_argument("--limit", type=int)
     sub.choices["spc"].add_argument("--shards", type=int, default=1)
     sub.choices["spc"].add_argument("--max-hours", type=float, default=2.0)

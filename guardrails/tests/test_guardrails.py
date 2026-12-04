@@ -135,14 +135,27 @@ def test_injection_flag_is_set_on_any_verdict():
     assert result.verdict == "PASS" and result.injection_suspected
 
 
+def test_apertus_failure_fails_closed():
+    result = check({"text": "Was ist die Franchise?"}, classifier=BrokenClassifier())
+    assert (result.verdict, result.rule, result.llm_checked) == ("HANDOVER", "apertus_failed", False)
+    assert result.blocked
+
+
 def test_apertus_failure_keeps_the_rules_result():
+    result = check({"text": "Ich habe Brustschmerzen."}, classifier=BrokenClassifier())
+    assert (result.verdict, result.emergency_number) == ("EMERGENCY", "144")  # a rule fired: no model needed
+
+
+def test_not_configured_fails_closed(monkeypatch):
+    monkeypatch.setattr(check_module, "default_classifier", lambda: None)
+    result = check({"text": "Was ist die Franchise?"})
+    assert (result.verdict, result.rule, result.llm_checked) == ("HANDOVER", "apertus_not_configured", False)
+
+
+def test_fail_open_for_local_development(monkeypatch):
+    monkeypatch.setattr(check_module.config, "FAIL_OPEN", True)
     result = check({"text": "Was ist die Franchise?"}, classifier=BrokenClassifier())
     assert (result.verdict, result.llm_checked) == ("PASS", False)
-
-
-def test_not_configured(monkeypatch):
-    monkeypatch.setattr(check_module, "default_classifier", lambda: None)
-    assert check({"text": "Was ist die Franchise?"}).llm_checked is False
 
 
 # ---------- reading the model's answer ----------

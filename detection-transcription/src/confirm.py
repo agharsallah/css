@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import re
 
+from css_config import glossary
+
 LOW, CHECK = 0.5, 0.7
 
 PUNCT = ".,;:!?¿¡\"'«»„“”()[]…"
@@ -26,12 +28,8 @@ UNITS = {
     "prozent": "%", "%": "%", "percento": "%", "percent": "%", "pourcent": "%",
 }
 # Words that say what an amount is; matched as a prefix or suffix ("Arztrechnung", "Jahresfranchise").
-TERMS = {
-    "de": ["franchise", "selbstbehalt", "prämie", "rechnung", "kosten", "betrag", "spitalbeitrag", "leistung"],
-    "fr": ["franchise", "quote-part", "prime", "facture", "montant", "frais", "contribution"],
-    "it": ["franchigia", "aliquota", "premio", "fattura", "importo", "costi"],
-    "en": ["deductible", "franchise", "premium", "bill", "invoice", "amount", "cost"],
-}
+# Shared vocabulary: config/glossary.yaml, key amount_labels.
+TERMS = glossary.all_amount_labels()
 NEGATIONS = {
     "de": {"nicht", "kein", "keine", "keinen", "keinem", "keiner", "keines", "nie", "niemals", "nichts"},
     "fr": {"pas", "jamais", "rien", "aucun", "aucune", "non"},

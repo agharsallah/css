@@ -1,7 +1,8 @@
 """Generate the synthetic clips with ElevenLabs text-to-speech: every question once male, once female.
 
     uv run python generate.py --dry-run            # what would be generated, and how many characters it costs
-    uv run python generate.py --pilot              # question _01 of each dialect only, listen before going on
+    uv run python generate.py --pilot              # first question of each dialect only, listen before going on
+    uv run python generate.py --data evals50       # the 50 cases picked from the team's eval set -> audio/evals50/
     uv run python generate.py                      # every clip not generated yet (100 = 50 questions x 2 voices)
     uv run python generate.py --only bern          # one dialect
     uv run python generate.py --gender f           # only the female versions
@@ -20,7 +21,8 @@ from datetime import datetime, timezone
 
 import httpx
 
-from common import AUDIO, ELEVEN_API, ROOT, load_clips, load_dataset, need, read_json, sha256_bytes, sha256_file, write_json
+from common import (DATASETS, ELEVEN_API, ROOT, audio_dir, load_clips, load_dataset, need, normalize_wav, read_json,
+                    sha256_bytes, sha256_file, write_json)
 
 
 def pcm_rate(fmt: str) -> int:
@@ -64,25 +66,28 @@ def main():
     ap.add_argument("--only", help="dialect to generate (basel, bern, wallis, innerschweiz, romandie)")
     ap.add_argument("--ids", nargs="*", help="question ids (bern_02) or clip ids (bern_02_f)")
     ap.add_argument("--gender", choices=["m", "f"])
-    ap.add_argument("--pilot", action="store_true", help="only question _01 of each dialect")
+    ap.add_argument("--pilot", action="store_true", help="only the first question of each dialect")
     ap.add_argument("--force", action="store_true", help="regenerate even if the clip exists")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--model", help="override model_id from voices.json (e.g. to compare models)")
-    ap.add_argument("--out", help="write to this folder instead of audio/ (e.g. audio/pilot/eleven_v4)")
+    ap.add_argument("--out", help="write to this folder instead of the dataset's audio folder")
+    ap.add_argument("--data", default="questions", choices=DATASETS,
+                    help="questions (dataset.json, audio/) or evals50 (evals50.json, audio/evals50/)")
     args = ap.parse_args()
 
     cfg = read_json(ROOT / "voices.json")
     if args.model:
         cfg["model_id"] = args.model
-    out_dir = (ROOT / args.out) if args.out else AUDIO
+    out_dir = (ROOT / args.out) if args.out else audio_dir(args.data)
     manifest_path = out_dir / "manifest.json"
 
-    # Position of each question within its dialect, so the same question always gets the same voice.
-    position = {}
-    for item in load_dataset():
-        position[item["id"]] = sum(1 for p in position if p.rsplit("_", 1)[0] == item["dialect"])
+    # Position of each question within its voice group, so the same question always gets the same voice.
+    position, seen = {}, {}
+    for item in load_dataset(args.data):
+        position[item["id"]] = seen.get(item["dialect"], 0)
+        seen[item["dialect"]] = position[item["id"]] + 1
 
-    clips = load_clips()
+    clips = load_clips(args.data)
     if args.only:
         clips = [c for c in clips if c["dialect"] == args.only]
     if args.gender:
@@ -90,7 +95,7 @@ def main():
     if args.ids:
         clips = [c for c in clips if c["id"] in args.ids or c["item_id"] in args.ids]
     if args.pilot:
-        clips = [c for c in clips if c["item_id"].endswith("_01")]
+        clips = [c for c in clips if position[c["item_id"]] == 0]
     todo = [c for c in clips if args.force or not (out_dir / f"{c['id']}.wav").exists()]
 
     missing = sorted({f"{c['dialect']}/{c['gender']}" for c in todo if not voice_for(cfg, c, 0)})
@@ -114,7 +119,9 @@ def main():
         pcm, request_id = tts(client, cfg, voice_id, c["tts_text"])
         path = out_dir / f"{c['id']}.wav"
         secs = write_wav(path, pcm, rate)
+        gain = normalize_wav(path)  # same speech level for every voice
         manifest[c["id"]] = {
+            "gain_db": gain,
             "file": path.relative_to(ROOT).as_posix(), "item_id": c["item_id"], "gender": c["gender"],
             "audio_sha256": sha256_file(path), "duration_s": round(secs, 2),
             "voice_id": voice_id, "voice_name": cfg.get("_voices", {}).get(voice_id),

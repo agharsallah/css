@@ -4,7 +4,7 @@
 # the model). Evals/eval.jsonl is never put in a prompt, so the evaluation stays honest.
 #
 # After a change, check that nothing got worse:
-#     uv run python eval/guardrails_eval.py
+#     uv run python eval/evaluate.py
 
 system = """
 You are the safety gate of a voicebot that explains Swiss BASIC health insurance (KVG/LAMal: premiums,

@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import jiwer  # noqa: E402
 from dialect_id import tag_from_filename  # noqa: E402
-from locales import for_language  # noqa: E402
+from css_config.locales import for_language  # noqa: E402
 from speech_in import DATA, MODEL_CT2, ROOT, SpeechIn, load_audio, load_references, normalize  # noqa: E402
 
 RESULTS = ROOT / "results"

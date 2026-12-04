@@ -49,9 +49,38 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def load_dataset() -> list[dict]:
-    """One item per (dialect, question) from dataset.json, e.g. id 'bern_04'.
-    Each has id, dialect, lang, question, theme, reference, tts_text, key_terms."""
+# Two datasets:
+#   questions  dataset.json: 10 questions written for this module, asked in 5 varieties  -> audio/
+#   evals50    evals50.json: 50 cases picked from the team's eval set (../../evals/cases) -> audio/evals50/
+DATASETS = ("questions", "evals50")
+EVALS_CASES = ROOT.parent.parent / "evals" / "cases"
+
+# Eval-set language code -> voice group in voices.json
+VARIETY_GROUP = {
+    "gsw-BS": "basel", "gsw-BE": "bern", "gsw-VS": "wallis", "gsw-LU": "innerschweiz", "gsw-ZH": "zuerich",
+    "gsw-SG": "ostschweiz", "gsw-AG": "aargau", "gsw-GR": "graubuenden",
+    "de-CH": "hochdeutsch", "fr-CH": "romandie", "it-CH": "ticino", "en": "english",
+}
+
+# Words the bot needs to hear right. Used as key terms when a dataset gives none.
+GLOSSARY = [
+    "franchise", "selbstbehalt", "prämie", "prämien", "grundversicherung", "zusatzversicherung", "krankenkasse",
+    "versicherung", "rechnung", "leistungsabrechnung", "spital", "hausarztmodell", "telmed", "generikum",
+    "prämienverbilligung", "unfallversicherung", "versichertenkarte", "ahv", "taggeld", "spitex", "physiotherapie",
+    "psychotherapie", "notfall", "quote-part", "assurance", "facture", "hôpital", "franchigia", "aliquota",
+    "cassa malati", "fattura", "premio", "ambulanza", "deductible", "insurance", "bill",
+]
+
+
+def audio_dir(data: str = "questions") -> Path:
+    return AUDIO if data == "questions" else AUDIO / data
+
+
+def dataset_file(data: str = "questions") -> Path:
+    return ROOT / ("dataset.json" if data == "questions" else f"{data}.json")
+
+
+def _load_questions() -> list[dict]:
     data = read_json(ROOT / "dataset.json")
     items = []
     for dialect, lang in data["dialects"].items():
@@ -62,14 +91,46 @@ def load_dataset() -> list[dict]:
     return items
 
 
+def _load_evals50() -> list[dict]:
+    cases = {}
+    for f in sorted(EVALS_CASES.glob("*.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                c = json.loads(line)
+                cases[c["id"]] = c
+    items = []
+    for pick in read_json(ROOT / "evals50.json")["cases"]:
+        c = cases.get(pick["id"])
+        if c is None:
+            raise SystemExit(f"evals50.json lists {pick['id']}, which is not in {EVALS_CASES}.")
+        turn = c["turns"][0]
+        reference = turn.get("std_de") or turn["user"]  # Swiss German is scored against Standard German
+        variety = pick.get("as", c["lang"])  # a case from another dialect can be re-voiced: "as" + "tts"
+        group = VARIETY_GROUP[variety]
+        # The dialect goes first in the id, so every file says which dialect it is: basel_A-016_f.wav
+        items.append({"id": f"{group}_{c['id']}", "case_id": c["id"], "dialect": group, "variety": variety,
+                      "lang": variety.split("-")[0].replace("gsw", "de"), "theme": f"{c['id']}: {pick['why']}",
+                      "behaviour": turn["behaviour"], "reference": reference, "tts_text": pick.get("tts", turn["user"]),
+                      "key_terms": [g for g in GLOSSARY if f" {g} " in f" {norm(reference)} "] + numbers(reference)})
+    return items
+
+
+def load_dataset(data: str = "questions") -> list[dict]:
+    """One item per spoken question. Each has id, dialect (voice group), lang (de/fr/it/en), theme,
+    reference (what a good transcript says), tts_text (what the voice reads), key_terms."""
+    if data not in DATASETS:
+        raise SystemExit(f"Unknown dataset {data!r}; use one of {DATASETS}.")
+    return _load_questions() if data == "questions" else _load_evals50()
+
+
 GENDERS = ("m", "f")
 
 
-def load_clips() -> list[dict]:
+def load_clips(data: str = "questions") -> list[dict]:
     """Every synthetic clip: each dataset item twice, male (<id>_m) and female (<id>_f).
     A clip keeps the item's fields; 'id' is the clip id, 'item_id' the question id."""
     return [{**item, "id": f"{item['id']}_{g}", "item_id": item["id"], "gender": g}
-            for item in load_dataset() for g in GENDERS]
+            for item in load_dataset(data) for g in GENDERS]
 
 
 def load_real() -> list[dict]:
@@ -84,8 +145,39 @@ def load_real() -> list[dict]:
     return out
 
 
-def audio_path(item_id: str) -> Path:
-    return AUDIO / f"{item_id}.wav"
+def audio_path(clip_id: str, data: str = "questions") -> Path:
+    return audio_dir(data) / f"{clip_id}.wav"
+
+
+TARGET_DBFS = -20.0  # speech level every clip is brought to; some voices (Lea) come out 15-20 dB quieter
+PEAK_MAX_DBFS = -1.0
+
+
+def normalize_wav(path: Path, target: float = TARGET_DBFS) -> float:
+    """Bring the speech in a 16-bit mono WAV to `target` dBFS (RMS over voiced 20 ms frames, so pauses do not
+    count), never letting a peak go above -1 dBFS. Rewrites the file in place; returns the gain in dB."""
+    import math
+    import wave
+    from array import array
+
+    with wave.open(str(path)) as w:
+        params, pcm = w.getparams(), array("h", w.readframes(w.getnframes()))
+    n = params.framerate // 50
+    floor = (32768 * 10 ** (-50 / 20)) ** 2
+    energies = [e for e in (sum(x * x for x in pcm[i:i + n]) / n for i in range(0, len(pcm) - n, n)) if e > floor]
+    if not energies:
+        return 0.0
+    level = 10 * math.log10(sum(energies) / len(energies) / 32768 ** 2)
+    peak = 20 * math.log10(max(1, max(abs(x) for x in pcm)) / 32768)
+    gain = min(target - level, PEAK_MAX_DBFS - peak)
+    if abs(gain) < 0.1:
+        return 0.0
+    f = 10 ** (gain / 20)
+    out = array("h", (max(-32768, min(32767, round(x * f))) for x in pcm))
+    with wave.open(str(path), "wb") as w:
+        w.setparams(params)
+        w.writeframes(out.tobytes())
+    return round(gain, 1)
 
 
 def sha256_bytes(b: bytes) -> str:
@@ -106,7 +198,7 @@ def git(*args):
 def norm(s: str) -> str:
     """Same normalization as testing-stt/evaluate.py, so scores are comparable."""
     s = unicodedata.normalize("NFC", s).lower().replace("ß", "ss")
-    s = re.sub(r"(?<=\d)['’ .](?=\d{3}\b)", "", s)  # 1’000 / 1'000 / 1 000 / 1.000 -> 1000
+    s = re.sub(r"(?<=\d)['’ .,](?=\d{3}\b)", "", s)  # 1’000 / 1'000 / 1 000 / 1.000 / 1,000 (English) -> 1000
     s = re.sub(r"[^\w\s-]", " ", s).replace("-", " ")
     return re.sub(r"\s+", " ", s).strip()
 

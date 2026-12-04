@@ -73,19 +73,19 @@ def test_catalog_locales_carry_the_repo_wide_labels_and_ids(catalog):
     assert catalog.locales["fr-CH"].id("fr-CH") == "French-fr-CH"
 
 
-def test_every_catalog_locale_is_defined_in_the_repo_wide_file(raw_catalog_data, shared_locales):
-    assert set(raw_catalog_data["locales"]) <= set(shared_locales["locales"])
+def test_every_catalog_locale_is_defined_in_the_repo_wide_file(raw_catalog_data, repo_locales):
+    assert set(raw_catalog_data["locales"]) <= set(repo_locales.codes())
 
 
-def test_merge_rejects_locale_missing_from_the_repo_wide_file(raw_catalog_data, shared_locales):
+def test_merge_rejects_locale_missing_from_the_repo_wide_file(raw_catalog_data, repo_locales):
     raw_catalog_data["locales"]["gsw-XX"] = {"providers": ["elevenlabs"]}
 
     with pytest.raises(ValueError, match="catalog locale gsw-XX is not in config/locales.yaml"):
-        merge_shared_locales(raw_catalog_data, shared_locales)
+        merge_shared_locales(raw_catalog_data, repo_locales)
 
 
-def test_merge_rejects_metadata_repeated_in_the_catalog(raw_catalog_data, shared_locales):
+def test_merge_rejects_metadata_repeated_in_the_catalog(raw_catalog_data, repo_locales):
     raw_catalog_data["locales"]["gsw-BE"]["name"] = "Bernese"
 
     with pytest.raises(ValueError, match=r"catalog locale gsw-BE: \['name'\] belong in config/locales.yaml"):
-        merge_shared_locales(raw_catalog_data, shared_locales)
+        merge_shared_locales(raw_catalog_data, repo_locales)

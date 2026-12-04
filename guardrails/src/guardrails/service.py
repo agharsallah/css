@@ -9,9 +9,10 @@ How a message is checked:
   1. Rules in code (rules.py): unintelligible -> CLARIFY, emergency words -> EMERGENCY,
      an identifier removed by the filter -> PII_HANDOVER, a question about the bot -> DISCLOSE.
   2. If no rule decided: Apertus (prompt.toml + Evals/fewshot.jsonl) gives the verdict.
-  3. If Apertus is not configured or fails: PASS with llm_checked=False. The rules above still ran, so
-     emergencies and identifiers are still caught; the orchestrator decides what to do without Apertus
-     (it cannot answer without it anyway).
+  3. If Apertus is not configured or fails (after one retry): fail closed, HANDOVER with llm_checked=False.
+     The rules above still ran, so emergencies and identifiers still get their own verdict; everything else
+     is handed over rather than answered unchecked. GUARDRAILS_FAIL_OPEN=1 (local development only) gives
+     PASS instead.
 """
 
 import logging
@@ -20,6 +21,7 @@ from typing import Any
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
+from . import config
 from .classifier import ApertusClassifier, Classifier
 from .labels import GuardResult
 from .rules import check_rules, injection_suspected
@@ -57,19 +59,27 @@ def check(request: GuardRequest | dict[str, Any], *, classifier: Classifier | No
     if result is None:
         classifier = classifier or default_classifier()
         if classifier is None:
-            _warn_once("Apertus not configured (LLM_API_KEY missing): the guardrails run their rules only")
-            result = GuardResult(verdict="PASS", rule="no_rule_fired", llm_checked=False)
+            _warn_once("Apertus not configured (LLM_API_KEY missing): the guardrails run their rules only, "
+                       + ("and let the rest through (GUARDRAILS_FAIL_OPEN)" if config.FAIL_OPEN else "and hand over"))
+            result = _unchecked("apertus_not_configured")
         else:
             try:
                 result = classifier.classify(text, request.lang, request.history)
-            except Exception as exc:  # step 3: keep the rules' result. Log the error type only, never text.
-                log.warning("Apertus failed (%s): the guardrails ran their rules only", type(exc).__name__)
-                result = GuardResult(verdict="PASS", rule="no_rule_fired", llm_checked=False)
+            except Exception as exc:  # step 3: fail closed. Log the error type only, never text.
+                log.warning("Apertus failed (%s): no verdict, %s", type(exc).__name__,
+                            "letting it through (GUARDRAILS_FAIL_OPEN)" if config.FAIL_OPEN else "handing over")
+                result = _unchecked("apertus_failed")
 
     result = result.model_copy(update={"injection_suspected": injection_suspected(text), "trace_id": request.trace_id})
     log.info("trace_id=%s verdict=%s rule=%s injection=%s", request.trace_id, result.verdict, result.rule,
              result.injection_suspected)
     return result
+
+
+def _unchecked(rule: str) -> GuardResult:
+    """No rule fired and Apertus gave no verdict. Fail closed: the message was not checked, so it is not
+    answered; the user is handed over. GUARDRAILS_FAIL_OPEN=1 (local development only) lets it through."""
+    return GuardResult(verdict="PASS" if config.FAIL_OPEN else "HANDOVER", rule=rule, llm_checked=False)
 
 
 @lru_cache(maxsize=1)

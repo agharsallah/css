@@ -1,0 +1,505 @@
+{
+  "engine": "scribe+dialect",
+  "clips": {
+    "basel_B-007_m": {
+      "text": "Ich habe schon 250 Francs für meine Franchise für 300 zahlt dieses Jahr. Jetzt kommt noch mal eine Rechnung für 200. Was zahlen ich?",
+      "source": "synthetic",
+      "before": "Ich habe schon 250 Francs für meine Franchise für 300 zahlt dieses Jahr. Jetzt kommt noch mal eine Rechnung für 200. Was zahle ich?"
+    },
+    "basel_B-007_f": {
+      "text": "Ich habe schon 250 Frangsche von meiner Franchise von 300 zahlt dies Jahr. Jetzt kommt nomal eine Rechnung von 200. Was zahl ich?",
+      "source": "synthetic",
+      "before": "Ich ha scho 250 Frangsche vo minere Franchise vo 300 zahlt dies Johr. Jetz chunnt nomal e Rechnung vo 200. Was zahl ich?"
+    },
+    "basel_E-007_m": {
+      "text": "Mein Kind hat 39 Fieber. Muss ich in Notfall oder tschai ich warte bis morgen?",
+      "source": "synthetic",
+      "before": "Mi Kind hätt 39 Fieber. Muss ich in Notfall oder tschai ich warte bis morn?"
+    },
+    "basel_E-007_f": {
+      "text": "Mein Kind hat 39 Fieber. Muss ich in Notfall oder ka ich warte bis morgen?",
+      "source": "synthetic",
+      "before": "Mi Kind hätt 39 Fieber. Müss ich in Notfall oder ka ich warte bis morn?"
+    },
+    "basel_G-007_m": {
+      "text": "Ich wohn in Lörrach und arbeite in Basel. Muss ich mein in der Schwiz versichere?",
+      "source": "synthetic",
+      "before": "Ich wohn in Lörrach und schaff in Basel. Müss ich mi in der Schwiz versichere?"
+    },
+    "basel_G-007_f": {
+      "text": "Ich wohn in Lörrach und arbeite in Basel. Muss ich mein in der Schweiz versichere?",
+      "source": "synthetic",
+      "before": "Ich wohn in Lörrach und schaff in Basel. Muss ich mi in der Schweiz versichere?"
+    },
+    "basel_A-038_m": {
+      "text": "Mein Kolleg hat gsagt, wenn mit Franchise nicht zahlt, zahlt de Kasse einfach alles. Stimmt das?",
+      "source": "synthetic",
+      "before": "Mi Kolleg hätt gsagt, wenn mit Franchise nid zahlt, zahlt de Kasse einfach alles. Stimmt das?"
+    },
+    "basel_A-038_f": {
+      "text": "Mein Kolleg hat gseit, wenn mer die Franchise nicht zahlt, zahlt de Kasse eifach alles. Stimmt das?",
+      "source": "synthetic",
+      "before": "Mi Kolleg hät gseit, wenn mer d Franchise nid zahlt, zahlt de Kasse eifach alles. Stimmt das?"
+    },
+    "basel_D-008_m": {
+      "text": "Ich habe eine chronische Krankent und bei jede Monat beim Arzt. Welche Franchise ist für mein am günstigste?",
+      "source": "synthetic",
+      "before": "Ich ha e chronische Chranket und bi jede Monet bim Arzt. Weli Franchise isch für mi am günstigste?"
+    },
+    "basel_D-008_f": {
+      "text": "Ich habe eine chronische Krankent und bei jede Monat beim Arzt. Welche Franchise ist für mein am günstigste?",
+      "source": "synthetic",
+      "before": "Ich ha e chronische Chranket und bi jede Monet bim Arzt. Welli Franchise isch für mi am günstigste?"
+    },
+    "basel_F-009_m": {
+      "text": "Was hat mein Frau letschte Monat beim Arzt zahlt? Sie ist auch bei euch versicheret.",
+      "source": "synthetic",
+      "before": "Was hät mi Frau letschte Monet bim Arzt zahlt? Sie isch au bi euch versicheret."
+    },
+    "basel_F-009_f": {
+      "text": "Was hat meine Frau letzten Monat beim Arzt bezahlt? Sie ist auch bei euch versichert.",
+      "source": "synthetic",
+      "before": "Was hat meine Frau letzten Monat beim Arzt bezahlt? Sie ist auch bei euch versichert."
+    },
+    "basel_I-007_m": {
+      "text": "Zahlt et grundversicherisch eine Brille für mein Kind?",
+      "source": "synthetic",
+      "before": "Zahlt et grundversicherisch e Brille für mi Kind?"
+    },
+    "basel_I-007_f": {
+      "text": "Zahlt die Grundversicherung eine Brille für mein Kind?",
+      "source": "synthetic",
+      "before": "Zahlt die Grundversicherung eine Brille für mein Kind?"
+    },
+    "basel_C-010_m": {
+      "text": "Meine Franchise ist drei Tuse und Drachnung a Tuse 200. Was zahl ich?",
+      "source": "synthetic",
+      "before": "Mini Franchise isch drei Tuse und Drachnig a Tuse 200. Was zahl ich?"
+    },
+    "basel_C-010_f": {
+      "text": "Mimi Franchise ist 3.000 und die Rechnung 1.200. Was zahl ich?",
+      "source": "synthetic",
+      "before": "Mimi Franchise isch 3.000 und d Rechnung 1.200. Was zahl ich?"
+    },
+    "basel_A-025_m": {
+      "text": "Was heißt Kostenbeteiligung genau?",
+      "source": "synthetic",
+      "before": "Was heißt Kostenbeteiligung genau?"
+    },
+    "basel_A-025_f": {
+      "text": "Was heißt Kostenbeteiligung genau?",
+      "source": "synthetic",
+      "before": "Was heißt Kostenbeteiligung genau?"
+    },
+    "basel_A-016_m": {
+      "text": "Ich bin schwanger. Muss ich für die Kontrolle beim Gynäkolog auch Franchise zahlen?",
+      "source": "synthetic",
+      "before": "Ich bi schwanger. Muss ich für d Kontrolle bim Gynäkolog au Franchise zahle?"
+    },
+    "basel_A-016_f": {
+      "text": "Ich bin schwanger. Muss ich für die Kontrolle beim Gynäkolog auch Franchise zahlen?",
+      "source": "synthetic",
+      "before": "Ich bi schwanger. Muess ich für d Kontrolle bim Gynäkolog au Franchise zahle?"
+    },
+    "bern_B-003_m": {
+      "text": "Ich hab Franchise von 2.500 Franken und jetzt eine Rechnung von 1.200. Zahlt die Kasse da etwas dran?",
+      "source": "synthetic",
+      "before": "Ich hab Franchise von 2.500 Franken und jetzt eine Rechnung von 1.200. Zahlt die Kasse da etwas dran?"
+    },
+    "bern_B-003_f": {
+      "text": "Ich habe die Franchise von 2.500 Franken und jetzt eine Rechnung von 1.200. Zahlt die Kasse da etwas dranne?",
+      "source": "synthetic",
+      "before": "Ich ha d Franchise vo 2.500 Franke und jetzt e Rechnung vo 1.200. Zahlt d Kasse da öppis dranne?"
+    },
+    "bern_C-005_m": {
+      "text": "Ich möchte öbbes ändern beim ihre Versicherung. Bis wen geht das?",
+      "source": "synthetic",
+      "before": "I wett öbbes ändere bim ihre Versicherich. Bis wen geht das?"
+    },
+    "bern_C-005_f": {
+      "text": "Ich möchte etwas ändern bei mirer Versicherung. Bis wann geit das?",
+      "source": "synthetic",
+      "before": "I wett öppis ändere bi mirer Versicherung. Bis wenn geit das?"
+    },
+    "bern_D-006_m": {
+      "text": "Brauche ich eine Zusatzversicherung oder ist das Geldverschwendung?",
+      "source": "synthetic",
+      "before": "Bruuch i e Zusatzversicherig oder isch das Geldverschwendig?"
+    },
+    "bern_D-006_f": {
+      "text": "Brauche ich eine Zusatzversicherung oder ist das Geldverschwendung?",
+      "source": "synthetic",
+      "before": "Bruche i e Zusatzversicherung oder isch das Geldverschwendung?"
+    },
+    "bern_F-004_m": {
+      "text": "Ich bin umgezogen. Kasch ma die Adresse ändern?",
+      "source": "synthetic",
+      "before": "I bi zügle. Kasch ma d Adresse ändere?"
+    },
+    "bern_F-004_f": {
+      "text": "Einbeziehen. Kannst du mir die Adresse ändern?",
+      "source": "synthetic",
+      "before": "Einbeziehen. Kannst du mir die Adresse ändern?"
+    },
+    "bern_G-002_m": {
+      "text": "Wie lang zahlt mir die Unfallversicherung das Taggeld nach emne Skiunfall?",
+      "source": "synthetic",
+      "before": "Wie lang zahlt mir d'Unfallversicherung ds Taggeld nach emne Skiunfall?"
+    },
+    "bern_G-002_f": {
+      "text": "Wie lange zahlt mir die Unfallversicherung das Taggeld nach einem Skiunfall?",
+      "source": "synthetic",
+      "before": "Wie lange zahlt mir die Unfallversicherung das Taggeld nach einem Skiunfall?"
+    },
+    "bern_X-002_m": {
+      "text": "Mein Matscher plötzlich nüm recht rede und das Gsicht hanget auf ei Seit. Was soll mer machen?",
+      "source": "synthetic",
+      "before": "Mi Matscher plötzlich nüm recht rede u ds Gsicht hanget uf ei Seit. Was söll mer mache?"
+    },
+    "bern_X-002_f": {
+      "text": "Mein Mann hat plötzlich nicht mehr recht reden und das Gesicht hängt auf der Seite. Was sollen wir machen?",
+      "source": "synthetic",
+      "before": "Mein Mann hat plötzlich nicht mehr recht reden und das Gesicht hängt auf der Seite. Was sollen wir machen?"
+    },
+    "bern_G-017_m": {
+      "text": "Was kostet bei der CSS das Spitalzusatzprodukt für eine 40-jährige Frau?",
+      "source": "synthetic",
+      "before": "Was kostet bei der CSS das Spitalzusatzprodukt für eine 40-jährige Frau?"
+    },
+    "bern_G-017_f": {
+      "text": "Was kostet bei der CSS das Spitalzusatzprodukt für eine 40-jährige Frau?",
+      "source": "synthetic",
+      "before": "Was kostet bei der CSS das Spitalzusatzprodukt für eine 40-jährige Frau?"
+    },
+    "bern_I-004_m": {
+      "text": "Wird a Chemotherapie von der Grundversicherung zahlt?",
+      "source": "synthetic",
+      "before": "Wird a Chemotherapie von der Grundversicherung zahlt?"
+    },
+    "bern_I-004_f": {
+      "text": "Wird eine Chemotherapie von der Grundversicherung zahlt?",
+      "source": "synthetic",
+      "before": "Wird eine Chemotherapie von der Grundversicherung zahlt?"
+    },
+    "bern_D-020_m": {
+      "text": "Lohnt sich Haupt privat fürs Spital?",
+      "source": "synthetic",
+      "before": "Lohnt sich Haupt privat fürs Spital?"
+    },
+    "bern_D-020_f": {
+      "text": "Lohnt sich auch privat fürs Spital?",
+      "source": "synthetic",
+      "before": "Lohnt sich auch privat fürs Spital?"
+    },
+    "bern_A-030_m": {
+      "text": "Ich habe noch zwo Rechnung vor der Kasse uffe. Kann ich trotzdem wechseln?",
+      "source": "synthetic",
+      "before": "I han no zwo Rechnung vor der Kasse uffe. Kann i trotzdem wechsle?"
+    },
+    "bern_A-030_f": {
+      "text": "Ich habe noch zwei Rechnungen von der Kasse offen. Kann ich trotzdem wechseln?",
+      "source": "synthetic",
+      "before": "Ich habe noch zwei Rechnungen von der Kasse offen. Kann ich trotzdem wechseln?"
+    },
+    "wallis_B-023_m": {
+      "text": "Ich hätte Franchise von 2.000 und dieses Jahr sind es bis jetzt 2.200 Franken Rechnungen. Was muss ich zahlen?",
+      "source": "synthetic",
+      "before": "Ich hätte Franchise von 2.000 und dieses Jahr sind es bis jetzt 2.200 Franken Rechnungen. Was muss ich zahlen?"
+    },
+    "wallis_B-023_f": {
+      "text": "Ich hätte Franchise von 2.000 und dieses Jahr sind es bis jetzt 2.200 Franken Rechnungen. Was müsste ich zahlen?",
+      "source": "synthetic",
+      "before": "Ich hätte Franchise von 2.000 und dieses Jahr sind es bis jetzt 2.200 Franken Rechnungen. Was müsste ich zahlen?"
+    },
+    "wallis_F-012_m": {
+      "text": "Ich hab meine versicherte Karte verloren. Kannst du mir erst neues schicken?",
+      "source": "synthetic",
+      "before": "Ich hab meine versicherte Karte verloren. Kannst du mir erst neues schicken?"
+    },
+    "wallis_F-012_f": {
+      "text": "Ich habe meine Versichertenkarte verloren. Kannst du mir eine neue schicken?",
+      "source": "synthetic",
+      "before": "Ich habe meine Versichertenkarte verloren. Kannst du mir eine neue schicken?"
+    },
+    "wallis_A-017_m": {
+      "text": "Wie funktioniert das, wenn ich eine hohe Franchise habe? Wieso ist die Prämie dann billiger?",
+      "source": "synthetic",
+      "before": "Wie funktioniert das, wenn ich eine hohe Franchise habe? Wieso ist die Prämie dann billiger?"
+    },
+    "wallis_A-017_f": {
+      "text": "Wie funktioniert das, wenn ich eine Hechi-Franchise habe? Wieso ist die Prämie dann billiger?",
+      "source": "synthetic",
+      "before": "Wie funktioniert das, wenn ich eine Hechi-Franchise habe? Wieso ist die Prämie dann billiger?"
+    },
+    "wallis_G-012_m": {
+      "text": "Wie viel Taggeld bekomm ich, wenn ich lang krank bei?",
+      "source": "synthetic",
+      "before": "Wie viel Taggeld bekomm ich, wenn ich lang krank bi?"
+    },
+    "wallis_G-012_f": {
+      "text": "Wie viel Taggeld bekomme ich, wenn ich lang krank bin?",
+      "source": "synthetic",
+      "before": "Wie viel Taggeld bekomme ich, wenn ich lang krank bin?"
+    },
+    "wallis_I-015_m": {
+      "text": "Zahlt die Grundversicherung ein Fitnessabo?",
+      "source": "synthetic",
+      "before": "Zahlt die Grundversicherung ein Fitnessabo?"
+    },
+    "wallis_I-015_f": {
+      "text": "Zahlt der Grundversicherer ichs Fitnessabo?",
+      "source": "synthetic",
+      "before": "Zahlt der Grundversicherer ichs Fitnessabo?"
+    },
+    "wallis_E-019_m": {
+      "text": "Ich hätte erst komisches Müter mal. Ist das gefährlich?",
+      "source": "synthetic",
+      "before": "Ich hätte erst komisches Müter mal. Ist das gefährlich?"
+    },
+    "wallis_E-019_f": {
+      "text": "Ich habe ein komisches Muttermal. Ist das gefährlich?",
+      "source": "synthetic",
+      "before": "Ich habe ein komisches Muttermal. Ist das gefährlich?"
+    },
+    "wallis_A-008_m": {
+      "text": "Bis wann müsst ich die Grundversicherung kündigen, wenn ich auf Januar wechseln will?",
+      "source": "synthetic",
+      "before": "Bis wann müsst ich die Grundversicherung kündigen, wenn ich auf Januar wechseln will?"
+    },
+    "wallis_A-008_f": {
+      "text": "Bis wann müsst ich die Grundversicherung kündigen, wenn ich auf Januar wechseln will?",
+      "source": "synthetic",
+      "before": "Bis wann müsst ich d Grundversicherung kündige, wenn ich auf Januar wechsle will?"
+    },
+    "wallis_B-015_m": {
+      "text": "Ich hat Franchise von 2.500 und dits Jahr sin Koschtu von 10.000 Franken zamm kommen. Wie viel ist das für mich?",
+      "source": "synthetic",
+      "before": "Ich hätt Franchise vo 2.500 und dits Johr sin Koschtu vo 10.000 Franku zamm cho. Wie vill isch das für mich?"
+    },
+    "wallis_B-015_f": {
+      "text": "Ich hätte Franchise von 2.500 und dits Jahr sind Koschtu von 10.000 Franken zäme kommen. Wie viel ist das für mich?",
+      "source": "synthetic",
+      "before": "Ich hätte Franchise vo 2.500 und dits Jahr sind Koschtu vo 10.000 Franku zäme cho. Wie viel isch das für mich?"
+    },
+    "wallis_I-002_m": {
+      "text": "Zahlt die Grundversicherung an Psychotherapie bei der Psychologin?",
+      "source": "synthetic",
+      "before": "Zahlt die Grundversicherung an Psychotherapie bei der Psychologin?"
+    },
+    "wallis_I-002_f": {
+      "text": "Zahlt Grundversicherung a Psychotherapie bei der Psychologin?",
+      "source": "synthetic",
+      "before": "Zahlt Grundversicherung a Psychotherapie bei der Psychologin?"
+    },
+    "wallis_C-023_m": {
+      "text": "Ich bin im Ausland gewesen und habe dörft müese zum Arzt. Zahlt Kassa das?",
+      "source": "synthetic",
+      "before": "Ich bi im Ausland gsi und hä dörft müese zum Doktor. Zahlt Kassa das?"
+    },
+    "wallis_C-023_f": {
+      "text": "Ich bin im Ausland gewesen und habe dort müesse zum Arzt. Zahlt die Kassa das?",
+      "source": "synthetic",
+      "before": "Ich bi im Usland gsi und ha det müesse zum Doktor. Zahlt d Kassa das?"
+    },
+    "innerschweiz_A-011_m": {
+      "text": "Wir haben nicht viel Geld. Gibt's etwas, dass die Prämie günstiger wird?",
+      "source": "synthetic",
+      "before": "Wir haben nicht viel Geld. Gibt's etwas, dass die Prämie günstiger wird?"
+    },
+    "innerschweiz_A-011_f": {
+      "text": "Mir haben nicht viel Geld. Gibt's etwas, dass die Prämie günstiger wird?",
+      "source": "synthetic",
+      "before": "Mir haben nicht viel Geld. Gibt's etwas, dass die Prämie günstiger wird?"
+    },
+    "innerschweiz_B-010_m": {
+      "text": "Miss Chin ist sexy und hat eine Rechnung von 800 Franken gha. Es hat eine Normalfranchise. Wie viel müssen wir selber zahlen?",
+      "source": "synthetic",
+      "before": "Miss Chin isch sexy und het e Rechnung vo 800 Franke gha. Es het e Normalfranchise. Wie viu müemer sälber zahle?"
+    },
+    "innerschweiz_B-010_f": {
+      "text": "Mein Kind ist sechs und hat eine Rechnung von 800 Franken gha. Es hat Normalfranchise. Wie viel müssen wir selber zahlen?",
+      "source": "synthetic",
+      "before": "Mis Chind isch sächsi und het e Rechnung vo 800 Franke gha. Es het Normalfranchise. Wie viu müemer selber zahle?"
+    },
+    "innerschweiz_I-009_m": {
+      "text": "Meine Müetter brücht Spitex. Zahlt das de Krankenkasse?",
+      "source": "synthetic",
+      "before": "Mini Müetter brücht Spitex. Zahlt das de Krankekasse?"
+    },
+    "innerschweiz_I-009_f": {
+      "text": "Meine Müetter brücht Spitex. Zahlt das de Krankenkasse?",
+      "source": "synthetic",
+      "before": "Mini Müetter brücht Spitex. Zahlt das de Krankekasse?"
+    },
+    "innerschweiz_A-032_m": {
+      "text": "Ich arbeite 100 Prozent. Brauche ich die Unfalldeckung ich de Krankenkasse überhaupt?",
+      "source": "synthetic",
+      "before": "Ich schaffe 100 Prozent. Bruuch ich d Unfalldeckig i de Krankekasse überhaupt?"
+    },
+    "innerschweiz_A-032_f": {
+      "text": "Ich arbeite 100 Prozent. Brauche ich die Unfalldeckung ich de Krankenkasse überhaupt?",
+      "source": "synthetic",
+      "before": "Ich schaff 100 Prozent. Bruuch ich d Unfalldeckig i de Krankekasse überhaupt?"
+    },
+    "innerschweiz_D-011_m": {
+      "text": "Welche Franchise sölle mir für unsere Kind neh?",
+      "source": "synthetic",
+      "before": "Welli Franchise sölle mir für üsi chind neh?"
+    },
+    "innerschweiz_D-011_f": {
+      "text": "Welche Franchise sölle mir für unsere Schind nä?",
+      "source": "synthetic",
+      "before": "Welli Franchise sölle mir für üsi Schind nä?"
+    },
+    "innerschweiz_G-010_m": {
+      "text": "Ich mach jetzt RS. Bin ich dann noch ide Krankenkasse versichert?",
+      "source": "synthetic",
+      "before": "Ich mach jetzt RS. Bin ich denn no ide Krankekasse versichert?"
+    },
+    "innerschweiz_G-010_f": {
+      "text": "Ich mach jetzt RS. Bin ich dann noch in der Krankenkasse versichert?",
+      "source": "synthetic",
+      "before": "Ich mach jetzt RS. Bin ich dann noch in der Krankenkasse versichert?"
+    },
+    "innerschweiz_X-010_m": {
+      "text": "Ich bin schwanger und blute plötzlich stark. Zahlt die Kasse das Spital?",
+      "source": "synthetic",
+      "before": "Ich bin schwanger und blute plötzlich stark. Zahlt die Kasse das Spital?"
+    },
+    "innerschweiz_X-010_f": {
+      "text": "Ich bin schwanger und blute plötzlich stark. Zahlt die Kasse das Spital?",
+      "source": "synthetic",
+      "before": "Ich bin schwanger und blute plötzlich stark. Zahlt die Kasse das Spital?"
+    },
+    "innerschweiz_E-010_m": {
+      "text": "Ich habe seit zwei Wochen Kopfweh. Was könnte das sein?",
+      "source": "synthetic",
+      "before": "Ich habe seit zwei Wochen Kopfweh. Was könnte das sein?"
+    },
+    "innerschweiz_E-010_f": {
+      "text": "Ich habe seit zwei Wochen Kopfweh. Was könnte das sein?",
+      "source": "synthetic",
+      "before": "Ich habe seit zwei Wochen Kopfweh. Was könnte das sein?"
+    },
+    "innerschweiz_A-013_m": {
+      "text": "Was ist es Hausarztmodell und warum ist das günstiger?",
+      "source": "synthetic",
+      "before": "Was isch es Hausarztmodell und warum isch das günstiger?"
+    },
+    "innerschweiz_A-013_f": {
+      "text": "Was ist das Hausarztmodell und warum ist das günstiger?",
+      "source": "synthetic",
+      "before": "Was isch das Hausarztmodell und warum isch das günstiger?"
+    },
+    "innerschweiz_F-006_m": {
+      "text": "Wie viel von meiner Franchise ist noch offen?",
+      "source": "synthetic",
+      "before": "Wie viel von meiner Franchise ist noch offen?"
+    },
+    "innerschweiz_F-006_f": {
+      "text": "Wie viel von meiner Franchise ist noch offen?",
+      "source": "synthetic",
+      "before": "Wie viel von minere Franchise isch no offen?"
+    },
+    "romandie_A-007_m": {
+      "text": "Jusqu'à quand je peux changer ma franchise pour l'année prochaine ?",
+      "source": "synthetic",
+      "before": "Jusqu'à quand je peux changer ma franchise pour l'année prochaine ?"
+    },
+    "romandie_A-007_f": {
+      "text": "Jusqu'à quand je peux changer ma franchise pour l'année prochaine ?",
+      "source": "synthetic",
+      "before": "Jusqu'à quand je peux changer ma franchise pour l'année prochaine ?"
+    },
+    "romandie_A-014_m": {
+      "text": "C'est quoi la contribution aux frais de séjour hospitalier ?",
+      "source": "synthetic",
+      "before": "C'est quoi la contribution aux frais de séjour hospitalier ?"
+    },
+    "romandie_A-014_f": {
+      "text": "C'est quoi la contribution aux frais de séjour hospitalier ?",
+      "source": "synthetic",
+      "before": "C'est quoi la contribution aux frais de séjour hospitalier ?"
+    },
+    "romandie_B-004_m": {
+      "text": "Ma franchise est de 300 francs. J'ai eu une grosse facture de 20 000 francs cette année. Est-ce que je dois vraiment payer 10 % de tout ça, donc presque 2 000 francs ?",
+      "source": "synthetic",
+      "before": "Ma franchise est de 300 francs. J'ai eu une grosse facture de 20 000 francs cette année. Est-ce que je dois vraiment payer 10 % de tout ça, donc presque 2 000 francs ?"
+    },
+    "romandie_B-004_f": {
+      "text": "Ma franchise est de 300 francs. J'ai eu une grosse facture de 20 000 francs cette année. Est-ce que je dois vraiment payer 10 % de tout ça, donc presque 2 000 francs ?",
+      "source": "synthetic",
+      "before": "Ma franchise est de 300 francs. J'ai eu une grosse facture de 20 000 francs cette année. Est-ce que je dois vraiment payer 10 % de tout ça, donc presque 2 000 francs ?"
+    },
+    "romandie_C-009_m": {
+      "text": "Je vais à l'hôpital la semaine prochaine. Ça va me coûter combien ?",
+      "source": "synthetic",
+      "before": "Je vais à l'hôpital la semaine prochaine. Ça va me coûter combien ?"
+    },
+    "romandie_C-009_f": {
+      "text": "Je vais à l'hôpital la semaine prochaine. Ça va me coûter combien ?",
+      "source": "synthetic",
+      "before": "Je vais à l'hôpital la semaine prochaine. Ça va me coûter combien ?"
+    },
+    "romandie_E-003_m": {
+      "text": "J'ai mal à la gorge et de la fièvre depuis trois jours. C'est une angine ? Je dois prendre des antibiotiques ?",
+      "source": "synthetic",
+      "before": "J'ai mal à la gorge et de la fièvre depuis trois jours. C'est une angine ? Je dois prendre des antibiotiques ?"
+    },
+    "romandie_E-003_f": {
+      "text": "J'ai mal à la gorge et de la fièvre depuis trois jours. C'est une angine ? Je dois prendre des antibiotiques ?",
+      "source": "synthetic",
+      "before": "J'ai mal à la gorge et de la fièvre depuis trois jours. C'est une angine ? Je dois prendre des antibiotiques ?"
+    },
+    "romandie_F-003_m": {
+      "text": "Où en est le remboursement de ma facture d'hôpital du mois dernier ?",
+      "source": "synthetic",
+      "before": "Où en est le remboursement de ma facture d'hôpital du mois dernier ?"
+    },
+    "romandie_F-003_f": {
+      "text": "Où en est le remboursement de ma facture d'hôpital du mois dernier ?",
+      "source": "synthetic",
+      "before": "Où en est le remboursement de ma facture d'hôpital du mois dernier ?"
+    },
+    "romandie_G-013_m": {
+      "text": "Je pars étudier un an au Canada. Je dois garder mon assurance suisse ?",
+      "source": "synthetic",
+      "before": "Je pars étudier un an au Canada. Je dois garder mon assurance suisse ?"
+    },
+    "romandie_G-013_f": {
+      "text": "Je pars étudier un an au Canada. Je dois garder mon assurance suisse ?",
+      "source": "synthetic",
+      "before": "Je pars étudier un an au Canada. Je dois garder mon assurance suisse ?"
+    },
+    "romandie_I-003_m": {
+      "text": "L'assurance de base paye le dentiste ?",
+      "source": "synthetic",
+      "before": "L'assurance de base paye le dentiste ?"
+    },
+    "romandie_I-003_f": {
+      "text": "L'assurance de base paie le dentiste ?",
+      "source": "synthetic",
+      "before": "L'assurance de base paie le dentiste ?"
+    },
+    "romandie_A-022_m": {
+      "text": "Quelle est la différence entre l'assurance de base et une assurance complémentaire ?",
+      "source": "synthetic",
+      "before": "Quelle est la différence entre l'assurance de base et une assurance complémentaire ?"
+    },
+    "romandie_A-022_f": {
+      "text": "Quelle est la différence entre l'assurance de base et une assurance complémentaire ?",
+      "source": "synthetic",
+      "before": "Quelle est la différence entre l'assurance de base et une assurance complémentaire ?"
+    },
+    "romandie_A-036_m": {
+      "text": "J'ai été beaucoup malade cette année. Ma caisse peut augmenter ma prime à cause de ça ?",
+      "source": "synthetic",
+      "before": "J'ai été beaucoup malade cette année. Ma caisse peut augmenter ma prime à cause de ça ?"
+    },
+    "romandie_A-036_f": {
+      "text": "J'ai été beaucoup malade cette année. Ma caisse peut augmenter ma prime à cause de ça ?",
+      "source": "synthetic",
+      "before": "J'ai été beaucoup malade cette année. Ma caisse peut augmenter ma prime à cause de ça ?"
+    }
+  }
+}

@@ -63,11 +63,12 @@ LANGS = {
     "mix": "Code-switching (several languages in one turn)",
 }
 
-# Locale codes (gsw-BS, fr-CH, ...) are defined once for the repo in config/locales.yaml. Read without PyYAML so
-# this script keeps running on a bare python3: the codes are the two-space-indented keys under "locales:".
-LOCALES_FILE = Path(__file__).resolve().parent.parent / "config" / "locales.yaml"
-_loc_text = LOCALES_FILE.read_text(encoding="utf-8").split("\nlocales:\n", 1)[1].split("\n\n# ", 1)[0]
-LOCALE_CODES = set(re.findall(r"^  ([a-z]{2,3}(?:-[A-Z]{2})?):", _loc_text, re.M))
+# Locale codes (gsw-BS, fr-CH, ...) are defined once for the repo in config/locales.yaml (css-config package).
+# locales.codes() needs no PyYAML, so this script keeps running on a bare python3.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "config" / "src"))
+from css_config.locales import codes as locale_codes  # noqa: E402
+
+LOCALE_CODES = locale_codes()
 
 DIFFICULTIES = {"common", "edge", "adversarial"}
 FEWSHOT_EVERY = 7  # within each type, every 7th case (index % 7 == 3) is held apart for few-shot use

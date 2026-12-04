@@ -19,11 +19,9 @@ import jiwer
 
 from common import RUNS, load_clips, load_real, norm, numbers, read_json, write_json
 
-DIALECTS = ["basel", "bern", "wallis", "innerschweiz", "romandie"]
 
-
-def references() -> dict:
-    refs = {c["id"]: {**c, "source": "synthetic"} for c in load_clips()}
+def references(data: str = "questions") -> dict:
+    refs = {c["id"]: {**c, "source": "synthetic"} for c in load_clips(data)}
     for r in load_real():
         r = dict(r)
         r["dialect"] = "romandie" if r["lang"] == "fr" else r["dialect"]
@@ -37,7 +35,7 @@ def clip_scores(ref: dict, hyp: str) -> dict:
     return {
         "wer": jiwer.wer(r, h) if h else 1.0,
         "cer": jiwer.cer(r, h) if h else 1.0,
-        "terms": sum(norm(t) in h for t in ref["key_terms"]) / len(ref["key_terms"]),
+        "terms": sum(norm(t) in h for t in ref["key_terms"]) / len(ref["key_terms"]) if ref["key_terms"] else None,
         "numbers_ok": sorted(ref_nums) == sorted(hyp_nums),
         "ref_numbers": ref_nums, "hyp_numbers": hyp_nums,
     }
@@ -46,17 +44,18 @@ def clip_scores(ref: dict, hyp: str) -> dict:
 def aggregate(ids, refs, texts, per) -> dict | None:
     if not ids:
         return None
+    with_terms = [per[i]["terms"] for i in ids if per[i]["terms"] is not None]
     return {
         "n": len(ids),
         "wer": jiwer.wer([norm(refs[i]["reference"]) for i in ids], [norm(texts[i]) for i in ids]),
         "cer": jiwer.cer([norm(refs[i]["reference"]) for i in ids], [norm(texts[i]) for i in ids]),
-        "terms": sum(per[i]["terms"] for i in ids) / len(ids),
+        "terms": sum(with_terms) / len(with_terms) if with_terms else None,
         "numbers_ok": sum(per[i]["numbers_ok"] for i in ids) / len(ids),
     }
 
 
 def pct(x, key="wer"):
-    return "–" if not x else f"{100 * x[key]:.1f}%"
+    return "–" if not x or x.get(key) is None else f"{100 * x[key]:.1f}%"
 
 
 def main():
@@ -73,7 +72,9 @@ def main():
     files = sorted((run_dir / "raw").glob("*.json"))
     if not files:
         raise SystemExit(f"No transcripts in {run_dir / 'raw'}. Run transcribe.py first.")
-    refs = references()
+    mpath = run_dir / "manifest.json"
+    data = read_json(mpath).get("data", "questions") if mpath.exists() else "questions"
+    refs = references(data)
     results = {}
     for f in files:
         res = read_json(f)
@@ -90,7 +91,7 @@ def main():
                            "groups": {g: aggregate(ids, refs, texts, per) for g, ids in groups.items()}}
 
     order = sorted(results, key=lambda k: (results[k]["groups"].get("synthetic_de") or {}).get("wer", 9))
-    L = [f"# Synthetic dialect STT run {run_dir.name}", "",
+    L = [f"# Synthetic dialect STT run {run_dir.name} ({data})", "",
          "Lower WER is better. *Numbers right* = share of clips where the transcript has exactly the reference's "
          "numbers. Synthetic clips are ElevenLabs voices reading dialect text; *real* are the 10 recorded test clips.",
          "", "| Engine | Synth DE WER | Synth DE numbers right | Synth DE key terms | Synth FR WER | "
@@ -101,11 +102,21 @@ def main():
                  f"{pct(g.get('synthetic_de'), 'terms')} | {pct(g.get('synthetic_fr'))} | {pct(g.get('real_de'))} | "
                  f"{pct(g.get('real_de'), 'numbers_ok')} | {pct(g.get('real_fr'))} |")
 
-    L += ["", "## WER per dialect (synthetic)", "", "| Engine | " + " | ".join(DIALECTS) + " |",
-          "|---|" + "---:|" * len(DIALECTS)]
+    synth = [c for c in refs.values() if c["source"] == "synthetic"]
+    dialects = list(dict.fromkeys(c["dialect"] for c in synth))
+    langs = list(dict.fromkeys(c["lang"] for c in synth))
+    L += ["", "## WER per dialect (synthetic)", "", "| Engine | " + " | ".join(dialects) + " |",
+          "|---|" + "---:|" * len(dialects)]
     for k in order:
         g = results[k]["groups"]
-        L.append(f"| {k} | " + " | ".join(pct(g.get(f"synthetic:{d}")) for d in DIALECTS) + " |")
+        L.append(f"| {k} | " + " | ".join(pct(g.get(f"synthetic:{d}")) for d in dialects) + " |")
+    if len(langs) > 2:
+        L += ["", "## Per language (synthetic): WER / numbers right", "", "| Engine | " + " | ".join(langs) + " |",
+              "|---|" + "---:|" * len(langs)]
+        for k in order:
+            g = results[k]["groups"]
+            L.append(f"| {k} | " + " | ".join(f"{pct(g.get(f'synthetic_{x}'))} / "
+                                              f"{pct(g.get(f'synthetic_{x}'), 'numbers_ok')}" for x in langs) + " |")
 
     L += ["", "## Male vs female voices (synthetic)", "",
           "| Engine | DE male WER | DE female WER | DE male numbers right | DE female numbers right | FR male WER | FR female WER |",

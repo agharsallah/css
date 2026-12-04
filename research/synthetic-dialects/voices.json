@@ -13,7 +13,18 @@
     "4yZGYlR0JpmqiCxBgPi5": "Seraina - Warm Swiss Storyteller (f)",
     "7APv1upCOoKr8fIMQr3L": "Thierry - Swiss French (m)",
     "UrmXiS7SMCsG30833AQb": "Benoit - Swiss Finance, Swiss French (m)",
-    "liiuwXIkU9JRzMLLqlt9": "Nathalie - Swiss French (f)"
+    "liiuwXIkU9JRzMLLqlt9": "Nathalie - Swiss French (f)",
+    "vTifwvQGTZT1q7epCu2b": "Dominic - Swiss German (m)",
+    "BfwuiKSWxqDOcSYQr6EC": "Andres - Swiss German (m)",
+    "LNwPw7XMcJYCXyh2Bo4I": "Aleks - Swiss German (m)",
+    "GROMoQXjD2D16z0prfB1": "Elias - Swiss German (m)",
+    "OlGyuc9rsWI61WNNpqZV": "Gian-Andri - Swiss (m)",
+    "GcAgjAjkhWsmUd4GlPiv": "Marco - Italian (m)",
+    "5wE9Co8DESyhUw0GgAHG": "Alessandro - Italian (m)",
+    "3LTv5xMEHTJYUIMl1jBR": "Aurora - Italian, Milanese (f)",
+    "MuTiG4dbrEGYEy3XP4iP": "Rossana - Italian (f)",
+    "bIoCL0WawJqLkKp9VM8G": "Lucy - Swiss English (f)",
+    "qTYTve5yPlN0yHKVuCYy": "David - English, Swiss accent (m)"
   },
   "model_id": "eleven_v4",
   "output_format": "pcm_16000",
@@ -24,6 +35,13 @@
     "bern": {"m": ["IVOxk5cceHtyIS9ovqvK", "TkdZIL3wb66JqM3JPjal"], "f": ["rf6om1hG105SScFBBLVW", "kMdYHZK2wkocJnpZxE08"]},
     "wallis": {"m": ["NuD3WFc14qaQBT3L5MXC", "CiJIsNSMBuMD4zyU5ZtP"], "f": ["4yZGYlR0JpmqiCxBgPi5", "rf6om1hG105SScFBBLVW"]},
     "innerschweiz": {"m": ["NuD3WFc14qaQBT3L5MXC", "uYCPzx1CVH5qosGkvHCm"], "f": ["pBoQR9uUVgHGJvDl41wX", "ogdlaxy0T9rCSVdH0VJM"]},
-    "romandie": {"m": ["7APv1upCOoKr8fIMQr3L", "UrmXiS7SMCsG30833AQb"], "f": ["liiuwXIkU9JRzMLLqlt9"]}
+    "romandie": {"m": ["7APv1upCOoKr8fIMQr3L", "UrmXiS7SMCsG30833AQb"], "f": ["liiuwXIkU9JRzMLLqlt9"]},
+    "zuerich": {"m": ["vTifwvQGTZT1q7epCu2b", "BfwuiKSWxqDOcSYQr6EC"], "f": ["pBoQR9uUVgHGJvDl41wX", "rf6om1hG105SScFBBLVW"]},
+    "ostschweiz": {"m": ["LNwPw7XMcJYCXyh2Bo4I", "GROMoQXjD2D16z0prfB1"], "f": ["ogdlaxy0T9rCSVdH0VJM", "4yZGYlR0JpmqiCxBgPi5"]},
+    "aargau": {"m": ["BfwuiKSWxqDOcSYQr6EC", "IVOxk5cceHtyIS9ovqvK"], "f": ["rf6om1hG105SScFBBLVW", "pBoQR9uUVgHGJvDl41wX"]},
+    "graubuenden": {"m": ["GROMoQXjD2D16z0prfB1", "NuD3WFc14qaQBT3L5MXC"], "f": ["4yZGYlR0JpmqiCxBgPi5", "ogdlaxy0T9rCSVdH0VJM"]},
+    "hochdeutsch": {"m": ["TkdZIL3wb66JqM3JPjal", "vTifwvQGTZT1q7epCu2b"], "f": ["kMdYHZK2wkocJnpZxE08", "4yZGYlR0JpmqiCxBgPi5"]},
+    "ticino": {"m": ["GcAgjAjkhWsmUd4GlPiv", "5wE9Co8DESyhUw0GgAHG"], "f": ["3LTv5xMEHTJYUIMl1jBR", "MuTiG4dbrEGYEy3XP4iP"]},
+    "english": {"m": ["qTYTve5yPlN0yHKVuCYy", "OlGyuc9rsWI61WNNpqZV"], "f": ["bIoCL0WawJqLkKp9VM8G"]}
   }
 }
