@@ -144,7 +144,7 @@ button.link.danger { color: var(--bad); font-size: 0.85rem; }
 /* --- Wort für Wort --------------------------------------------------------------------------------------- */
 .steps { margin: 0 0 0.8rem; padding-left: 1.3rem; color: var(--muted); line-height: 1.5; }
 .steps b { color: inherit; filter: brightness(1.4); }
-.step { font-size: 1.15rem; font-weight: 700; margin: 0.8rem 0 0.4rem; min-height: 1.5em; }
+.wbw-step { font-size: 1.15rem; font-weight: 700; margin: 0.8rem 0 0.4rem; min-height: 1.5em; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.4rem; }
 .choices > .row { grid-column: 1 / -1; }
 .choices input[type="text"] { flex: 1; min-width: 10rem; }
@@ -158,3 +158,22 @@ button.link.danger { color: var(--bad); font-size: 0.85rem; }
 .sentence { min-height: 2.2rem; margin-bottom: 0.5rem; }
 .chip-x { border: 0; background: none; padding: 0 0.1rem; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; }
 .chip-x:hover { color: var(--bad); }
+
+/* --- sign guide (player) --------------------------------------------------------------------------------- */
+.sign-guide { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.02); }
+.sign-guide:empty { display: none; }
+.sign-guide h3 { margin: 0; }
+.guide-steps { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.guide-steps li { cursor: pointer; padding: 0.35rem 0.5rem; border-radius: 6px; border-left: 3px solid transparent; transition: background 0.15s; }
+.guide-steps li b { display: block; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.guide-steps li span { font-size: 1rem; }
+.guide-steps li:hover { background: rgba(255,255,255,0.05); }
+.guide-steps li.now { background: rgba(79,209,197,0.12); border-left-color: var(--accent); }
+.guide-steps li.now b { color: var(--accent); }
+.keyframes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.keyframe { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.25rem; align-items: stretch; }
+.keyframe canvas { width: 100%; height: auto; border-radius: 6px; background: #0b1014; }
+.keyframe span { font-size: 0.8rem; color: var(--muted); }
+.finger-legend { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0; font-size: 0.85rem; color: var(--muted); }
+.finger-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.finger-legend i { width: 0.8rem; height: 0.8rem; border-radius: 50%; display: inline-block; }

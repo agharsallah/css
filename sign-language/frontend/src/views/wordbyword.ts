@@ -35,7 +35,7 @@ export class WordByWordView {
   private unsubscribe?: () => void;
   private ui = {
     start: h("button", { type: "button", class: "primary big" }, "Start") as HTMLButtonElement,
-    step: h("p", { class: "step", "aria-live": "polite" }),
+    step: h("p", { class: "wbw-step", "aria-live": "polite" }),
     choices: h("div", { class: "choices" }),
     sentence: h("div", { class: "chips sentence" }),
     result: h("div", { class: "result" }),

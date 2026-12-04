@@ -4,7 +4,8 @@
 
 import { h } from "../dom";
 import type { Frame, Point } from "../types";
-import { drawScene, type SceneOptions } from "./render";
+import { describeSign, FINGER_NAMES, phaseAt, shapeName, type GuideStep } from "./describe";
+import { drawScene, FINGER_COLORS, type SceneOptions } from "./render";
 
 export interface Segment {
   gloss: string;
@@ -86,6 +87,12 @@ export class SignPlayer {
   private raw: Frame[] = [];
   private smoothed: Frame[] = [];
   private segments: Segment[] = [];
+  private aspect = 4 / 3;
+  private shapes: { right: (string | undefined)[]; left: (string | undefined)[] } = { right: [], left: [] };
+  private guideFor = -2; // sign index the guide shows
+  private steps: GuideStep[] = [];
+  /** Step-by-step description of the current sign, with key frames (part of `controls`). */
+  readonly guide = h("div", { class: "sign-guide" });
   private t = 0; // clip time, ms
   private playing = false;
   private last = 0;
@@ -104,6 +111,9 @@ export class SignPlayer {
     this.raw = clip.frames;
     this.smoothed = smooth(clip.frames);
     this.segments = clip.segments;
+    this.aspect = clip.aspect || 4 / 3;
+    this.shapes = { right: shapeTrack(this.smoothed, "right_hand", this.aspect), left: shapeTrack(this.smoothed, "left_hand", this.aspect) };
+    this.guideFor = -2;
     this.canvas.width = 1280;
     this.canvas.height = Math.round(1280 / (clip.aspect || 4 / 3));
     this.ui.slider.max = String(this.duration);
@@ -279,11 +289,88 @@ export class SignPlayer {
       },
       speed: this.speed,
       resting: cur.resting,
+      ghosts: this.toggles.trail && seg && !cur.resting ? this.ghosts(seg) : [],
+      shapes: { right: this.shapes.right[i], left: this.shapes.left[i] },
     };
     drawScene(ctx, this.frameAt(this.t), opts);
     this.ui.slider.value = String(Math.round(this.t));
     this.ui.time.textContent = `${(this.t / 1000).toFixed(2)} s`;
     this.ui.signs.querySelectorAll("button").forEach((b, k) => b.classList.toggle("active", k === cur.index && !cur.resting));
+    if (cur.index !== this.guideFor) this.renderGuide(cur.index);
+    if (seg) {
+      const phase = cur.resting ? (i < seg.start ? "start" : "end") : phaseAt(i, seg.start, seg.end);
+      this.guide.querySelectorAll<HTMLElement>("li[data-phase]").forEach((li) => li.classList.toggle("now", li.dataset.phase === phase));
+    }
+  }
+
+  /** First and last frame of the sign that show a hand: drawn faintly so start and end positions stay visible. */
+  private ghosts(seg: Segment): Omit<Frame, "t">[] {
+    const frames = this.toggles.smooth ? this.smoothed : this.raw;
+    const has = (f: Frame) => f.right_hand || f.left_hand;
+    const inside = frames.slice(seg.start, seg.end);
+    const a = inside.find(has), b = [...inside].reverse().find(has);
+    return [a, b].filter((x): x is Frame => !!x).map((f) => ({ right_hand: f.right_hand, left_hand: f.left_hand }));
+  }
+
+  private seekFrame(i: number) {
+    this.pause();
+    this.t = this.raw[Math.max(0, Math.min(this.raw.length - 1, i))].t;
+    this.draw();
+  }
+
+  // --- guide: what to do, step by step ------------------------------------------------------------------------
+  private renderGuide(index: number) {
+    this.guideFor = index;
+    const seg = this.segments[index];
+    if (!seg) {
+      this.guide.replaceChildren();
+      return;
+    }
+    this.steps = describeSign(this.toggles.smooth ? this.smoothed : this.raw, seg.start, seg.end, this.aspect);
+    const keyframes = h("div", { class: "keyframes" });
+    const mid = Math.round((seg.start + seg.end) / 2);
+    for (const [label, i] of [["Start", seg.start + 1], ["Mitte", mid], ["Ende", seg.end - 2]] as [string, number][]) {
+      const c = h("canvas", { width: "320", height: String(Math.round(320 / this.aspect)) }) as HTMLCanvasElement;
+      this.drawThumb(c, i, seg);
+      const b = h("button", { type: "button", class: "keyframe", title: `${label} ansehen` }, c, h("span", {}, label));
+      b.addEventListener("click", () => this.seekFrame(i));
+      keyframes.append(b);
+    }
+    const list = h("ol", { class: "guide-steps" },
+      ...this.steps.map((st) => {
+        const li = h("li", { "data-phase": st.phase, title: "Zu dieser Stelle springen" }, h("b", {}, st.title), h("span", {}, st.text));
+        li.addEventListener("click", () => this.seekFrame(st.frame));
+        return li;
+      }));
+    const replay = h("button", { type: "button" }, "▶ Langsam ansehen (0.25×)");
+    replay.addEventListener("click", () => this.playSign(index, true, 0.25));
+    const legend = h("p", { class: "finger-legend" },
+      ...FINGER_NAMES.map((n, k) => h("span", {}, h("i", { style: `background:${FINGER_COLORS[k]}` }), n)));
+    this.guide.replaceChildren(
+      h("h3", {}, `So geht „${seg.text}“ (${seg.gloss})`),
+      this.steps.length ? list : h("p", { class: "muted small" }, "Keine Hände in dieser Aufnahme erkannt."),
+      keyframes,
+      h("div", { class: "row" }, replay),
+      legend,
+      h("p", { class: "muted small" },
+        "Spiegelbild an: einfach wie in einem Spiegel nachmachen (deine rechte Hand ist rechts im Bild). ",
+        "Gestrichelte Linie = Weg der Hand, Ring = Start, Pfeil = Ende, blasse Hand = Start- und Endstellung. ",
+        "Die Beschreibung ist automatisch erzeugt; im Zweifel gilt die Animation",
+        ...(seg.url ? [" oder das ", h("a", { href: seg.url, target: "_blank", rel: "noopener" }, "Original-Video"), "."] : ["."])),
+    );
+  }
+
+  private drawThumb(c: HTMLCanvasElement, i: number, seg: Segment) {
+    const ctx = c.getContext("2d");
+    const frames = this.toggles.smooth ? this.smoothed : this.raw;
+    const f = frames[Math.max(0, Math.min(frames.length - 1, i))];
+    if (!ctx || !f) return;
+    drawScene(ctx, f, {
+      mirror: this.toggles.mirror,
+      trails: { right: [], left: [] },
+      paths: { right: this.wristPath(seg.start, seg.end, "right_hand"), left: this.wristPath(seg.start, seg.end, "left_hand") },
+      handZoom: false, caption: null, progress: null, speed: 1, resting: false,
+    });
   }
 
   // --- controls ---------------------------------------------------------------------------------------------
@@ -316,6 +403,7 @@ export class SignPlayer {
           if (input.checked && cur.index >= 0) this.playSign(cur.index, true);
           else this.loopRange = null;
         }
+        if (key === "mirror" || key === "smooth") this.guideFor = -2;
         this.draw();
       });
       return h("label", { class: "check", title: hint }, input, ` ${label}`);
@@ -336,6 +424,7 @@ export class SignPlayer {
         time),
       slider,
       signs,
+      this.guide,
       h("div", { class: "row toggles" },
         toggle("mirror", "Spiegelbild", "Wie im Spiegel: Ihre rechte Hand ist rechts im Bild. Zum Nachmachen."),
         toggle("trail", "Bewegungsspur", "Weg der Hand: Ring = Start, Pfeil = Ende"),
@@ -358,4 +447,18 @@ export class SignPlayer {
       }),
     );
   }
+}
+
+/** Hand-shape name per frame, steadied by a majority over +-3 frames (single-frame tracking flips). */
+function shapeTrack(frames: Frame[], side: "left_hand" | "right_hand", aspect: number): (string | undefined)[] {
+  const raw = frames.map((f) => (f[side] ? shapeName(f[side]!, aspect) : undefined));
+  return raw.map((x, i) => {
+    if (!x) return undefined;
+    const counts = new Map<string, number>();
+    for (let k = Math.max(0, i - 3); k <= Math.min(raw.length - 1, i + 3); k++) {
+      const y = raw[k];
+      if (y) counts.set(y, (counts.get(y) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  });
 }

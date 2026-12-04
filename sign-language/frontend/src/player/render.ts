@@ -13,6 +13,9 @@ export const COLORS = {
   muted: "#8a9aa6",
 };
 
+/** One colour per finger (thumb → little finger), the same in the picture, the zoom and the legend. */
+export const FINGER_COLORS = ["#fc8181", "#f6e05e", "#68d391", "#63b3ed", "#d6a4ff"];
+
 const NOSE = 0, L_EYE = 2, R_EYE = 5, L_EAR = 7, R_EAR = 8, MOUTH_L = 9, MOUTH_R = 10;
 const L_SH = 11, R_SH = 12, L_EL = 13, R_EL = 14, L_WR = 15, R_WR = 16, L_HIP = 23, R_HIP = 24;
 const FINGERS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20]];
@@ -34,6 +37,8 @@ export interface SceneOptions {
   progress: { segments: { start: number; end: number; active: boolean }[]; at: number; total: number } | null;
   speed: number;
   resting: boolean; // between signs: hands lowered
+  ghosts?: Omit<Frame, "t">[]; // faint hands where the sign starts and ends
+  shapes?: { right?: string; left?: string }; // hand-shape names for the zoom boxes
 }
 
 type XY = [number, number];
@@ -55,6 +60,12 @@ export function drawScene(ctx: CanvasRenderingContext2D, f: Omit<Frame, "t">, o:
 
   // path of the whole sign: faint, with a start dot and an arrow at the end
   for (const side of ["left", "right"] as const) drawPath(ctx, o.paths[side].map(P), colorOf(side), sw);
+  ctx.globalAlpha = 0.22;
+  for (const g of o.ghosts ?? []) {
+    if (g.right_hand) drawHand(ctx, g.right_hand.map(P), colorOf("right"), false);
+    if (g.left_hand) drawHand(ctx, g.left_hand.map(P), colorOf("left"), false);
+  }
+  ctx.globalAlpha = 1;
 
   if (pose) drawBody(ctx, pose.map(P), sw);
   for (const side of ["left", "right"] as const) {
@@ -71,7 +82,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, f: Omit<Frame, "t">, o:
     if (hand) drawHand(ctx, hand.map(P), colorOf(side));
   }
 
-  if (o.handZoom) drawZoom(ctx, f, o.mirror, w, h);
+  if (o.handZoom) drawZoom(ctx, f, o.mirror, w, h, o.shapes ?? {});
   if (o.caption) drawCaption(ctx, o.caption, w, h, o.resting);
   if (o.progress) drawProgress(ctx, o.progress, w, h, o.speed);
 }
@@ -141,18 +152,36 @@ function drawHand(ctx: CanvasRenderingContext2D, p: XY[], color: string, glow = 
   const size = Math.hypot(...sub(p[9], p[0])) || 1;
   if (glow) {
     ctx.shadowColor = color;
-    ctx.shadowBlur = size * 0.6;
+    ctx.shadowBlur = size * 0.5;
   }
-  ctx.fillStyle = shade(color, 0.75);
+  // palm: a tinted surface in the hand's colour (teal = right, orange = left), outlined
+  const alpha = ctx.globalAlpha;
   ctx.beginPath();
   ctx.moveTo(...p[PALM[0]]);
   for (const i of PALM.slice(1)) ctx.lineTo(...p[i]);
   ctx.closePath();
+  ctx.globalAlpha = alpha * 0.55;
+  ctx.fillStyle = color;
   ctx.fill();
-  FINGERS.forEach((chain, k) => stroke(ctx, chain.map((i) => p[i]), k === 0 ? shade(color, 0.85) : color, size * 0.3));
+  ctx.globalAlpha = alpha;
   ctx.shadowBlur = 0;
-  ctx.fillStyle = "#ffffff";
-  for (const tip of [4, 8, 12, 16, 20]) dot(ctx, p[tip], size * 0.1);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = size * 0.06;
+  ctx.stroke();
+  // fingers: a dark outline under each coloured finger keeps neighbouring fingers apart
+  const fw = size * 0.17;
+  FINGERS.forEach((chain) => stroke(ctx, chain.map((i) => p[i]), "#0b1014", fw * 1.6));
+  FINGERS.forEach((chain, k) => stroke(ctx, chain.map((i) => p[i]), FINGER_COLORS[k], fw));
+  // knuckles small, fingertips large
+  ctx.fillStyle = "#0b1014";
+  for (const chain of FINGERS) for (const i of chain.slice(1, -1)) if (i) dot(ctx, p[i], fw * 0.28);
+  FINGERS.forEach((chain, k) => {
+    const tip = p[chain[chain.length - 1]];
+    ctx.fillStyle = "#ffffff";
+    dot(ctx, tip, fw * 0.75);
+    ctx.fillStyle = FINGER_COLORS[k];
+    dot(ctx, tip, fw * 0.45);
+  });
 }
 
 function drawTrail(ctx: CanvasRenderingContext2D, pts: XY[], color: string, sw: number) {
@@ -197,16 +226,17 @@ function drawPath(ctx: CanvasRenderingContext2D, pts: XY[], color: string, sw: n
 }
 
 /** Enlarged hand shapes in the top-right corner: the handshape is the hardest part to see and to copy. */
-function drawZoom(ctx: CanvasRenderingContext2D, f: Omit<Frame, "t">, mirror: boolean, w: number, h: number) {
+function drawZoom(ctx: CanvasRenderingContext2D, f: Omit<Frame, "t">, mirror: boolean, w: number, h: number,
+                  shapes: { right?: string; left?: string }) {
   const hands = ([["right", f.right_hand], ["left", f.left_hand]] as const).filter(([, hd]) => hd);
-  const box = Math.min(w * 0.22, h * 0.3);
+  const box = Math.min(w * 0.27, hands.length > 1 ? h * 0.44 : h * 0.4);
   const pad = w * 0.015;
   hands.forEach(([side, hand], i) => {
     const x0 = w - pad - box, y0 = pad + i * (box + pad);
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
     ctx.strokeStyle = colorOf(side);
-    ctx.lineWidth = 2;
-    roundRect(ctx, x0, y0, box, box, box * 0.08);
+    ctx.lineWidth = 3;
+    roundRect(ctx, x0, y0, box, box, box * 0.06);
     ctx.fill();
     ctx.stroke();
     // fit the hand (with aspect-correct x) into the box, centred on its bounding box
@@ -215,13 +245,37 @@ function drawZoom(ctx: CanvasRenderingContext2D, f: Omit<Frame, "t">, mirror: bo
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
-    const k = (box * 0.68) / span;
-    drawHand(ctx, pts.map((p) => [x0 + box / 2 + (p[0] - cx) * k, y0 + box * 0.55 + (p[1] - cy) * k] as XY), colorOf(side), false);
-    ctx.fillStyle = COLORS.text;
-    ctx.font = `600 ${Math.round(box * 0.1)}px system-ui, sans-serif`;
+    const k = (box * 0.6) / span;
+    drawHand(ctx, pts.map((p) => [x0 + box / 2 + (p[0] - cx) * k, y0 + box * 0.52 + (p[1] - cy) * k] as XY), colorOf(side), false);
     ctx.textAlign = "left";
-    ctx.fillText(side === "right" ? "rechte Hand" : "linke Hand", x0 + box * 0.06, y0 + box * 0.13);
+    ctx.textBaseline = "top";
+    ctx.fillStyle = colorOf(side);
+    ctx.font = `700 ${Math.round(box * 0.075)}px system-ui, sans-serif`;
+    ctx.fillText(side === "right" ? "rechte Hand" : "linke Hand", x0 + box * 0.05, y0 + box * 0.04);
+    const name = shapes[side];
+    if (name) {
+      ctx.fillStyle = "rgba(0,0,0,0.75)";
+      ctx.fillRect(x0 + 2, y0 + box * 0.8, box - 4, box * 0.2 - 2);
+      ctx.fillStyle = COLORS.text;
+      ctx.font = `600 ${Math.round(box * 0.065)}px system-ui, sans-serif`;
+      wrapText(ctx, name, x0 + box * 0.05, y0 + box * 0.83, box * 0.9, box * 0.075);
+    }
+    ctx.textBaseline = "alphabetic";
   });
+}
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lh: number) {
+  const words = text.split(" ");
+  let line = "";
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxW && line) {
+      ctx.fillText(line, x, y);
+      line = word;
+      y += lh;
+    } else line = next;
+  }
+  if (line) ctx.fillText(line, x, y);
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -235,16 +289,16 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 function drawCaption(ctx: CanvasRenderingContext2D, c: Caption, w: number, h: number, resting: boolean) {
-  const pad = w * 0.025;
+  const pad = w * 0.025, top = h * 0.1; // below the stage badge in the top-left corner
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   ctx.globalAlpha = resting ? 0.45 : 1;
   ctx.fillStyle = COLORS.text;
   ctx.font = `800 ${Math.round(h * 0.075)}px system-ui, sans-serif`;
-  ctx.fillText(c.gloss, pad, pad);
+  ctx.fillText(c.gloss, pad, top);
   ctx.fillStyle = COLORS.muted;
   ctx.font = `500 ${Math.round(h * 0.04)}px system-ui, sans-serif`;
-  ctx.fillText(`„${c.text}“ · Gebärde ${c.index}/${c.count}${resting ? " · Hände senken" : ""}`, pad, pad + h * 0.085);
+  ctx.fillText(`„${c.text}“ · Gebärde ${c.index}/${c.count}${resting ? " · Hände senken" : ""}`, pad, top + h * 0.085);
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
 }
