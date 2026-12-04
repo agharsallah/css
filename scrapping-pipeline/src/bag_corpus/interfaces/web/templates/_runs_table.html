@@ -1,0 +1,9 @@
+<table><tr><th>#</th><th>step</th><th>status</th><th>trigger</th><th>started</th><th class="num">duration</th><th class="num">requests</th><th>outcome</th></tr>
+{% for r in runs %}<tr>
+<td><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{% if r.parent_run_id %}<span class="muted">└</span> {% endif %}{{ r.kind }}</td>
+<td><span class="badge {{ r.status }}">{{ r.status }}</span></td><td class="muted">{{ r.trigger }}</td>
+<td>{{ r.started_at.strftime("%Y-%m-%d %H:%M") }} <span class="muted">({{ r.started_at | ago }})</span></td>
+<td class="num">{{ r.seconds | duration }}</td><td class="num">{{ "{:,}".format(r.requests) if r.requests else "" }}</td>
+<td class="muted">{% set st = r.stats or {} %}{% set parts = [] %}{% for k in ["new","changed","unchanged","removed","stored","indexed","chunks","written","deferred","errors"] %}{% if st.get(k) %}{% set _ = parts.append(k ~ " " ~ "{:,}".format(st[k])) %}{% endif %}{% endfor %}{{ parts | join(" · ") }}{% if st.get("note") %}{{ " · " if parts }}{{ st.note }}{% endif %}{% if r.error %} <span class="error">{{ r.error[:120] }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No runs match.</td></tr>{% endfor %}
+</table>

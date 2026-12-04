@@ -7,12 +7,26 @@
 <h2>Running now <span class="muted" style="font-weight:normal;font-size:13px">(refreshes every 15 s)</span></h2>
 <table><tr><th>step</th><th>progress</th><th class="num">done</th><th class="num">per min</th><th>elapsed</th><th>time left</th><th>so far</th></tr>
 {% for r in running %}<tr><td><a href="/runs/{{ r.id }}">{{ r.phase }}</a></td>
-<td>{% if r.pct is not none %}<div class="bar"><i style="width:{{ r.pct }}%"></i></div>{% else %}<span class="muted">working…</span>{% endif %}</td>
+<td>{% if r.pct is not none %}<div class="prog"><i style="width:{{ r.pct }}%"></i></div>{% else %}<span class="muted">working…</span>{% endif %}</td>
 <td class="num">{{ "{:,}".format(r.done) }}{% if r.total %} / {{ "{:,}".format(r.total) }} ({{ r.pct }}%){% endif %}</td>
 <td class="num">{{ r.per_min }}</td><td>{{ r.seconds | duration }}</td><td>{{ (r.eta | duration) if r.eta is not none else "" }}</td>
 <td class="muted">{% for k, v in r.counts.items() %}{{ k }} {{ "{:,}".format(v) }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}
 </table>
 {% endif %}
+{% set all = (coverage | selectattr("lang", "none") | first) if coverage else none %}
+{% set emb_pct = (100 * all.embedded / all.owners) | round(0) | int if all and all.owners else 0 %}
+<div class="tiles">
+<div class="tile"><div class="n">{{ "{:,}".format(totals.pages or 0) }}</div><div class="l">pages (live)</div><div class="s">{{ "{:,}".format(totals.page_versions or 0) }} versions kept</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.press_releases or 0) }}</div><div class="l">press releases</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.documents or 0) }}</div><div class="l">documents (PDF…)</div><div class="s">{{ totals.document_bytes | bytes }} stored</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.chunks or 0) }}</div><div class="l">chunks (full-text)</div></div>
+<div class="tile"><div class="n">{{ emb_pct }}%</div><div class="l">embedded in Qdrant</div><div class="s">{{ "{:,}".format(all.embedded if all else 0) }} of {{ "{:,}".format(all.owners if all else 0) }} items</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.translation_groups or 0) }}</div><div class="l">translation groups</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.removed or 0) }}</div><div class="l">removed from the site</div></div>
+{% set sweep = last.get("pages") %}
+<div class="tile"><div class="n">{{ (sweep.started_at | ago) if sweep else "never" }}</div><div class="l">last page sweep</div><div class="s">{% if sweep %}<span class="{{ sweep.status }}">{{ sweep.status }}</span>{% endif %}</div></div>
+</div>
+
 {% if jobs %}
 <h2>Run the crawler</h2>
 <form method="post" action="/control/run" onsubmit="return confirm('Start this run?')">
@@ -34,46 +48,57 @@ Only new or changed content is fetched again, and a stopped run continues where 
 <input type="hidden" name="stop" value="{{ m.unit }}"><button>Stop</button></form>{% endif %}</td></tr>{% endfor %}
 </table>{% endif %}
 {% endif %}
-<div class="tiles">
-{% for label, key in [("pages","pages"),("press releases","press_releases"),("page versions","page_versions"),("documents","documents"),("document versions","document_versions"),("chunks","chunks"),("translation groups","translation_groups"),("removed (tombstones)","removed")] %}
-<div class="tile"><div class="n">{{ "{:,}".format(totals[key] or 0) }}</div><div class="l">{{ label }}</div></div>{% endfor %}
-<div class="tile"><div class="n">{{ totals.document_bytes | bytes }}</div><div class="l">documents stored</div></div>
+
+<h2>Coverage by language</h2>
+<table><tr><th>language</th><th class="num">pages</th><th class="num">press releases</th><th class="num">documents</th><th class="num">chunks</th><th>chunked</th><th>embedded</th></tr>
+{% for r in coverage %}{% set total_row = r.lang is none %}
+<tr{% if total_row %} style="font-weight:600"{% endif %}><td>{% if total_row %}all{% else %}<a href="/browse?lang={{ r.lang }}">{{ r.lang }}</a>{% endif %}</td>
+<td class="num">{% if total_row %}{{ "{:,}".format(r.pages) }}{% else %}<a href="/browse?kind=page&lang={{ r.lang }}">{{ "{:,}".format(r.pages) }}</a>{% endif %}</td>
+<td class="num">{% if total_row %}{{ "{:,}".format(r.press_releases) }}{% else %}<a href="/browse?kind=press_release&lang={{ r.lang }}">{{ "{:,}".format(r.press_releases) }}</a>{% endif %}</td>
+<td class="num">{% if total_row %}{{ "{:,}".format(r.documents) }}{% else %}<a href="/documents?lang={{ r.lang }}">{{ "{:,}".format(r.documents) }}</a>{% endif %}</td>
+<td class="num">{{ "{:,}".format(r.chunks) }}</td>
+{% set ch = (100 * r.indexed / r.owners) | round(0) | int if r.owners else 0 %}{% set em = (100 * r.embedded / r.owners) | round(0) | int if r.owners else 0 %}
+<td><span class="meter"><i style="width:{{ ch }}%"></i></span>{{ ch }}%</td>
+<td><span class="meter"><i style="width:{{ em }}%"></i></span>{{ em }}%</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nothing collected yet.</td></tr>{% endfor %}
+</table>
+
+{% set ppeak = namespace(v=1) %}{% for d in activity %}{% if d.new + d.changed > ppeak.v %}{% set ppeak.v = d.new + d.changed %}{% endif %}{% endfor %}
+{% set rpeak = [activity | map(attribute="requests") | max if activity else 0, 1] | max %}
+<div class="grid2" style="margin-top:20px">
+<div class="chart"><div class="title">Content versions stored per day</div>
+<div class="sub">new and changed pages and press releases, last 30 days · peak {{ "{:,}".format(ppeak.v) }}</div>
+<div class="cols">{% for d in activity %}<div data-tip="{{ d.day }}&#10;new {{ d.new }} · changed {{ d.changed }}&#10;documents {{ d.documents }} · removed {{ d.removed }}"><i style="height:{{ (100 * (d.new + d.changed) / ppeak.v) | round(1) }}%"></i></div>{% endfor %}</div>
+<div class="axis"><span>{{ activity[0].day if activity }}</span><span>today</span></div></div>
+<div class="chart"><div class="title">Requests to bag.admin.ch per day</div>
+<div class="sub">every request, retries included, last 30 days · peak {{ "{:,}".format(rpeak) }}</div>
+<div class="cols">{% for d in activity %}<div data-tip="{{ d.day }}&#10;{{ '{:,}'.format(d.requests) }} requests"><i style="height:{{ (100 * d.requests / rpeak) | round(1) }}%"></i></div>{% endfor %}</div>
+<div class="axis"><span>{{ activity[0].day if activity }}</span><span>today</span></div></div>
 </div>
+<details style="margin-top:8px"><summary class="muted">Table view</summary>
+<table><tr><th>day</th><th class="num">new</th><th class="num">changed</th><th class="num">documents</th><th class="num">removed</th><th class="num">requests</th></tr>
+{% for d in activity | reverse %}{% if d.new or d.changed or d.documents or d.removed or d.requests %}<tr><td>{{ d.day }}</td><td class="num">{{ d.new }}</td><td class="num">{{ d.changed }}</td><td class="num">{{ d.documents }}</td><td class="num">{{ d.removed }}</td><td class="num">{{ "{:,}".format(d.requests) }}</td></tr>{% endif %}{% endfor %}
+</table></details>
 
 <div class="grid2">
 <div>
 <h2>Freshness by step</h2>
 <table><tr><th>step</th><th>last run</th><th>status</th><th>trigger</th></tr>
 {% for kind in ["pipeline","pages","press_releases","documents","export","index"] %}{% set r = last.get(kind) %}
-<tr><td>{{ kind }}</td><td>{% if r %}<a href="/runs/{{ r.id }}">{{ r.started_at | ago }}</a>{% else %}<span class="muted">never</span>{% endif %}</td>
+<tr><td><a href="/runs?kind={{ kind }}">{{ kind }}</a></td><td>{% if r %}<a href="/runs/{{ r.id }}">{{ r.started_at | ago }}</a>{% else %}<span class="muted">never</span>{% endif %}</td>
 <td>{% if r %}<span class="badge {{ r.status }}">{{ r.status }}</span>{% endif %}</td><td class="muted">{{ r.trigger if r }}</td></tr>{% endfor %}
 </table>
 </div>
 <div>
-<h2>By language</h2>
-<table><tr><th>lang</th><th class="num">pages</th><th class="num">press releases</th><th class="num">with history</th><th>last change</th></tr>
-{% for l in langs %}<tr><td><b>{{ l.lang }}</b></td><td class="num">{{ l.pages }}</td><td class="num">{{ l.press_releases }}</td><td class="num">{{ l.with_history }}</td><td class="muted">{{ l.last_change | ago }}</td></tr>{% endfor %}
-</table>
-</div>
-</div>
-
-<h2>Requests per day (last 14 days)</h2>
-{% set peak = (days | map(attribute="requests") | max) if days else 1 %}
-<table><tr><th>day</th><th class="num">runs</th><th class="num">requests</th><th style="width:40%"></th><th class="num">received</th><th class="num">errors / retries</th><th class="num">avg response</th></tr>
-{% for d in days %}<tr><td>{{ d.day }}</td><td class="num">{{ d.runs }}</td><td class="num">{{ "{:,}".format(d.requests) }}</td>
-<td><div class="bar" style="width:{{ (100 * d.requests / peak) | round(1) }}%"></div></td><td class="num">{{ d.bytes | bytes }}</td>
+<h2>Requests (last 14 days)</h2>
+<table><tr><th>day</th><th class="num">runs</th><th class="num">requests</th><th class="num">received</th><th class="num">errors</th><th class="num">avg response</th></tr>
+{% for d in days %}<tr><td>{{ d.day }}</td><td class="num">{{ d.runs }}</td><td class="num">{{ "{:,}".format(d.requests) }}</td><td class="num">{{ d.bytes | bytes }}</td>
 <td class="num {{ 'error' if d.errors }}">{{ d.errors }}</td><td class="num">{{ d.avg_ms }} ms</td></tr>
-{% else %}<tr><td colspan="7" class="muted">No requests yet.</td></tr>{% endfor %}
+{% else %}<tr><td colspan="6" class="muted">No requests yet.</td></tr>{% endfor %}
 </table>
+</div>
+</div>
 
-<h2>Runs</h2>
-<table><tr><th>#</th><th>step</th><th>status</th><th>trigger</th><th>started</th><th class="num">duration</th><th class="num">requests</th><th class="num">req/s</th><th>outcome</th></tr>
-{% for r in runs %}<tr>
-<td><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{% if r.parent_run_id %}<span class="muted">└</span> {% endif %}{{ r.kind }}</td>
-<td><span class="badge {{ r.status }}">{{ r.status }}</span></td><td class="muted">{{ r.trigger }}</td>
-<td>{{ r.started_at.strftime("%Y-%m-%d %H:%M") }} <span class="muted">({{ r.started_at | ago }})</span></td>
-<td class="num">{{ r.seconds | duration }}</td><td class="num">{{ r.requests or "" }}</td><td class="num">{{ r.rate.per_second if r.rate }}</td>
-<td class="muted">{% for k in ["new","changed","unchanged","removed","stored","indexed","written","errors"] %}{% if r.stats.get(k) %}{{ k }} {{ r.stats[k] }} · {% endif %}{% endfor %}{{ r.stats.get("note","") }}</td></tr>
-{% endfor %}
-</table>
+<h2>Latest runs <a href="/runs" class="muted" style="font-size:12px;text-transform:none;letter-spacing:0">all runs →</a></h2>
+{% set runs = runs[:12] %}{% include "_runs_table.html" %}
 {% endblock %}

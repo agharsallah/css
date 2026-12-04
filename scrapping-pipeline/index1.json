@@ -1,0 +1,10 @@
+{
+  "index": {
+    "status": "succeeded",
+    "to_index": 60,
+    "indexed": 60,
+    "chunks": 5431,
+    "points_total": 5431,
+    "model": "intfloat/multilingual-e5-large/chunker-v2"
+  }
+}

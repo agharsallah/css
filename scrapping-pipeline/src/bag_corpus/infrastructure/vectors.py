@@ -121,11 +121,13 @@ class QdrantIndex:
         except Exception:  # noqa: BLE001 - reported as unknown on the dashboard
             return None
 
-    def search(self, vector: list[float], *, limit: int = 8, lang: str | None = None) -> list[dict]:
+    def search(self, vector: list[float], *, limit: int = 8, lang: str | None = None,
+               kind: str | None = None) -> list[dict]:
         from qdrant_client import models
 
-        flt = (models.Filter(must=[models.FieldCondition(key="lang", match=models.MatchValue(value=lang))])
-               if lang else None)
+        must = [models.FieldCondition(key=key, match=models.MatchValue(value=value))
+                for key, value in (("lang", lang), ("owner_kind", kind)) if value]
+        flt = models.Filter(must=must) if must else None
         hits = self.client.query_points(self.collection, query=vector, limit=limit, query_filter=flt,
                                         with_payload=True).points
         return [{"id": str(h.id), "score": h.score, **(h.payload or {})} for h in hits]

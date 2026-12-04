@@ -113,24 +113,230 @@ def page_history(conn: psycopg.Connection, page_id: int) -> tuple[dict, list[dic
     return page, versions
 
 
-def search(conn: psycopg.Connection, q: str, *, lang: str | None, exact: bool, limit: int = 25) -> list[dict]:
-    """Exact: case-insensitive substring over chunks (trigram index). Otherwise: ranked full-text search in
-    each chunk's own language."""
+# Current versions not chunked yet (crawled since the last "chunk & embed"): searched whole, so nothing
+# downloaded is unsearchable. One row per owner, the same shape as a chunk.
+_UNCHUNKED = """
+    SELECT p.source || ':' || p.external_id AS owner_key, p.source AS owner_kind, v.title, v.url, v.lang,
+           v.markdown AS text, v.search
+    FROM corpus.page p JOIN corpus.page_version v ON v.id = p.current_version_id
+    LEFT JOIN corpus.index_state s ON s.owner_key = p.source || ':' || p.external_id AND s.version_id = v.id
+    WHERE p.removed_at IS NULL AND s.owner_key IS NULL
+    UNION ALL
+    SELECT 'document:' || d.media_id, 'document', coalesce(nullif(v.title, ''), v.filename), v.public_url, v.lang,
+           v.markdown, v.search
+    FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id
+    LEFT JOIN corpus.index_state s ON s.owner_key = 'document:' || d.media_id AND s.version_id = v.id
+    WHERE d.removed_at IS NULL AND s.owner_key IS NULL AND v.markdown <> ''
+"""
+
+
+def search(conn: psycopg.Connection, q: str, *, lang: str | None, exact: bool, limit: int = 25,
+           kind: str | None = None) -> list[dict]:
+    """Exact: case-insensitive substring. Otherwise: ranked full-text search in each text's own language
+    (stemming per language; websearch syntax: "a phrase", -word, or). Searches the chunks, plus the current
+    versions not chunked yet (``whole: true``), so a page is findable as soon as it is downloaded."""
+    filters = "(%s::text IS NULL OR c.lang = %s) AND (%s::text IS NULL OR c.owner_kind = %s)"
+    fparams = (lang, lang, kind, kind)
     if exact:
-        return _all(conn, """
-            SELECT c.owner_key, c.title, c.url, c.lang, c.heading_path, c.text, 1.0 AS rank
-            FROM corpus.chunk c WHERE c.text ILIKE '%%' || %s || '%%' ESCAPE '\\' AND (%s::text IS NULL OR c.lang = %s)
-            LIMIT %s""", (_like_literal(q), lang, lang, limit))
-    return _all(conn, """
-        SELECT c.owner_key, c.title, c.url, c.lang, c.heading_path,
-               ts_headline(corpus.ts_config(c.lang), c.text, websearch_to_tsquery(corpus.ts_config(c.lang), %s),
-                           'StartSel=«, StopSel=», MaxFragments=2, MaxWords=30, MinWords=10') AS text,
-               ts_rank_cd(c.search, websearch_to_tsquery(corpus.ts_config(c.lang), %s)) AS rank
-        FROM corpus.chunk c
-        WHERE c.search @@ websearch_to_tsquery(corpus.ts_config(c.lang), %s) AND (%s::text IS NULL OR c.lang = %s)
-        ORDER BY rank DESC LIMIT %s""", (q, q, q, lang, lang, limit))
+        pattern = _like_literal(q)
+        return _all(conn, f"""
+            (SELECT c.id::text AS id, c.owner_key, c.owner_kind, c.title, c.url, c.lang, c.heading_path,
+                    c.text, 1.0 AS rank, false AS whole
+             FROM corpus.chunk c WHERE c.text ILIKE '%%' || %s || '%%' ESCAPE '\\' AND {filters} LIMIT %s)
+            UNION ALL
+            (SELECT 'whole:' || c.owner_key, c.owner_key, c.owner_kind, c.title, c.url, c.lang, '{{}}'::text[],
+                    substr(c.text, greatest(1, strpos(lower(c.text), lower(%s)) - 150), 450), 0.5, true
+             FROM ({_UNCHUNKED}) c WHERE c.text ILIKE '%%' || %s || '%%' ESCAPE '\\' AND {filters} LIMIT %s)
+            """, (pattern, *fparams, limit, q, pattern, *fparams, limit))[:limit]
+    return _all(conn, f"""
+        WITH query AS (SELECT %s::text AS q),
+        chunk_hits AS (
+            SELECT c.id::text AS id, c.owner_key, c.owner_kind, c.title, c.url, c.lang, c.heading_path, c.text,
+                   ts_rank_cd(c.search, websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query))) AS rank,
+                   false AS whole
+            FROM corpus.chunk c
+            WHERE c.search @@ websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query)) AND {filters}
+            ORDER BY rank DESC LIMIT %s),
+        whole_hits AS (
+            SELECT 'whole:' || c.owner_key AS id, c.owner_key, c.owner_kind, c.title, c.url, c.lang,
+                   '{{}}'::text[] AS heading_path, c.text,
+                   ts_rank_cd(c.search, websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query)))
+                     / 4 AS rank,                                     -- a whole page vs a passage: damped
+                   true AS whole
+            FROM ({_UNCHUNKED}) c
+            WHERE c.search @@ websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query)) AND {filters}
+            ORDER BY rank DESC LIMIT %s),
+        hits AS (SELECT * FROM chunk_hits UNION ALL SELECT * FROM whole_hits ORDER BY rank DESC LIMIT %s)
+        SELECT h.id, h.owner_key, h.owner_kind, h.title, h.url, h.lang, h.heading_path, h.rank, h.whole,
+               ts_headline(corpus.ts_config(h.lang), h.text,
+                           websearch_to_tsquery(corpus.ts_config(h.lang), (SELECT q FROM query)),
+                           'StartSel=«, StopSel=», MaxFragments=2, MaxWords=30, MinWords=10') AS text
+        FROM hits h ORDER BY h.rank DESC""", (q, *fparams, limit, *fparams, limit, limit))
 
 
 def _like_literal(q: str) -> str:
     """The user's text as a LIKE pattern that matches itself: % and _ are not wildcards."""
     return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# ---------------------------------------------------------------- overview statistics
+
+def coverage(conn: psycopg.Connection) -> list[dict]:
+    """Per language: what is live, what is chunked, what is embedded (index_state), what was removed."""
+    return _all(conn, """
+        WITH owners AS (
+            SELECT p.lang, p.source AS kind, p.source || ':' || p.external_id AS owner_key
+            FROM corpus.page p WHERE p.removed_at IS NULL AND p.current_version_id IS NOT NULL
+            UNION ALL
+            SELECT coalesce(v.lang, '—'), 'document', 'document:' || d.media_id
+            FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id
+            WHERE d.removed_at IS NULL)
+        SELECT o.lang,
+               count(*) FILTER (WHERE o.kind = 'page') AS pages,
+               count(*) FILTER (WHERE o.kind = 'press_release') AS press_releases,
+               count(*) FILTER (WHERE o.kind = 'document') AS documents,
+               count(s.owner_key) AS indexed,
+               count(*) AS owners,
+               coalesce(sum(s.chunk_count), 0)::bigint AS chunks,
+               count(*) FILTER (WHERE s.owner_key IS NOT NULL AND s.model NOT LIKE 'chunks-only%%') AS embedded
+        FROM owners o LEFT JOIN corpus.index_state s ON s.owner_key = o.owner_key
+        GROUP BY ROLLUP (o.lang) ORDER BY o.lang NULLS LAST""")
+
+
+def activity(conn: psycopg.Connection, days: int = 30) -> list[dict]:
+    """Per day: page/press-release versions (new, changed), documents stored, requests made."""
+    return _all(conn, """
+        WITH d AS (SELECT generate_series(current_date - (%s - 1), current_date, '1 day')::date AS day)
+        SELECT d.day,
+               (SELECT count(*) FROM corpus.page_version v WHERE v.fetched_at::date = d.day AND v.change = 'new') AS new,
+               (SELECT count(*) FROM corpus.page_version v WHERE v.fetched_at::date = d.day AND v.change = 'changed') AS changed,
+               (SELECT count(*) FROM corpus.document_version v WHERE v.fetched_at::date = d.day) AS documents,
+               (SELECT count(*) FROM corpus.page p WHERE p.removed_at::date = d.day) AS removed,
+               (SELECT count(*) FROM corpus.fetch_log f WHERE f.at >= d.day AND f.at < d.day + 1) AS requests
+        FROM d ORDER BY d.day""", (days,))
+
+
+def content_types(conn: psycopg.Connection) -> list[dict]:
+    return _all(conn, """
+        SELECT coalesce(content_type, '—') AS content_type, source, count(*) AS n
+        FROM corpus.page WHERE removed_at IS NULL GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 15""")
+
+
+# ---------------------------------------------------------------- filtered lists (browse, runs, documents)
+
+def _page(limit: int, offset: int) -> str:
+    return f" LIMIT {int(limit)} OFFSET {int(offset)}"
+
+
+def browse(conn: psycopg.Connection, *, kind: str, lang: str | None, q: str | None, state: str,
+           since_days: int | None, sort: str, limit: int = 50, offset: int = 0) -> tuple[list[dict], int]:
+    """Pages, press releases or documents with their history and index state, filtered and paged."""
+    where, params = [], []
+    if kind == "document":
+        base = """
+            SELECT d.id, d.media_id AS external_id, v.lang, v.title, v.filename AS slug, v.public_url AS url,
+                   d.first_seen_at, d.last_seen_at, d.removed_at, v.fetched_at AS last_changed,
+                   v.version_no AS versions, v.extraction_status AS detail, v.size_bytes, v.page_count,
+                   'document:' || d.media_id AS owner_key, NULL::text AS content_type
+            FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id"""
+    else:
+        base = """
+            SELECT p.id, p.external_id, p.lang, v.title, p.slug, p.url, p.first_seen_at, p.last_seen_at, p.removed_at,
+                   v.fetched_at AS last_changed, v.version_no AS versions, NULL::text AS detail,
+                   NULL::bigint AS size_bytes, NULL::int AS page_count,
+                   p.source || ':' || p.external_id AS owner_key, p.content_type
+            FROM corpus.page p JOIN corpus.page_version v ON v.id = p.current_version_id"""
+        where.append("p.source = %s")
+        params.append(kind)
+    if lang:
+        where.append("v.lang = %s")
+        params.append(lang)
+    if q:
+        where.append("(v.title ILIKE %s OR " + ("v.filename" if kind == "document" else "p.url") + " ILIKE %s)")
+        params += [f"%{q}%", f"%{q}%"]
+    alias = "d" if kind == "document" else "p"
+    if state == "live":
+        where.append(f"{alias}.removed_at IS NULL")
+    elif state == "removed":
+        where.append(f"{alias}.removed_at IS NOT NULL")
+    if since_days:
+        where.append("v.fetched_at >= now() - make_interval(days => %s)")
+        params.append(since_days)
+    sql = base + (" WHERE " + " AND ".join(where) if where else "")
+    order = {"changed": "last_changed DESC", "title": "title", "versions": "versions DESC, last_changed DESC",
+             "first_seen": "first_seen_at DESC"}.get(sort, "last_changed DESC")
+    total = _one(conn, f"SELECT count(*) AS n FROM ({sql}) x", tuple(params))["n"]
+    rows = _all(conn, f"""
+        SELECT x.*, s.chunk_count, s.model, s.indexed_at FROM ({sql}) x
+        LEFT JOIN corpus.index_state s ON s.owner_key = x.owner_key
+        ORDER BY {order}""" + _page(limit, offset), tuple(params))
+    return rows, total
+
+
+def runs(conn: psycopg.Connection, *, kind: str | None, status: str | None, trigger: str | None,
+         limit: int = 50, offset: int = 0) -> tuple[list[dict], int]:
+    where, params = [], []
+    for col, val in (("kind", kind), ("status", status), ("trigger", trigger)):
+        if val:
+            where.append(f"r.{col} = %s")
+            params.append(val)
+    cond = (" WHERE " + " AND ".join(where)) if where else ""
+    total = _one(conn, "SELECT count(*) AS n FROM corpus.crawl_run r" + cond, tuple(params))["n"]
+    rows = _all(conn, """
+        SELECT r.id, r.kind, r.trigger, r.status, r.started_at, r.finished_at, r.parent_run_id, r.stats, r.error,
+               extract(epoch FROM coalesce(r.finished_at, now()) - r.started_at)::int AS seconds,
+               (SELECT count(*) FROM corpus.fetch_log f WHERE f.run_id = r.id) AS requests
+        FROM corpus.crawl_run r""" + cond + " ORDER BY r.started_at DESC" + _page(limit, offset), tuple(params))
+    return rows, total
+
+
+def run_facets(conn: psycopg.Connection) -> dict:
+    return {col: [r["v"] for r in _all(conn, f"SELECT DISTINCT {col} AS v FROM corpus.crawl_run ORDER BY 1")]
+            for col in ("kind", "status", "trigger")}
+
+
+def documents(conn: psycopg.Connection, *, lang: str | None, status: str | None, mime: str | None, q: str | None,
+              limit: int = 50, offset: int = 0) -> tuple[list[dict], int]:
+    where, params = [], []
+    for col, val in (("v.lang", lang), ("v.extraction_status", status), ("v.mime_type", mime)):
+        if val:
+            where.append(f"{col} = %s")
+            params.append(val)
+    if q:
+        where.append("(v.title ILIKE %s OR v.filename ILIKE %s OR d.media_id = %s)")
+        params += [f"%{q}%", f"%{q}%", q]
+    cond = (" WHERE " + " AND ".join(where)) if where else ""
+    total = _one(conn, "SELECT count(*) AS n FROM corpus.document d JOIN corpus.document_version v "
+                       "ON v.id = d.current_version_id" + cond, tuple(params))["n"]
+    rows = _all(conn, """
+        SELECT d.media_id, d.removed_at, v.version_no, v.lang, v.title, v.filename, v.mime_type, v.size_bytes,
+               v.page_count, v.extraction_status, v.fetched_at, v.public_url, length(v.markdown) AS text_chars,
+               s.chunk_count
+        FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id
+        LEFT JOIN corpus.index_state s ON s.owner_key = 'document:' || d.media_id""" + cond
+        + " ORDER BY v.fetched_at DESC" + _page(limit, offset), tuple(params))
+    return rows, total
+
+
+def document_facets(conn: psycopg.Connection) -> dict:
+    return {
+        "lang": [r["v"] for r in _all(conn, "SELECT DISTINCT lang AS v FROM corpus.document_version WHERE lang IS NOT NULL ORDER BY 1")],
+        "status": [r["v"] for r in _all(conn, "SELECT DISTINCT extraction_status AS v FROM corpus.document_version ORDER BY 1")],
+        "mime": [r["v"] for r in _all(conn, "SELECT DISTINCT mime_type AS v FROM corpus.document_version ORDER BY 1")],
+    }
+
+
+def document_stats(conn: psycopg.Connection) -> dict:
+    return _one(conn, """
+        SELECT count(*) AS documents, coalesce(sum(v.size_bytes), 0)::bigint AS bytes,
+               coalesce(sum(v.page_count), 0)::bigint AS pdf_pages,
+               count(*) FILTER (WHERE v.extraction_status = 'ok') AS extracted,
+               (SELECT count(*) FROM corpus.document_version) AS versions,
+               (SELECT count(*) FROM corpus.document_skip) AS skipped,
+               (SELECT count(DISTINCT pd.asset_key) FROM corpus.page_document pd
+                  JOIN corpus.page p ON p.current_version_id = pd.page_version_id AND p.removed_at IS NULL
+                  LEFT JOIN corpus.document_asset a ON a.asset_key = pd.asset_key
+                  LEFT JOIN corpus.document_skip k ON k.asset_key = pd.asset_key
+                  WHERE a.asset_key IS NULL AND k.asset_key IS NULL) AS pending
+        FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id
+        WHERE d.removed_at IS NULL""")

@@ -14,7 +14,7 @@ from bag_corpus.domain.ports import NoContent
 from bag_corpus.infrastructure.bag_site import BagSite
 from bag_corpus.infrastructure.http import PoliteClient
 
-from fakes import BASE, fixture_bytes, fixture_json, make_ref
+from fakes import BASE, fixture_bytes, fixture_json, make_ref, make_snapshot
 
 NEWS = "https://d-nsbc-p.admin.ch/v1"
 
@@ -301,3 +301,13 @@ def test_fetch_file_maps_failures_to_outcomes(site: BagSite, server: SiteServer,
     server.route(ref.download_url, httpx.Response(status))
 
     assert site.fetch_file(ref, etag=None, last_modified=None).outcome is outcome
+
+
+def test_the_cms_error_pages_are_not_content() -> None:
+    from dataclasses import replace
+
+    from bag_corpus.infrastructure.bag_site import _content
+
+    with pytest.raises(NoContent):
+        _content(replace(make_snapshot(), content_type="error"))
+    assert _content(replace(make_snapshot(), content_type="content-page")).content_type == "content-page"

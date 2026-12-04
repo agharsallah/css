@@ -10,12 +10,13 @@ those identifiers. A component it does not know is walked for nested content and
 from __future__ import annotations
 
 import re
+import warnings
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 from urllib.parse import urljoin
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, MarkupResemblesLocatorWarning
 from markdownify import MarkdownConverter
 
 from bag_corpus.domain.model import (
@@ -45,6 +46,10 @@ class _Converter(MarkdownConverter):
         if href and not href.startswith(("mailto:", "tel:", "#")):
             el["href"] = urljoin(self.base_url, href)
         return super().convert_a(el, text, *args, **kwargs)
+
+
+# short fragments (a title, a URL-like cell) are valid markup here, not file names
+warnings.filterwarnings("ignore", category=MarkupResemblesLocatorWarning)
 
 
 def html_to_markdown(html: str | None, base_url: str) -> str:

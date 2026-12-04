@@ -1,13 +1,36 @@
 {% extends "base.html" %}{% block title %}Search{% endblock %}
 {% block body %}
 <h1>Search the corpus</h1>
-<form class="search" method="get"><input name="q" value="{{ q }}" placeholder="Franchise, Selbstbehalt, quote-part…" autofocus>
-<select name="lang"><option value="">all languages</option>{% for l in ["de","fr","it","en"] %}<option {{ 'selected' if lang == l }}>{{ l }}</option>{% endfor %}</select>
-<select name="mode"><option value="fts" {{ 'selected' if mode == 'fts' }}>full text (ranked)</option><option value="exact" {{ 'selected' if mode == 'exact' }}>exact substring</option></select>
-<button>Search</button></form>
-<p class="muted">Postgres only: full text uses each chunk's own language (German, French, Italian, English stemming); exact matches the text as written. Vector search: <code>bagcorpus search --mode vector</code>.</p>
-{% if q %}<table><tr><th>rank</th><th>lang</th><th>where</th><th>text</th></tr>
-{% for r in rows %}<tr><td class="num">{{ "%.3f"|format(r.rank|float) }}</td><td>{{ r.lang }}</td>
-<td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a><br><span class="muted">{{ r.heading_path | join(" › ") }}</span></td>
-<td>{{ r.text | truncate(400) }}</td></tr>{% else %}<tr><td colspan="4" class="muted">No match.</td></tr>{% endfor %}</table>{% endif %}
+<form class="filters" method="get">
+<input type="search" name="q" value="{{ q }}" placeholder="Masern Impfung · franchise assurance maladie · costi dei medicamenti…" autofocus style="flex:1;min-width:320px">
+<label>mode <select name="mode">
+{% for v, l in [("hybrid","hybrid (keyword + semantic)"),("semantic","semantic (meaning)"),("keyword","keyword (full text)"),("exact","exact text")] %}<option value="{{ v }}" {{ "selected" if mode == v }}>{{ l }}</option>{% endfor %}</select></label>
+<label>language <select name="lang"><option value="">all</option>{% for l in ["de","fr","it","en"] %}<option {{ 'selected' if lang == l }}>{{ l }}</option>{% endfor %}</select></label>
+<label>type <select name="kind"><option value="">all</option>
+{% for v, l in [("page","pages"),("press_release","press releases"),("document","documents")] %}<option value="{{ v }}" {{ "selected" if kind == v }}>{{ l }}</option>{% endfor %}</select></label>
+<button>Search</button>
+</form>
+<p class="muted" style="font-size:13px">
+<b>Hybrid</b> merges both lists by reciprocal-rank fusion: a passage found by both ranks highest.
+<b>Semantic</b> finds passages by meaning, across languages too (model <code>{{ model }}</code>{% if not semantic_ready %}, loading…{% elif semantic_error %}, <span class="error">unavailable</span>{% endif %}).
+<b>Keyword</b> is Postgres full text with stemming per language; supports <code>"a phrase"</code>, <code>-word</code>, <code>or</code>.
+<b>Exact</b> matches the text as written (numbers, codes, names).</p>
+{% for n in notes %}<p class="badge warn">{{ n }}</p>{% endfor %}
+{% if q %}
+<p class="muted" style="font-size:13px">{{ rows | length }} results
+{% if timing.found %} · keyword matched {{ timing.found.keyword }}{% if mode in ("hybrid","semantic") %}, semantic returned {{ timing.found.semantic }}{% endif %}{% endif %}
+{% if timing.keyword is defined %} · keyword {{ (timing.keyword * 1000) | round | int }} ms{% endif %}
+{% if timing.semantic is defined %} · semantic {{ (timing.semantic * 1000) | round | int }} ms{% endif %}</p>
+<table><tr><th class="num">#</th><th>found by</th><th>lang</th><th>where</th><th>passage</th></tr>
+{% for r in rows %}<tr><td class="num">{{ loop.index }}</td>
+<td style="white-space:nowrap;font-size:12px">
+{% if r.keyword_rank %}<div>keyword #{{ r.keyword_rank }}</div>{% endif %}
+{% if r.semantic_rank %}<div>semantic #{{ r.semantic_rank }} <span class="muted">({{ "%.2f" | format(r.semantic_score or 0) }})</span></div>{% endif %}
+{% if r.keyword_rank and r.semantic_rank %}<span class="badge ok">both</span>{% endif %}</td>
+<td>{{ r.lang }}</td>
+<td style="min-width:220px"><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>
+<br><span class="muted" style="font-size:12px">{{ (r.owner_kind or "") | replace("_", " ") }}{% if r.heading_path %} · {{ r.heading_path | join(" › ") }}{% endif %}{% if r.whole %} · whole page (not chunked yet){% endif %}</span></td>
+<td>{{ r.text | highlight }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No match{% if mode != "exact" %} — try another mode or language{% endif %}.</td></tr>{% endfor %}</table>
+{% endif %}
 {% endblock %}

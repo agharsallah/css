@@ -7,17 +7,24 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
+import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlencode
 
 import psycopg
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup, escape
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.routing import Route
 
 from bag_corpus import __version__
+from bag_corpus.application.retrieval import rrf_fuse
 from bag_corpus.config import Settings
 from bag_corpus.infrastructure import postgres, queries
 from bag_corpus.interfaces.web import control
@@ -44,6 +51,14 @@ def _bytes(n: int | None) -> str:
     return f"{n:.1f} TB"
 
 
+def _highlight(text: str | None, limit: int = 450) -> Markup:
+    """Escape the passage, then turn the full-text markers «…» into <mark>."""
+    text = text or ""
+    if len(text) > limit:
+        text = text[:limit].rsplit(" ", 1)[0] + " …"
+    return Markup(str(escape(text)).replace("«", "<mark>").replace("»", "</mark>"))  # noqa: S704 - escaped above
+
+
 def _duration(seconds: int | None) -> str:
     if seconds is None:
         return ""
@@ -52,12 +67,81 @@ def _duration(seconds: int | None) -> str:
     return f"{h}h {m:02d}m" if h else f"{m}m {s:02d}s" if m else f"{s}s"
 
 
+PAGE_SIZE = 50
+
+
+class SemanticSearch:
+    """The embedding model and Qdrant, loaded once in the background (the model takes ~2 GB and ~15 s)."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.embedder = self.index = None
+        self.error: str | None = None
+        self.ready = threading.Event()
+        self._lock = threading.Lock()
+
+    def warm(self) -> None:
+        threading.Thread(target=self.load, daemon=True).start()
+
+    def load(self) -> None:
+        with self._lock:
+            if self.ready.is_set():
+                return
+            s = self.settings
+            try:
+                from bag_corpus.infrastructure.vectors import FastEmbedder, QdrantIndex
+
+                self.embedder = FastEmbedder(s.embed_model, cache_dir=s.embed_cache_dir, batch_size=4)
+                self.index = QdrantIndex(s.qdrant_url, api_key=s.qdrant_api_key, collection=s.qdrant_collection)
+                self.error = None
+            except Exception as exc:  # noqa: BLE001 - shown on the search page
+                self.error = f"{type(exc).__name__}: {exc}"[:300]
+            self.ready.set()
+
+    def search(self, q: str, *, lang: str | None, kind: str | None, limit: int) -> tuple[list[dict], float]:
+        if not self.ready.wait(timeout=1):
+            raise RuntimeError("the embedding model is still loading (a minute after a restart; the first time it "
+                               "downloads ~2 GB) - keyword results only for now")
+        if self.error or not self.embedder:
+            raise RuntimeError(self.error or "semantic search is not configured")
+        started = time.perf_counter()
+        vector = self.embedder.embed_query(q)
+        try:
+            hits = self.index.search(vector, limit=limit, lang=lang, kind=kind)
+        except Exception as exc:
+            if "Not found" in str(exc) or "doesn't exist" in str(exc):
+                raise RuntimeError("no vectors yet: run 'chunk & embed' first") from exc
+            raise
+        return hits, time.perf_counter() - started
+
+
+def _filters(request: Request, *names: str) -> dict:
+    return {n: (request.query_params.get(n) or "").strip() or None for n in names}
+
+
+def _pager(request: Request, total: int) -> dict:
+    """Current page, and a link builder that keeps every filter."""
+    try:
+        current = max(1, int(request.query_params.get("page") or 1))
+    except ValueError:
+        current = 1
+    pages = max(1, -(-total // PAGE_SIZE))
+    params = {k: v for k, v in request.query_params.items() if k != "page" and v}
+
+    def link(n: int) -> str:
+        return "?" + urlencode({**params, "page": n})
+    return {"current": min(current, pages), "pages": pages, "total": total, "link": link,
+            "offset": (min(current, pages) - 1) * PAGE_SIZE, "size": PAGE_SIZE}
+
+
 def _live(run: dict) -> dict:
     """Progress of a running step from its live stats: share done, speed and time left."""
     stats = run.get("stats") or {}
     p = stats.get("progress") or {}
     done, total, seconds = p.get("done") or 0, p.get("total"), max(run.get("seconds") or 1, 1)
-    run["phase"] = p.get("phase") or run["kind"]
+    if not p:                                    # a run without live progress: its requests so far
+        done = run.get("requests") or 0
+    run["phase"] = p.get("phase") or (f"{run['kind']} (requests so far)" if done else run["kind"])
     run["done"], run["total"] = done, total
     run["pct"] = round(100 * done / total, 1) if total else None
     run["per_min"] = round(done / seconds * 60, 1)
@@ -68,12 +152,16 @@ def _live(run: dict) -> dict:
 
 def create_app(settings: Settings) -> Starlette:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape())
-    env.filters.update(ago=_ago, bytes=_bytes, duration=_duration,
+    env.filters.update(ago=_ago, bytes=_bytes, duration=_duration, highlight=_highlight,
                        tojson_pretty=lambda v: json.dumps(v, indent=2, default=str, ensure_ascii=False))
     env.globals.update(version=__version__, settings=settings)
 
     def conn() -> psycopg.Connection:
         return postgres.connect(settings.dashboard_database_url)
+
+    semantic = SemanticSearch(settings)
+    if settings.qdrant_url and settings.embed_model:
+        semantic.warm()
 
     def page(name: str, **ctx) -> HTMLResponse:
         return HTMLResponse(env.get_template(name).render(**ctx))
@@ -97,8 +185,9 @@ def create_app(settings: Settings) -> Starlette:
             running = [_live(r) for r in runs if r["status"] == "running" and r["kind"] != "pipeline"]
             manual = control.manual_runs() if jobs else []
             return page("overview.html", nav="overview", totals=queries.totals(c), langs=queries.by_language(c),
-                        runs=runs, last=last, days=queries.run_frequency(c, 14), jobs=jobs, manual=manual, running=running,
-                        flash=_.query_params.get("msg"))
+                        coverage=queries.coverage(c), activity=queries.activity(c, 30),
+                        runs=runs, last=last, days=queries.run_frequency(c, 14), jobs=jobs, manual=manual,
+                        running=running, flash=_.query_params.get("msg"))
 
     def cross_site(request: Request) -> bool:
         """Browsers say where a form was posted from (Sec-Fetch-Site); Origin is the fallback."""
@@ -166,25 +255,75 @@ def create_app(settings: Settings) -> Starlette:
             diffs.append({"from": older["version_no"], "to": newer["version_no"], "lines": list(diff)[:400]})
         return page("page.html", nav="changes", p=p, versions=versions, diffs=diffs)
 
-    async def documents(_: Request) -> HTMLResponse:
+    async def documents(request: Request) -> HTMLResponse:
+        f = _filters(request, "lang", "status", "mime", "q")
         with conn() as c:
-            return page("documents.html", nav="documents", rows=queries.recent_documents(c, 60),
-                        extraction=queries.extraction_summary(c), skips=queries.skip_summary(c),
-                        totals=queries.totals(c))
+            _, total = queries.documents(c, **f, limit=0)
+            pg = _pager(request, total)
+            rows, _ = queries.documents(c, **f, limit=pg["size"], offset=pg["offset"])
+            return page("documents.html", nav="documents", rows=rows, f=f, pg=pg,
+                        facets=queries.document_facets(c), stats=queries.document_stats(c),
+                        extraction=queries.extraction_summary(c), skips=queries.skip_summary(c))
+
+    async def browse(request: Request) -> HTMLResponse:
+        f = _filters(request, "kind", "lang", "q", "state", "since", "sort")
+        kind = f["kind"] if f["kind"] in ("page", "press_release", "document") else "page"
+        state = f["state"] if f["state"] in ("live", "removed", "all") else "live"
+        since = int(f["since"]) if (f["since"] or "").isdigit() else None
+        args = {"kind": kind, "lang": f["lang"], "q": f["q"], "state": state, "since_days": since,
+                "sort": f["sort"] or "changed"}
+        with conn() as c:
+            _, total = queries.browse(c, **args, limit=0)
+            pg = _pager(request, total)
+            rows, _ = queries.browse(c, **args, limit=pg["size"], offset=pg["offset"])
+        return page("browse.html", nav="browse", rows=rows, f={**f, "kind": kind, "state": state}, pg=pg,
+                    langs=settings.language_list)
+
+    async def runs_page(request: Request) -> HTMLResponse:
+        f = _filters(request, "kind", "status", "trigger")
+        with conn() as c:
+            _, total = queries.runs(c, **f, limit=0)
+            pg = _pager(request, total)
+            rows, _ = queries.runs(c, **f, limit=pg["size"], offset=pg["offset"])
+            return page("runs.html", nav="runs", rows=rows, f=f, pg=pg, facets=queries.run_facets(c))
 
     async def errors(_: Request) -> HTMLResponse:
         with conn() as c:
             return page("errors.html", nav="errors", rows=queries.recent_errors(c, 100))
 
     async def search(request: Request) -> HTMLResponse:
-        q = (request.query_params.get("q") or "").strip()
-        lang = request.query_params.get("lang") or None
-        mode = request.query_params.get("mode") or "fts"
-        rows = []
+        f = _filters(request, "q", "lang", "kind", "mode")
+        q, lang, kind = f["q"] or "", f["lang"], f["kind"]
+        mode = f["mode"] if f["mode"] in ("hybrid", "semantic", "keyword", "exact") else "hybrid"
+        rows, notes, timing = [], [], {}
         if q:
-            with conn() as c:
-                rows = queries.search(c, q, lang=lang, exact=mode == "exact", limit=30)
-        return page("search.html", nav="search", q=q, lang=lang, mode=mode, rows=rows)
+            keyword: list[dict] = []
+            if mode in ("hybrid", "keyword", "exact"):
+                started = time.perf_counter()
+                with conn() as c:
+                    keyword = queries.search(c, q, lang=lang, kind=kind, exact=mode == "exact",
+                                             limit=40 if mode == "hybrid" else 30)
+                timing["keyword"] = time.perf_counter() - started
+            vector: list[dict] = []
+            if mode in ("hybrid", "semantic"):
+                try:
+                    vector, timing["semantic"] = await run_in_threadpool(
+                        semantic.search, q, lang=lang, kind=kind, limit=40 if mode == "hybrid" else 30)
+                except Exception as exc:  # noqa: BLE001 - the page says why and keeps the keyword results
+                    notes.append(f"Semantic search unavailable: {exc}")
+            if mode == "hybrid":
+                rows = rrf_fuse(keyword, vector, limit=30)
+            elif mode == "semantic":
+                rows = [{**h, "semantic_rank": i, "semantic_score": h.get("score")} for i, h in enumerate(vector, 1)]
+            else:
+                rows = [{**h, "keyword_rank": i} for i, h in enumerate(keyword, 1)]
+            if mode == "exact":                     # mark the matches like the full-text highlights
+                pattern = re.compile(re.escape(q), re.IGNORECASE)
+                rows = [{**r, "text": pattern.sub(lambda m: f"«{m.group(0)}»", r.get("text") or "")} for r in rows]
+            timing["found"] = {"keyword": len(keyword), "semantic": len(vector)}
+        return page("search.html", nav="search", q=q, lang=lang, kind=kind, mode=mode, rows=rows, notes=notes,
+                    timing=timing, model=settings.embed_model, semantic_ready=semantic.ready.is_set(),
+                    semantic_error=semantic.error)
 
     async def api_status(_: Request) -> JSONResponse:
         with conn() as c:
@@ -195,7 +334,7 @@ def create_app(settings: Settings) -> Starlette:
     return Starlette(routes=[
         Route("/", overview), Route("/health", health), Route("/runs/{run_id:int}", run_detail),
         Route("/changes", changes), Route("/pages/{page_id:int}", page_history),
-        Route("/documents", documents),
+        Route("/documents", documents), Route("/browse", browse), Route("/runs", runs_page),
         Route("/errors", errors), Route("/search", search), Route("/api/status", api_status),
         Route("/control/{job}/{action}", control_job, methods=["POST"]),
         Route("/control/run", control_run, methods=["POST"]),
