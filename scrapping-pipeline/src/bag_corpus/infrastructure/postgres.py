@@ -110,6 +110,12 @@ class PostgresCorpus:
     def unlock(self, name: str) -> None:
         self.conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (f"bag_corpus:{name}",))
 
+    def set_progress(self, run_id: int, data: dict) -> None:
+        """A running step's live counters (replaced by its final stats when it finishes)."""
+        self.flush()                     # the request counts on the dashboard follow too
+        self.conn.execute("UPDATE corpus.crawl_run SET stats=%s WHERE id=%s AND status='running'",
+                          (Jsonb(_jsonable(data)), run_id))
+
     def close_interrupted(self, kind: str) -> int:
         """Called while holding the step's lock: a run of this kind still marked running belongs to a process
         that died (reboot, OOM, kill). It and its parent pipeline run (same process) are closed as aborted."""

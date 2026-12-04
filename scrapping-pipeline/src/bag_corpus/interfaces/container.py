@@ -93,7 +93,8 @@ class App:
 
     def context(self, run_id: int, trigger: str) -> Context:
         self.client.run_id = run_id            # every request is logged under the step's run
-        return Context(settings=self.settings, blobs=self.blobs, run_id=run_id, trigger=trigger)
+        return Context(settings=self.settings, blobs=self.blobs, run_id=run_id, trigger=trigger,
+                       on_progress=lambda data: self.repo.set_progress(run_id, data))
 
     # ------------------------------------------------------------ steps
     def _pages(self, ctx: Context, *, langs: Sequence[Language], limit: int | None, force: bool) -> StepResult:

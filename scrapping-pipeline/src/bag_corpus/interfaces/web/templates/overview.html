@@ -1,6 +1,39 @@
 {% extends "base.html" %}{% block title %}Overview{% endblock %}
+{% block head %}{% if running or (manual and manual | selectattr("running") | list) %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block body %}
 <h1>What the corpus holds</h1>
+{% if flash %}<p class="badge">{{ flash }}</p>{% endif %}
+{% if running %}
+<h2>Running now <span class="muted" style="font-weight:normal;font-size:13px">(refreshes every 15 s)</span></h2>
+<table><tr><th>step</th><th>progress</th><th class="num">done</th><th class="num">per min</th><th>elapsed</th><th>time left</th><th>so far</th></tr>
+{% for r in running %}<tr><td><a href="/runs/{{ r.id }}">{{ r.phase }}</a></td>
+<td>{% if r.pct is not none %}<div class="bar"><i style="width:{{ r.pct }}%"></i></div>{% else %}<span class="muted">working…</span>{% endif %}</td>
+<td class="num">{{ "{:,}".format(r.done) }}{% if r.total %} / {{ "{:,}".format(r.total) }} ({{ r.pct }}%){% endif %}</td>
+<td class="num">{{ r.per_min }}</td><td>{{ r.seconds | duration }}</td><td>{{ (r.eta | duration) if r.eta is not none else "" }}</td>
+<td class="muted">{% for k, v in r.counts.items() %}{{ k }} {{ "{:,}".format(v) }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if jobs %}
+<h2>Run the crawler</h2>
+<form method="post" action="/control/run" onsubmit="return confirm('Start this run?')">
+<label><input type="checkbox" name="step" value="pages" checked> pages (all languages)</label>&nbsp;
+<label><input type="checkbox" name="step" value="press_releases"> press releases</label>&nbsp;
+<label><input type="checkbox" name="step" value="documents"> PDFs &amp; documents</label>&nbsp;
+<label><input type="checkbox" name="step" value="export" checked> Markdown export</label>&nbsp;
+<label><input type="checkbox" name="step" value="index" checked> chunk &amp; embed (Qdrant)</label>&nbsp;
+<button>Run</button>
+</form>
+<p class="muted">At 1 request/s: all pages ≈ 2 h; press releases ≈ 1 h per language the first time; PDFs take longest.
+Only new or changed content is fetched again, and a stopped run continues where it stopped next time.</p>
+{% if manual %}
+<table><tr><th>run (steps)</th><th>state</th><th>started</th><th>ended</th><th></th></tr>
+{% for m in manual %}<tr><td>{{ m.steps }}</td>
+<td><span class="badge {{ 'running' if m.running else ('failed' if m.state == 'failed' else 'succeeded') }}">{{ 'running' if m.running else m.state }}</span>{% if m.result and m.result != 'success' %} <span class="muted">{{ m.result }}</span>{% endif %}</td>
+<td class="muted">{{ m.started or "" }}</td><td class="muted">{{ m.ended if not m.running }}</td>
+<td>{% if m.running %}<form method="post" action="/control/run" style="margin:0" onsubmit="return confirm('Stop this run?')">
+<input type="hidden" name="stop" value="{{ m.unit }}"><button>Stop</button></form>{% endif %}</td></tr>{% endfor %}
+</table>{% endif %}
+{% endif %}
 <div class="tiles">
 {% for label, key in [("pages","pages"),("press releases","press_releases"),("page versions","page_versions"),("documents","documents"),("document versions","document_versions"),("chunks","chunks"),("translation groups","translation_groups"),("removed (tombstones)","removed")] %}
 <div class="tile"><div class="n">{{ "{:,}".format(totals[key] or 0) }}</div><div class="l">{{ label }}</div></div>{% endfor %}

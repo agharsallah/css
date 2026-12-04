@@ -18,6 +18,7 @@ dependencies = [
     "jinja2>=3.1",
     "uvicorn>=0.34",
     "qdrant-client>=1.13",
+    "python-multipart>=0.0.34",
 ]
 
 [project.optional-dependencies]

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import contextlib
 import json
+import re
+import signal
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -38,7 +40,7 @@ def _langs(value: str | None, settings: Settings) -> list[Language]:
     return [Language.parse(x) for x in value.split(",")] if value else settings.language_list
 
 
-Steps = Annotated[str, typer.Option(help=f"Comma-separated steps: {', '.join(STEPS)}")]
+Steps = Annotated[str, typer.Option(help=f"Steps separated by ',' or '-': {', '.join(STEPS)}")]
 Langs = Annotated[str | None, typer.Option(help="Comma-separated languages (default: BAGCORPUS_LANGUAGES)")]
 Limit = Annotated[int | None, typer.Option(help="At most N pages / press releases per language (a sample run)")]
 
@@ -57,9 +59,12 @@ def run(
     s = _settings()
     a = _app(s)
     # stdout carries only the JSON summary: anything a library prints goes to stderr (the journal)
+    # systemctl stop (the dashboard's Stop button) sends SIGTERM: leave through the normal path, so the run is
+    # recorded as aborted and its lock released, instead of dying mid-write
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     try:
         with contextlib.redirect_stdout(sys.stderr):
-            summary = a.run(steps=[x.strip() for x in steps.split(",") if x.strip()], trigger=trigger,
+            summary = a.run(steps=[x for x in re.split(r"[,\-\s]+", steps) if x], trigger=trigger,
                             langs=_langs(langs, s), limit=limit, force=force,
                             since=datetime.fromisoformat(since).astimezone() if since else None, vectors=vectors)
     finally:

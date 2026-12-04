@@ -81,6 +81,7 @@ def harvest_pages(
             log.info(f"page.{saved.change.value}", key=str(snapshot.key), url=snapshot.url, version=saved.version_no)
         if snapshot.metadata.get("unknown_components"):
             result.stats["pages_with_unknown_components"] += 1
+        ctx.progress(n, len(locators), phase="pages", **result.stats)
         if n % PROGRESS_EVERY == 0:
             log.info("pages.progress", done=n, total=len(locators), **{k: v for k, v in result.stats.items()
                                                                        if isinstance(v, int)})
@@ -145,6 +146,7 @@ def harvest_press_releases(
             result.stats[saved.change.value] += 1
             if saved.change is not ChangeKind.UNCHANGED:
                 log.info(f"press_release.{saved.change.value}", key=str(snapshot.key), title=snapshot.title[:80])
+            ctx.progress(attempted, None, phase=f"press releases ({lang.value})", **result.stats)
             if attempted % PROGRESS_EVERY == 0:
                 log.info("press_releases.progress", lang=lang.value, done=attempted)
     result.status = result.final_status(attempted=attempted)

@@ -22,6 +22,7 @@ def build_index(
     deadline = clock() + time_budget_seconds if time_budget_seconds else None
     result = StepResult(status="succeeded")
     # the index key names everything that shapes the stored chunks: a new model or chunker re-indexes all owners
+    ctx.progress(0, None, phase="loading the embedding model", force=True)
     model = f"{embedder.model_name if embedder and vectors else 'chunks-only'}/chunker-v{CHUNKER_VERSION}"
     if embedder and vectors:
         vectors.ensure_collection(embedder.dimension, embedder.model_name)
@@ -61,6 +62,7 @@ def build_index(
             continue
         result.stats["indexed"] += 1
         result.stats["chunks"] += len(chunks)
+        ctx.progress(n, len(items), phase="chunk & embed", **result.stats)
         if n % 100 == 0:
             log.info("index.progress", done=n, total=len(items), chunks=result.stats["chunks"])
     if vectors:

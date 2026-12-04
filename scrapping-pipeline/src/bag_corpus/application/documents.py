@@ -142,6 +142,7 @@ def harvest_documents(
             if len(inflight) >= max(1, workers) * 2:     # bound memory: wait for a worker before downloading more
                 finished, _ = wait(list(inflight), return_when=FIRST_COMPLETED)
                 collect(finished)
+            ctx.progress(n, len(pending), phase="documents", **result.stats)
             if n % 50 == 0:
                 log.info("documents.progress", done=n, total=len(pending), stored=result.stats["stored"])
         if inflight:

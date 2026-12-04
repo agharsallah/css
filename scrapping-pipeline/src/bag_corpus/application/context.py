@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
+import time
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import structlog
@@ -45,6 +48,19 @@ class Context:
     blobs: BlobStore
     run_id: int
     trigger: str = "manual"
+    on_progress: Callable[[dict], None] | None = None   # live progress of the running step (the dashboard)
+    _last_progress: float = field(default=0.0, repr=False)
+
+    def progress(self, done: int, total: int | None = None, *, phase: str = "", force: bool = False,
+                 **counts: object) -> None:
+        """Every few seconds at most: where the step is, for the dashboard. Never fails the step."""
+        now = time.monotonic()
+        if not self.on_progress or (not force and now - self._last_progress < 5 and done != total):
+            return
+        self._last_progress = now
+        with contextlib.suppress(Exception):          # progress is informative only
+            self.on_progress({"progress": {"done": done, "total": total, "phase": phase},
+                              **{k: v for k, v in counts.items() if isinstance(v, int | float | str)}})
 
     @property
     def log(self):  # noqa: ANN201

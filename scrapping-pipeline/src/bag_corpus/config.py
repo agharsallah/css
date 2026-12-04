@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     embed_cache_dir: Path | None = None
     embed_batch_size: int = 32
     chunk_max_chars: int = 1500
+    control_jobs: str = ""          # e.g. "pipeline,news": the dashboard can start/stop bagcorpus-<job>.service
     index_time_budget_minutes: float = 240       # per run; a first full embedding on CPU takes several runs
 
     # ---------- operations
@@ -84,6 +85,10 @@ class Settings(BaseSettings):
     @property
     def export_dir(self) -> Path:
         return self.data_dir / "export"
+
+    @property
+    def control_job_list(self) -> list[str]:
+        return [j.strip() for j in self.control_jobs.split(",") if j.strip()]
 
     @property
     def dashboard_database_url(self) -> str:
