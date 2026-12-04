@@ -1,0 +1,15 @@
+# The result sentence of a calculation, filled by code from the calculator (never by the model).
+# The compose model must start display_text / speech_text with it; if it does not, code puts it first.
+# This prevents the worst error a calculation can make: swapping who pays what. {customer}/{insurer} are digits.
+de:
+  display: "Sie zahlen CHF {customer}, die Krankenkasse übernimmt CHF {insurer}."
+  speech: "Sie zahlen {customer} Franken, die Krankenkasse übernimmt {insurer} Franken."
+fr:
+  display: "Vous payez CHF {customer}, la caisse maladie prend en charge CHF {insurer}."
+  speech: "Vous payez {customer} francs, la caisse maladie prend en charge {insurer} francs."
+it:
+  display: "Lei paga CHF {customer}, la cassa malati assume CHF {insurer}."
+  speech: "Lei paga {customer} franchi, la cassa malati assume {insurer} franchi."
+en:
+  display: "You pay CHF {customer}, the health insurer pays CHF {insurer}."
+  speech: "You pay {customer} francs, the health insurer pays {insurer} francs."
