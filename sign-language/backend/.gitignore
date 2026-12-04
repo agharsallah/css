@@ -1,0 +1,4 @@
+# recorded training samples are personal data (body and hand movements of a person): keep them local
+data/samples/*
+!data/samples/.gitkeep
+data/cache/

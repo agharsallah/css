@@ -1,0 +1,110 @@
+# The signs sign-api can learn and recognise. Edit this file to add a sign; then record samples for it in the
+# frontend ("Train" tab) or with POST /v1/samples. A sign without samples is listed but never recognised.
+#
+# gloss   the sign's ID: upper-case, the usual convention for writing signs down (ICH, FRANCHISE, WECHSELN).
+# text    the German word(s) it stands for, used to write the sentence.
+# kind    sign | letter | number. Consecutive letters are joined into one fingerspelled word (M-U-E-L-L-E-R ->
+#         "MUELLER"), consecutive digits into one number (3-0-0 -> "300").
+# topic   for grouping in the UI only.
+#
+# Signs differ between sign languages and regions. Record the DSGS (sgg-CH) form with a signer from the region
+# you deploy to. The list below is a starting set for insurance calls, not a standard.
+version: "2026-12-04"
+locale: sgg-CH
+
+signs:
+  # conversation
+  - {gloss: HALLO, text: hallo, kind: sign, topic: conversation}
+  - {gloss: DANKE, text: danke, kind: sign, topic: conversation}
+  - {gloss: JA, text: ja, kind: sign, topic: conversation}
+  - {gloss: NEIN, text: nein, kind: sign, topic: conversation}
+  - {gloss: BITTE, text: bitte, kind: sign, topic: conversation}
+  - {gloss: HELFEN, text: helfen, kind: sign, topic: conversation}
+  - {gloss: VERSTEHEN, text: verstehen, kind: sign, topic: conversation}
+  - {gloss: NICHT, text: nicht, kind: sign, topic: conversation}
+  - {gloss: WOLLEN, text: wollen, kind: sign, topic: conversation}
+  - {gloss: FRAGEN, text: fragen, kind: sign, topic: conversation}
+  - {gloss: ICH, text: ich, kind: sign, topic: conversation}
+  - {gloss: MEIN, text: mein, kind: sign, topic: conversation}
+  - {gloss: WAS, text: was, kind: sign, topic: question}
+  - {gloss: WANN, text: wann, kind: sign, topic: question}
+  - {gloss: WIE, text: wie, kind: sign, topic: question}
+  - {gloss: VIEL, text: viel, kind: sign, topic: question}
+  - {gloss: WER, text: wer, kind: sign, topic: question}
+  - {gloss: WO, text: wo, kind: sign, topic: question}
+  - {gloss: WARUM, text: warum, kind: sign, topic: question}
+  # insurance
+  - {gloss: VERSICHERUNG, text: Versicherung, kind: sign, topic: insurance}
+  - {gloss: KRANKENKASSE, text: Krankenkasse, kind: sign, topic: insurance}
+  - {gloss: FRANCHISE, text: Franchise, kind: sign, topic: insurance}
+  - {gloss: PRAEMIE, text: Prämie, kind: sign, topic: insurance}
+  - {gloss: RECHNUNG, text: Rechnung, kind: sign, topic: insurance}
+  - {gloss: BEZAHLEN, text: bezahlen, kind: sign, topic: insurance}
+  - {gloss: GELD, text: Geld, kind: sign, topic: insurance}
+  - {gloss: FRANKEN, text: Franken, kind: sign, topic: insurance}
+  - {gloss: WECHSELN, text: wechseln, kind: sign, topic: insurance}
+  - {gloss: KUENDIGEN, text: kündigen, kind: sign, topic: insurance}
+  - {gloss: ADRESSE, text: Adresse, kind: sign, topic: insurance}
+  - {gloss: BRIEF, text: Brief, kind: sign, topic: insurance}
+  - {gloss: UNFALL, text: Unfall, kind: sign, topic: insurance}
+  - {gloss: KOSTEN, text: Kosten, kind: sign, topic: insurance}
+  - {gloss: KARTE, text: Karte, kind: sign, topic: insurance}
+  - {gloss: AENDERN, text: ändern, kind: sign, topic: insurance}
+  - {gloss: NEU, text: neu, kind: sign, topic: insurance}
+  - {gloss: ZURUECKZAHLEN, text: zurückzahlen, kind: sign, topic: insurance}
+  # health
+  - {gloss: ARZT, text: Arzt, kind: sign, topic: health}
+  - {gloss: SPITAL, text: Spital, kind: sign, topic: health}
+  - {gloss: APOTHEKE, text: Apotheke, kind: sign, topic: health}
+  - {gloss: MEDIKAMENT, text: Medikament, kind: sign, topic: health}
+  - {gloss: KRANK, text: krank, kind: sign, topic: health}
+  - {gloss: SCHMERZ, text: Schmerzen, kind: sign, topic: health}
+  - {gloss: NOTFALL, text: Notfall, kind: sign, topic: health}
+  - {gloss: ZAHNARZT, text: Zahnarzt, kind: sign, topic: health}
+  - {gloss: BRILLE, text: Brille, kind: sign, topic: health}
+  - {gloss: OPERATION, text: Operation, kind: sign, topic: health}
+  - {gloss: SCHWANGER, text: schwanger, kind: sign, topic: health}
+  - {gloss: TERMIN, text: Termin, kind: sign, topic: health}
+  # time
+  - {gloss: HEUTE, text: heute, kind: sign, topic: time}
+  - {gloss: MORGEN, text: morgen, kind: sign, topic: time}
+  - {gloss: JAHR, text: Jahr, kind: sign, topic: time}
+  - {gloss: MONAT, text: Monat, kind: sign, topic: time}
+  # fingerspelling (names, streets, policy numbers)
+  - {gloss: A, text: A, kind: letter, topic: alphabet}
+  - {gloss: B, text: B, kind: letter, topic: alphabet}
+  - {gloss: C, text: C, kind: letter, topic: alphabet}
+  - {gloss: D, text: D, kind: letter, topic: alphabet}
+  - {gloss: E, text: E, kind: letter, topic: alphabet}
+  - {gloss: F, text: F, kind: letter, topic: alphabet}
+  - {gloss: G, text: G, kind: letter, topic: alphabet}
+  - {gloss: H, text: H, kind: letter, topic: alphabet}
+  - {gloss: I, text: I, kind: letter, topic: alphabet}
+  - {gloss: J, text: J, kind: letter, topic: alphabet}
+  - {gloss: K, text: K, kind: letter, topic: alphabet}
+  - {gloss: L, text: L, kind: letter, topic: alphabet}
+  - {gloss: M, text: M, kind: letter, topic: alphabet}
+  - {gloss: N, text: N, kind: letter, topic: alphabet}
+  - {gloss: O, text: O, kind: letter, topic: alphabet}
+  - {gloss: P, text: P, kind: letter, topic: alphabet}
+  - {gloss: Q, text: Q, kind: letter, topic: alphabet}
+  - {gloss: R, text: R, kind: letter, topic: alphabet}
+  - {gloss: S, text: S, kind: letter, topic: alphabet}
+  - {gloss: T, text: T, kind: letter, topic: alphabet}
+  - {gloss: U, text: U, kind: letter, topic: alphabet}
+  - {gloss: V, text: V, kind: letter, topic: alphabet}
+  - {gloss: W, text: W, kind: letter, topic: alphabet}
+  - {gloss: X, text: X, kind: letter, topic: alphabet}
+  - {gloss: Y, text: Y, kind: letter, topic: alphabet}
+  - {gloss: Z, text: Z, kind: letter, topic: alphabet}
+  # numbers (amounts, dates, policy numbers)
+  - {gloss: "0", text: "0", kind: number, topic: numbers}
+  - {gloss: "1", text: "1", kind: number, topic: numbers}
+  - {gloss: "2", text: "2", kind: number, topic: numbers}
+  - {gloss: "3", text: "3", kind: number, topic: numbers}
+  - {gloss: "4", text: "4", kind: number, topic: numbers}
+  - {gloss: "5", text: "5", kind: number, topic: numbers}
+  - {gloss: "6", text: "6", kind: number, topic: numbers}
+  - {gloss: "7", text: "7", kind: number, topic: numbers}
+  - {gloss: "8", text: "8", kind: number, topic: numbers}
+  - {gloss: "9", text: "9", kind: number, topic: numbers}

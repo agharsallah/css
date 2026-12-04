@@ -1,0 +1,62 @@
+[project]
+name = "sign-api"
+version = "0.1.0"
+description = "Sign language in: body and hand landmarks from a camera -> signs -> written German (DSGS first)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "apertus-client",
+    "css-config>=0.1.0",
+    "fastapi>=0.115",
+    "numpy>=2.1",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "pyyaml>=6.0",
+    "uvicorn>=0.32",
+]
+
+[project.scripts]
+sign-api = "sign_api.__main__:main"
+
+[project.optional-dependencies]
+import = [
+    "mediapipe>=1.3.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[tool.uv]
+# opentelemetry-api 1.46 breaks FastAPI's built-in telemetry (same pin as answer-engine/, guardrails/).
+constraint-dependencies = ["opentelemetry-api<1.46"]
+
+[tool.uv.sources]
+css-config = { path = "../../config", editable = true }
+apertus-client = { path = "../../apertus-client", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sign_api"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: calls the real Apertus gateway"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["sign_api"]
+known-local-folder = ["synth"]

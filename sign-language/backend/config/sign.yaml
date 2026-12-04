@@ -1,0 +1,45 @@
+# sign-api settings. Every key can be overridden by an environment variable with prefix SIGN_API_ and "__" for
+# nesting, e.g. SIGN_API_RECOGNIZER__NAME=dtw_knn or SIGN_API_COMPOSER__NAME=apertus.
+# Relative paths are relative to the backend/ folder.
+
+locale: sgg-CH                       # any spelling config/locales.yaml accepts; must be kind: sign
+vocabulary_file: config/vocabulary.yaml
+samples_dir: data/samples            # recorded training samples, one JSON file per sample
+
+features:
+  # front cameras mirror the picture; the frontend sends landmarks as the camera saw them.
+  # left_handed: true mirrors left and right so a left-handed signer matches right-handed samples.
+  left_handed: false
+  include_face: false                # face landmarks (mouthing, eyebrows): off until the recognizer uses them
+  default_aspect: 1.3333             # image width/height for clips that do not send `aspect`
+
+segmentation:
+  min_frames: 6                      # shorter movements are noise
+  max_frames: 120                    # longer segments are cut
+  rest_frames: 10                    # hands lowered for this many frames in a row (~0.4 s) end a sign
+  rest_speed: 0.035                  # hand speed below this (shoulder widths per frame) counts as still
+  rest_below: 2.2                    # wrist this many shoulder widths below the shoulders = resting (lap, table)
+  split_on_still: false              # true: holding still with raised hands also ends a sign (cuts held signs)
+
+recognizer:
+  name: dtw_knn                      # see src/sign_api/recognizers/__init__.py for the list
+  resample_frames: 24                # every sign is stretched or squeezed to this length before comparing
+  k: 1                               # a sign scores the mean of its k closest samples. 1: regional variants
+                                     # (WECHSELN 1-4) are different signs, averaging them would blur each
+  band: 0.25                         # DTW warping band, as a share of the sequence length
+  temperature: 0.15                  # confidence softmax temperature; lower = more sure of the best match
+  min_confidence: 0.45               # below this a segment is reported as unknown ("?")
+  max_distance: null                 # also unknown when the best match is farther than this; calibrate with
+                                     # `sign-api eval` (it prints the distances of right and wrong matches)
+  top_n: 3                           # alternatives returned per segment
+
+composer:
+  name: apertus                      # apertus (LLM sentence, falls back to template) | template (offline, word order)
+  apertus_model: null                # null = LLM_NAME from .env
+  apertus_temperature: 0.0
+  apertus_max_tokens: 200
+
+server:
+  host: 127.0.0.1
+  port: 8050
+  cors_origins: ["http://localhost:5173", "http://127.0.0.1:5173"]
