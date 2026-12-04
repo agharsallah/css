@@ -10,6 +10,7 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `privacy-filter/` | Removes personal data from transcripts. uv. |
 | `guardrails/` | Input guardrails: rules in code, then Apertus (verdict PASS or a safe response). uv. |
 | `guardrails-eval/` | Test bench for the guardrails: Evals + our suites, scores, run history, dashboard. uv. |
+| `bill-scan/` | The image path: photo of a bill + instruction → Image-in → confirm → Safety-in → Brain → Safety-out → Speech-out (`/v1/bill-scan/read`, `/confirm`). uv. |
 | `apertus-client/` | Shared client for the Apertus LLM (reads `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`). |
 | `answer-engine/` | The Brain: grounded answers (screen + speech, dialect-checked), calculator, session memory (`POST /v1/answer`, port 8040). uv. |
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |

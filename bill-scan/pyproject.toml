@@ -1,0 +1,62 @@
+[project]
+name = "bill-scan"
+version = "0.1.0"
+description = "The voicebot's image path: a photo of a bill, through the same steps as speech (Image-in, confirm, Safety-in, Brain, Safety-out, Speech-out)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "answer-engine",     # the Brain: calculator, clarifying questions, sources (../answer-engine)
+    "apertus-client",
+    "css-config",
+    "privacy-filter",
+    "guardrails",        # Safety-in: the verdict on the user's instruction (../guardrails)
+    "httpx>=0.28",       # Speech-in and Speech-out are services (detection-transcription, tts-api)
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "python-multipart>=0.0.20",
+    "pydantic>=2.10",
+    "pillow>=11",
+    "pypdfium2>=4.30",   # renders a PDF page to an image (the sample bill is a PDF)
+]
+
+[project.optional-dependencies]
+# Local, open-source OCR (Apache-2.0). Kept optional: the tests and the --text-layer path do not need it.
+ocr = ["python-doctr[torch]>=0.11"]
+
+[project.scripts]
+bill-scan = "bill_scan.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.9", "httpx>=0.28"]
+
+[tool.uv]
+constraint-dependencies = ["opentelemetry-api<1.46"]  # same pin as answer-engine/
+
+[tool.uv.sources]
+answer-engine = { path = "../answer-engine", editable = true }
+apertus-client = { path = "../apertus-client", editable = true }
+css-config = { path = "../config", editable = true }
+privacy-filter = { path = "../privacy-filter", editable = true }
+guardrails = { path = "../guardrails", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bill_scan"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.File", "fastapi.Form"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: calls the real Apertus gateway and runs the OCR model"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
