@@ -1,0 +1,107 @@
+{
+  "run_id": "20261204T132240Z",
+  "started_utc": "2026-12-04T13:22:41+00:00",
+  "command": "run.py --only whisper-large-v3",
+  "git": {
+    "commit": "24710389824c75ff02c3109da0edeb5acf0c1417",
+    "dirty": true
+  },
+  "env": {
+    "python": "3.14.6",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "huggingface_hub": "2.5.0",
+    "jiwer": "4.0.0"
+  },
+  "models": {
+    "whisper-large-v3": {
+      "model_id": "openai/whisper-large-v3",
+      "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+      "backend": "serverless",
+      "endpoint_url": null
+    },
+    "whisper-large-v3-turbo": {
+      "model_id": "openai/whisper-large-v3-turbo",
+      "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+      "backend": "serverless",
+      "endpoint_url": null
+    }
+  },
+  "request_params_template": {
+    "parameters": {
+      "generate_kwargs": {
+        "language": "<lang from references.json>",
+        "task": "transcribe"
+      }
+    }
+  },
+  "references": {
+    "file": "references.json",
+    "sha256": "a9fa00d03b947698e89273ada300e69360932ce3ca2cf85bf3ff0791e693102f"
+  },
+  "audio": {
+    "01_basel_frage01": {
+      "file": "input-data/data/01_basel_frage01.wav",
+      "sha256": "7b58feaeb58197c1f910dd88018bc4d2cf8de293c083592d83d9caf912ddc814"
+    },
+    "02_basel_frage02": {
+      "file": "input-data/data/02_basel_frage02.wav",
+      "sha256": "04307c41053115b28415295cda943e9a0d985d462ea2957559f6e286602a0f67"
+    },
+    "03_french_frage03": {
+      "file": "input-data/data/03_french_frage03.wav",
+      "sha256": "df8194e04379f04fa030b0aa4a82c6c011fa6b9d8b66d90526679ab568edfc96"
+    },
+    "04_french_frage04": {
+      "file": "input-data/data/04_french_frage04.wav",
+      "sha256": "6978ecd7ca0a47ecbecf1ec387101b4dc4b62e1320da6cbc2f3ec8c4d9e8a35b"
+    },
+    "05_bern_frage05": {
+      "file": "input-data/data/05_bern_frage05.wav",
+      "sha256": "0c26032507b06b8c0dca4086ab0f94e7e14e4b2d779cbbb89cbd4d67a48755e1"
+    },
+    "06_bern_frage06": {
+      "file": "input-data/data/06_bern_frage06.wav",
+      "sha256": "3ff072b9426d9d257c4f6cc95f0581db9da6094bd2f14a784a9c5624bb52abdc"
+    },
+    "07_wallis_frage07": {
+      "file": "input-data/data/07_wallis_frage07.wav",
+      "sha256": "5770fc0954917e335cdc89e48d0b72fcdac69948302e440dbe7dc6c3608974c3"
+    },
+    "08_wallis_frage08": {
+      "file": "input-data/data/08_wallis_frage08.wav",
+      "sha256": "03143bc1a0d3eb644f9c22352a83544b5d0a3db51c8895c344b5cccab09ab4f1"
+    },
+    "09_innerschweiz_frage09": {
+      "file": "input-data/data/09_innerschweiz_frage09.wav",
+      "sha256": "abfc902d6f7a248e3d5981256b60c718a9fd9a72a2b5a2edf91d76d20352efa2"
+    },
+    "10_innerschweiz_frage10": {
+      "file": "input-data/data/10_innerschweiz_frage10.wav",
+      "sha256": "da0a6761c3dc2b93d714bd21b67d4893acfe69845566980901b372ad7540c411"
+    }
+  },
+  "resumed": [
+    {
+      "started_utc": "2026-12-04T13:23:21+00:00",
+      "command": "run.py --only whisper-large-v3 --run runs/20261204T132240Z",
+      "git": {
+        "commit": "24710389824c75ff02c3109da0edeb5acf0c1417",
+        "dirty": true
+      },
+      "models": {
+        "whisper-large-v3": {
+          "model_id": "openai/whisper-large-v3",
+          "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+          "backend": "serverless",
+          "endpoint_url": null
+        },
+        "whisper-large-v3-turbo": {
+          "model_id": "openai/whisper-large-v3-turbo",
+          "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+          "backend": "serverless",
+          "endpoint_url": null
+        }
+      }
+    }
+  ]
+}

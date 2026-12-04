@@ -1,0 +1,8 @@
+[project]
+name = "testing-stt"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "huggingface-hub>=2.5.0",
+    "jiwer>=4.0.0",
+]

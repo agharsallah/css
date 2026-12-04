@@ -1,0 +1,25 @@
+run folder: /Users/agharsallah/Desktop/git/css/research/testing-stt/runs/20261204T132240Z
+
+=== whisper-large-v3 (openai/whisper-large-v3) via serverless
+  FAILED whisper-large-v3: BadRequestError: (Request ID: Root=1-6b12bea2-4b339e5b3436fe3345442c7d;6f9bbd42-f312-4639-a6c8-0a26443d1920)
+
+Bad request:
+Content type "None" not supported.
+                Supported content types are:
+                application/json, application/json; charset=UTF-8, text/csv, text/plain, image/png, image/jpeg, image/jpg, image/tiff, image/bmp, image/gif, image/webp, image/x-image, audio/x-flac, audio/flac, audio/mpeg, audio/x-mpeg-3, audio/wave, audio/wav, audio/x-wav, audio/ogg, audio/x-audio, audio/webm, audio/webm;codecs=opus, audio/AMR, audio/amr, audio/AMR-WB, audio/AMR-WB+, audio/m4a, audio/x-m4a
+
+=== whisper-large-v3-turbo (openai/whisper-large-v3-turbo) via serverless
+  FAILED whisper-large-v3-turbo: BadRequestError: (Request ID: Root=1-6b12bea5-4f3c1fc77b9bf6495849f677;440956a2-99c3-49cd-b04e-095e70452c35)
+
+Bad request:
+Content type "None" not supported.
+                Supported content types are:
+                application/json, application/json; charset=UTF-8, text/csv, text/plain, image/png, image/jpeg, image/jpg, image/tiff, image/bmp, image/gif, image/webp, image/x-image, audio/x-flac, audio/flac, audio/mpeg, audio/x-mpeg-3, audio/wave, audio/wav, audio/x-wav, audio/ogg, audio/x-audio, audio/webm, audio/webm;codecs=opus, audio/AMR, audio/amr, audio/AMR-WB, audio/AMR-WB+, audio/m4a, audio/x-m4a
+
+next: uv run python evaluate.py --run /Users/agharsallah/Desktop/git/css/research/testing-stt/runs/20261204T132240Z
+run folder: runs/20261204T132240Z
+
+=== whisper-large-v3 (openai/whisper-large-v3) via serverless
+  01_basel_frage01:   3.0s  Guten Tag. Ich rufe an, weil ich zum ersten Mal eine Saira-Doktorrechnung zahlen muss und Alex sagt mir ganz v
+  02_basel_frage02:   4.1s  Ich würde gerne prüfen, ob ich das richtig verstanden habe. Nehmen wir an, mein Franchise ist 300 Franken und 
+  03_french_frage03:   0.6s  J'ai entendu dire qu'après la franchise, il faut encore payer 10% de quote-part. Cela signifie-t-il que ces 10
