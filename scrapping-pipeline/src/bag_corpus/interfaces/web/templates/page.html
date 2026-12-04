@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ versions[0].title if versions else "Page" }}{% endblock %}
+{% block body %}
+<h1>{{ versions[0].title if versions }}</h1>
+<p class="muted">{{ p.source }}:{{ p.external_id }} · {{ p.lang }} · <a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.url }}</a> · translation group {{ p.group_id or "—" }}
+ · first seen {{ p.first_seen_at | ago }} · last seen {{ p.last_seen_at | ago }}{% if p.removed_at %} · <span class="error">removed {{ p.removed_at | ago }}</span>{% endif %}{% if not p.indexable %} · <span class="warn">noindex</span>{% endif %}</p>
+<h2>Versions</h2>
+<table><tr><th>v</th><th>change</th><th>fetched</th><th>site updatedAt</th><th>fingerprint</th><th>run</th></tr>
+{% for v in versions %}<tr><td>{{ v.version_no }}</td><td class="{{ v.change }}">{{ v.change }}</td><td>{{ v.fetched_at.strftime("%Y-%m-%d %H:%M") }}</td>
+<td class="muted">{{ v.source_updated_at.strftime("%Y-%m-%d %H:%M") if v.source_updated_at }}</td><td><code>{{ v.fingerprint[:12] }}</code></td><td><a href="/runs/{{ v.run_id }}">#{{ v.run_id }}</a></td></tr>{% endfor %}</table>
+{% for d in diffs %}<h2>v{{ d.from }} → v{{ d.to }}</h2>
+<pre class="diff">{% for line in d.lines %}<span class="{{ 'add' if line.startswith('+') and not line.startswith('+++') else 'del' if line.startswith('-') and not line.startswith('---') else '' }}">{{ line }}</span>
+{% endfor %}</pre>{% endfor %}
+{% if versions %}<h2>Current Markdown</h2><pre class="diff">{{ versions[0].markdown }}</pre>{% endif %}
+{% endblock %}

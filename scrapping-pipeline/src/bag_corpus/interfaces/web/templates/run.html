@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Run {{ run.id }}{% endblock %}
+{% block body %}
+<h1>Run #{{ run.id }} · {{ run.kind }} <span class="badge {{ run.status }}">{{ run.status }}</span></h1>
+<p class="muted">{{ run.trigger }} · started {{ run.started_at.strftime("%Y-%m-%d %H:%M:%S %Z") }} · finished {{ run.finished_at.strftime("%H:%M:%S") if run.finished_at else "—" }}
+{% if run.parent_run_id %} · part of <a href="/runs/{{ run.parent_run_id }}">#{{ run.parent_run_id }}</a>{% endif %} · code {{ run.code_revision or "?" }} · site marker {{ run.site_marker or "—" }}</p>
+{% if run.error %}<p class="error">{{ run.error }}</p>{% endif %}
+<div class="tiles"><div class="tile"><div class="n">{{ rate.requests }}</div><div class="l">requests</div></div>
+<div class="tile"><div class="n">{{ rate.per_second }}</div><div class="l">requests / second</div></div>
+<div class="tile"><div class="n">{{ rate.bytes | bytes }}</div><div class="l">received</div></div>
+<div class="tile"><div class="n">{{ rate.errors }}</div><div class="l">errors and retries</div></div></div>
+{% if children %}<h2>Steps</h2><table><tr><th>#</th><th>step</th><th>status</th><th>stats</th></tr>
+{% for c in children %}<tr><td><a href="/runs/{{ c.id }}">{{ c.id }}</a></td><td>{{ c.kind }}</td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td><td><code>{{ c.stats | tojson_pretty | truncate(400) }}</code></td></tr>{% endfor %}</table>{% endif %}
+{% if purposes %}<h2>Requests by purpose</h2><table><tr><th>purpose</th><th>outcome</th><th class="num">count</th><th class="num">avg response</th></tr>
+{% for p in purposes %}<tr><td>{{ p.purpose }}</td><td class="{{ p.outcome }}">{{ p.outcome }}</td><td class="num">{{ p.n }}</td><td class="num">{{ p.avg_ms }} ms</td></tr>{% endfor %}</table>{% endif %}
+{% if changes %}<h2>Versions created</h2><table><tr><th>change</th><th>v</th><th>lang</th><th>title</th></tr>
+{% for c in changes %}<tr><td class="{{ c.change }}">{{ c.change }}</td><td>{{ c.version_no }}</td><td>{{ c.lang }}</td><td><a href="/pages/{{ c.page_id }}">{{ c.title }}</a></td></tr>{% endfor %}</table>{% endif %}
+<h2>Stats</h2><pre class="diff">{{ run.stats | tojson_pretty }}</pre>
+<h2>Parameters</h2><pre class="diff">{{ run.params | tojson_pretty }}</pre>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Errors{% endblock %}
+{% block body %}
+<h1>Failed requests and retries</h1>
+<table><tr><th>when</th><th>run</th><th>purpose</th><th>status</th><th>outcome</th><th>url</th><th>error</th></tr>
+{% for r in rows %}<tr><td class="muted">{{ r.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td><a href="/runs/{{ r.run_id }}">#{{ r.run_id }}</a></td><td>{{ r.purpose }}</td><td>{{ r.status or "" }}</td>
+<td class="{{ r.outcome }}">{{ r.outcome }}</td><td><code>{{ r.url | truncate(90) }}</code></td><td class="muted">{{ r.error or "" }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No errors recorded.</td></tr>{% endfor %}</table>
+{% endblock %}

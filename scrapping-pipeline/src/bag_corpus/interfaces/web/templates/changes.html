@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Changes{% endblock %}
+{% block body %}
+<h1>Latest versions</h1>
+<p><a href="/changes" class="{{ 'on' if not kind }}">all</a> · <a href="/changes?change=new">new pages</a> · <a href="/changes?change=changed">changed pages</a></p>
+<table><tr><th>when</th><th>change</th><th>v</th><th>kind</th><th>lang</th><th>title</th><th>source</th></tr>
+{% for r in rows %}<tr><td class="muted">{{ r.fetched_at.strftime("%Y-%m-%d %H:%M") }}</td><td class="{{ r.change }}">{{ r.change }}</td><td>{{ r.version_no }}</td>
+<td class="muted">{{ r.source }}</td><td>{{ r.lang }}</td><td><a href="/pages/{{ r.page_id }}">{{ r.title }}</a></td><td><a class="muted" href="{{ r.url }}" target="_blank" rel="noopener">open ↗</a></td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nothing yet.</td></tr>{% endfor %}</table>
+{% endblock %}

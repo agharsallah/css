@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Search{% endblock %}
+{% block body %}
+<h1>Search the corpus</h1>
+<form class="search" method="get"><input name="q" value="{{ q }}" placeholder="Franchise, Selbstbehalt, quote-part…" autofocus>
+<select name="lang"><option value="">all languages</option>{% for l in ["de","fr","it","en"] %}<option {{ 'selected' if lang == l }}>{{ l }}</option>{% endfor %}</select>
+<select name="mode"><option value="fts" {{ 'selected' if mode == 'fts' }}>full text (ranked)</option><option value="exact" {{ 'selected' if mode == 'exact' }}>exact substring</option></select>
+<button>Search</button></form>
+<p class="muted">Postgres only: full text uses each chunk's own language (German, French, Italian, English stemming); exact matches the text as written. Vector search: <code>bagcorpus search --mode vector</code>.</p>
+{% if q %}<table><tr><th>rank</th><th>lang</th><th>where</th><th>text</th></tr>
+{% for r in rows %}<tr><td class="num">{{ "%.3f"|format(r.rank|float) }}</td><td>{{ r.lang }}</td>
+<td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a><br><span class="muted">{{ r.heading_path | join(" › ") }}</span></td>
+<td>{{ r.text | truncate(400) }}</td></tr>{% else %}<tr><td colspan="4" class="muted">No match.</td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

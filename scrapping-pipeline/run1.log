@@ -1,0 +1,85 @@
+2026-12-04T11:42:03.476093Z [info     ] pipeline.start                 run_id=1 steps=['pages', 'press_releases', 'documents', 'export', 'index'] trigger=manual
+2026-12-04T11:42:03.532313Z [info     ] step.start                     run_id=2 step=pages
+2026-12-04T11:42:10.179926Z [info     ] inventory.pages                from_sitemaps=6202 total=6284
+2026-12-04T11:42:11.099100Z [info     ] page.new                       key=page:ld_6433 run_id=2 step=pages url=https://www.bag.admin.ch/de/1-etappe-vernehmlassung-zum-ausfuehrungsrecht-zum-bundesgesetz-ueber-die-foerderung-der-ausbildung-im-bereich-der-pflege-und-abschliessende-inkraftsetzung-des-gesundheitsberufegesetzes version=1
+2026-12-04T11:42:12.249036Z [info     ] page.new                       key=page:ld_12332 run_id=2 step=pages url=https://www.bag.admin.ch/de/2-etappe-vernehmlassung-zum-bundesgesetz-ueber-die-arbeitsbedingungen-in-der-pflege-und-zur-aenderung-des-gesundheitsberufegesetzes version=1
+2026-12-04T11:42:13.394333Z [info     ] page.new                       key=page:ld_12689 run_id=2 step=pages url=https://www.bag.admin.ch/de version=1
+2026-12-04T11:42:14.201952Z [info     ] page.new                       key=page:ld_12717 run_id=2 step=pages url=https://www.bag.admin.ch/de version=1
+2026-12-04T11:42:15.447539Z [info     ] page.new                       key=page:ld_4546 run_id=2 step=pages url=https://www.bag.admin.ch/de/70-jahre-sucht-wallis version=1
+2026-12-04T11:42:16.731936Z [info     ] page.new                       key=page:ld_12577 run_id=2 step=pages url=https://www.bag.admin.ch/en/2024-population-survey-on-antibiotic-resistance version=1
+2026-12-04T11:42:17.726653Z [info     ] page.new                       key=page:ld_12698 run_id=2 step=pages url=https://www.bag.admin.ch/en version=1
+2026-12-04T11:42:18.732855Z [info     ] page.new                       key=page:ld_12720 run_id=2 step=pages url=https://www.bag.admin.ch/en version=1
+2026-12-04T11:42:19.955664Z [info     ] page.new                       key=page:ld_10353 run_id=2 step=pages url=https://www.bag.admin.ch/en/70th-anniversary-of-the-addiction-valais-foundation version=1
+2026-12-04T11:42:20.958642Z [info     ] page.new                       key=page:ld_11013 run_id=2 step=pages url=https://www.bag.admin.ch/en/about-the-noso-strategy version=1
+2026-12-04T11:42:21.817781Z [info     ] page.new                       key=page:ld_8013 run_id=2 step=pages url=https://www.bag.admin.ch/fr/-progress-la-securite-dans-le-sondage-vesical version=1
+2026-12-04T11:42:23.027462Z [info     ] page.new                       key=page:ld_12696 run_id=2 step=pages url=https://www.bag.admin.ch/fr version=1
+2026-12-04T11:42:24.040536Z [info     ] page.new                       key=page:ld_12718 run_id=2 step=pages url=https://www.bag.admin.ch/fr version=1
+2026-12-04T11:42:25.120347Z [info     ] page.new                       key=page:ld_13196 run_id=2 step=pages url=https://www.bag.admin.ch/fr/a-propos-de-la-cfq version=1
+2026-12-04T11:42:26.333618Z [info     ] page.new                       key=page:ld_7992 run_id=2 step=pages url=https://www.bag.admin.ch/fr/a-propos-de-la-strategie-noso version=1
+2026-12-04T11:42:27.497661Z [info     ] page.new                       key=page:ld_12697 run_id=2 step=pages url=https://www.bag.admin.ch/it version=1
+2026-12-04T11:42:28.288847Z [info     ] page.new                       key=page:ld_12719 run_id=2 step=pages url=https://www.bag.admin.ch/it version=1
+2026-12-04T11:42:29.231359Z [info     ] page.new                       key=page:ld_8597 run_id=2 step=pages url=https://www.bag.admin.ch/it/a-una-vita-lunga-e-in-salute version=1
+2026-12-04T11:42:30.246991Z [info     ] page.new                       key=page:ld_12667 run_id=2 step=pages url=https://www.bag.admin.ch/it/abbiamo-bisogno-di-un-equipe-infermieristica-solida version=1
+2026-12-04T11:42:31.076768Z [info     ] page.new                       key=page:ld_8936 run_id=2 step=pages url=https://www.bag.admin.ch/it/abitare-sano version=1
+2026-12-04T11:42:31.102468Z [info     ] step.done                      attempted=20 complete=0 discovered=6284 new=20 pages_with_unknown_components=1 run_id=2 status=succeeded step=pages
+2026-12-04T11:42:31.110837Z [info     ] step.start                     run_id=3 step=press_releases
+2026-12-04T11:42:32.398277Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24893 run_id=3 step=press_releases title='Krankenversicherung: Bundesrat schlägt Anpassungsmechanismus für Mindestfranchis'
+2026-12-04T11:42:32.889842Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24921 run_id=3 step=press_releases title='Mindeststandards für IT-Primärsysteme im Gesundheitswesen werden vertieft geprüf'
+2026-12-04T11:42:33.890314Z [info     ] press_release.new              key=press_release:bag_24833 run_id=3 step=press_releases title='Internationale Studie: Schweizer Bevölkerung beurteilt die Gesundheitsversorgung'
+2026-12-04T11:42:34.872754Z [info     ] press_release.new              key=press_release:bag_24808 run_id=3 step=press_releases title=BAG-Bulletin
+2026-12-04T11:42:35.757570Z [info     ] press_release.new              key=press_release:bag_24804 run_id=3 step=press_releases title='KLV-Revision: Grundversicherung vergütet künftig mehr Leistungen von Hebammen'
+2026-12-04T11:42:36.772534Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24897 run_id=3 step=press_releases title='Assurance-maladie: le Conseil fédéral propose un mécanisme d’adaptation de la fr'
+2026-12-04T11:42:37.574401Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24925 run_id=3 step=press_releases title='Systèmes informatiques primaires du système de santé : examen approfondi de norm'
+2026-12-04T11:42:38.430851Z [info     ] press_release.new              key=press_release:bag_24835 run_id=3 step=press_releases title='Enquête internationale : la majorité de la population suisse juge le système de '
+2026-12-04T11:42:39.603638Z [info     ] press_release.new              key=press_release:bag_24809 run_id=3 step=press_releases title=OFSP-Bulletin
+2026-12-04T11:42:40.547507Z [info     ] press_release.new              key=press_release:bag_24805 run_id=3 step=press_releases title='Révision de l’OPAS : l’assurance de base remboursera davantage de prestations fo'
+2026-12-04T11:42:41.764276Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24898 run_id=3 step=press_releases title='Assicurazione malattie: il Consiglio federale propone un meccanismo di adeguamen'
+2026-12-04T11:42:42.622637Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24926 run_id=3 step=press_releases title='Esame approfondito degli standard minimi per i sistemi informatici primari nel s'
+2026-12-04T11:42:43.693984Z [info     ] press_release.new              key=press_release:bag_24839 run_id=3 step=press_releases title='Studio internazionale: la popolazione svizzera valuta in modo perlopiù positivo '
+2026-12-04T11:42:44.889398Z [info     ] press_release.new              key=press_release:bag_24806 run_id=3 step=press_releases title='Revisione dell’OPre: in futuro l’assicurazione di base rimborserà un ventaglio p'
+2026-12-04T11:42:46.122273Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24515 run_id=3 step=press_releases title='Assunzione uniforme dei costi per le vittime di violenza sessuale da parte dell’'
+2026-12-04T11:42:46.856252Z [info     ] press_release.new              key=press_release:bag_24841 run_id=3 step=press_releases title='International study: Swiss public largely positive about healthcare'
+2026-12-04T11:42:47.934262Z [info     ] press_release.new              key=press_release:der-schweizerische-bundesrat_24122 run_id=3 step=press_releases title='Opportunities for cooperation with the EU in the supply of medicines'
+2026-12-04T11:42:48.910579Z [info     ] press_release.new              key=press_release:bag_24051 run_id=3 step=press_releases title='Antibiotic resistance: safeguarding progress and taking targeted action'
+2026-12-04T11:42:48.934242Z [info     ] step.done                      listed=18 new=18 run_id=3 status=succeeded step=press_releases
+2026-12-04T11:42:48.941363Z [info     ] step.start                     run_id=4 step=documents
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (1x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (1x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (2x36 vs min width of 3)
+Line cannot be recognized!!
+/Users/agharsallah/Desktop/git/css/scrapping-pipeline/.venv/lib/python3.14/site-packages/pymupdf4llm/ocr/compute_ocr_features.py:236: RuntimeWarning: Mean of empty slice
+  fft_ratio = magnitude[magnitude > magnitude.mean()].mean() / (
+/Users/agharsallah/Desktop/git/css/scrapping-pipeline/.venv/lib/python3.14/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+Image too small to scale!! (1x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (1x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (1x36 vs min width of 3)
+Line cannot be recognized!!
+Image too small to scale!! (1x36 vs min width of 3)
+Line cannot be recognized!!
+2026-12-04T11:50:19.292558Z [info     ] step.done                      bytes=73757664 extraction_ok=25 pending=25 run_id=4 status=succeeded step=documents stored=25 tombstoned=0
+2026-12-04T11:50:19.298579Z [info     ] step.start                     run_id=5 step=export
+2026-12-04T11:50:19.472145Z [info     ] step.done                      files=60 run_id=5 status=succeeded step=export written=60
+2026-12-04T11:50:19.478064Z [info     ] step.start                     run_id=6 step=index
+2026-12-04T11:50:25.932008Z [info     ] step.done                      chunks=5200 indexed=60 run_id=6 status=succeeded step=index to_index=60
+2026-12-04T11:50:25.938447Z [info     ] pipeline.done                  run_id=1 status=succeeded

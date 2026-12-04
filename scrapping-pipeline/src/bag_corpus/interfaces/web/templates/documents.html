@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Documents{% endblock %}
+{% block body %}
+<h1>Documents</h1>
+<div class="grid2">
+<div><h2>Text extraction (current versions)</h2><table><tr><th>status</th><th class="num">documents</th></tr>
+{% for e in extraction %}<tr><td class="{{ 'ok' if e.status == 'ok' else 'warn' }}">{{ e.status }}</td><td class="num">{{ e.n }}</td></tr>{% else %}<tr><td colspan="2" class="muted">None yet.</td></tr>{% endfor %}</table></div>
+<div><h2>Not stored</h2><table><tr><th>reason</th><th class="num">assets</th></tr>
+{% for s in skips %}<tr><td>{{ s.reason }}</td><td class="num">{{ s.n }}</td></tr>{% else %}<tr><td colspan="2" class="muted">None.</td></tr>{% endfor %}</table></div>
+</div>
+<h2>Latest stored</h2>
+<table><tr><th>fetched</th><th>v</th><th>lang</th><th>title</th><th class="num">size</th><th class="num">pages</th><th>text</th></tr>
+{% for r in rows %}<tr><td class="muted">{{ r.fetched_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ r.version_no }}</td><td>{{ r.lang or "" }}</td>
+<td><a href="{{ r.public_url }}" target="_blank" rel="noopener">{{ r.title or r.filename }}</a><br><span class="muted">{{ r.media_id }} · {{ r.filename }}</span></td>
+<td class="num">{{ r.size_bytes | bytes }}</td><td class="num">{{ r.page_count or "" }}</td><td class="{{ 'ok' if r.extraction_status == 'ok' else 'warn' }}">{{ r.extraction_status }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">None yet.</td></tr>{% endfor %}</table>
+{% endblock %}

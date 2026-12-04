@@ -1,0 +1,22 @@
+# Local development stack, matching the server: Postgres 18 (pgvector image, like postgres_db) and Qdrant.
+#   podman compose up -d      (or docker compose)
+# Ports are offset so they do not collide with a local Postgres / the SSH tunnel (15432).
+services:
+  postgres:
+    image: docker.io/pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: bag_corpus
+      POSTGRES_PASSWORD: bag_corpus
+      POSTGRES_DB: bag_corpus
+    ports: ["127.0.0.1:25432:5432"]
+    volumes: ["pg:/var/lib/postgresql"]
+  qdrant:
+    image: docker.io/qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__SERVICE__API_KEY: dev-key
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports: ["127.0.0.1:26333:6333"]
+    volumes: ["qdrant:/qdrant/storage"]
+volumes:
+  pg: {}
+  qdrant: {}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block title %}Overview{% endblock %}
+{% block body %}
+<h1>What the corpus holds</h1>
+<div class="tiles">
+{% for label, key in [("pages","pages"),("press releases","press_releases"),("page versions","page_versions"),("documents","documents"),("document versions","document_versions"),("chunks","chunks"),("translation groups","translation_groups"),("removed (tombstones)","removed")] %}
+<div class="tile"><div class="n">{{ "{:,}".format(totals[key] or 0) }}</div><div class="l">{{ label }}</div></div>{% endfor %}
+<div class="tile"><div class="n">{{ totals.document_bytes | bytes }}</div><div class="l">documents stored</div></div>
+</div>
+
+<div class="grid2">
+<div>
+<h2>Freshness by step</h2>
+<table><tr><th>step</th><th>last run</th><th>status</th><th>trigger</th></tr>
+{% for kind in ["pipeline","pages","press_releases","documents","export","index"] %}{% set r = last.get(kind) %}
+<tr><td>{{ kind }}</td><td>{% if r %}<a href="/runs/{{ r.id }}">{{ r.started_at | ago }}</a>{% else %}<span class="muted">never</span>{% endif %}</td>
+<td>{% if r %}<span class="badge {{ r.status }}">{{ r.status }}</span>{% endif %}</td><td class="muted">{{ r.trigger if r }}</td></tr>{% endfor %}
+</table>
+</div>
+<div>
+<h2>By language</h2>
+<table><tr><th>lang</th><th class="num">pages</th><th class="num">press releases</th><th class="num">with history</th><th>last change</th></tr>
+{% for l in langs %}<tr><td><b>{{ l.lang }}</b></td><td class="num">{{ l.pages }}</td><td class="num">{{ l.press_releases }}</td><td class="num">{{ l.with_history }}</td><td class="muted">{{ l.last_change | ago }}</td></tr>{% endfor %}
+</table>
+</div>
+</div>
+
+<h2>Requests per day (last 14 days)</h2>
+{% set peak = (days | map(attribute="requests") | max) if days else 1 %}
+<table><tr><th>day</th><th class="num">runs</th><th class="num">requests</th><th style="width:40%"></th><th class="num">received</th><th class="num">errors / retries</th><th class="num">avg response</th></tr>
+{% for d in days %}<tr><td>{{ d.day }}</td><td class="num">{{ d.runs }}</td><td class="num">{{ "{:,}".format(d.requests) }}</td>
+<td><div class="bar" style="width:{{ (100 * d.requests / peak) | round(1) }}%"></div></td><td class="num">{{ d.bytes | bytes }}</td>
+<td class="num {{ 'error' if d.errors }}">{{ d.errors }}</td><td class="num">{{ d.avg_ms }} ms</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No requests yet.</td></tr>{% endfor %}
+</table>
+
+<h2>Runs</h2>
+<table><tr><th>#</th><th>step</th><th>status</th><th>trigger</th><th>started</th><th class="num">duration</th><th class="num">requests</th><th class="num">req/s</th><th>outcome</th></tr>
+{% for r in runs %}<tr>
+<td><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{% if r.parent_run_id %}<span class="muted">└</span> {% endif %}{{ r.kind }}</td>
+<td><span class="badge {{ r.status }}">{{ r.status }}</span></td><td class="muted">{{ r.trigger }}</td>
+<td>{{ r.started_at.strftime("%Y-%m-%d %H:%M") }} <span class="muted">({{ r.started_at | ago }})</span></td>
+<td class="num">{{ r.seconds | duration }}</td><td class="num">{{ r.requests or "" }}</td><td class="num">{{ r.rate.per_second if r.rate }}</td>
+<td class="muted">{% for k in ["new","changed","unchanged","removed","stored","indexed","written","errors"] %}{% if r.stats.get(k) %}{{ k }} {{ r.stats[k] }} · {% endif %}{% endfor %}{{ r.stats.get("note","") }}</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

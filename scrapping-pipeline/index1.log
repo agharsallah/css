@@ -1,0 +1,7 @@
+2026-12-04T12:13:50.229390Z [info     ] pipeline.start                 run_id=11 steps=['index'] trigger=manual
+2026-12-04T12:13:50.269423Z [info     ] step.start                     run_id=12 step=index
+/Users/agharsallah/Desktop/git/css/scrapping-pipeline/.venv/lib/python3.14/site-packages/huggingface_hub/utils/tqdm.py:176: UserWarning: Cannot enable progress bars: environment variable `HF_HUB_DISABLE_PROGRESS_BARS=1` is set and has priority.
+  warnings.warn(
+/Users/agharsallah/Desktop/git/css/scrapping-pipeline/src/bag_corpus/infrastructure/vectors.py:68: UserWarning: Api key is used with an insecure connection.
+  self.client = QdrantClient(url=url, api_key=api_key, timeout=60, check_compatibility=False)
+2026-12-04T12:30:36.307316Z [info     ] qdrant.collection_created      collection=bag_corpus dimension=1024 model=intfloat/multilingual-e5-large
