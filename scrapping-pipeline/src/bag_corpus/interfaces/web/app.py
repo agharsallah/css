@@ -20,14 +20,14 @@ from markupsafe import Markup, escape
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.routing import Route
 
 from bag_corpus import __version__
 from bag_corpus.application.retrieval import rrf_fuse
 from bag_corpus.config import Settings
 from bag_corpus.infrastructure import postgres, queries
-from bag_corpus.interfaces.web import control
+from bag_corpus.interfaces.web import control, exports
 
 TEMPLATES = Path(__file__).parent / "templates"
 
@@ -68,6 +68,8 @@ def _duration(seconds: int | None) -> str:
 
 
 PAGE_SIZE = 50
+EXPORT_MAX_ITEMS = 10_000      # items in one whole-items download (built in memory)
+EXPORT_SEMANTIC_HITS = 100    # passages the meaning search adds to a topic download (their pages, whole)
 
 
 class SemanticSearch:
@@ -276,8 +278,10 @@ def create_app(settings: Settings) -> Starlette:
             _, total = queries.browse(c, **args, limit=0)
             pg = _pager(request, total)
             rows, _ = queries.browse(c, **args, limit=pg["size"], offset=pg["offset"])
+        export_qs = urlencode({k: v for k, v in (("scope", "browse"), ("kind", kind), ("lang", f["lang"]),
+                                                 ("q", f["q"]), ("state", state), ("since", since)) if v})
         return page("browse.html", nav="browse", rows=rows, f={**f, "kind": kind, "state": state}, pg=pg,
-                    langs=settings.language_list)
+                    langs=settings.language_list, export_qs=export_qs)
 
     async def runs_page(request: Request) -> HTMLResponse:
         f = _filters(request, "kind", "status", "trigger")
@@ -291,39 +295,118 @@ def create_app(settings: Settings) -> Starlette:
         with conn() as c:
             return page("errors.html", nav="errors", rows=queries.recent_errors(c, 100))
 
-    async def search(request: Request) -> HTMLResponse:
-        f = _filters(request, "q", "lang", "kind", "mode")
-        q, lang, kind = f["q"] or "", f["lang"], f["kind"]
-        mode = f["mode"] if f["mode"] in ("hybrid", "semantic", "keyword", "exact") else "hybrid"
+    async def run_search(q: str, *, lang: str | None, kind: str | None, mode: str,
+                         limit: int = 30) -> tuple[list[dict], list[str], dict]:
         rows, notes, timing = [], [], {}
+        keyword: list[dict] = []
+        if mode in ("hybrid", "keyword", "exact"):
+            started = time.perf_counter()
+            with conn() as c:
+                keyword = queries.search(c, q, lang=lang, kind=kind, exact=mode == "exact",
+                                         limit=limit * 4 // 3 if mode == "hybrid" else limit)
+            timing["keyword"] = time.perf_counter() - started
+        vector: list[dict] = []
+        if mode in ("hybrid", "semantic"):
+            try:
+                vector, timing["semantic"] = await run_in_threadpool(
+                    semantic.search, q, lang=lang, kind=kind, limit=limit * 4 // 3 if mode == "hybrid" else limit)
+            except Exception as exc:  # noqa: BLE001 - the page says why and keeps the keyword results
+                notes.append(f"Semantic search unavailable: {exc}")
+        if mode == "hybrid":
+            rows = rrf_fuse(keyword, vector, limit=limit)
+        elif mode == "semantic":
+            rows = [{**h, "semantic_rank": i, "semantic_score": h.get("score")} for i, h in enumerate(vector, 1)]
+        else:
+            rows = [{**h, "keyword_rank": i} for i, h in enumerate(keyword, 1)]
+        if mode == "exact":                     # mark the matches like the full-text highlights
+            pattern = re.compile(re.escape(q), re.IGNORECASE)
+            rows = [{**r, "text": pattern.sub(lambda m: f"«{m.group(0)}»", r.get("text") or "")} for r in rows]
+        timing["found"] = {"keyword": len(keyword), "semantic": len(vector)}
+        return rows, notes, timing
+
+    def search_filters(request: Request) -> tuple[str, str | None, str | None, str]:
+        f = _filters(request, "q", "lang", "kind", "mode")
+        mode = f["mode"] if f["mode"] in ("hybrid", "semantic", "keyword", "exact") else "hybrid"
+        kind = f["kind"] if f["kind"] in ("page", "press_release", "document") else None
+        return f["q"] or "", f["lang"], kind, mode
+
+    async def search(request: Request) -> HTMLResponse:
+        q, lang, kind, mode = search_filters(request)
+        rows, notes, timing, matching = [], [], {}, None
         if q:
-            keyword: list[dict] = []
-            if mode in ("hybrid", "keyword", "exact"):
-                started = time.perf_counter()
+            rows, notes, timing = await run_search(q, lang=lang, kind=kind, mode=mode)
+            if mode != "semantic":
                 with conn() as c:
-                    keyword = queries.search(c, q, lang=lang, kind=kind, exact=mode == "exact",
-                                             limit=40 if mode == "hybrid" else 30)
-                timing["keyword"] = time.perf_counter() - started
-            vector: list[dict] = []
-            if mode in ("hybrid", "semantic"):
-                try:
-                    vector, timing["semantic"] = await run_in_threadpool(
-                        semantic.search, q, lang=lang, kind=kind, limit=40 if mode == "hybrid" else 30)
-                except Exception as exc:  # noqa: BLE001 - the page says why and keeps the keyword results
-                    notes.append(f"Semantic search unavailable: {exc}")
-            if mode == "hybrid":
-                rows = rrf_fuse(keyword, vector, limit=30)
-            elif mode == "semantic":
-                rows = [{**h, "semantic_rank": i, "semantic_score": h.get("score")} for i, h in enumerate(vector, 1)]
-            else:
-                rows = [{**h, "keyword_rank": i} for i, h in enumerate(keyword, 1)]
-            if mode == "exact":                     # mark the matches like the full-text highlights
-                pattern = re.compile(re.escape(q), re.IGNORECASE)
-                rows = [{**r, "text": pattern.sub(lambda m: f"«{m.group(0)}»", r.get("text") or "")} for r in rows]
-            timing["found"] = {"keyword": len(keyword), "semantic": len(vector)}
+                    matching = queries.export_items(c, q=q, match="exact" if mode == "exact" else "keyword",
+                                                    kind=kind, lang=lang, count_only=True)
+        export_qs = urlencode({k: v for k, v in (("q", q), ("mode", mode), ("lang", lang), ("kind", kind)) if v})
         return page("search.html", nav="search", q=q, lang=lang, kind=kind, mode=mode, rows=rows, notes=notes,
                     timing=timing, model=settings.embed_model, semantic_ready=semantic.ready.is_set(),
-                    semantic_error=semantic.error)
+                    semantic_error=semantic.error, matching=matching, export_qs=export_qs)
+
+    def download(body: bytes, name: str, media_type: str) -> Response:
+        return Response(body, media_type=media_type,
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    async def export_results(request: Request) -> Response:
+        """The passages of a search, as the search page ranks them (up to ``limit``)."""
+        q, lang, kind, mode = search_filters(request)
+        if not q:
+            return PlainTextResponse("a query (q) is needed", status_code=400)
+        try:
+            limit = min(max(int(request.query_params.get("limit") or 100), 1), 500)
+        except ValueError:
+            limit = 100
+        rows, _, _ = await run_search(q, lang=lang, kind=kind, mode=mode, limit=limit)
+        if request.query_params.get("format") == "json":
+            body = exports.results_json(rows, q=q, mode=mode, lang=lang, kind=kind)
+            return download(body, exports.filename("results", q, "json"), "application/json")
+        return download(exports.results_csv(rows), exports.filename("results", q, "csv"), "text/csv; charset=utf-8")
+
+    async def export_items(request: Request) -> Response:
+        """Whole pages, press releases and documents: those a search matches (``scope=search``), or those the
+        browse filters keep (``scope=browse``)."""
+        fmt = request.query_params.get("format") or "zip"
+        if fmt not in ("zip", "jsonl", "csv"):
+            return PlainTextResponse("format: zip, jsonl or csv", status_code=400)
+        if request.query_params.get("scope") == "browse":
+            f = _filters(request, "kind", "lang", "q", "state", "since")
+            kind = f["kind"] if f["kind"] in ("page", "press_release", "document") else "page"
+            state = f["state"] if f["state"] in ("live", "removed", "all") else "live"
+            args = {"q": f["q"], "match": "title", "kind": kind, "lang": f["lang"], "state": state,
+                    "since_days": int(f["since"]) if (f["since"] or "").isdigit() else None}
+            selection = {"type": kind, "title or URL contains": f["q"], "language": f["lang"], "state": state,
+                         "changed in the last days": f["since"]}
+            q = f["q"]
+        else:
+            q, lang, kind, mode = search_filters(request)
+            if not q:
+                return PlainTextResponse("a query (q) is needed", status_code=400)
+            owners: list[str] = []
+            if mode in ("hybrid", "semantic"):          # what the meaning search finds, keywords or not
+                try:
+                    hits, _ = await run_in_threadpool(semantic.search, q, lang=lang, kind=kind,
+                                                      limit=EXPORT_SEMANTIC_HITS)
+                    owners = sorted({h["owner_key"] for h in hits if h.get("owner_key")})
+                except Exception:  # noqa: BLE001, S110 - keyword matches only, as on the search page
+                    pass
+            args = {"q": None if mode == "semantic" else q, "match": "exact" if mode == "exact" else "keyword",
+                    "owner_keys": owners, "kind": kind, "lang": lang}
+            selection = {"query": q, "mode": mode, "language": lang, "type": kind}
+
+        def build() -> tuple[bytes, str, str]:
+            rows: list[dict] = []
+            if args.get("q") or args.get("owner_keys") or request.query_params.get("scope") == "browse":
+                with conn() as c:             # (a semantic search that found nothing selects nothing, not all)
+                    rows = queries.export_items(c, **args, limit=EXPORT_MAX_ITEMS)
+            if fmt == "zip":
+                return exports.items_zip(rows, settings, query=selection), "zip", "application/zip"
+            if fmt == "jsonl":
+                return exports.items_jsonl(rows, settings), "jsonl", "application/x-ndjson"
+            return exports.items_csv(rows), "csv", "text/csv; charset=utf-8"
+
+        body, ext, media_type = await run_in_threadpool(build)
+        return download(body, exports.filename("items", q, ext), media_type)
 
     async def api_status(_: Request) -> JSONResponse:
         with conn() as c:
@@ -336,6 +419,7 @@ def create_app(settings: Settings) -> Starlette:
         Route("/changes", changes), Route("/pages/{page_id:int}", page_history),
         Route("/documents", documents), Route("/browse", browse), Route("/runs", runs_page),
         Route("/errors", errors), Route("/search", search), Route("/api/status", api_status),
+        Route("/export/results", export_results), Route("/export/items", export_items),
         Route("/control/{job}/{action}", control_job, methods=["POST"]),
         Route("/control/run", control_run, methods=["POST"]),
     ])
