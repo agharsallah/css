@@ -1,0 +1,25 @@
+{
+  "model": "base",
+  "model_dir": "Systran/faster-whisper-large-v3",
+  "dev_wer": {
+    "AG": 0.2985,
+    "BE": 0.2643,
+    "BS": 0.2251,
+    "GR": 0.2091,
+    "IS": 0.3255,
+    "OST": 0.2018,
+    "VS": 0.3292,
+    "ZH": 0.2744,
+    "ALL": 0.2677
+  },
+  "css_wer": {
+    "fr-CH": 0.0686,
+    "gsw-BE": 0.17,
+    "gsw-BS": 0.25,
+    "gsw-LU": 0.1579,
+    "gsw-VS": 0.1333,
+    "DE": 0.1831,
+    "ALL": 0.1575
+  },
+  "css_lid_accuracy": 1.0
+}

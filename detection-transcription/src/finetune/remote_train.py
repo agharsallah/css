@@ -53,14 +53,17 @@ def main() -> None:
     extra = [a for a in args.train_args if a != "--"]
     run([sys.executable, str(data / "code/train_lora.py"), "--train", str(data / "train.jsonl"),
          "--dev", str(data / "dev.jsonl"), "--out", str(work / "lora"), *extra], env)
-    run([sys.executable, str(data / "code/export.py"), "--adapter", str(work / "lora/best"),
-         "--out", str(work / "ct2")], env)
 
+    # Save the adapter first: if the export fails, the training is not lost (export.py runs anywhere).
     api.create_repo(args.model_repo, private=True, exist_ok=True)
     api.upload_folder(repo_id=args.model_repo, folder_path=str(work / "lora/best"), path_in_repo="adapter",
                       commit_message="LoRA adapter (best dev loss)")
     api.upload_file(repo_id=args.model_repo, path_or_fileobj=str(work / "lora/train_log.jsonl"),
                     path_in_repo="train_log.jsonl")
+    print("adapter uploaded", flush=True)
+
+    run([sys.executable, str(data / "code/export.py"), "--adapter", str(work / "lora/best"),
+         "--out", str(work / "ct2")], env)
     api.upload_folder(repo_id=args.model_repo, folder_path=str(work / "ct2"), path_in_repo="ct2",
                       commit_message="merged model for faster-whisper (CTranslate2 float16)")
     print(f"uploaded to https://huggingface.co/{args.model_repo} in {time.time() - t0:.0f}s total", flush=True)

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -53,7 +54,8 @@ def main() -> None:
     if args.dev:
         rows = [json.loads(x) for x in Path(args.dev).read_text(encoding="utf-8").splitlines() if x.strip()]
         per = defaultdict(list)
-        for i, r in enumerate(rows[: args.max_dev]):
+        rows = random.Random(0).sample(rows, min(args.max_dev, len(rows)))  # every dialect, same clips each run
+        for i, r in enumerate(rows):
             text, _, _ = speech.transcribe(load_audio(r["audio"]), "de")
             per[r["dialect"]].append(score(r["text"], text, "de"))
             if i % 50 == 0:
@@ -70,7 +72,7 @@ def main() -> None:
         tag = tag_from_filename(wav) or for_language(ref["lang"])
         css[tag].append(score(ref["ref"], res.transcript, ref["lang"]))
     result["css_wer"] = {d: corpus_wer(v) for d, v in sorted(css.items())}
-    result["css_wer"]["DE"] = corpus_wer([x for d, v in css.items() if d != "FR" for x in v])
+    result["css_wer"]["DE"] = corpus_wer([x for d, v in css.items() if d.startswith("gsw") for x in v])
     result["css_wer"]["ALL"] = corpus_wer([x for v in css.values() for x in v])
     result["css_lid_accuracy"] = lid_ok / sum(len(v) for v in css.values())
 
@@ -80,6 +82,7 @@ def main() -> None:
     print(f"wrote {out}\n")
 
     table = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RESULTS.glob("*.json"))]
+    table = [t for t in table if "css_wer" in t]  # other result files (e.g. nemotron_css.json) have their own format
     keys = sorted({f"dev {k}" for t in table for k in t.get("dev_wer", {})} | {f"CSS {k}" for t in table for k in t["css_wer"]})
     pct = lambda v: f"{v:.1%}" if isinstance(v, float) else "–"  # noqa: E731
     print("| WER | " + " | ".join(t["model"] for t in table) + " |")

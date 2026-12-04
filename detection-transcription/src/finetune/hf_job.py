@@ -70,13 +70,14 @@ def upload(args) -> None:
             if not guard.ok(path, r["text"]):
                 continue
             name = hashlib.sha1(str(path).encode()).hexdigest()[:16] + path.suffix
-            dest = STAGE / "audio" / name
+            dest = STAGE / "audio" / name[0] / name  # 16 subfolders: HF allows 10k files per folder
+            dest.parent.mkdir(exist_ok=True)
             try:
                 os.link(path, dest)  # no copy when on the same drive
             except OSError:
                 shutil.copy2(path, dest)
             total += dest.stat().st_size
-            out.append({"audio": f"audio/{name}", "text": r["text"], "dialect": r["dialect"],
+            out.append({"audio": f"audio/{name[0]}/{name}", "text": r["text"], "dialect": r["dialect"],
                         "speaker": r["speaker"], "source": r.get("source", "")})
         (STAGE / f"{split}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in out),
                                               encoding="utf-8")
@@ -98,7 +99,13 @@ def upload(args) -> None:
     api.create_repo(repo, repo_type="dataset", private=True, exist_ok=True)
     if not api.repo_info(repo, repo_type="dataset").private:
         sys.exit(f"{repo} exists and is PUBLIC; refusing to upload voices to it. Use another --repo.")
-    api.upload_large_folder(repo_id=repo, repo_type="dataset", folder_path=str(STAGE), private=True)
+    # One commit per audio subfolder (a few hundred MB each), then the lists and code.
+    for sub in sorted(p for p in (STAGE / "audio").iterdir() if p.is_dir()):
+        print(f"  uploading audio/{sub.name}/ ({len(list(sub.iterdir()))} files)", flush=True)
+        api.upload_folder(repo_id=repo, repo_type="dataset", folder_path=str(sub), path_in_repo=f"audio/{sub.name}",
+                          commit_message=f"audio/{sub.name}")
+    api.upload_folder(repo_id=repo, repo_type="dataset", folder_path=str(STAGE), ignore_patterns=["audio/**"],
+                      commit_message="train/dev lists, code and guard fingerprints")
     save_state(data_repo=repo)
     print(f"uploaded to https://huggingface.co/datasets/{repo} (private)")
 
@@ -154,7 +161,7 @@ def fetch(args) -> None:
         shutil.rmtree(out)
     shutil.copytree(tmp / "ct2", out)
     print(f"model -> {out}\nadapter + train_log -> {tmp}")
-    print(f'next: $env:STT_MODEL_DIR="{args.out}"; python src/dialect_id.py fit; '
+    print(f'next: $env:STT_MODEL_DIR="{args.out}"; python src/dialect_id.py train work/dialect.jsonl; '
           f"python src/finetune/evaluate.py --dev work/dev.jsonl --name finetuned")
 
 

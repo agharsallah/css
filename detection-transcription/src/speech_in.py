@@ -53,7 +53,7 @@ from faster_whisper import WhisperModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from confirm import LOW, flag_words, read_back
-from dialect_id import DialectClassifier, pool, tag_from_filename
+from dialect_id import DIALECT_MIN_CONF, DialectClassifier, pool, tag_from_filename
 from css_config import glossary, locales
 from css_config.locales import for_language, get, resolve
 
@@ -74,7 +74,6 @@ SUPPORTED = {"de", "fr", "it", "en"}
 # Swiss German is often mis-identified as a nearby Germanic language; fold those into "de".
 GERMANIC = {"de", "lb", "nl", "af", "yi", "nn", "no", "da"}
 LID_MIN_CONF = 0.6
-DIALECT_MIN_CONF = 0.7  # archi-pt2 §4: dialect voice only if confidence > 0.7
 STT_MIN_CONF = 0.5  # exp(mean avg_logprob); below this the UI should insist on confirmation
 LOW_WORD_SHARE = 0.1  # >= 10% unsure words: only Basel clip 01 (the dropped "nicht") on the test set
 UNKNOWN_DIALECT = locales.unknown_dialect()  # "gsw": Swiss German, region not known
@@ -212,13 +211,16 @@ class SpeechIn:
         if clf is None:
             return Dialect(UNKNOWN_DIALECT, get(UNKNOWN_DIALECT).label, 0.0, "fallback")
         g = clf.predict(embedding)
+        if not clf.validated:  # not proven on unseen speakers: keep the guess for logs, don't report it
+            return Dialect(UNKNOWN_DIALECT, get(UNKNOWN_DIALECT).label, 0.0, "fallback", g.scores)
         return Dialect(g.tag, get(g.tag).label, g.confidence, "classifier", g.scores)
 
     def transcribe(self, audio: np.ndarray, lang: str) -> tuple[str, float, list[dict]]:
         """Return (text, clip confidence, words). Each word carries whisper's probability `p`."""
         segments, _ = self.model.transcribe(
             audio, language=lang, beam_size=5, temperature=0, vad_filter=True,
-            initial_prompt=glossary.stt_prompt(lang),  # config/glossary.yaml condition_on_previous_text=False, word_timestamps=True,
+            initial_prompt=glossary.stt_prompt(lang),  # config/glossary.yaml
+            condition_on_previous_text=False, word_timestamps=True,
         )
         segments = list(segments)
         text = " ".join(s.text.strip() for s in segments).strip()
@@ -299,8 +301,8 @@ def normalize(s: str, lang: str = "de") -> str:
 def evaluate(speech: SpeechIn) -> None:
     """Score all data/*.wav: language ID, WER, dialect ID.
 
-    Dialect accuracy is leave-one-out: each clip is classified by prototypes fitted on the other
-    clips. With one speaker per dialect this measures speaker similarity as much as dialect.
+    Dialect accuracy uses the saved classifier (src/dialect_id.py train). It never trains on these
+    clips, so they are a held-out test. Without a validated classifier every clip is gsw (region unknown).
     """
     import jiwer
 
@@ -311,14 +313,10 @@ def evaluate(speech: SpeechIn) -> None:
         audio = load_audio(wav)
         lang, lid, emb = speech.analyze(audio)
         analysed.append((wav, audio, lang, lid, emb))
-    de = [(w, e) for w, _, l, _, e in analysed if l == "de" and tag_from_filename(w)]
 
     rows = []
     for wav, audio, lang, lid, emb in analysed:
-        others = [(w, e) for w, e in de if w != wav]
-        clf = DialectClassifier.fit(np.stack([e for _, e in others]), [tag_from_filename(w) for w, _ in others]) \
-            if len({tag_from_filename(w) for w, _ in others}) > 1 else None
-        dialect = speech.detect_dialect(lang, emb, classifier=clf)
+        dialect = speech.detect_dialect(lang, emb)
         text, stt_conf, words = speech.transcribe(audio, lang)
         num = int(wav.name[:2])
         ref, ref_lang = refs[num]["ref"], refs[num]["lang"]
@@ -345,7 +343,7 @@ def evaluate(speech: SpeechIn) -> None:
         "model": MODEL_NAME,
         "lid_accuracy": sum(r["lang"] == r["expected_lang"] for r in rows) / len(rows),
         "dialect_accuracy_all": sum(r["dialect"] == r["expected_dialect"] for r in rows) / len(rows),
-        "dialect_accuracy_swissgerman_loo": sum(r["dialect"] == r["expected_dialect"] for r in swiss) / len(swiss),
+        "dialect_accuracy_swissgerman": sum(r["dialect"] == r["expected_dialect"] for r in swiss) / len(swiss),
         "dialect_confident_share": sum(r["dialect_conf"] > DIALECT_MIN_CONF for r in swiss) / len(swiss),
         "wer_all": wer(rows), "wer_de": wer(swiss), "wer_fr": wer([r for r in rows if r["expected_lang"] == "fr"]),
         "wer_by_dialect": {t: wer([r for r in swiss if r["expected_dialect"] == t])

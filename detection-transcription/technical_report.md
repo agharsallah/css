@@ -23,8 +23,8 @@ reference them here.
 Two models. `openai/whisper-large-v3` runs locally through its CTranslate2 copy
 (`Systran/faster-whisper-large-v3`). One encoder pass over the first 30 s gives both the
 language (Germanic look-alikes such as `lb`/`nl` fold into `de`) and a pooled embedding for
-dialect ID (`src/dialect_id.py`, nearest prototype over gsw-BS / gsw-BE / gsw-VS / gsw-LU, the repo-wide
-codes from `config/locales.yaml`). Swiss German is
+dialect ID (`src/dialect_id.py`, see *Dialect ID* below; tags are the repo-wide codes gsw-BS / gsw-BE /
+gsw-VS / gsw-LU / ... from `config/locales.yaml`). Swiss German is
 then transcribed by `Flurin17/nemotron-3.5-transcribe-swiss-german` on a private GPU endpoint
 (see below). French, Italian and English are transcribed by whisper with an insurance-term
 prompt, and whisper also takes over Swiss German when the endpoint is down. A dialect chosen
@@ -60,11 +60,26 @@ Two safeguards for step 5 (`src/confirm.py`, rule-based, so they cannot invent c
   low-confidence words around it show it.
 
 Whisper-only results on the 10 test clips (`python src/speech_in.py --eval`, `wer_results_speech_in.json`):
-language ID 10/10, WER 15.8% overall (Swiss German 18.3%, French 6.9%), and dialect ID 8/8 on
-the Swiss German clips, scored leave-one-out. The test set has one speaker per dialect, so the
-dialect score mostly measures speaker similarity. Enroll several speakers per region
-(`python src/dialect_id.py fit <wavs>`) before relying on it. Until then, `use_for_voice` only
-turns on above 0.7 confidence, and the UI picker remains the reliable source.
+language ID 10/10, WER 15.8% overall (Swiss German 18.3%, French 6.9%).
+
+### Dialect ID
+
+**The first version did not work on new speakers.** It compared each clip with the 10 CSS clips,
+one speaker per region, and scored 8/8 leave-one-out. On 80 Bernese speakers from the Swiss
+Parliaments Corpus it then answered Bern only twice and Innerschweiz 77 times, mostly with
+confidence above 0.7. It had learned the speakers and microphones, not the dialects.
+
+The current version (`src/dialect_id.py`) is a logistic-regression classifier on the same
+whisper encoder embedding, so it adds no model. It is trained on many speakers per region and
+scored only on held-out speakers (speaker-grouped 5-fold cross-validation, with temperature
+calibration so the confidence is honest). Speech-in reports a region only if the classifier is
+**validated**: each region has at least 5 speakers, and on held-out speakers at least 90% of the
+predictions above 0.7 are right. Until then Swiss German is reported as `gsw` (region unknown)
+with `use_for_voice: false`, and only the UI picker sets a region. The CSS clips are never used
+for training, so they stay a held-out test (`python src/dialect_id.py check data`).
+
+Training data needs many speakers per region. Open corpora on Hugging Face have one voice per
+region or a single region, so the plan is STT4SG-350 (316 speakers, 7 regions, access on request).
 
 Comparison on the same clips and scoring. None of the whisper fine-tunes beat the base model by
 enough to justify a second whisper; Nemotron does.
@@ -108,6 +123,25 @@ python src/nemotron_job.py stop                 # stop billing; Speech-in falls 
 production. It also breaks the on-premise and Swiss-cloud constraint unless it is hosted on
 Swiss GPUs.
 
+### Fine-tuning whisper on SwissDial: tried, not used
+
+We fine-tuned whisper-large-v3 with LoRA (`src/finetune/`, one A100 run, about 1 hour) on SwissDial 1.1
+(ETH Zürich, CC BY-NC 4.0): 15,400 clips, 18.6 h, 8 dialects, Standard German labels. The CSS clips were
+never trained on. On held-out SwissDial sentences the WER dropped from 26.8% to 20.8%. On the CSS clips it
+rose from 18.3% to 23.1% (`results/base.json`, `results/finetuned-swissdial.json`):
+
+| WER | whisper-large-v3 | + LoRA on SwissDial |
+|---|---:|---:|
+| CSS Swiss German | **18.3%** | 23.1% |
+| CSS Basel / Bern / Innerschweiz / Wallis | **25.0 / 17.0 / 15.8 / 13.3%** | 27.9 / 25.0 / 18.4 / 18.7% |
+| CSS French | 6.9% | 6.9% |
+| SwissDial dev (same 8 speakers, unseen sentences) | 26.8% | **20.8%** |
+
+SwissDial has one speaker per dialect reading news sentences, labelled with the source sentence rather
+than what was said. The model learned those voices and that style, not Swiss German in general. It is
+the same trap as the first dialect classifier. Speech-in therefore keeps the base model. A fine-tune
+needs a corpus with many speakers per region (STT4SG-350, SDS-200) to be worth trying again.
+
 ### Target architecture (mandatory)
 
 State which of the three architectures your project is deployable in, and how
@@ -149,7 +183,7 @@ Speech-in (Python 3.12, NVIDIA GPU with CUDA 12; CPU works with `int8`, slower):
 ```bash
 pip install -r requirements.txt     # from detection-transcription/; also installs ../config (css-config)
 python src/speech_in.py --eval        # downloads whisper-large-v3 (~3 GB) on first run
-python src/dialect_id.py fit          # optional: rebuild models/dialect_prototypes.npz
+python src/dialect_id.py train work/dialect.jsonl   # dialect classifier (needs a multi-speaker corpus)
 python src/speech_in.py data/02_basel_frage02.wav   # step-4 response as JSON
 
 python src/server.py                  # http://127.0.0.1:8001

@@ -1,12 +1,12 @@
 """Merge a LoRA adapter into whisper-large-v3 and convert it for faster-whisper (CTranslate2, float16).
 
 The result is a drop-in replacement for the base model: still one model, same size (~3 GB).
-Point Speech-in at it with STT_MODEL_DIR, then refit the dialect prototypes for it (the encoder
-changed, so the old prototypes no longer fit):
+Point Speech-in at it with STT_MODEL_DIR, then retrain the dialect classifier for it (the encoder
+changed, so the old classifier no longer fits):
 
   python src/finetune/export.py --adapter work/lora/best --out models/whisper-large-v3-ch
   set STT_MODEL_DIR=models/whisper-large-v3-ch          (PowerShell: $env:STT_MODEL_DIR="models/whisper-large-v3-ch")
-  python src/dialect_id.py fit                          (writes models/whisper-large-v3-ch/dialect_prototypes.npz)
+  python src/dialect_id.py train work/dialect.jsonl     (writes models/whisper-large-v3-ch/dialect_classifier.npz)
   python src/finetune/evaluate.py --dev work/dev.jsonl  (compare with the base model)
 """
 from __future__ import annotations
@@ -38,6 +38,13 @@ def main() -> None:
     model = PeftModel.from_pretrained(model, args.adapter).merge_and_unload()
     model.save_pretrained(merged)
     WhisperProcessor.from_pretrained(args.base).save_pretrained(merged)
+    # transformers 5 saves the processor as processor_config.json; the converter and faster-whisper
+    # need the original preprocessor_config.json (128 mel bins for large-v3) and tokenizer.json.
+    from huggingface_hub import hf_hub_download
+
+    for name in ("preprocessor_config.json", "tokenizer.json"):
+        if not (merged / name).exists():
+            shutil.copy(hf_hub_download(args.base, name), merged / name)
     del model
 
     print(f"converting to CTranslate2 float16 -> {out} ...")

@@ -73,7 +73,7 @@ python src/finetune/export.py --adapter work/lora/best --out models/whisper-larg
 .\.venv\Scripts\Activate.ps1
 python src/finetune/evaluate.py --dev work/dev.jsonl --name base
 $env:STT_MODEL_DIR = "models/whisper-large-v3-ch"
-python src/dialect_id.py fit                     # prototypes for the new encoder
+python src/dialect_id.py train work/dialect.jsonl   # dialect classifier for the new encoder
 python src/finetune/evaluate.py --dev work/dev.jsonl --name finetuned
 ```
 

@@ -115,6 +115,7 @@ async def health(request: Request) -> JSONResponse:
         "swiss_german_model": ("Flurin17/nemotron-3.5-transcribe-swiss-german"
                                if speech and speech.remote else MODEL_NAME),
         "dialect_classifier": bool(speech and speech.dialects),
+        "dialect_classifier_validated": bool(speech and speech.dialects and speech.dialects.validated),
         "dialect_tags": speech.dialects.tags if speech and speech.dialects else [],
         "max_audio_s": MAX_AUDIO_S,
     }, status_code=200 if speech else 503)

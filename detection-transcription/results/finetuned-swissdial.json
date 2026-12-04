@@ -1,0 +1,25 @@
+{
+  "model": "finetuned-swissdial",
+  "model_dir": "models/whisper-large-v3-ch",
+  "dev_wer": {
+    "AG": 0.2687,
+    "BE": 0.2293,
+    "BS": 0.1624,
+    "GR": 0.1515,
+    "IS": 0.2483,
+    "OST": 0.155,
+    "VS": 0.2469,
+    "ZH": 0.189,
+    "ALL": 0.2077
+  },
+  "css_wer": {
+    "fr-CH": 0.0686,
+    "gsw-BE": 0.25,
+    "gsw-BS": 0.2788,
+    "gsw-LU": 0.1842,
+    "gsw-VS": 0.1867,
+    "DE": 0.231,
+    "ALL": 0.1947
+  },
+  "css_lid_accuracy": 1.0
+}
