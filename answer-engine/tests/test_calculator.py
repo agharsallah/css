@@ -1,0 +1,83 @@
+"""The calculator against every CALCULATE turn of Evals/all_cases.jsonl (numbers recomputed by Evals/build.py)."""
+
+import json
+
+import pytest
+
+from answer_engine.calculator import cost_share, from_slots, load_params, missing_slots
+from answer_engine.settings import ROOT
+
+PARAMS = load_params(ROOT / "config" / "cost_sharing.yaml", 2026)
+CASES = [json.loads(line) for line in (ROOT.parent / "Evals" / "all_cases.jsonl").read_text("utf-8").splitlines()
+         if line.strip()]
+CALC_TURNS = [(c["id"], i, t) for c in CASES for i, t in enumerate(c["turns"]) if t.get("calc")]
+# Evals field -> calculator argument / result field
+ARGS = {"franchise_used": "franchise_already_paid", "sb_used": "co_payment_already_paid",
+        "generic_rate": "generic_medicine", "bill": "bill", "franchise": "franchise", "hospital_days": "hospital_days",
+        "hospital_exempt": "hospital_exempt", "maternity": "maternity", "multimed": "multimed"}
+RESULT = {"franchise": "franchise_part", "selbstbehalt": "co_payment", "hospital": "hospital_contribution",
+          "customer": "customer", "insurer": "insurer"}
+
+
+def test_there_are_calculation_cases():
+    assert len(CALC_TURNS) >= 40
+
+
+@pytest.mark.parametrize(("case_id", "turn", "data"), CALC_TURNS, ids=[f"{c}-t{i + 1}" for c, i, _ in CALC_TURNS])
+def test_matches_every_eval_calculation(case_id, turn, data):
+    calc = data["calc"]
+    args = {ARGS[k]: v for k, v in calc.items() if k in ARGS}
+    if calc.get("child"):
+        args["age_group"] = "child"
+    result = cost_share(PARAMS, **args).as_dict()
+    for key, expected in data["numbers"].items():
+        assert result[RESULT[key]] == pytest.approx(expected), f"{case_id} turn {turn + 1}: {key}"
+
+
+def test_order_franchise_then_co_payment_then_cap():
+    r = cost_share(PARAMS, bill=20000, franchise=300)
+    assert (r.franchise_part, r.co_payment, r.customer, r.insurer) == (300, 700, 1000, 19000)
+    assert r.co_payment_cap_remaining_after == 0
+
+
+def test_child_cap_and_no_hospital_contribution():
+    r = cost_share(PARAMS, bill=10000, franchise=0, age_group="child", hospital_days=4)
+    assert (r.co_payment, r.hospital_contribution, r.customer) == (350, 0, 350)
+
+
+def test_assumptions_and_warnings_are_reported():
+    r = cost_share(PARAMS, bill=1000, franchise=400)
+    assert "nothing_paid_yet_this_year" in r.assumptions and "outpatient_no_hospital_days" in r.assumptions
+    assert "franchise_not_a_standard_level" in r.warnings
+
+
+def test_rejects_negative_amounts():
+    with pytest.raises(ValueError):
+        cost_share(PARAMS, bill=-1, franchise=300)
+
+
+def test_multimed_cap_from_the_insurance_model_slot():
+    assert from_slots(PARAMS, {"bill": 8000, "franchise": 300, "insurance_model": "Multimed"}).customer == 700
+    assert cost_share(PARAMS, bill=8000, franchise=0, age_group="child", multimed=True).co_payment == 350
+
+
+def test_from_slots_and_missing():
+    assert missing_slots({"bill": 1000}) == ["franchise"]
+    assert from_slots(PARAMS, {"bill": 1000, "franchise": 300, "canton": "BS"}).customer == 370
+
+
+def test_unknown_year_fails_loudly():
+    with pytest.raises(ValueError):
+        load_params(ROOT / "config" / "cost_sharing.yaml", 1999)
+
+
+def test_model_view_states_the_cap_explicitly():
+    from answer_engine.calculator import for_model
+
+    result = cost_share(PARAMS, bill=1000, franchise=300).as_dict()
+    view = for_model(result)
+    assert view["customer_pays"] == 370 and view["co_payment_yearly_cap"] == 700
+    status = view["co_payment_cap_status"]
+    assert "is NOT reached" in status and "do not say there is no cap" in status
+    big = for_model(cost_share(PARAMS, bill=20000, franchise=300).as_dict())
+    assert "IS reached" in big["co_payment_cap_status"]

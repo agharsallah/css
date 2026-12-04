@@ -1,0 +1,100 @@
+# answer-engine settings. Everything likely to change lives here; secrets and endpoints in .env.
+# Any key can be overridden by an environment variable: ANSWER_ENGINE_<SECTION>__<KEY>, e.g.
+#   ANSWER_ENGINE_MODELS__COMPOSE=apertus-v1-5-8b   ANSWER_ENGINE_MEMORY__BACKEND=sqlite
+# Every key is documented in README.md ("Configuration").
+
+# Which Apertus model runs each step, and how.
+models:
+  understand: apertus-v1-5-8b      # step 2: standalone question, behaviour hint, slots, search queries (JSON)
+  compose: apertus-v1-5-70b        # step 4: the answer, with tools (JSON)
+  dialect: apertus-v1-5-70b        # step 4b: Standard German speech -> Swiss German dialect (JSON)
+  repair: apertus-v1-5-70b         # step 5: one repair round after failed checks (JSON)
+  summarize: apertus-v1-5-8b       # memory: running summary when the window overflows
+
+temperatures:
+  understand: 0.0
+  compose: 0.1
+  dialect: 0.3
+  repair: 0.0
+  summarize: 0.0
+
+max_tokens:
+  understand: 400
+  compose: 900
+  dialect: 400
+  repair: 900
+  summarize: 300
+
+timeouts:
+  llm_seconds: 45                  # per Apertus request (overrides LLM_TIMEOUT for this module)
+  knowledge_seconds: 8             # per knowledge-api request
+
+compose:
+  max_tool_steps: 4                # rounds of tool calls before the final JSON answer
+  tools: [search_knowledge, read_document, calculate_cost_share]
+
+# Prompt budget, in estimated tokens (1 token ~ 3.5 characters for de/fr/it). The compose prompt is
+# system + memory + evidence + question; the parts are cut in this order: evidence, then memory.
+budget:
+  chars_per_token: 3.5
+  compose_total_tokens: 9000
+  memory_tokens: 1200
+  evidence_tokens: 5500
+  understand_memory_tokens: 600
+
+retrieval:
+  enabled: true
+  backend: http                    # http (knowledge-api) | static (a Markdown fact sheet, offline dev/eval)
+  url: http://127.0.0.1:8030       # KNOWLEDGE_API_URL in .env wins
+  top_k: 5                         # passages per query
+  max_chars: 6000                  # text budget per query (knowledge-api trims to it)
+  max_queries: 3                   # search queries per turn from the understand step
+  max_sources: 8                   # numbered sources [1]..[n] given to the model, best first
+  min_score: 0.0                   # drop passages below this relevance (0..1)
+  insurance_focus: true
+  expand_context: true
+  exclude_cited: false             # pass already-cited chunk ids as exclude_ids on the prefetch (see README)
+  static_file: ../Evals/facts.md   # backend=static: the fact sheet (path relative to answer-engine/)
+  static_sources: ../Evals/sources.json
+
+speech:
+  max_words: 60                    # speech_text limit (2-4 short sentences)
+  max_sentences: 4
+  display_max_words: 120           # display_text limit
+  dialect_enabled: true            # render gsw-* speech in dialect (else Standard German speech)
+  min_dialect_confidence: 0.0      # below this, speak the safe_fallback (archi-pt2 suggests 0.7 with a classifier)
+  dialect_retries: 1               # regenerate once if numbers/terms changed, then fall back
+
+memory:
+  backend: memory                  # memory | sqlite
+  sqlite_path: .data/sessions.sqlite3
+  ttl_seconds: 1800                # a session is forgotten 30 min after its last turn
+  max_sessions: 10000              # in-memory store: oldest sessions evicted beyond this
+  window_turns: 6                  # last N turns kept verbatim (masked user text + display_text)
+  max_cited: 20                    # sources remembered for follow-ups
+
+checks:
+  enabled: [schema, citations, numbers, forbidden, parity, length, speech_format, facts]
+  repair_rounds: 1                 # then fail closed with the localized handover message
+  small_numbers_allowed: 12        # integers up to this need no source (counts, "2 steps", "13th week")
+  rules_file: ../Evals/rules.json   # global forbidden patterns (recommendations, dosages, echoed AHV/IBAN)
+  speech_file: config/speech.yaml   # TTS normalisation per language
+
+calculator:
+  params_file: config/cost_sharing.yaml
+  year: 2026
+
+prompts:
+  manifest: prompts/manifest.yaml
+  fewshot_file: ../Evals/fewshot.jsonl   # few-shot answers ONLY from this split, never eval.jsonl
+  fewshot_per_behaviour: 1
+
+locale:
+  default: de-CH                   # when the request's locale cannot be resolved
+
+server:
+  host: 127.0.0.1
+  port: 8040
+
+trace:
+  include_prompt_versions: true

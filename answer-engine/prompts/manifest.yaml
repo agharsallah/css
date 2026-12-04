@@ -1,0 +1,35 @@
+# Which prompt sections make up each step's system prompt, in order.
+# An entry is a file (relative to prompts/) or {file, fallback, optional}. {placeholders} are filled from the
+# render context: behaviour (answer|calculate|clarify|guide), written_locale (de-CH|fr-CH|it-CH|en|...),
+# dialect_locale (gsw-BS ...). Bump `version` when you change a section; the trace records it with a file hash.
+version: "2026-12-04.3"
+
+steps:
+  understand:
+    - understand.md
+  compose:
+    - persona.md
+    - grounding.md
+    - policies.md
+    - {file: "behaviours/{behaviour}.md"}
+    - voice_style.md
+    - {file: "locales/{written_locale}.md", fallback: "locales/de-CH.md"}
+    - tools.md
+    - output_schema.md
+  dialect:
+    - dialect.md
+    - {file: "locales/{dialect_locale}.md", optional: true}
+  repair:
+    - persona.md
+    - grounding.md
+    - policies.md
+    - {file: "behaviours/{behaviour}.md"}
+    - voice_style.md
+    - {file: "locales/{written_locale}.md", fallback: "locales/de-CH.md"}
+    - output_schema.md
+    - repair.md
+  summarize:
+    - summarize.md
+
+fallbacks: fallbacks.yaml
+calc_result: calc_result.yaml     # the result sentence of a calculation, filled by code

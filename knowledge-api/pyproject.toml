@@ -1,0 +1,58 @@
+[project]
+name = "knowledge-api"
+version = "0.1.0"
+description = "Retrieval tool for the CSS voicebot: hybrid search over the BAG + css.ch corpus (Postgres + Qdrant)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "qdrant-client>=1.13",
+    "fastembed>=0.6",
+    "css-config",  # repo-wide locale codes and insurance vocabulary (../config)
+    # fastapi 0.165's built-in telemetry calls the pre-1.46 logs API (TypeError on every request with 1.46)
+    "opentelemetry-api<1.46",
+]
+
+[project.scripts]
+knowledge-api = "knowledge_api.interfaces.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv.sources]
+css-config = { path = "../config", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/knowledge_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+markers = ["live: needs the real Postgres/Qdrant (tunnel) and the embedding model"]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]  # FastAPI dependency injection uses Depends() in defaults by design
+
+[tool.ruff.lint.per-file-ignores]
+# SQL statements read better unwrapped
+"src/knowledge_api/adapters/postgres.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-local-folder = ["fakes", "conftest"]

@@ -1,0 +1,36 @@
+# How speech_text is made TTS-friendly after generation (deterministic, src/answer_engine/speech.py).
+# tts-api only normalises whitespace (tts-api/src/tts_api/services/text.py), so the Brain sends text that a voice
+# reads well: digits without thousands separators (the number check compares them with display_text), the currency
+# and percent as words, no abbreviations, brackets, Markdown or URLs.
+# Per written language (de is also used for every Swiss German dialect).
+
+de:
+  currency: Franken
+  dialect_currency: Franke          # Swiss German dialects ("370 Franke"); the dialect prompt may also keep "Franken"
+  percent: Prozent
+  abbreviations: {"z. B.": "zum Beispiel", "z.B.": "zum Beispiel", "d. h.": "das heisst", "d.h.": "das heisst",
+                  "bzw.": "beziehungsweise", "usw.": "und so weiter", "ca.": "circa", "inkl.": "inklusive",
+                  "exkl.": "exklusive", "max.": "maximal", "mind.": "mindestens", "evtl.": "eventuell",
+                  "u. a.": "unter anderem", "Nr.": "Nummer"}
+  urls: {"priminfo.admin.ch": "priminfo", "www.priminfo.admin.ch": "priminfo", "bag.admin.ch": "BAG Webseite",
+         "css.ch": "C S S Webseite"}
+fr:
+  currency: francs
+  percent: pour cent
+  abbreviations: {"p. ex.": "par exemple", "p.ex.": "par exemple", "env.": "environ", "c.-à-d.": "c'est-à-dire",
+                  "max.": "maximum", "min.": "minimum", "etc.": "et cetera"}
+  urls: {"priminfo.admin.ch": "priminfo", "www.priminfo.admin.ch": "priminfo", "bag.admin.ch": "site de l'OFSP",
+         "css.ch": "site de la CSS"}
+it:
+  currency: franchi
+  percent: per cento
+  abbreviations: {"ad es.": "ad esempio", "ecc.": "eccetera", "ca.": "circa", "max.": "massimo", "min.": "minimo"}
+  urls: {"priminfo.admin.ch": "priminfo", "www.priminfo.admin.ch": "priminfo", "bag.admin.ch": "sito dell'UFSP",
+         "css.ch": "sito della CSS"}
+en:
+  currency: francs
+  percent: percent
+  abbreviations: {"e.g.": "for example", "i.e.": "that is", "approx.": "approximately", "etc.": "and so on",
+                  "max.": "maximum", "min.": "minimum"}
+  urls: {"priminfo.admin.ch": "priminfo", "www.priminfo.admin.ch": "priminfo", "bag.admin.ch": "the FOPH website",
+         "css.ch": "the CSS website"}

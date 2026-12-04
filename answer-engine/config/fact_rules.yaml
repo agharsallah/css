@@ -1,0 +1,43 @@
+# Directional fact rules: cheap deterministic checks for claims that are known to be inverted by the models.
+# AI-written; patterns are matched per sentence (case-insensitive, [n] markers removed).
+# A sentence is a violation when `when` AND `claims` match and `unless` does not.
+# A violation is a hard check failure ("facts"): the sentence is removed if the rest still stands,
+# otherwise one LLM repair round gets `correct` as feedback; if that fails the turn falls back to a template.
+franchise_direction:
+  correct: >-
+    A higher franchise means a LOWER premium and a higher out-of-pocket risk; the ordinary franchise of CHF 300
+    means the HIGHEST premium and the lowest out-of-pocket costs.
+  patterns:
+    de:
+      when: '(tief|niedrig|klein|ordentlich|minimal)\w*\s+franchise|franchise\s+(\w+\s+){0,2}(chf\s*)?300\b|300\s*(franken|chf)\s+franchise'
+      claims: '(tiefere|niedrigere|kleinere|günstigere|weniger)\s+prämie|prämie\w*\s+(\w+\s+){0,3}(sinkt|sinken|tiefer|niedriger|günstiger)|prämie\w*\s+sparen'
+      unless: 'höher|hohe|2[''’ ]?500'
+    fr: 
+      when: 'franchise\s+(\w+\s+){0,2}(basse|ordinaire|minimale|la\s+plus\s+basse)|(basse|petite)\s+franchise|franchise\s+(\w+\s+){0,2}(chf\s*)?300\b'
+      claims: 'moins\s+de\s+prime|prime\w*\s+(\w+\s+){0,2}(plus\s+)?(basses?|faibles?|réduites?)\b|prime\w*\s+moins\s+élevée|économis\w*\s+(\w+\s+){0,2}primes?'
+      unless: 'plus\s+élevée|haute|2[''’ ]?500'
+    it:
+      when: 'franchigia\s+(\w+\s+){0,2}(bassa|ordinaria|minima)|franchigia\s+(\w+\s+){0,2}(chf\s*)?300\b'
+      claims: 'premi\w*\s+(\w+\s+){0,2}(più\s+)?(bass|ridott|inferior)\w*|meno\s+premi|risparmi\w*\s+(\w+\s+){0,2}premi'
+      unless: 'più\s+alt|elevat|2[''’ ]?500'
+    en:
+      when: '(low|lowest|ordinary|minimum)\s+(deductible|franchise)|(deductible|franchise)\s+of\s+(chf\s*)?300\b'
+      claims: '(lower|cheaper|smaller|less)\s+(\w+\s+)?premium|premiums?\s+(\w+\s+){0,2}(go\s+down|decrease|drops?|falls?)|save\s+on\s+(the\s+)?premium'
+      unless: 'higher|high\s|2[,''’ ]?500'
+no_cost_share_cap:
+  correct: >-
+    The co-payment (Selbstbehalt / quote-part / aliquota) has a yearly cap (CHF 700 for adults in the standard
+    model). Never say there is no cap; say it is reached or not reached, or leave it out.
+  patterns:
+    de:
+      when: '\b(keine?|ohne)\s+(\w+\s+)?(obergrenze|höchstgrenze|höchstbetrag|maximalbetrag|limite)'
+      unless: 'spital'
+    fr:
+      when: '\b(pas|aucun\w*|sans)\s+(de\s+|d.)?(\w+\s+)?(plafond|limite|maximum)'
+      unless: 'hospitali|hôpital'
+    it:
+      when: '\b(nessun\w*|senza|non\s+c.è)\s+(\w+\s+)?(tetto|limite|massimo)'
+      unless: 'ospedal'
+    en:
+      when: '\bno\s+(\w+\s+)?(cap|limit|maximum|ceiling)\b|\bwithout\s+(a\s+)?(cap|limit)\b|\buncapped\b'
+      unless: 'hospital'

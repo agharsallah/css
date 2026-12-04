@@ -1,0 +1,47 @@
+# AI-written, to be checked by native speakers.
+# Words that belong to ANOTHER dialect and must not appear in the rendering for this locale.
+# Format: locale -> {wrong word: word to use instead}. Matching is per whole word, case-insensitive.
+# The dialect prompt shows these as a "do / don't" table; check_dialect flags any hit, which triggers one
+# rewrite with feedback and, if it still fails, Standard German speech (de-CH).
+# Keep this list conservative: only words that are clearly wrong for the region (no false alarms).
+gsw-BE:
+  nöd: nid
+  hät: het
+  händ: heit
+  chönd: chöit
+  müend: müesst
+  muessed: müesst
+  zahled: zahlet
+gsw-BS:
+  nöd: nit
+  nid: nit
+  hät: het
+  händ: hän
+  chönd: kenne
+  chöit: kenne
+  muessed: mien
+  chrankekasse: Krankekasse
+gsw-ZH:
+  nid: nöd
+  nit: nöd
+  chöit: chönd
+  gäng: immer
+  heit: händ
+gsw-VS:
+  nöd: nit
+  chönd: chännt
+  händ: hent
+  chöit: chännt
+gsw-LU:
+  chöit: chönd
+  gäng: immer
+gsw-AG:
+  chöit: chönd
+  gäng: immer
+gsw-GR:
+  chöit: chönd
+  gäng: immer
+gsw-SG:
+  nid: nöd
+  chöit: chönd
+  gäng: immer

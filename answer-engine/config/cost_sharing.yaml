@@ -1,0 +1,19 @@
+# Cost-sharing parameters of Swiss basic health insurance (KVG/LAMal), per calendar year, plus the CSS model
+# that changes them (Multimed: lower co-payment cap).
+# The calculator (src/answer_engine/calculator.py) reads ONLY these numbers. Source: Evals/facts.md, checked
+# against BAG on 2026-12-04 (bag_premiums_copay, bag_faq_costs, bag_optional_deductibles).
+# When BAG changes a figure: add a new year block, keep the old one (the date of treatment decides the year).
+
+years:
+  2026:
+    co_payment_rate: 0.10            # Selbstbehalt: 10 % of costs above the franchise
+    co_payment_rate_generic: 0.40    # medicine with a cheaper equivalent (original without medical reason)
+    co_payment_cap_adult: 700        # per calendar year
+    co_payment_cap_child: 350        # children under 18
+    co_payment_cap_multimed_adult: 400  # CSS Multimed model, adults (css_multimed; Evals/facts.md)
+    hospital_contribution_per_day: 15  # inpatient stay, on top of franchise and co-payment
+    franchise_ordinary_adult: 300
+    franchise_ordinary_child: 0
+    franchise_options_adult: [300, 500, 1000, 1500, 2000, 2500]
+    franchise_options_child: [0, 100, 200, 300, 400, 500, 600]
+    sources: [bag_premiums_copay, bag_faq_costs, bag_optional_deductibles, css_multimed]
