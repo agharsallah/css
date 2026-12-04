@@ -1,0 +1,54 @@
+[project]
+name = "answer-engine"
+version = "0.1.0"
+description = "The voicebot's Brain: grounded answers about Swiss basic health insurance, for screen and speech (Apertus)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "apertus-client",
+    "css-config>=0.1.0",
+    "fastapi>=0.165.1",
+    "httpx>=0.29.0",
+    "jinja2>=3.1.6",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.4",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+answer-engine = "answer_engine.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[tool.uv]
+# opentelemetry-api 1.46 breaks FastAPI's built-in telemetry (same pin as guardrails/).
+constraint-dependencies = ["opentelemetry-api<1.46"]
+
+[tool.uv.sources]
+css-config = { path = "../config", editable = true }
+apertus-client = { path = "../apertus-client", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/answer_engine"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: calls the real Apertus gateway / knowledge-api (shared quota)"]
+# starlette's TestClient still runs on httpx; harmless here
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
