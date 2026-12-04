@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record training sentences</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --ink: #1c2330; --muted: #5d6676; --line: #e2e5ea;
+          --accent: #1f5fd6; --accent-soft: #e8effc; --ok: #1d7a46; --ok-soft: #e4f4ea; --bad: #b42318; --bad-soft: #fde8e6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input[type=text], select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: 14px; color: var(--ink); }
+  .consent input { margin-top: 4px; }
+  .btn { font: inherit; border: 1px solid var(--line); background: var(--card); padding: 9px 16px; border-radius: 7px; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.rec { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 600; min-width: 150px; }
+  .btn.rec.on { background: var(--bad-soft); color: var(--bad); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 8px 0 18px; }
+  .progress div { height: 100%; background: var(--ok); width: 0; transition: width .2s; }
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .sentence { font-size: 24px; line-height: 1.4; font-weight: 600; margin: 6px 0 4px; min-height: 2.8em; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0; }
+  .done-tag { color: var(--ok); font-size: 13px; }
+  .msg { min-height: 1.5em; margin-top: 12px; font-size: 14px; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  audio { width: 100%; margin-top: 14px; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--bg); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td.n { text-align: right; } th.n { text-align: right; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Record training sentences</h1>
+  <p class="sub">Read each sentence in <b>your own dialect</b>, the way you would say it on the phone. These takes train the speech model; they stay on this machine and are never published. <a href="/">← test bench</a></p>
+
+  <section class="card" id="setup">
+    <label for="speaker">Pseudonym (not your full name)</label>
+    <input type="text" id="speaker" placeholder="e.g. anna-bs" autocomplete="off">
+    <label for="dialect">Your dialect</label>
+    <select id="dialect"></select>
+    <label class="consent"><input type="checkbox" id="consent">
+      <span>I agree that my recordings are used to train and evaluate the speech model of this project. They are stored locally, not published, and deleted on request.</span></label>
+    <div class="row"><button class="btn primary" id="start" disabled>Start recording session</button></div>
+  </section>
+
+  <section class="card" id="session" hidden>
+    <div class="meta"><span id="who"></span><span id="count"></span></div>
+    <div class="progress"><div id="bar"></div></div>
+    <p class="hint">Sentence <span id="num"></span> <span class="done-tag" id="doneTag"></span></p>
+    <p class="sentence" id="sentence"></p>
+    <p class="hint">Say it in dialect; stay close to the meaning and keep every number.</p>
+    <div class="row">
+      <button class="btn rec" id="rec">● Record</button>
+      <button class="btn primary" id="save" disabled>Save &amp; next</button>
+      <button class="btn" id="prev">← Back</button>
+      <button class="btn" id="skip">Skip →</button>
+      <button class="btn" id="change">Change speaker</button>
+    </div>
+    <audio id="player" controls hidden></audio>
+    <div class="msg" id="msg"></div>
+    <p class="hint" style="margin-top:10px"><kbd>Space</kbd> record / stop · <kbd>Enter</kbd> save &amp; next · <kbd>→</kbd> skip · <kbd>←</kbd> back</p>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:14px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Collected so far</h2>
+    <table><thead><tr><th>Dialect</th><th class="n">Speakers</th><th class="n">Clips</th><th class="n">Minutes</th></tr></thead>
+      <tbody id="stats"><tr><td colspan="4">–</td></tr></tbody></table>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let dialects = {}, items = [], idx = 0, take = null, recorder = null, stream = null, timer = null;
+
+function setupValid() {
+  $("start").disabled = !(/^[A-Za-z0-9_-]{2,32}$/.test($("speaker").value.trim()) && $("dialect").value && $("consent").checked);
+}
+["speaker", "dialect", "consent"].forEach((id) => $(id).addEventListener("input", setupValid));
+
+async function loadStats() {
+  const s = await (await fetch("/v1/recordings/stats")).json();
+  const rows = Object.entries(s);
+  $("stats").innerHTML = rows.length
+    ? rows.map(([d, v]) => `<tr><td>${dialects[d] || d}</td><td class="n">${v.speakers}</td><td class="n">${v.clips}</td><td class="n">${v.minutes}</td></tr>`).join("")
+    : '<tr><td colspan="4">Nothing recorded yet.</td></tr>';
+}
+
+async function loadSentences() {
+  const q = new URLSearchParams({ speaker: $("speaker").value.trim(), dialect: $("dialect").value });
+  const r = await (await fetch("/v1/recordings/sentences?" + q)).json();
+  dialects = r.dialects;
+  items = r.sentences;
+}
+
+async function init() {
+  await loadSentences();
+  $("dialect").innerHTML = '<option value="">Choose…</option>' +
+    Object.entries(dialects).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  const saved = JSON.parse(localStorage.getItem("recorder") || "{}");
+  if (saved.speaker) { $("speaker").value = saved.speaker; $("dialect").value = saved.dialect; }
+  setupValid();
+  loadStats();
+}
+
+$("start").onclick = async () => {
+  localStorage.setItem("recorder", JSON.stringify({ speaker: $("speaker").value.trim(), dialect: $("dialect").value }));
+  await loadSentences();
+  idx = Math.max(0, items.findIndex((s) => !s.done));
+  $("setup").hidden = true;
+  $("session").hidden = false;
+  $("who").textContent = `${$("speaker").value.trim()} · ${dialects[$("dialect").value]}`;
+  show();
+};
+$("change").onclick = () => { stopStream(); $("session").hidden = true; $("setup").hidden = false; };
+
+function show() {
+  const s = items[idx];
+  const done = items.filter((x) => x.done).length;
+  $("count").textContent = `${done} / ${items.length} recorded`;
+  $("bar").style.width = (100 * done / items.length) + "%";
+  $("num").textContent = `${idx + 1} of ${items.length}`;
+  $("doneTag").textContent = s.done ? "✓ already recorded (a new take replaces it)" : "";
+  $("sentence").textContent = s.text;
+  take = null;
+  $("save").disabled = true;
+  $("player").hidden = true;
+  $("msg").textContent = "";
+}
+
+async function toggleRecord() {
+  if (recorder) { recorder.stop(); return; }
+  try { stream = stream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); }
+  catch { msg("Microphone not available or permission denied.", "bad"); return; }
+  const chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    clearInterval(timer);
+    recorder = null;
+    $("rec").classList.remove("on");
+    $("rec").textContent = "● Record again";
+    take = new Blob(chunks, { type: chunks[0]?.type || "audio/webm" });
+    $("player").src = URL.createObjectURL(take);
+    $("player").hidden = false;
+    $("save").disabled = false;
+    msg("Listen back if you like, then Save & next.", "");
+  };
+  recorder.start();
+  const t0 = Date.now();
+  $("rec").classList.add("on");
+  $("rec").textContent = "■ Stop (0 s)";
+  timer = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $("rec").textContent = `■ Stop (${s} s)`;
+    if (s >= 30) recorder.stop();
+  }, 250);
+}
+$("rec").onclick = toggleRecord;
+
+async function saveTake() {
+  if (!take) return;
+  $("save").disabled = true;
+  const fd = new FormData();
+  fd.append("audio", take, "take.webm");
+  fd.append("sentence_id", items[idx].id);
+  fd.append("speaker", $("speaker").value.trim());
+  fd.append("dialect", $("dialect").value);
+  fd.append("consent", $("consent").checked ? "yes" : "no");
+  const r = await fetch("/v1/recordings", { method: "POST", body: fd });
+  const body = await r.json();
+  if (!r.ok) { msg(body.error, "bad"); $("save").disabled = false; return; }
+  items[idx].done = true;
+  loadStats();
+  next(1);
+  msg(`Saved (${body.duration_s} s).`, "ok");
+}
+$("save").onclick = saveTake;
+
+function next(step) {
+  if (recorder) return;
+  idx = (idx + step + items.length) % items.length;
+  show();
+}
+$("skip").onclick = () => next(1);
+$("prev").onclick = () => next(-1);
+
+function msg(text, cls) { $("msg").textContent = text; $("msg").className = "msg " + cls; }
+function stopStream() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+
+document.addEventListener("keydown", (e) => {
+  if ($("session").hidden || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); toggleRecord(); }
+  else if (e.key === "Enter" && take) { e.preventDefault(); saveTake(); }
+  else if (e.key === "ArrowRight") next(1);
+  else if (e.key === "ArrowLeft") next(-1);
+});
+
+init();
+</script>
+</body>
+</html>

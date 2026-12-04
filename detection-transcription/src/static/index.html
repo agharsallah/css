@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speech-in test bench</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1c2330; --muted: #5d6676; --line: #e2e5ea;
+    --accent: #1f5fd6; --accent-soft: #e8effc; --ok: #1d7a46; --ok-soft: #e4f4ea;
+    --warn: #9a5b00; --warn-soft: #fdf1dc; --bad: #b42318; --bad-soft: #fde8e6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0; }
+  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
+  .pill { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; background: var(--bg); padding: 4px; border-radius: 8px; }
+  .tabs button { flex: 1; border: 0; background: transparent; padding: 7px; border-radius: 6px; font: inherit; color: var(--muted); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .clips { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .clips button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: var(--card);
+                  padding: 9px 12px; font: inherit; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  .clips li:last-child button { border-bottom: 0; }
+  .clips button:hover { background: var(--bg); }
+  .clips button[aria-pressed="true"] { background: var(--accent-soft); }
+  .clips .tag { color: var(--muted); font-size: 13px; }
+  .panel[hidden] { display: none; }
+  label.field { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  select, input[type=file] { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { font: inherit; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; border-radius: 7px; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; width: 100%; margin-top: 16px; padding: 10px; font-weight: 600; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.rec { width: 100%; }
+  .btn.rec.on { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  audio { width: 100%; margin-top: 14px; }
+  .src { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 1.5em; word-break: break-all; }
+  .empty { color: var(--muted); text-align: center; padding: 60px 20px; }
+  .question { font-weight: 600; margin: 0 0 6px; }
+  .transcript { min-height: 90px; font-size: 16px; line-height: 1.7; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; outline: none; }
+  .transcript:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .w { cursor: pointer; border-radius: 3px; }
+  .w:hover { background: var(--accent-soft); }
+  .w.low { background: var(--bad-soft); color: var(--bad); padding: 0 2px; }
+  .w.check { text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 3px; }
+  .legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .readback { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; background: #fbfcfe; }
+  .readback.uncertain { border-left-color: var(--warn); background: var(--warn-soft); }
+  .readback .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0; }
+  .rb-prompt { font-size: 16px; font-weight: 600; margin: 4px 0 8px; }
+  .rb-items { list-style: none; padding: 0; margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .rb-item { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 13px; }
+  .rb-item .k { color: var(--muted); }
+  .rb-item.unsure { border-color: var(--warn); color: var(--warn); }
+  .btn.primary-sm { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .actions .src { align-self: center; margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .chip { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .chip b { display: block; font-size: 15px; }
+  .chip span { color: var(--muted); }
+  .note { border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 10px 0; }
+  .note.warn { background: var(--warn-soft); color: var(--warn); }
+  .note.ok { background: var(--ok-soft); color: var(--ok); }
+  .note.bad { background: var(--bad-soft); color: var(--bad); }
+  .compare { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .compare p { margin: 4px 0 12px; }
+  .compare .lbl { font-size: 13px; color: var(--muted); margin: 0; }
+  .miss { background: var(--bad-soft); color: var(--bad); text-decoration: line-through; border-radius: 3px; padding: 0 2px; }
+  .wrong { background: var(--warn-soft); color: var(--warn); border-radius: 3px; padding: 0 2px; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  pre { background: #11161f; color: #d8dee9; padding: 12px; border-radius: 8px; overflow: auto; font-size: 12.5px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent;
+             border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Speech-in test bench <small>openai/whisper-large-v3 · language + dialect + transcript · <a href="/record">record training sentences →</a></small></h1>
+    <span id="health" class="pill">Connecting…</span>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="in-h">
+      <h2 id="in-h">1 · Audio</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="clips">Test clips</button>
+        <button role="tab" aria-selected="false" data-tab="upload">Upload</button>
+        <button role="tab" aria-selected="false" data-tab="record">Record</button>
+      </div>
+
+      <div class="panel" id="panel-clips"><ul class="clips" id="clips"><li class="src">Loading clips…</li></ul></div>
+      <div class="panel" id="panel-upload" hidden>
+        <input type="file" id="file" accept="audio/*,video/webm">
+      </div>
+      <div class="panel" id="panel-record" hidden>
+        <button class="btn rec" id="rec">● Start recording</button>
+        <div class="src">Max 60 s. Speak your question, then stop.</div>
+      </div>
+
+      <audio id="player" controls hidden></audio>
+      <div class="src" id="src"></div>
+
+      <div class="row">
+        <div>
+          <label class="field" for="lang">Language hint</label>
+          <select id="lang"><option value="">Auto-detect</option><option value="de">German</option>
+            <option value="fr">French</option><option value="it">Italian</option><option value="en">English</option></select>
+        </div>
+        <div>
+          <label class="field" for="dialect">Dialect picker</label>
+          <select id="dialect"><option value="">Auto-detect</option><option value="BS">Basel</option>
+            <option value="BE">Bern</option><option value="VS">Wallis</option><option value="IS">Innerschweiz</option>
+            <option value="ZH">Zürich</option></select>
+        </div>
+      </div>
+      <button class="btn primary" id="go" disabled>Transcribe</button>
+    </section>
+
+    <section class="card" aria-labelledby="out-h" aria-live="polite">
+      <h2 id="out-h">2 · What the orchestrator gets back</h2>
+      <div id="out"><div class="empty">Pick a test clip, upload a file or record yourself, then press <b>Transcribe</b>.</div></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null;          // {blob|url, name, sample}
+let samples = [];
+let recorder = null, recTimer = null;
+
+// ---- health -------------------------------------------------------------
+async function checkHealth() {
+  try {
+    const r = await fetch("/health");
+    const h = await r.json();
+    if (r.ok) {
+      $("health").textContent = h.dialect_classifier ? `Ready · dialects ${h.dialect_tags.join(", ")}` : "Ready · no dialect samples";
+      $("health").className = "pill ok";
+      updateGo();
+      return;
+    }
+    $("health").textContent = "Loading model…";
+  } catch { $("health").textContent = "Server not reachable"; }
+  setTimeout(checkHealth, 2000);
+}
+
+// ---- input --------------------------------------------------------------
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  ["clips", "upload", "record"].forEach((t) => $("panel-" + t).hidden = t !== b.dataset.tab);
+});
+
+function setAudio(src, name, sample = null) {
+  current = { ...src, name, sample };
+  const p = $("player");
+  p.src = src.url || URL.createObjectURL(src.blob);
+  p.hidden = false;
+  $("src").textContent = name;
+  updateGo();
+}
+function updateGo() { $("go").disabled = !current || !$("health").classList.contains("ok"); }
+
+async function loadSamples() {
+  samples = await (await fetch("/v1/samples")).json();
+  $("clips").innerHTML = "";
+  samples.forEach((s) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.innerHTML = `<span>${s.file}</span><span class="tag">${s.label || ""}</span>`;
+    b.onclick = () => {
+      document.querySelectorAll(".clips button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      setAudio({ url: s.url }, s.file, s);
+    };
+    li.appendChild(b);
+    $("clips").appendChild(li);
+  });
+}
+
+$("file").onchange = (e) => {
+  const f = e.target.files[0];
+  if (f) setAudio({ blob: f }, f.name);
+};
+
+$("rec").onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { $("src").textContent = "Microphone not available or permission denied."; return; }
+  const chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    clearInterval(recTimer);
+    recorder = null;
+    $("rec").classList.remove("on");
+    $("rec").textContent = "● Record again";
+    setAudio({ blob: new Blob(chunks, { type: chunks[0]?.type || "audio/webm" }) }, "Your recording");
+  };
+  recorder.start();
+  const t0 = Date.now();
+  $("rec").classList.add("on");
+  recTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $("rec").textContent = `■ Stop (${s} s)`;
+    if (s >= 60) recorder.stop();
+  }, 250);
+  $("rec").textContent = "■ Stop (0 s)";
+};
+
+// ---- transcribe ---------------------------------------------------------
+$("go").onclick = async () => {
+  if (!current) return;
+  $("go").disabled = true;
+  $("go").innerHTML = '<span class="spinner"></span>Transcribing…';
+  const t0 = performance.now();
+  try {
+    const blob = current.blob || await (await fetch(current.url)).blob();
+    const fd = new FormData();
+    fd.append("audio", blob, current.name.includes(".") ? current.name : "recording.webm");
+    if ($("lang").value) fd.append("lang", $("lang").value);
+    if ($("dialect").value) fd.append("dialect", $("dialect").value);
+    const r = await fetch("/v1/speech-in", { method: "POST", body: fd });
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error || r.statusText);
+    render(body, (performance.now() - t0) / 1000);
+  } catch (e) {
+    $("out").innerHTML = `<div class="note bad">${escapeHtml(e.message)}</div>`;
+  } finally {
+    $("go").textContent = "Transcribe";
+    updateGo();
+  }
+};
+
+const pct = (x) => Math.round(x * 100) + "%";
+const LANG = { de: "German", fr: "French", it: "Italian", en: "English" };
+const SOURCE = { classifier: "detected from audio", ui: "from the picker", language: "from the language", fallback: "region unknown" };
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render(res, seconds) {
+  const d = res.dialect, s = res.stt, rb = res.read_back;
+  const words = res.words || [];
+  const baseText = words.length ? words.map((w) => w.word).join(" ") : res.text;
+  const expected = current.sample?.dialect;
+  const dialectCheck = expected && d.source === "classifier"
+    ? (d.tag === expected ? ` <span style="color:var(--ok)">✓</span>` : ` <span style="color:var(--bad)">✗ expected ${expected}</span>`) : "";
+  const nLow = words.filter((w) => w.flag === "low").length;
+  const transcriptHtml = words.length
+    ? words.map((w, i) => `<span class="w ${w.flag || ""}" data-i="${i}" title="${pct(w.p)} sure · click to hear">${escapeHtml(w.word)}</span>`).join(" ")
+    : escapeHtml(res.text);
+  $("out").innerHTML = `
+    ${rb ? readBackHtml(rb) : ""}
+    <p class="question">“Did I understand you correctly?”</p>
+    <div id="text" class="transcript" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"
+         aria-label="Transcript, editable">${transcriptHtml}</div>
+    <p class="legend"><span class="w low">unsure</span> under 50% · <span class="w check">check</span> under 70% · click a word to hear it · edit anything</p>
+    ${res.needs_confirmation
+      ? `<div class="note warn">Please check: ${rb && rb.uncertain ? "an amount or a “not” was hard to hear" : "low recognition confidence"}.</div>`
+      : `<div class="note ok">Confident transcript${nLow ? `, ${nLow} unsure word${nLow > 1 ? "s" : ""} highlighted` : ""}. The user can still edit it.</div>`}
+    <div class="actions"><button class="btn" id="confirm">Confirm → send to Safety-in</button></div>
+    <div id="next"></div>
+    <div class="chips">
+      <div class="chip"><span>Language</span><b>${LANG[res.language] || res.language}</b><span>${pct(s.language_confidence)}</span></div>
+      <div class="chip"><span>Dialect</span><b>${d.tag} · ${escapeHtml(d.label)}${dialectCheck}</b><span>${pct(d.confidence)} · ${SOURCE[d.source] || d.source}</span></div>
+      <div class="chip"><span>Recognition confidence</span><b>${pct(s.confidence)}</b><span>&nbsp;</span></div>
+      <div class="chip"><span>Dialect voice</span><b>${d.use_for_voice ? "Yes" : "No"}</b><span>${d.use_for_voice ? "confidence > 70%" : "Standard German voice"}</span></div>
+      <div class="chip"><span>Audio / time</span><b>${s.duration_s} s</b><span>answered in ${seconds.toFixed(1)} s</span></div>
+    </div>
+    ${current.sample?.reference ? compareHtml(current.sample.reference, res.text) : ""}
+    <details><summary>Raw response (step 4)</summary><pre>${escapeHtml(JSON.stringify(res, null, 2))}</pre></details>`;
+
+  // Click a word: play exactly that part of the audio.
+  $("text").addEventListener("click", (e) => {
+    const w = words[e.target.dataset?.i];
+    if (!w || w.start == null) return;  // no timestamps from the Nemotron backend
+    const p = $("player");
+    p.currentTime = Math.max(0, w.start - 0.15);
+    p.play();
+    const stop = () => { if (p.currentTime >= w.end + 0.2) { p.pause(); p.removeEventListener("timeupdate", stop); } };
+    p.addEventListener("timeupdate", stop);
+  });
+
+  const send = (readBackConfirmed) => {
+    const text = $("text").innerText.replace(/\s+/g, " ").trim();
+    const payload = { trace_id: res.trace_id, text, language: res.language,
+                      dialect: { tag: d.tag, confidence: d.confidence },
+                      edited_by_user: text !== baseText, read_back_confirmed: readBackConfirmed };
+    $("next").innerHTML = `<details open><summary>What the orchestrator would send to Safety-in (step 6)</summary><pre>${escapeHtml(JSON.stringify(payload, null, 2))}</pre></details>`;
+  };
+  $("confirm").onclick = () => send(false);
+  if (rb) {
+    $("rb-yes").onclick = () => send(true);
+    $("rb-no").onclick = () => {
+      const t = $("text");
+      t.focus();
+      t.scrollIntoView({ behavior: "smooth", block: "center" });
+      $("rb-hint").textContent = "Correct the text below, then press Confirm.";
+    };
+  }
+}
+
+function readBackHtml(rb) {
+  const items = rb.items.map((it) => {
+    const unsure = it.confidence < 0.5 ? " unsure" : "";
+    const tip = `${pct(it.confidence)} sure`;
+    return it.type === "amount"
+      ? `<li class="rb-item${unsure}" title="${tip}"><span class="k">${escapeHtml(it.label || "Amount")}</span> <b>${escapeHtml(it.text)}</b>${unsure ? " · unsure" : ""}</li>`
+      : `<li class="rb-item neg${unsure}" title="${tip}"><span class="k">“${escapeHtml(it.word)}”</span> ${escapeHtml(it.text)}${unsure ? " · unsure" : ""}</li>`;
+  }).join("");
+  return `<div class="readback${rb.uncertain ? " uncertain" : ""}">
+    <p class="lbl">Read-back · what the bot asks before it answers</p>
+    <p class="rb-prompt">${escapeHtml(rb.prompt)}</p>
+    <ul class="rb-items">${items}</ul>
+    <div class="actions"><button class="btn primary-sm" id="rb-yes">Yes, that’s right</button>
+      <button class="btn" id="rb-no">No, let me fix it</button><span class="src" id="rb-hint"></span></div>
+  </div>`;
+}
+
+// Rough visual word comparison against the reference text of a test clip (the eval script is the real score).
+function norm(w) { return w.toLowerCase().replace(/[’'`]/g, "").replace(/[.,!?;:„“"«»()\-–—…]/g, ""); }
+function compareHtml(ref, hyp) {
+  const R = ref.split(/\s+/).filter(Boolean), H = hyp.split(/\s+/).filter(Boolean);
+  const r = R.map(norm), h = H.map(norm);
+  const L = Array.from({ length: r.length + 1 }, () => new Array(h.length + 1).fill(0));
+  for (let i = r.length - 1; i >= 0; i--) for (let j = h.length - 1; j >= 0; j--)
+    L[i][j] = r[i] === h[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const okR = new Set(), okH = new Set();
+  for (let i = 0, j = 0; i < r.length && j < h.length;) {
+    if (r[i] === h[j]) { okR.add(i++); okH.add(j++); } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  const mark = (words, ok, cls) => words.map((w, i) => ok.has(i) ? escapeHtml(w) : `<span class="${cls}">${escapeHtml(w)}</span>`).join(" ");
+  return `<div class="compare">
+    <h2>Compared with the reference (${okR.size} of ${R.length} words match)</h2>
+    <p class="lbl">Reference — <span class="miss">missing or changed</span></p><p>${mark(R, okR, "miss")}</p>
+    <p class="lbl">Transcript — <span class="wrong">different words</span></p><p>${mark(H, okH, "wrong")}</p>
+  </div>`;
+}
+
+checkHealth();
+loadSamples();
+</script>
+</body>
+</html>

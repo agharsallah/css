@@ -1,0 +1,62 @@
+{
+  "model": "Flurin17/nemotron-3.5-transcribe-swiss-german",
+  "css_de_wer": 0.14366197183098592,
+  "files": [
+    {
+      "file": "01_basel_frage01.wav",
+      "dialect": "BS",
+      "text": "Guten Tag. Ich bin hier, weil ich zum ersten Mal selber die Rechnung bezahlen muss und ehrlich gesagt nicht ganz verstehe, wie das läuft. Auf meiner Versicherung steht etwas von Franchise und Selbstbehalt. Können Sie mir bitte einfach erklären, was der Unterschied ist und in welcher Reihenfolge ich diese Beträge bezahlen muss?",
+      "n_e": 7,
+      "n_n": 51
+    },
+    {
+      "file": "02_basel_frage02.wav",
+      "dialect": "BS",
+      "text": "Ich würde gerne prüfen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise beträgt 300 Franken und ich bekomme eine anerkannte Doktorrechnung von 1000 Franken. Wie viel müsste ich in diesem Beispiel selbst bezahlen und wie viel würde die Versicherung übernehmen? Können Sie mir den Rechnungsweg bitte Schritt für Schritt erklären?",
+      "n_e": 6,
+      "n_n": 53
+    },
+    {
+      "file": "05_bern_frage05.wav",
+      "dialect": "BE",
+      "text": "Meine Franchise habe ich ja schon erreicht. Jetzt habe ich nochmals eine Rechnung von der Arztpraxis erhalten. Muss ich diese Rechnung jetzt gar nicht mehr selbst bezahlen oder kommt da doch noch ein Selbstbehalt dazu? Und gibt es eine Grenze, wie viel Selbstbehalt ich im Jahr bezahlen muss?",
+      "n_e": 8,
+      "n_n": 48
+    },
+    {
+      "file": "06_bern_frage06.wav",
+      "dialect": "BE",
+      "text": "Ich war im Dezember beim Arzt und habe die Rechnung erst im Januar erhalten. Im Januar hatte ich dann gleich noch einen zweiten Termin. Ich bin mir nicht sicher, ob die Kosten noch zur Franchise des letzten Jahres zählen oder schon zum neuen Jahr. Können Sie mir erklären, wie das grundsätzlich geregelt ist?",
+      "n_e": 9,
+      "n_n": 52
+    },
+    {
+      "file": "07_wallis_frage07.wav",
+      "dialect": "VS",
+      "text": "Ich kann meine Franchise für nächstes Jahr ändern und überlegen, ob ich eine höhere oder eine tiefere nehmen soll. Ich war dieses Jahr nur selten beim Arzt. Welche Franchise würdet ihr mir empfehlen, damit ich insgesamt möglichst wenig bezahle?",
+      "n_e": 5,
+      "n_n": 39
+    },
+    {
+      "file": "08_wallis_frage08.wav",
+      "dialect": "VS",
+      "text": "Ich habe gerade eine Rechnung bekommen und möchte wissen, wie viel ich selbst bezahlen muss. Ich kenne den Unterschied zwischen Franchise und Selbstbehalt nicht so gut. Könnt ihr mir sagen, was ich bezahlen muss?",
+      "n_e": 6,
+      "n_n": 36
+    },
+    {
+      "file": "09_innerschweiz_frage09.wav",
+      "dialect": "IS",
+      "text": "Entschuldigung, könnten Sie mir das noch einmal einfacher erklären? Diese Versicherungsbegriffe verwirren mich. Vielleicht mit einem Beispiel: Wenn ich eine Rechnung über 1000 Franken habe und meine Franchise 300 Franken ist, was zahle ich zuerst und was übernimmt dann die Versicherung?",
+      "n_e": 6,
+      "n_n": 41
+    },
+    {
+      "file": "10_innerschweiz_frage10.wav",
+      "dialect": "IS",
+      "text": "Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel die CSS davon übernimmt? Ich habe die Rechnung auch vor mir und könnte Ihnen meine Versichertennummer und die Angaben darauf auch vorlesen.",
+      "n_e": 4,
+      "n_n": 35
+    }
+  ]
+}

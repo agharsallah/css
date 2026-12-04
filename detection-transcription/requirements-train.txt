@@ -1,0 +1,12 @@
+# Fine-tuning (src/finetune/): separate venv so the Speech-in runtime stays small.
+# PyTorch with CUDA 12.8 (needed for RTX 50xx; works on A10G/A100 too):
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+#   pip install -r requirements-train.txt
+transformers==5.26.0
+peft==0.22.0
+accelerate==1.16.0
+pyarrow==26.0.1
+av==19.0.2
+numpy==2.5.5
+ctranslate2==4.9.1
+huggingface_hub

@@ -1,0 +1,2970 @@
+{
+  "summary": {
+    "model": "openai/whisper-large-v3",
+    "lid_accuracy": 1.0,
+    "dialect_accuracy_all": 1.0,
+    "dialect_accuracy_swissgerman_loo": 1.0,
+    "dialect_confident_share": 0.75,
+    "wer_all": 0.1575492341356674,
+    "wer_de": 0.18309859154929578,
+    "wer_fr": 0.06862745098039216,
+    "wer_by_dialect": {
+      "BE": 0.17,
+      "BS": 0.25,
+      "IS": 0.15789473684210525,
+      "VS": 0.13333333333333333
+    }
+  },
+  "files": [
+    {
+      "file": "01_basel_frage01.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.9940709471702576,
+      "dialect": "BS",
+      "dialect_conf": 0.9920622110366821,
+      "expected_dialect": "BS",
+      "dialect_scores": {
+        "BE": 0.0008,
+        "BS": 0.9921,
+        "IS": 0.0003,
+        "VS": 0.0069
+      },
+      "stt_confidence": 0.7430078827112334,
+      "wer": 0.29411764705882354,
+      "errors": 15,
+      "ref_words": 51,
+      "reference": "Grüezi. Ich rufe an, weil ich zum ersten Mal selber eine Arztrechnung bezahlen muss und ehrlich gesagt nicht ganz verstehe, wie das funktioniert. Auf meiner Versicherung steht etwas von Franchise und Selbstbehalt. Können Sie mir bitte einfach erklären, was der Unterschied ist und in welcher Reihenfolge ich diese Beträge bezahlen muss?",
+      "hypothesis": "Guten Tag, ich rufe an, weil ich zum ersten Mal eine Saira-Doktorrechnung zahlen muss und er hat gesagt, ich habe ganz verstanden, wie das läuft. Auf meiner Versicherung steht etwas für Franchise und Selbstbehalt. Können Sie mir bitte einfach erklären, was der Unterschied ist und in welcher Reihe ich diese Beträge zahlen muss?",
+      "words": [
+        {
+          "word": "Guten",
+          "p": 0.734,
+          "start": 0.91,
+          "end": 1.37
+        },
+        {
+          "word": "Tag,",
+          "p": 0.656,
+          "start": 1.37,
+          "end": 1.49
+        },
+        {
+          "word": "ich",
+          "p": 0.832,
+          "start": 1.63,
+          "end": 2.21
+        },
+        {
+          "word": "rufe",
+          "p": 0.763,
+          "start": 2.21,
+          "end": 2.43
+        },
+        {
+          "word": "an,",
+          "p": 0.853,
+          "start": 2.43,
+          "end": 2.57
+        },
+        {
+          "word": "weil",
+          "p": 0.91,
+          "start": 2.65,
+          "end": 2.85
+        },
+        {
+          "word": "ich",
+          "p": 0.987,
+          "start": 2.85,
+          "end": 2.97
+        },
+        {
+          "word": "zum",
+          "p": 0.659,
+          "start": 2.97,
+          "end": 3.15
+        },
+        {
+          "word": "ersten",
+          "p": 0.963,
+          "start": 3.15,
+          "end": 3.41
+        },
+        {
+          "word": "Mal",
+          "p": 0.852,
+          "start": 3.41,
+          "end": 3.69
+        },
+        {
+          "word": "eine",
+          "p": 0.407,
+          "start": 3.69,
+          "end": 3.81
+        },
+        {
+          "word": "Saira-Doktorrechnung",
+          "p": 0.463,
+          "start": 3.81,
+          "end": 4.79
+        },
+        {
+          "word": "zahlen",
+          "p": 0.691,
+          "start": 4.79,
+          "end": 5.35
+        },
+        {
+          "word": "muss",
+          "p": 0.891,
+          "start": 5.35,
+          "end": 5.43
+        },
+        {
+          "word": "und",
+          "p": 0.616,
+          "start": 5.43,
+          "end": 5.51
+        },
+        {
+          "word": "er",
+          "p": 0.209,
+          "start": 5.51,
+          "end": 5.65
+        },
+        {
+          "word": "hat",
+          "p": 0.707,
+          "start": 5.65,
+          "end": 5.79
+        },
+        {
+          "word": "gesagt,",
+          "p": 0.782,
+          "start": 5.79,
+          "end": 6.05
+        },
+        {
+          "word": "ich",
+          "p": 0.327,
+          "start": 6.05,
+          "end": 6.17
+        },
+        {
+          "word": "habe",
+          "p": 0.784,
+          "start": 6.17,
+          "end": 6.27
+        },
+        {
+          "word": "ganz",
+          "p": 0.484,
+          "start": 6.27,
+          "end": 6.39
+        },
+        {
+          "word": "verstanden,",
+          "p": 0.78,
+          "start": 6.39,
+          "end": 6.85
+        },
+        {
+          "word": "wie",
+          "p": 0.988,
+          "start": 6.95,
+          "end": 7.43
+        },
+        {
+          "word": "das",
+          "p": 0.834,
+          "start": 7.43,
+          "end": 7.59
+        },
+        {
+          "word": "läuft.",
+          "p": 0.943,
+          "start": 7.59,
+          "end": 7.95
+        },
+        {
+          "word": "Auf",
+          "p": 0.343,
+          "start": 8.5,
+          "end": 8.77
+        },
+        {
+          "word": "meiner",
+          "p": 0.989,
+          "start": 8.77,
+          "end": 9.03
+        },
+        {
+          "word": "Versicherung",
+          "p": 0.996,
+          "start": 9.03,
+          "end": 9.53
+        },
+        {
+          "word": "steht",
+          "p": 0.99,
+          "start": 9.53,
+          "end": 9.73
+        },
+        {
+          "word": "etwas",
+          "p": 0.881,
+          "start": 9.73,
+          "end": 10.11
+        },
+        {
+          "word": "für",
+          "p": 0.445,
+          "start": 10.11,
+          "end": 10.39
+        },
+        {
+          "word": "Franchise",
+          "p": 0.943,
+          "start": 10.39,
+          "end": 10.97
+        },
+        {
+          "word": "und",
+          "p": 0.951,
+          "start": 10.97,
+          "end": 11.31
+        },
+        {
+          "word": "Selbstbehalt.",
+          "p": 0.975,
+          "start": 11.31,
+          "end": 12.17
+        },
+        {
+          "word": "Können",
+          "p": 0.983,
+          "start": 13.07,
+          "end": 13.61
+        },
+        {
+          "word": "Sie",
+          "p": 0.979,
+          "start": 13.61,
+          "end": 13.69
+        },
+        {
+          "word": "mir",
+          "p": 0.939,
+          "start": 13.69,
+          "end": 13.85
+        },
+        {
+          "word": "bitte",
+          "p": 0.969,
+          "start": 13.85,
+          "end": 14.09
+        },
+        {
+          "word": "einfach",
+          "p": 0.713,
+          "start": 14.09,
+          "end": 14.73
+        },
+        {
+          "word": "erklären,",
+          "p": 0.99,
+          "start": 14.73,
+          "end": 15.33
+        },
+        {
+          "word": "was",
+          "p": 0.857,
+          "start": 15.69,
+          "end": 15.99
+        },
+        {
+          "word": "der",
+          "p": 0.986,
+          "start": 15.99,
+          "end": 16.31
+        },
+        {
+          "word": "Unterschied",
+          "p": 0.999,
+          "start": 16.31,
+          "end": 16.73
+        },
+        {
+          "word": "ist",
+          "p": 0.988,
+          "start": 16.73,
+          "end": 17.25
+        },
+        {
+          "word": "und",
+          "p": 0.872,
+          "start": 17.25,
+          "end": 17.61
+        },
+        {
+          "word": "in",
+          "p": 0.974,
+          "start": 17.61,
+          "end": 17.81
+        },
+        {
+          "word": "welcher",
+          "p": 0.934,
+          "start": 17.81,
+          "end": 18.19
+        },
+        {
+          "word": "Reihe",
+          "p": 0.978,
+          "start": 18.19,
+          "end": 18.71
+        },
+        {
+          "word": "ich",
+          "p": 0.38,
+          "start": 18.71,
+          "end": 18.93
+        },
+        {
+          "word": "diese",
+          "p": 0.662,
+          "start": 18.93,
+          "end": 19.39
+        },
+        {
+          "word": "Beträge",
+          "p": 0.978,
+          "start": 19.39,
+          "end": 20.03
+        },
+        {
+          "word": "zahlen",
+          "p": 0.958,
+          "start": 20.03,
+          "end": 20.77
+        },
+        {
+          "word": "muss?",
+          "p": 0.974,
+          "start": 20.77,
+          "end": 20.79
+        }
+      ]
+    },
+    {
+      "file": "02_basel_frage02.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.9908558130264282,
+      "dialect": "BS",
+      "dialect_conf": 0.9959930181503296,
+      "expected_dialect": "BS",
+      "dialect_scores": {
+        "BE": 0.0,
+        "BS": 0.996,
+        "IS": 0.0001,
+        "VS": 0.0039
+      },
+      "stt_confidence": 0.8178596265973377,
+      "wer": 0.20754716981132076,
+      "errors": 11,
+      "ref_words": 53,
+      "reference": "Ich möchte gern prüfen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise beträgt 300 Franken und ich bekomme eine anerkannte Arztrechnung über 1’000 Franken. Wie viel müsste ich in diesem Beispiel selber bezahlen und wie viel würde die Versicherung übernehmen? Können Sie mir den Rechenweg bitte Schritt für Schritt erklären?",
+      "hypothesis": "Ich würde gerne prüfen, ob ich das richtig verstanden habe. Nehmen wir an, mein Franchise ist 300 Franken und ich bekomme eine anerkannte Doktorrechnung von 1000 Franken. Wie viel müsste ich in diesem Beispiel selber zahlen und wie viel die Täterversicherung übernehme? Können Sie mir den Rechnungsweg bitte Schritt für Schritt erklären?",
+      "words": [
+        {
+          "word": "Ich",
+          "p": 0.933,
+          "start": 1.65,
+          "end": 1.95
+        },
+        {
+          "word": "würde",
+          "p": 0.931,
+          "start": 1.95,
+          "end": 2.13
+        },
+        {
+          "word": "gerne",
+          "p": 0.937,
+          "start": 2.13,
+          "end": 2.35
+        },
+        {
+          "word": "prüfen,",
+          "p": 0.883,
+          "start": 2.35,
+          "end": 2.91
+        },
+        {
+          "word": "ob",
+          "p": 0.993,
+          "start": 2.97,
+          "end": 3.25
+        },
+        {
+          "word": "ich",
+          "p": 0.996,
+          "start": 3.25,
+          "end": 3.37
+        },
+        {
+          "word": "das",
+          "p": 0.918,
+          "start": 3.37,
+          "end": 3.49
+        },
+        {
+          "word": "richtig",
+          "p": 0.969,
+          "start": 3.49,
+          "end": 3.73
+        },
+        {
+          "word": "verstanden",
+          "p": 0.983,
+          "start": 3.73,
+          "end": 4.17
+        },
+        {
+          "word": "habe.",
+          "p": 0.984,
+          "start": 4.17,
+          "end": 4.49
+        },
+        {
+          "word": "Nehmen",
+          "p": 0.771,
+          "start": 4.91,
+          "end": 5.43
+        },
+        {
+          "word": "wir",
+          "p": 0.997,
+          "start": 5.43,
+          "end": 5.47
+        },
+        {
+          "word": "an,",
+          "p": 0.471,
+          "start": 5.47,
+          "end": 5.69
+        },
+        {
+          "word": "mein",
+          "p": 0.738,
+          "start": 5.87,
+          "end": 6.09
+        },
+        {
+          "word": "Franchise",
+          "p": 0.871,
+          "start": 6.09,
+          "end": 6.61
+        },
+        {
+          "word": "ist",
+          "p": 0.797,
+          "start": 6.61,
+          "end": 6.85
+        },
+        {
+          "word": "300",
+          "p": 0.915,
+          "start": 6.85,
+          "end": 7.11
+        },
+        {
+          "word": "Franken",
+          "p": 0.88,
+          "start": 7.11,
+          "end": 7.45
+        },
+        {
+          "word": "und",
+          "p": 0.857,
+          "start": 7.45,
+          "end": 7.83
+        },
+        {
+          "word": "ich",
+          "p": 0.996,
+          "start": 7.83,
+          "end": 8.01
+        },
+        {
+          "word": "bekomme",
+          "p": 0.962,
+          "start": 8.01,
+          "end": 8.27
+        },
+        {
+          "word": "eine",
+          "p": 0.988,
+          "start": 8.27,
+          "end": 8.43
+        },
+        {
+          "word": "anerkannte",
+          "p": 0.981,
+          "start": 8.43,
+          "end": 8.99
+        },
+        {
+          "word": "Doktorrechnung",
+          "p": 0.917,
+          "start": 8.99,
+          "end": 9.73
+        },
+        {
+          "word": "von",
+          "p": 0.915,
+          "start": 9.73,
+          "end": 9.79
+        },
+        {
+          "word": "1000",
+          "p": 0.49,
+          "start": 9.79,
+          "end": 10.01
+        },
+        {
+          "word": "Franken.",
+          "p": 0.994,
+          "start": 10.01,
+          "end": 10.33
+        },
+        {
+          "word": "Wie",
+          "p": 0.855,
+          "start": 10.85,
+          "end": 11.37
+        },
+        {
+          "word": "viel",
+          "p": 0.912,
+          "start": 11.37,
+          "end": 11.57
+        },
+        {
+          "word": "müsste",
+          "p": 0.93,
+          "start": 11.57,
+          "end": 11.83
+        },
+        {
+          "word": "ich",
+          "p": 0.999,
+          "start": 11.83,
+          "end": 11.93
+        },
+        {
+          "word": "in",
+          "p": 0.555,
+          "start": 11.93,
+          "end": 12.07
+        },
+        {
+          "word": "diesem",
+          "p": 0.695,
+          "start": 12.07,
+          "end": 12.21
+        },
+        {
+          "word": "Beispiel",
+          "p": 0.978,
+          "start": 12.21,
+          "end": 12.45
+        },
+        {
+          "word": "selber",
+          "p": 0.613,
+          "start": 12.45,
+          "end": 12.81
+        },
+        {
+          "word": "zahlen",
+          "p": 0.846,
+          "start": 12.81,
+          "end": 13.25
+        },
+        {
+          "word": "und",
+          "p": 0.902,
+          "start": 13.25,
+          "end": 13.39
+        },
+        {
+          "word": "wie",
+          "p": 0.994,
+          "start": 13.39,
+          "end": 13.55
+        },
+        {
+          "word": "viel",
+          "p": 0.811,
+          "start": 13.55,
+          "end": 13.85
+        },
+        {
+          "word": "die",
+          "p": 0.234,
+          "start": 13.85,
+          "end": 13.97
+        },
+        {
+          "word": "Täterversicherung",
+          "p": 0.694,
+          "start": 13.97,
+          "end": 14.63
+        },
+        {
+          "word": "übernehme?",
+          "p": 0.909,
+          "start": 14.63,
+          "end": 15.21
+        },
+        {
+          "word": "Können",
+          "p": 0.982,
+          "start": 15.75,
+          "end": 16.27
+        },
+        {
+          "word": "Sie",
+          "p": 0.977,
+          "start": 16.27,
+          "end": 16.39
+        },
+        {
+          "word": "mir",
+          "p": 0.988,
+          "start": 16.39,
+          "end": 16.73
+        },
+        {
+          "word": "den",
+          "p": 0.344,
+          "start": 16.73,
+          "end": 17.03
+        },
+        {
+          "word": "Rechnungsweg",
+          "p": 0.971,
+          "start": 17.03,
+          "end": 17.79
+        },
+        {
+          "word": "bitte",
+          "p": 0.928,
+          "start": 17.79,
+          "end": 18.11
+        },
+        {
+          "word": "Schritt",
+          "p": 0.757,
+          "start": 18.11,
+          "end": 18.45
+        },
+        {
+          "word": "für",
+          "p": 0.971,
+          "start": 18.45,
+          "end": 18.67
+        },
+        {
+          "word": "Schritt",
+          "p": 1.0,
+          "start": 18.67,
+          "end": 18.91
+        },
+        {
+          "word": "erklären?",
+          "p": 0.997,
+          "start": 18.91,
+          "end": 19.17
+        }
+      ]
+    },
+    {
+      "file": "03_french_frage03.wav",
+      "lang": "fr",
+      "expected_lang": "fr",
+      "lid_conf": 0.9990234375,
+      "dialect": "FR",
+      "dialect_conf": 1.0,
+      "expected_dialect": "FR",
+      "dialect_scores": {},
+      "stt_confidence": 0.9037608716423127,
+      "wer": 0.08,
+      "errors": 4,
+      "ref_words": 50,
+      "reference": "J'ai entendu dire qu'après la franchise, il faut encore payer dix pour cent de quote-part. Cela signifie-t-il que ces dix pour cent s'appliquent déjà à la facture entière, ou seulement au montant qui reste après la franchise ? Je voudrais simplement comprendre comment la facture est répartie.",
+      "hypothesis": "J'ai entendu dire qu'après la franchise, il faut encore payer 10% de quote-part. Cela signifie-t-il que ces 10% s'appliquent déjà à la facture entière ou seulement au montant qui reste après la franchise ? Je voudrais simplement comprendre comment la facture est répartie. Merci pour la réponse.",
+      "words": [
+        {
+          "word": "J'ai",
+          "p": 0.969,
+          "start": 0.94,
+          "end": 1.54
+        },
+        {
+          "word": "entendu",
+          "p": 1.0,
+          "start": 1.54,
+          "end": 1.86
+        },
+        {
+          "word": "dire",
+          "p": 1.0,
+          "start": 1.86,
+          "end": 2.42
+        },
+        {
+          "word": "qu'après",
+          "p": 1.0,
+          "start": 2.42,
+          "end": 3.3
+        },
+        {
+          "word": "la",
+          "p": 1.0,
+          "start": 3.3,
+          "end": 3.88
+        },
+        {
+          "word": "franchise,",
+          "p": 0.999,
+          "start": 3.88,
+          "end": 4.3
+        },
+        {
+          "word": "il",
+          "p": 1.0,
+          "start": 4.62,
+          "end": 4.9
+        },
+        {
+          "word": "faut",
+          "p": 1.0,
+          "start": 4.9,
+          "end": 5.1
+        },
+        {
+          "word": "encore",
+          "p": 1.0,
+          "start": 5.1,
+          "end": 5.4
+        },
+        {
+          "word": "payer",
+          "p": 1.0,
+          "start": 5.4,
+          "end": 5.98
+        },
+        {
+          "word": "10%",
+          "p": 0.675,
+          "start": 5.98,
+          "end": 6.96
+        },
+        {
+          "word": "de",
+          "p": 0.894,
+          "start": 6.96,
+          "end": 7.52
+        },
+        {
+          "word": "quote-part.",
+          "p": 0.324,
+          "start": 7.52,
+          "end": 8.12
+        },
+        {
+          "word": "Cela",
+          "p": 0.999,
+          "start": 8.38,
+          "end": 9.04
+        },
+        {
+          "word": "signifie-t-il",
+          "p": 1.0,
+          "start": 9.04,
+          "end": 10.3
+        },
+        {
+          "word": "que",
+          "p": 1.0,
+          "start": 10.3,
+          "end": 10.52
+        },
+        {
+          "word": "ces",
+          "p": 0.735,
+          "start": 10.52,
+          "end": 10.7
+        },
+        {
+          "word": "10%",
+          "p": 0.999,
+          "start": 10.7,
+          "end": 11.82
+        },
+        {
+          "word": "s'appliquent",
+          "p": 0.999,
+          "start": 11.82,
+          "end": 12.62
+        },
+        {
+          "word": "déjà",
+          "p": 1.0,
+          "start": 12.62,
+          "end": 13.06
+        },
+        {
+          "word": "à",
+          "p": 1.0,
+          "start": 13.06,
+          "end": 13.26
+        },
+        {
+          "word": "la",
+          "p": 1.0,
+          "start": 13.26,
+          "end": 13.42
+        },
+        {
+          "word": "facture",
+          "p": 1.0,
+          "start": 13.42,
+          "end": 14.28
+        },
+        {
+          "word": "entière",
+          "p": 0.999,
+          "start": 14.28,
+          "end": 14.84
+        },
+        {
+          "word": "ou",
+          "p": 0.984,
+          "start": 14.84,
+          "end": 15.48
+        },
+        {
+          "word": "seulement",
+          "p": 0.972,
+          "start": 15.48,
+          "end": 16.22
+        },
+        {
+          "word": "au",
+          "p": 0.96,
+          "start": 16.22,
+          "end": 16.38
+        },
+        {
+          "word": "montant",
+          "p": 0.99,
+          "start": 16.38,
+          "end": 17.02
+        },
+        {
+          "word": "qui",
+          "p": 1.0,
+          "start": 17.02,
+          "end": 17.26
+        },
+        {
+          "word": "reste",
+          "p": 1.0,
+          "start": 17.26,
+          "end": 17.56
+        },
+        {
+          "word": "après",
+          "p": 1.0,
+          "start": 17.56,
+          "end": 17.88
+        },
+        {
+          "word": "la",
+          "p": 1.0,
+          "start": 17.88,
+          "end": 18.12
+        },
+        {
+          "word": "franchise",
+          "p": 1.0,
+          "start": 18.12,
+          "end": 18.52
+        },
+        {
+          "word": "?",
+          "p": 0.628,
+          "start": 18.52,
+          "end": 18.98
+        },
+        {
+          "word": "Je",
+          "p": 0.995,
+          "start": 20.02,
+          "end": 20.44
+        },
+        {
+          "word": "voudrais",
+          "p": 0.998,
+          "start": 20.44,
+          "end": 20.74
+        },
+        {
+          "word": "simplement",
+          "p": 0.999,
+          "start": 20.74,
+          "end": 21.18
+        },
+        {
+          "word": "comprendre",
+          "p": 1.0,
+          "start": 21.18,
+          "end": 21.92
+        },
+        {
+          "word": "comment",
+          "p": 1.0,
+          "start": 21.92,
+          "end": 22.34
+        },
+        {
+          "word": "la",
+          "p": 1.0,
+          "start": 22.34,
+          "end": 23.06
+        },
+        {
+          "word": "facture",
+          "p": 1.0,
+          "start": 23.06,
+          "end": 23.92
+        },
+        {
+          "word": "est",
+          "p": 1.0,
+          "start": 23.92,
+          "end": 24.14
+        },
+        {
+          "word": "répartie.",
+          "p": 1.0,
+          "start": 24.14,
+          "end": 25.26
+        },
+        {
+          "word": "Merci",
+          "p": 1.0,
+          "start": 25.98,
+          "end": 26.4
+        },
+        {
+          "word": "pour",
+          "p": 1.0,
+          "start": 26.4,
+          "end": 26.78
+        },
+        {
+          "word": "la",
+          "p": 0.999,
+          "start": 26.78,
+          "end": 26.94
+        },
+        {
+          "word": "réponse.",
+          "p": 1.0,
+          "start": 26.94,
+          "end": 27.22
+        }
+      ]
+    },
+    {
+      "file": "04_french_frage04.wav",
+      "lang": "fr",
+      "expected_lang": "fr",
+      "lid_conf": 0.998046875,
+      "dialect": "FR",
+      "dialect_conf": 1.0,
+      "expected_dialect": "FR",
+      "dialect_scores": {},
+      "stt_confidence": 0.9456259389534494,
+      "wer": 0.057692307692307696,
+      "errors": 3,
+      "ref_words": 52,
+      "reference": "J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allé chez le médecin et je ne sais pas exactement combien de ma franchise il me reste. Dois-je payer ces 200 francs entièrement moi-même, ou l'assurance prend-elle déjà une partie en charge ?",
+      "hypothesis": "J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allée chez le médecin et je ne sais pas exactement combien de ma franchise il me reste. Dois-je payer ces 200 francs entièrement ou moi-même ou l'assurance prend d'elle déjà une partie en charge ?",
+      "words": [
+        {
+          "word": "J'ai",
+          "p": 0.942,
+          "start": 0.62,
+          "end": 1.26
+        },
+        {
+          "word": "reçu",
+          "p": 1.0,
+          "start": 1.26,
+          "end": 1.66
+        },
+        {
+          "word": "une",
+          "p": 1.0,
+          "start": 1.66,
+          "end": 1.82
+        },
+        {
+          "word": "facture",
+          "p": 1.0,
+          "start": 1.82,
+          "end": 2.5
+        },
+        {
+          "word": "de",
+          "p": 0.998,
+          "start": 2.5,
+          "end": 2.62
+        },
+        {
+          "word": "médecin",
+          "p": 1.0,
+          "start": 2.62,
+          "end": 3.44
+        },
+        {
+          "word": "de",
+          "p": 1.0,
+          "start": 3.44,
+          "end": 3.62
+        },
+        {
+          "word": "200",
+          "p": 0.999,
+          "start": 3.62,
+          "end": 4.12
+        },
+        {
+          "word": "francs.",
+          "p": 0.999,
+          "start": 4.12,
+          "end": 4.8
+        },
+        {
+          "word": "Cette",
+          "p": 1.0,
+          "start": 5.02,
+          "end": 5.74
+        },
+        {
+          "word": "année,",
+          "p": 1.0,
+          "start": 5.74,
+          "end": 6.14
+        },
+        {
+          "word": "je",
+          "p": 1.0,
+          "start": 6.14,
+          "end": 6.38
+        },
+        {
+          "word": "suis",
+          "p": 0.998,
+          "start": 6.38,
+          "end": 6.56
+        },
+        {
+          "word": "à",
+          "p": 1.0,
+          "start": 6.56,
+          "end": 6.92
+        },
+        {
+          "word": "peine",
+          "p": 1.0,
+          "start": 6.92,
+          "end": 7.38
+        },
+        {
+          "word": "allée",
+          "p": 0.932,
+          "start": 7.38,
+          "end": 7.92
+        },
+        {
+          "word": "chez",
+          "p": 1.0,
+          "start": 7.92,
+          "end": 8.24
+        },
+        {
+          "word": "le",
+          "p": 1.0,
+          "start": 8.24,
+          "end": 8.48
+        },
+        {
+          "word": "médecin",
+          "p": 1.0,
+          "start": 8.48,
+          "end": 9.02
+        },
+        {
+          "word": "et",
+          "p": 0.991,
+          "start": 9.02,
+          "end": 9.32
+        },
+        {
+          "word": "je",
+          "p": 1.0,
+          "start": 9.32,
+          "end": 9.48
+        },
+        {
+          "word": "ne",
+          "p": 1.0,
+          "start": 9.48,
+          "end": 9.66
+        },
+        {
+          "word": "sais",
+          "p": 1.0,
+          "start": 9.66,
+          "end": 10.02
+        },
+        {
+          "word": "pas",
+          "p": 1.0,
+          "start": 10.02,
+          "end": 10.22
+        },
+        {
+          "word": "exactement",
+          "p": 1.0,
+          "start": 10.22,
+          "end": 10.64
+        },
+        {
+          "word": "combien",
+          "p": 1.0,
+          "start": 10.64,
+          "end": 11.1
+        },
+        {
+          "word": "de",
+          "p": 1.0,
+          "start": 11.1,
+          "end": 11.46
+        },
+        {
+          "word": "ma",
+          "p": 0.982,
+          "start": 11.46,
+          "end": 11.62
+        },
+        {
+          "word": "franchise",
+          "p": 0.997,
+          "start": 11.62,
+          "end": 12.08
+        },
+        {
+          "word": "il",
+          "p": 0.931,
+          "start": 12.08,
+          "end": 12.34
+        },
+        {
+          "word": "me",
+          "p": 1.0,
+          "start": 12.34,
+          "end": 12.52
+        },
+        {
+          "word": "reste.",
+          "p": 1.0,
+          "start": 12.52,
+          "end": 12.82
+        },
+        {
+          "word": "Dois-je",
+          "p": 0.994,
+          "start": 13.02,
+          "end": 13.74
+        },
+        {
+          "word": "payer",
+          "p": 1.0,
+          "start": 13.74,
+          "end": 13.98
+        },
+        {
+          "word": "ces",
+          "p": 0.999,
+          "start": 13.98,
+          "end": 14.34
+        },
+        {
+          "word": "200",
+          "p": 1.0,
+          "start": 14.34,
+          "end": 15.04
+        },
+        {
+          "word": "francs",
+          "p": 1.0,
+          "start": 15.04,
+          "end": 15.82
+        },
+        {
+          "word": "entièrement",
+          "p": 1.0,
+          "start": 15.82,
+          "end": 16.28
+        },
+        {
+          "word": "ou",
+          "p": 0.636,
+          "start": 16.28,
+          "end": 16.74
+        },
+        {
+          "word": "moi-même",
+          "p": 0.942,
+          "start": 16.74,
+          "end": 17.6
+        },
+        {
+          "word": "ou",
+          "p": 0.777,
+          "start": 17.6,
+          "end": 18.04
+        },
+        {
+          "word": "l'assurance",
+          "p": 0.999,
+          "start": 18.04,
+          "end": 18.62
+        },
+        {
+          "word": "prend",
+          "p": 0.989,
+          "start": 18.62,
+          "end": 18.96
+        },
+        {
+          "word": "d'elle",
+          "p": 0.796,
+          "start": 18.96,
+          "end": 19.44
+        },
+        {
+          "word": "déjà",
+          "p": 0.995,
+          "start": 19.44,
+          "end": 19.96
+        },
+        {
+          "word": "une",
+          "p": 1.0,
+          "start": 19.96,
+          "end": 20.16
+        },
+        {
+          "word": "partie",
+          "p": 1.0,
+          "start": 20.16,
+          "end": 20.46
+        },
+        {
+          "word": "en",
+          "p": 1.0,
+          "start": 20.46,
+          "end": 20.88
+        },
+        {
+          "word": "charge",
+          "p": 1.0,
+          "start": 20.88,
+          "end": 21.2
+        },
+        {
+          "word": "?",
+          "p": 0.771,
+          "start": 21.2,
+          "end": 21.5
+        }
+      ]
+    },
+    {
+      "file": "05_bern_frage05.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.9973531365394592,
+      "dialect": "BE",
+      "dialect_conf": 0.6889016628265381,
+      "expected_dialect": "BE",
+      "dialect_scores": {
+        "BE": 0.6889,
+        "BS": 0.0126,
+        "IS": 0.0513,
+        "VS": 0.2473
+      },
+      "stt_confidence": 0.765938839661769,
+      "wer": 0.1875,
+      "errors": 9,
+      "ref_words": 48,
+      "reference": "Meine Franchise habe ich dieses Jahr bereits erreicht. Jetzt habe ich eine weitere Rechnung von der Arztpraxis erhalten. Muss ich diese Rechnung jetzt gar nicht mehr selber bezahlen, oder kommt trotzdem noch ein Selbstbehalt dazu? Und gibt es eine Grenze, wie viel Selbstbehalt ich im Jahr bezahlen muss?",
+      "hypothesis": "Meine Franchise habe ich ja schon erreicht. Jetzt habe ich nochmals eine Rechnung von Arztpraxis bekommen. Muss ich diese Rechnung jetzt gar nicht mehr selbst bezahlen oder kommt da trotzdem noch ein Selbstbehalt dazu? Und gibt es eine Grenze, wie viel Selbstbehalt ich im Jahr bezahlen muss?",
+      "words": [
+        {
+          "word": "Meine",
+          "p": 0.762,
+          "start": 0.43,
+          "end": 0.93
+        },
+        {
+          "word": "Franchise",
+          "p": 0.91,
+          "start": 0.93,
+          "end": 1.47
+        },
+        {
+          "word": "habe",
+          "p": 0.599,
+          "start": 1.47,
+          "end": 1.67
+        },
+        {
+          "word": "ich",
+          "p": 0.987,
+          "start": 1.67,
+          "end": 1.85
+        },
+        {
+          "word": "ja",
+          "p": 0.671,
+          "start": 1.85,
+          "end": 1.93
+        },
+        {
+          "word": "schon",
+          "p": 0.796,
+          "start": 1.93,
+          "end": 2.15
+        },
+        {
+          "word": "erreicht.",
+          "p": 0.71,
+          "start": 2.15,
+          "end": 2.49
+        },
+        {
+          "word": "Jetzt",
+          "p": 0.833,
+          "start": 2.93,
+          "end": 3.21
+        },
+        {
+          "word": "habe",
+          "p": 0.872,
+          "start": 3.21,
+          "end": 3.37
+        },
+        {
+          "word": "ich",
+          "p": 0.994,
+          "start": 3.37,
+          "end": 3.55
+        },
+        {
+          "word": "nochmals",
+          "p": 0.715,
+          "start": 3.55,
+          "end": 3.89
+        },
+        {
+          "word": "eine",
+          "p": 0.991,
+          "start": 3.89,
+          "end": 4.07
+        },
+        {
+          "word": "Rechnung",
+          "p": 0.99,
+          "start": 4.07,
+          "end": 4.43
+        },
+        {
+          "word": "von",
+          "p": 0.587,
+          "start": 4.43,
+          "end": 4.49
+        },
+        {
+          "word": "Arztpraxis",
+          "p": 0.947,
+          "start": 4.49,
+          "end": 5.15
+        },
+        {
+          "word": "bekommen.",
+          "p": 0.455,
+          "start": 5.15,
+          "end": 5.39
+        },
+        {
+          "word": "Muss",
+          "p": 0.975,
+          "start": 5.73,
+          "end": 6.05
+        },
+        {
+          "word": "ich",
+          "p": 0.996,
+          "start": 6.05,
+          "end": 6.19
+        },
+        {
+          "word": "diese",
+          "p": 0.718,
+          "start": 6.19,
+          "end": 6.27
+        },
+        {
+          "word": "Rechnung",
+          "p": 0.977,
+          "start": 6.27,
+          "end": 6.69
+        },
+        {
+          "word": "jetzt",
+          "p": 0.521,
+          "start": 6.69,
+          "end": 6.81
+        },
+        {
+          "word": "gar",
+          "p": 0.901,
+          "start": 6.81,
+          "end": 7.13
+        },
+        {
+          "word": "nicht",
+          "p": 0.987,
+          "start": 7.13,
+          "end": 7.41
+        },
+        {
+          "word": "mehr",
+          "p": 0.947,
+          "start": 7.41,
+          "end": 7.61
+        },
+        {
+          "word": "selbst",
+          "p": 0.471,
+          "start": 7.61,
+          "end": 7.79
+        },
+        {
+          "word": "bezahlen",
+          "p": 0.892,
+          "start": 7.79,
+          "end": 8.21
+        },
+        {
+          "word": "oder",
+          "p": 0.417,
+          "start": 8.21,
+          "end": 8.73
+        },
+        {
+          "word": "kommt",
+          "p": 0.909,
+          "start": 8.73,
+          "end": 9.01
+        },
+        {
+          "word": "da",
+          "p": 0.616,
+          "start": 9.01,
+          "end": 9.23
+        },
+        {
+          "word": "trotzdem",
+          "p": 0.513,
+          "start": 9.23,
+          "end": 9.41
+        },
+        {
+          "word": "noch",
+          "p": 0.764,
+          "start": 9.41,
+          "end": 9.59
+        },
+        {
+          "word": "ein",
+          "p": 0.735,
+          "start": 9.59,
+          "end": 9.65
+        },
+        {
+          "word": "Selbstbehalt",
+          "p": 0.977,
+          "start": 9.65,
+          "end": 10.09
+        },
+        {
+          "word": "dazu?",
+          "p": 0.709,
+          "start": 10.09,
+          "end": 10.33
+        },
+        {
+          "word": "Und",
+          "p": 0.762,
+          "start": 10.67,
+          "end": 11.05
+        },
+        {
+          "word": "gibt",
+          "p": 0.98,
+          "start": 11.05,
+          "end": 11.23
+        },
+        {
+          "word": "es",
+          "p": 0.977,
+          "start": 11.23,
+          "end": 11.31
+        },
+        {
+          "word": "eine",
+          "p": 0.966,
+          "start": 11.31,
+          "end": 11.41
+        },
+        {
+          "word": "Grenze,",
+          "p": 0.995,
+          "start": 11.41,
+          "end": 12.05
+        },
+        {
+          "word": "wie",
+          "p": 0.959,
+          "start": 12.09,
+          "end": 12.25
+        },
+        {
+          "word": "viel",
+          "p": 0.719,
+          "start": 12.25,
+          "end": 12.41
+        },
+        {
+          "word": "Selbstbehalt",
+          "p": 0.992,
+          "start": 12.41,
+          "end": 13.05
+        },
+        {
+          "word": "ich",
+          "p": 0.894,
+          "start": 13.05,
+          "end": 13.57
+        },
+        {
+          "word": "im",
+          "p": 0.921,
+          "start": 13.57,
+          "end": 13.81
+        },
+        {
+          "word": "Jahr",
+          "p": 0.995,
+          "start": 13.81,
+          "end": 14.03
+        },
+        {
+          "word": "bezahlen",
+          "p": 0.82,
+          "start": 14.03,
+          "end": 14.51
+        },
+        {
+          "word": "muss?",
+          "p": 0.977,
+          "start": 14.51,
+          "end": 14.61
+        }
+      ]
+    },
+    {
+      "file": "06_bern_frage06.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.9989575147628784,
+      "dialect": "BE",
+      "dialect_conf": 0.7562519907951355,
+      "expected_dialect": "BE",
+      "dialect_scores": {
+        "BE": 0.7563,
+        "BS": 0.0037,
+        "IS": 0.2249,
+        "VS": 0.0151
+      },
+      "stt_confidence": 0.8583031153314044,
+      "wer": 0.15384615384615385,
+      "errors": 8,
+      "ref_words": 52,
+      "reference": "Ich war im Dezember beim Arzt und die Rechnung habe ich erst im Januar erhalten. Im Januar hatte ich dann gleich noch einen zweiten Termin. Ich bin unsicher, ob diese Kosten noch zur Franchise vom letzten Jahr zählen oder schon zum neuen Jahr. Können Sie mir erklären, wie das grundsätzlich geregelt ist?",
+      "hypothesis": "Ich war im Dezember beim Arzt und die Rechnung habe ich erst im Januar bekommen. Im Januar hatte ich dann gerade noch einen zweiten Termin. Ich bin mir nicht sicher, ob die Kosten noch zur Franchise vom letzten Jahr zählen oder schon zum neuen Jahr. Könnt ihr mir erklären, wie das grundsätzlich geregelt ist?",
+      "words": [
+        {
+          "word": "Ich",
+          "p": 0.916,
+          "start": 0.5,
+          "end": 0.96
+        },
+        {
+          "word": "war",
+          "p": 0.951,
+          "start": 0.96,
+          "end": 1.22
+        },
+        {
+          "word": "im",
+          "p": 0.936,
+          "start": 1.22,
+          "end": 1.36
+        },
+        {
+          "word": "Dezember",
+          "p": 0.997,
+          "start": 1.36,
+          "end": 2.22
+        },
+        {
+          "word": "beim",
+          "p": 0.82,
+          "start": 2.22,
+          "end": 2.52
+        },
+        {
+          "word": "Arzt",
+          "p": 0.999,
+          "start": 2.52,
+          "end": 3.14
+        },
+        {
+          "word": "und",
+          "p": 0.847,
+          "start": 3.14,
+          "end": 3.52
+        },
+        {
+          "word": "die",
+          "p": 0.503,
+          "start": 3.52,
+          "end": 3.78
+        },
+        {
+          "word": "Rechnung",
+          "p": 0.992,
+          "start": 3.78,
+          "end": 4.28
+        },
+        {
+          "word": "habe",
+          "p": 0.557,
+          "start": 4.28,
+          "end": 4.38
+        },
+        {
+          "word": "ich",
+          "p": 0.993,
+          "start": 4.38,
+          "end": 4.54
+        },
+        {
+          "word": "erst",
+          "p": 0.992,
+          "start": 4.54,
+          "end": 4.72
+        },
+        {
+          "word": "im",
+          "p": 0.998,
+          "start": 4.72,
+          "end": 4.86
+        },
+        {
+          "word": "Januar",
+          "p": 0.998,
+          "start": 4.86,
+          "end": 5.26
+        },
+        {
+          "word": "bekommen.",
+          "p": 0.777,
+          "start": 5.26,
+          "end": 5.48
+        },
+        {
+          "word": "Im",
+          "p": 0.985,
+          "start": 5.92,
+          "end": 6.24
+        },
+        {
+          "word": "Januar",
+          "p": 0.999,
+          "start": 6.24,
+          "end": 6.74
+        },
+        {
+          "word": "hatte",
+          "p": 0.965,
+          "start": 6.74,
+          "end": 6.92
+        },
+        {
+          "word": "ich",
+          "p": 0.998,
+          "start": 6.92,
+          "end": 7.08
+        },
+        {
+          "word": "dann",
+          "p": 0.634,
+          "start": 7.08,
+          "end": 7.14
+        },
+        {
+          "word": "gerade",
+          "p": 0.623,
+          "start": 7.14,
+          "end": 7.36
+        },
+        {
+          "word": "noch",
+          "p": 0.978,
+          "start": 7.36,
+          "end": 7.52
+        },
+        {
+          "word": "einen",
+          "p": 0.989,
+          "start": 7.52,
+          "end": 7.62
+        },
+        {
+          "word": "zweiten",
+          "p": 0.994,
+          "start": 7.62,
+          "end": 7.86
+        },
+        {
+          "word": "Termin.",
+          "p": 0.997,
+          "start": 7.86,
+          "end": 8.58
+        },
+        {
+          "word": "Ich",
+          "p": 0.997,
+          "start": 9.02,
+          "end": 9.54
+        },
+        {
+          "word": "bin",
+          "p": 0.999,
+          "start": 9.54,
+          "end": 9.64
+        },
+        {
+          "word": "mir",
+          "p": 1.0,
+          "start": 9.64,
+          "end": 9.78
+        },
+        {
+          "word": "nicht",
+          "p": 0.993,
+          "start": 9.78,
+          "end": 9.96
+        },
+        {
+          "word": "sicher,",
+          "p": 0.998,
+          "start": 9.96,
+          "end": 10.46
+        },
+        {
+          "word": "ob",
+          "p": 1.0,
+          "start": 10.58,
+          "end": 10.74
+        },
+        {
+          "word": "die",
+          "p": 0.616,
+          "start": 10.74,
+          "end": 10.92
+        },
+        {
+          "word": "Kosten",
+          "p": 0.995,
+          "start": 10.92,
+          "end": 11.34
+        },
+        {
+          "word": "noch",
+          "p": 0.996,
+          "start": 11.34,
+          "end": 11.86
+        },
+        {
+          "word": "zur",
+          "p": 0.971,
+          "start": 11.86,
+          "end": 12.08
+        },
+        {
+          "word": "Franchise",
+          "p": 0.988,
+          "start": 12.08,
+          "end": 12.76
+        },
+        {
+          "word": "vom",
+          "p": 0.667,
+          "start": 12.76,
+          "end": 12.92
+        },
+        {
+          "word": "letzten",
+          "p": 0.999,
+          "start": 12.92,
+          "end": 13.22
+        },
+        {
+          "word": "Jahr",
+          "p": 0.998,
+          "start": 13.22,
+          "end": 13.68
+        },
+        {
+          "word": "zählen",
+          "p": 0.998,
+          "start": 13.68,
+          "end": 14.24
+        },
+        {
+          "word": "oder",
+          "p": 0.972,
+          "start": 14.24,
+          "end": 14.74
+        },
+        {
+          "word": "schon",
+          "p": 0.995,
+          "start": 14.74,
+          "end": 14.96
+        },
+        {
+          "word": "zum",
+          "p": 0.999,
+          "start": 14.96,
+          "end": 15.22
+        },
+        {
+          "word": "neuen",
+          "p": 0.995,
+          "start": 15.22,
+          "end": 15.52
+        },
+        {
+          "word": "Jahr.",
+          "p": 0.999,
+          "start": 15.52,
+          "end": 15.86
+        },
+        {
+          "word": "Könnt",
+          "p": 0.865,
+          "start": 16.28,
+          "end": 16.8
+        },
+        {
+          "word": "ihr",
+          "p": 0.974,
+          "start": 16.8,
+          "end": 16.9
+        },
+        {
+          "word": "mir",
+          "p": 1.0,
+          "start": 16.9,
+          "end": 17.08
+        },
+        {
+          "word": "erklären,",
+          "p": 0.998,
+          "start": 17.08,
+          "end": 17.44
+        },
+        {
+          "word": "wie",
+          "p": 1.0,
+          "start": 17.72,
+          "end": 17.8
+        },
+        {
+          "word": "das",
+          "p": 0.997,
+          "start": 17.8,
+          "end": 17.9
+        },
+        {
+          "word": "grundsätzlich",
+          "p": 1.0,
+          "start": 17.9,
+          "end": 18.82
+        },
+        {
+          "word": "geregelt",
+          "p": 0.999,
+          "start": 18.82,
+          "end": 19.38
+        },
+        {
+          "word": "ist?",
+          "p": 1.0,
+          "start": 19.38,
+          "end": 19.6
+        }
+      ]
+    },
+    {
+      "file": "07_wallis_frage07.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.996978223323822,
+      "dialect": "VS",
+      "dialect_conf": 0.94307541847229,
+      "expected_dialect": "VS",
+      "dialect_scores": {
+        "BE": 0.0491,
+        "BS": 0.0049,
+        "IS": 0.0029,
+        "VS": 0.9431
+      },
+      "stt_confidence": 0.8354308557441573,
+      "wer": 0.15384615384615385,
+      "errors": 6,
+      "ref_words": 39,
+      "reference": "Ich kann meine Franchise fürs nächste Jahr ändern und überlege, ob ich eine höhere oder eine tiefere nehmen soll. Ich war dieses Jahr nur selten beim Arzt. Welche Franchise würden Sie mir empfehlen, damit ich insgesamt möglichst wenig bezahle?",
+      "hypothesis": "Ich kann meine Franchise für nächstes Jahr ändern und überlegen, ob ich eine höhere oder eine tiefere nehmen soll. Ich war dieses Jahr nur selten beim Doktor. Welche Franchise würdet ihr mir empfehlen, damit ich insgesamt möglichst wenig bezahle?",
+      "words": [
+        {
+          "word": "Ich",
+          "p": 0.93,
+          "start": 0.69,
+          "end": 1.17
+        },
+        {
+          "word": "kann",
+          "p": 0.787,
+          "start": 1.17,
+          "end": 1.31
+        },
+        {
+          "word": "meine",
+          "p": 0.91,
+          "start": 1.31,
+          "end": 1.53
+        },
+        {
+          "word": "Franchise",
+          "p": 0.915,
+          "start": 1.53,
+          "end": 2.29
+        },
+        {
+          "word": "für",
+          "p": 0.203,
+          "start": 2.29,
+          "end": 2.57
+        },
+        {
+          "word": "nächstes",
+          "p": 0.788,
+          "start": 2.57,
+          "end": 2.93
+        },
+        {
+          "word": "Jahr",
+          "p": 0.997,
+          "start": 2.93,
+          "end": 3.07
+        },
+        {
+          "word": "ändern",
+          "p": 0.935,
+          "start": 3.07,
+          "end": 3.37
+        },
+        {
+          "word": "und",
+          "p": 0.973,
+          "start": 3.37,
+          "end": 3.63
+        },
+        {
+          "word": "überlegen,",
+          "p": 0.967,
+          "start": 3.63,
+          "end": 4.07
+        },
+        {
+          "word": "ob",
+          "p": 0.988,
+          "start": 4.33,
+          "end": 4.91
+        },
+        {
+          "word": "ich",
+          "p": 0.995,
+          "start": 4.91,
+          "end": 5.07
+        },
+        {
+          "word": "eine",
+          "p": 0.697,
+          "start": 5.07,
+          "end": 5.23
+        },
+        {
+          "word": "höhere",
+          "p": 0.835,
+          "start": 5.23,
+          "end": 5.75
+        },
+        {
+          "word": "oder",
+          "p": 0.984,
+          "start": 5.75,
+          "end": 5.95
+        },
+        {
+          "word": "eine",
+          "p": 0.78,
+          "start": 5.95,
+          "end": 6.09
+        },
+        {
+          "word": "tiefere",
+          "p": 0.844,
+          "start": 6.09,
+          "end": 6.65
+        },
+        {
+          "word": "nehmen",
+          "p": 0.861,
+          "start": 6.65,
+          "end": 6.81
+        },
+        {
+          "word": "soll.",
+          "p": 0.977,
+          "start": 6.81,
+          "end": 7.17
+        },
+        {
+          "word": "Ich",
+          "p": 0.961,
+          "start": 7.87,
+          "end": 8.49
+        },
+        {
+          "word": "war",
+          "p": 0.977,
+          "start": 8.49,
+          "end": 8.69
+        },
+        {
+          "word": "dieses",
+          "p": 0.984,
+          "start": 8.69,
+          "end": 8.83
+        },
+        {
+          "word": "Jahr",
+          "p": 0.999,
+          "start": 8.83,
+          "end": 9.11
+        },
+        {
+          "word": "nur",
+          "p": 0.912,
+          "start": 9.11,
+          "end": 9.33
+        },
+        {
+          "word": "selten",
+          "p": 0.998,
+          "start": 9.33,
+          "end": 9.89
+        },
+        {
+          "word": "beim",
+          "p": 0.827,
+          "start": 9.89,
+          "end": 10.03
+        },
+        {
+          "word": "Doktor.",
+          "p": 0.874,
+          "start": 10.03,
+          "end": 10.57
+        },
+        {
+          "word": "Welche",
+          "p": 0.995,
+          "start": 11.03,
+          "end": 11.65
+        },
+        {
+          "word": "Franchise",
+          "p": 0.99,
+          "start": 11.65,
+          "end": 12.21
+        },
+        {
+          "word": "würdet",
+          "p": 0.975,
+          "start": 12.21,
+          "end": 12.65
+        },
+        {
+          "word": "ihr",
+          "p": 0.937,
+          "start": 12.65,
+          "end": 12.85
+        },
+        {
+          "word": "mir",
+          "p": 0.984,
+          "start": 12.85,
+          "end": 13.17
+        },
+        {
+          "word": "empfehlen,",
+          "p": 0.999,
+          "start": 13.17,
+          "end": 13.85
+        },
+        {
+          "word": "damit",
+          "p": 0.995,
+          "start": 13.93,
+          "end": 14.43
+        },
+        {
+          "word": "ich",
+          "p": 0.998,
+          "start": 14.43,
+          "end": 14.71
+        },
+        {
+          "word": "insgesamt",
+          "p": 0.995,
+          "start": 14.71,
+          "end": 15.35
+        },
+        {
+          "word": "möglichst",
+          "p": 0.984,
+          "start": 15.35,
+          "end": 15.99
+        },
+        {
+          "word": "wenig",
+          "p": 0.996,
+          "start": 15.99,
+          "end": 16.47
+        },
+        {
+          "word": "bezahle?",
+          "p": 0.947,
+          "start": 16.47,
+          "end": 17.17
+        }
+      ]
+    },
+    {
+      "file": "08_wallis_frage08.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.9975984692573547,
+      "dialect": "VS",
+      "dialect_conf": 0.5585259795188904,
+      "expected_dialect": "VS",
+      "dialect_scores": {
+        "BE": 0.0021,
+        "BS": 0.4394,
+        "IS": 0.0,
+        "VS": 0.5585
+      },
+      "stt_confidence": 0.7971621284295074,
+      "wer": 0.1111111111111111,
+      "errors": 4,
+      "ref_words": 36,
+      "reference": "Ich habe gerade eine Rechnung bekommen und möchte wissen, wie viel ich davon selber zahlen muss. Ich kenne aber den Unterschied zwischen Franchise und Selbstbehalt nicht so gut. Können Sie mir sagen, was ich bezahlen muss?",
+      "hypothesis": "Ich habe gerade eine Rechnung erhalten und möchte wissen, wie viel ich davon selber bezahlen muss. Ich kenne aber den Unterschied zwischen Franchise und Selbstbehalt nicht so gut. Könnt ihr mir sagen, was ich bezahlen muss?",
+      "words": [
+        {
+          "word": "Ich",
+          "p": 0.903,
+          "start": 1.58,
+          "end": 1.9
+        },
+        {
+          "word": "habe",
+          "p": 0.761,
+          "start": 1.9,
+          "end": 2.0
+        },
+        {
+          "word": "gerade",
+          "p": 0.591,
+          "start": 2.0,
+          "end": 2.18
+        },
+        {
+          "word": "eine",
+          "p": 0.967,
+          "start": 2.18,
+          "end": 2.3
+        },
+        {
+          "word": "Rechnung",
+          "p": 0.993,
+          "start": 2.3,
+          "end": 2.86
+        },
+        {
+          "word": "erhalten",
+          "p": 0.497,
+          "start": 2.86,
+          "end": 3.1
+        },
+        {
+          "word": "und",
+          "p": 0.924,
+          "start": 3.1,
+          "end": 3.52
+        },
+        {
+          "word": "möchte",
+          "p": 0.365,
+          "start": 3.52,
+          "end": 3.7
+        },
+        {
+          "word": "wissen,",
+          "p": 0.995,
+          "start": 3.7,
+          "end": 4.1
+        },
+        {
+          "word": "wie",
+          "p": 0.972,
+          "start": 4.4,
+          "end": 5.06
+        },
+        {
+          "word": "viel",
+          "p": 0.612,
+          "start": 5.06,
+          "end": 5.32
+        },
+        {
+          "word": "ich",
+          "p": 0.975,
+          "start": 5.32,
+          "end": 5.56
+        },
+        {
+          "word": "davon",
+          "p": 0.926,
+          "start": 5.56,
+          "end": 5.86
+        },
+        {
+          "word": "selber",
+          "p": 0.535,
+          "start": 5.86,
+          "end": 6.28
+        },
+        {
+          "word": "bezahlen",
+          "p": 0.801,
+          "start": 6.28,
+          "end": 6.68
+        },
+        {
+          "word": "muss.",
+          "p": 0.74,
+          "start": 6.68,
+          "end": 6.94
+        },
+        {
+          "word": "Ich",
+          "p": 0.95,
+          "start": 7.96,
+          "end": 8.56
+        },
+        {
+          "word": "kenne",
+          "p": 0.99,
+          "start": 8.56,
+          "end": 8.94
+        },
+        {
+          "word": "aber",
+          "p": 0.844,
+          "start": 8.94,
+          "end": 9.14
+        },
+        {
+          "word": "den",
+          "p": 0.959,
+          "start": 9.14,
+          "end": 9.4
+        },
+        {
+          "word": "Unterschied",
+          "p": 0.995,
+          "start": 9.4,
+          "end": 9.94
+        },
+        {
+          "word": "zwischen",
+          "p": 0.988,
+          "start": 9.94,
+          "end": 10.38
+        },
+        {
+          "word": "Franchise",
+          "p": 0.935,
+          "start": 10.38,
+          "end": 11.14
+        },
+        {
+          "word": "und",
+          "p": 0.989,
+          "start": 11.14,
+          "end": 11.44
+        },
+        {
+          "word": "Selbstbehalt",
+          "p": 0.939,
+          "start": 11.44,
+          "end": 12.18
+        },
+        {
+          "word": "nicht",
+          "p": 0.978,
+          "start": 12.18,
+          "end": 12.44
+        },
+        {
+          "word": "so",
+          "p": 0.939,
+          "start": 12.44,
+          "end": 12.62
+        },
+        {
+          "word": "gut.",
+          "p": 0.982,
+          "start": 12.62,
+          "end": 12.88
+        },
+        {
+          "word": "Könnt",
+          "p": 0.951,
+          "start": 13.08,
+          "end": 13.68
+        },
+        {
+          "word": "ihr",
+          "p": 0.874,
+          "start": 13.68,
+          "end": 13.8
+        },
+        {
+          "word": "mir",
+          "p": 0.996,
+          "start": 13.8,
+          "end": 13.96
+        },
+        {
+          "word": "sagen,",
+          "p": 0.902,
+          "start": 13.96,
+          "end": 14.4
+        },
+        {
+          "word": "was",
+          "p": 0.976,
+          "start": 14.54,
+          "end": 14.86
+        },
+        {
+          "word": "ich",
+          "p": 0.999,
+          "start": 14.86,
+          "end": 15.02
+        },
+        {
+          "word": "bezahlen",
+          "p": 0.949,
+          "start": 15.02,
+          "end": 15.34
+        },
+        {
+          "word": "muss?",
+          "p": 0.959,
+          "start": 15.34,
+          "end": 15.62
+        }
+      ]
+    },
+    {
+      "file": "09_innerschweiz_frage09.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.9964715838432312,
+      "dialect": "IS",
+      "dialect_conf": 0.9308045506477356,
+      "expected_dialect": "IS",
+      "dialect_scores": {
+        "BE": 0.0615,
+        "BS": 0.0075,
+        "IS": 0.9308,
+        "VS": 0.0003
+      },
+      "stt_confidence": 0.7558853975619462,
+      "wer": 0.17073170731707318,
+      "errors": 7,
+      "ref_words": 41,
+      "reference": "Entschuldigung, könnten Sie mir das nochmals etwas einfacher erklären? Diese Versicherungsbegriffe verwirren mich. Vielleicht mit einem Beispiel: Wenn ich eine Rechnung über 1’000 Franken habe und meine Franchise 300 Franken beträgt, was zahle zuerst ich und was übernimmt danach die Versicherung?",
+      "hypothesis": "Entschuldigung, könnten Sie mir das noch mal einfacher erklären? Diese Versicherungsbegriffe verwirren mich. Vielleicht mit einem Beispiel. Wenn ich eine Rechnung über 1'000 Franken habe und meine Franchise 300 Franken ist, was zahle ich zuerst und was nimmt dann die Versicherung?",
+      "words": [
+        {
+          "word": "Entschuldigung,",
+          "p": 0.975,
+          "start": 0.68,
+          "end": 1.28
+        },
+        {
+          "word": "könnten",
+          "p": 0.522,
+          "start": 1.32,
+          "end": 1.54
+        },
+        {
+          "word": "Sie",
+          "p": 0.987,
+          "start": 1.54,
+          "end": 1.92
+        },
+        {
+          "word": "mir",
+          "p": 0.945,
+          "start": 1.92,
+          "end": 2.14
+        },
+        {
+          "word": "das",
+          "p": 0.927,
+          "start": 2.14,
+          "end": 2.3
+        },
+        {
+          "word": "noch",
+          "p": 0.697,
+          "start": 2.3,
+          "end": 2.44
+        },
+        {
+          "word": "mal",
+          "p": 0.364,
+          "start": 2.44,
+          "end": 2.62
+        },
+        {
+          "word": "einfacher",
+          "p": 0.965,
+          "start": 2.62,
+          "end": 3.24
+        },
+        {
+          "word": "erklären?",
+          "p": 0.996,
+          "start": 3.24,
+          "end": 3.62
+        },
+        {
+          "word": "Diese",
+          "p": 0.373,
+          "start": 4.14,
+          "end": 4.7
+        },
+        {
+          "word": "Versicherungsbegriffe",
+          "p": 0.993,
+          "start": 4.7,
+          "end": 5.76
+        },
+        {
+          "word": "verwirren",
+          "p": 0.994,
+          "start": 5.76,
+          "end": 6.2
+        },
+        {
+          "word": "mich.",
+          "p": 0.999,
+          "start": 6.2,
+          "end": 6.6
+        },
+        {
+          "word": "Vielleicht",
+          "p": 0.907,
+          "start": 6.84,
+          "end": 7.14
+        },
+        {
+          "word": "mit",
+          "p": 0.737,
+          "start": 7.14,
+          "end": 7.34
+        },
+        {
+          "word": "einem",
+          "p": 0.954,
+          "start": 7.34,
+          "end": 7.52
+        },
+        {
+          "word": "Beispiel.",
+          "p": 0.998,
+          "start": 7.52,
+          "end": 8.14
+        },
+        {
+          "word": "Wenn",
+          "p": 0.971,
+          "start": 8.52,
+          "end": 9.08
+        },
+        {
+          "word": "ich",
+          "p": 0.982,
+          "start": 9.08,
+          "end": 9.24
+        },
+        {
+          "word": "eine",
+          "p": 0.969,
+          "start": 9.24,
+          "end": 9.32
+        },
+        {
+          "word": "Rechnung",
+          "p": 0.996,
+          "start": 9.32,
+          "end": 9.82
+        },
+        {
+          "word": "über",
+          "p": 0.734,
+          "start": 9.82,
+          "end": 9.94
+        },
+        {
+          "word": "1'000",
+          "p": 0.648,
+          "start": 9.94,
+          "end": 10.4
+        },
+        {
+          "word": "Franken",
+          "p": 0.653,
+          "start": 10.4,
+          "end": 10.66
+        },
+        {
+          "word": "habe",
+          "p": 0.95,
+          "start": 10.66,
+          "end": 11.0
+        },
+        {
+          "word": "und",
+          "p": 0.863,
+          "start": 11.0,
+          "end": 11.3
+        },
+        {
+          "word": "meine",
+          "p": 0.937,
+          "start": 11.3,
+          "end": 11.46
+        },
+        {
+          "word": "Franchise",
+          "p": 0.976,
+          "start": 11.46,
+          "end": 12.0
+        },
+        {
+          "word": "300",
+          "p": 0.968,
+          "start": 12.0,
+          "end": 12.28
+        },
+        {
+          "word": "Franken",
+          "p": 0.975,
+          "start": 12.28,
+          "end": 12.82
+        },
+        {
+          "word": "ist,",
+          "p": 0.895,
+          "start": 12.82,
+          "end": 13.18
+        },
+        {
+          "word": "was",
+          "p": 0.963,
+          "start": 13.34,
+          "end": 13.92
+        },
+        {
+          "word": "zahle",
+          "p": 0.952,
+          "start": 13.92,
+          "end": 14.3
+        },
+        {
+          "word": "ich",
+          "p": 0.999,
+          "start": 14.3,
+          "end": 14.46
+        },
+        {
+          "word": "zuerst",
+          "p": 0.946,
+          "start": 14.46,
+          "end": 14.94
+        },
+        {
+          "word": "und",
+          "p": 0.864,
+          "start": 14.94,
+          "end": 15.06
+        },
+        {
+          "word": "was",
+          "p": 0.985,
+          "start": 15.06,
+          "end": 15.18
+        },
+        {
+          "word": "nimmt",
+          "p": 0.671,
+          "start": 15.18,
+          "end": 15.46
+        },
+        {
+          "word": "dann",
+          "p": 0.873,
+          "start": 15.46,
+          "end": 15.7
+        },
+        {
+          "word": "die",
+          "p": 0.987,
+          "start": 15.7,
+          "end": 15.88
+        },
+        {
+          "word": "Versicherung?",
+          "p": 0.992,
+          "start": 15.88,
+          "end": 16.54
+        }
+      ]
+    },
+    {
+      "file": "10_innerschweiz_frage10.wav",
+      "lang": "de",
+      "expected_lang": "de",
+      "lid_conf": 0.9952768683433533,
+      "dialect": "IS",
+      "dialect_conf": 0.9751850366592407,
+      "expected_dialect": "IS",
+      "dialect_scores": {
+        "BE": 0.0226,
+        "BS": 0.0019,
+        "IS": 0.9752,
+        "VS": 0.0003
+      },
+      "stt_confidence": 0.8726552371796023,
+      "wer": 0.14285714285714285,
+      "errors": 5,
+      "ref_words": 35,
+      "reference": "Können Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel die CSS davon übernimmt? Ich habe die Rechnung vor mir und könnte Ihnen auch meine Versichertennummer und die Angaben darauf vorlesen.",
+      "hypothesis": "Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel das CSS davon übernimmt? Ich habe die Rechnung auch vor mir und könnte Ihnen meine Versichertennummer und die Angaben darauf auch vorlesen.",
+      "words": [
+        {
+          "word": "Könnten",
+          "p": 0.867,
+          "start": 0.4,
+          "end": 1.02
+        },
+        {
+          "word": "Sie",
+          "p": 0.983,
+          "start": 1.02,
+          "end": 1.22
+        },
+        {
+          "word": "bitte",
+          "p": 0.878,
+          "start": 1.22,
+          "end": 1.48
+        },
+        {
+          "word": "nachschauen,",
+          "p": 0.96,
+          "start": 1.48,
+          "end": 2.32
+        },
+        {
+          "word": "wie",
+          "p": 0.993,
+          "start": 2.4,
+          "end": 2.54
+        },
+        {
+          "word": "viel",
+          "p": 0.898,
+          "start": 2.54,
+          "end": 2.7
+        },
+        {
+          "word": "meine",
+          "p": 0.976,
+          "start": 2.7,
+          "end": 2.9
+        },
+        {
+          "word": "letzte",
+          "p": 0.986,
+          "start": 2.9,
+          "end": 3.22
+        },
+        {
+          "word": "Behandlung",
+          "p": 0.998,
+          "start": 3.22,
+          "end": 3.88
+        },
+        {
+          "word": "gekostet",
+          "p": 0.958,
+          "start": 3.88,
+          "end": 4.32
+        },
+        {
+          "word": "hat",
+          "p": 0.987,
+          "start": 4.32,
+          "end": 4.58
+        },
+        {
+          "word": "und",
+          "p": 0.97,
+          "start": 4.58,
+          "end": 4.84
+        },
+        {
+          "word": "wie",
+          "p": 0.998,
+          "start": 4.84,
+          "end": 4.96
+        },
+        {
+          "word": "viel",
+          "p": 0.878,
+          "start": 4.96,
+          "end": 5.2
+        },
+        {
+          "word": "das",
+          "p": 0.409,
+          "start": 5.2,
+          "end": 5.34
+        },
+        {
+          "word": "CSS",
+          "p": 0.723,
+          "start": 5.34,
+          "end": 5.72
+        },
+        {
+          "word": "davon",
+          "p": 0.968,
+          "start": 5.72,
+          "end": 6.14
+        },
+        {
+          "word": "übernimmt?",
+          "p": 0.998,
+          "start": 6.14,
+          "end": 6.82
+        },
+        {
+          "word": "Ich",
+          "p": 0.984,
+          "start": 7.08,
+          "end": 7.6
+        },
+        {
+          "word": "habe",
+          "p": 0.989,
+          "start": 7.6,
+          "end": 7.78
+        },
+        {
+          "word": "die",
+          "p": 0.955,
+          "start": 7.78,
+          "end": 7.94
+        },
+        {
+          "word": "Rechnung",
+          "p": 0.991,
+          "start": 7.94,
+          "end": 8.4
+        },
+        {
+          "word": "auch",
+          "p": 0.832,
+          "start": 8.4,
+          "end": 8.48
+        },
+        {
+          "word": "vor",
+          "p": 0.993,
+          "start": 8.48,
+          "end": 8.74
+        },
+        {
+          "word": "mir",
+          "p": 0.999,
+          "start": 8.74,
+          "end": 9.02
+        },
+        {
+          "word": "und",
+          "p": 0.979,
+          "start": 9.02,
+          "end": 9.32
+        },
+        {
+          "word": "könnte",
+          "p": 0.874,
+          "start": 9.32,
+          "end": 9.6
+        },
+        {
+          "word": "Ihnen",
+          "p": 0.988,
+          "start": 9.6,
+          "end": 9.78
+        },
+        {
+          "word": "meine",
+          "p": 0.56,
+          "start": 9.78,
+          "end": 9.96
+        },
+        {
+          "word": "Versichertennummer",
+          "p": 0.946,
+          "start": 9.96,
+          "end": 10.84
+        },
+        {
+          "word": "und",
+          "p": 0.972,
+          "start": 10.84,
+          "end": 11.08
+        },
+        {
+          "word": "die",
+          "p": 0.725,
+          "start": 11.08,
+          "end": 11.22
+        },
+        {
+          "word": "Angaben",
+          "p": 0.879,
+          "start": 11.22,
+          "end": 11.54
+        },
+        {
+          "word": "darauf",
+          "p": 0.959,
+          "start": 11.54,
+          "end": 11.76
+        },
+        {
+          "word": "auch",
+          "p": 0.671,
+          "start": 11.76,
+          "end": 12.0
+        },
+        {
+          "word": "vorlesen.",
+          "p": 0.999,
+          "start": 12.0,
+          "end": 12.74
+        }
+      ]
+    }
+  ]
+}
