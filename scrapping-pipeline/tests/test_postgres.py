@@ -184,6 +184,20 @@ def test_exact_search_treats_like_wildcards_literally(pg_corpus, pg_conn) -> Non
     assert owners(queries.search(pg_conn, "50%", lang=None, exact=True)) == ["page:a"]
 
 
+
+def test_search_hits_returns_every_match_and_passages_load_the_text_separately(pg_corpus, pg_conn) -> None:  # noqa: ANN001
+    for i in range(40):
+        add_chunks(pg_corpus, f"page:p{i}", "de", f"Die Krankenversicherung, Fall {i}, und weitere Angaben dazu.")
+
+    hits = queries.search_hits(pg_conn, "Krankenversicherung", lang=None, exact=False)
+    shown = queries.passages(pg_conn, "Krankenversicherung", hits[:2], exact=False)
+    full = queries.passages(pg_conn, "Krankenversicherung", hits[:2], exact=False, full=True)
+
+    assert len(hits) == 40 and "text" not in hits[0]
+    assert "«Krankenversicherung»" in shown[hits[0]["id"]]
+    assert full[hits[0]["id"]].startswith("Die Krankenversicherung, Fall ")
+
+
 # ---------------------------------------------------------------- export over real rows
 def test_export_markdown_over_postgres_rows(pg_corpus, settings, tmp_path) -> None:  # noqa: ANN001
     ref = make_ref("CkcF", filename="Bericht.pdf")

@@ -17,14 +17,14 @@
 <b>Exact</b> matches the text as written (numbers, codes, names).</p>
 {% for n in notes %}<p class="badge warn">{{ n }}</p>{% endfor %}
 {% if q %}
-<p class="muted" style="font-size:13px">{{ rows | length }} results
-{% if timing.found %} · keyword matched {{ timing.found.keyword }}{% if mode in ("hybrid","semantic") %}, semantic returned {{ timing.found.semantic }}{% endif %}{% endif %}
+<p class="muted" style="font-size:13px">{{ "{:,}".format(pg.total) }} passage{{ "s" if pg.total != 1 }}
+{% if timing.found %} · keyword matched {{ "{:,}".format(timing.found.keyword) }}{% if mode in ("hybrid","semantic") %}, semantic returned the {{ timing.found.semantic }} closest{% if timing.found.semantic >= semantic_max %} (its limit){% endif %}{% endif %}{% endif %}
 {% if timing.keyword is defined %} · keyword {{ (timing.keyword * 1000) | round | int }} ms{% endif %}
 {% if timing.semantic is defined %} · semantic {{ (timing.semantic * 1000) | round | int }} ms{% endif %}</p>
 <div class="export">
-<div><b>Export these results</b> <span class="muted">(the passages, ranked as here, up to 100)</span>
-<a class="btn" href="/export/results?{{ export_qs }}&amp;format=csv&amp;limit=100">CSV</a>
-<a class="btn" href="/export/results?{{ export_qs }}&amp;format=json&amp;limit=100">JSON</a></div>
+<div><b>Export all {{ "{:,}".format(pg.total) }} results</b> <span class="muted">(every page of them, ranked as here, each passage in full)</span>
+<a class="btn" href="/export/results?{{ export_qs }}&amp;format=csv">CSV</a>
+<a class="btn" href="/export/results?{{ export_qs }}&amp;format=json">JSON</a></div>
 <div><b>Export every matching item in full</b>
 <span class="muted">{% if matching is not none %}({{ "{:,}".format(matching) }} item{{ "s" if matching != 1 }} (pages, press releases, documents) {{ "contain" if matching != 1 else "contains" }} {{ "the text" if mode == "exact" else "the keywords" }}{% if mode == "hybrid" %}, plus those the meaning search finds{% endif %})
 {%- else %}(those the meaning search finds){% endif %}</span>
@@ -32,8 +32,9 @@
 <a class="btn" href="/export/items?{{ export_qs }}&amp;format=jsonl" title="one JSON object per item: metadata and full text">JSONL</a>
 <a class="btn" href="/export/items?{{ export_qs }}&amp;format=csv" title="metadata only, one row per item">CSV list</a></div>
 </div>
+{% include "_pager.html" %}
 <table><tr><th class="num">#</th><th>found by</th><th>lang</th><th>where</th><th>passage</th></tr>
-{% for r in rows %}<tr><td class="num">{{ loop.index }}</td>
+{% for r in rows %}<tr><td class="num">{{ pg.offset + loop.index }}</td>
 <td style="white-space:nowrap;font-size:12px">
 {% if r.keyword_rank %}<div>keyword #{{ r.keyword_rank }}</div>{% endif %}
 {% if r.semantic_rank %}<div>semantic #{{ r.semantic_rank }} <span class="muted">({{ "%.2f" | format(r.semantic_score or 0) }})</span></div>{% endif %}
@@ -43,5 +44,6 @@
 <br><span class="muted" style="font-size:12px">{{ (r.owner_kind or "") | replace("_", " ") }}{% if r.heading_path %} · {{ r.heading_path | join(" › ") }}{% endif %}{% if r.whole %} · whole page (not chunked yet){% endif %}</span></td>
 <td>{{ r.text | highlight }}</td></tr>
 {% else %}<tr><td colspan="5" class="muted">No match{% if mode != "exact" %} — try another mode or language{% endif %}.</td></tr>{% endfor %}</table>
+{% if pg.pages > 1 %}{% include "_pager.html" %}{% endif %}
 {% endif %}
 {% endblock %}

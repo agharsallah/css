@@ -134,44 +134,77 @@ def search(conn: psycopg.Connection, q: str, *, lang: str | None, exact: bool, l
            kind: str | None = None) -> list[dict]:
     """Exact: case-insensitive substring. Otherwise: ranked full-text search in each text's own language
     (stemming per language; websearch syntax: "a phrase", -word, or). Searches the chunks, plus the current
-    versions not chunked yet (``whole: true``), so a page is findable as soon as it is downloaded."""
+    versions not chunked yet (``whole: true``), so a page is findable as soon as it is downloaded. The text is the
+    highlighted passage (full-text) or the chunk (exact)."""
+    hits = search_hits(conn, q, lang=lang, kind=kind, exact=exact, limit=limit)
+    texts = passages(conn, q, hits, exact=exact)
+    return [{**h, "text": texts.get(h["id"], "")} for h in hits]
+
+
+def search_hits(conn: psycopg.Connection, q: str, *, lang: str | None, exact: bool, limit: int | None = None,
+                kind: str | None = None) -> list[dict]:
+    """Every match, best first, without its text (``passages`` loads that for the rows shown): a common word
+    matches thousands of passages, and a page not chunked yet carries its whole text."""
     filters = "(%s::text IS NULL OR c.lang = %s) AND (%s::text IS NULL OR c.owner_kind = %s)"
     fparams = (lang, lang, kind, kind)
+    cols = "c.owner_key, c.owner_kind, c.title, c.url, c.lang"
+    cap = " LIMIT %s" if limit else ""
+    lparams = (limit,) if limit else ()
     if exact:
         pattern = _like_literal(q)
         return _all(conn, f"""
-            (SELECT c.id::text AS id, c.owner_key, c.owner_kind, c.title, c.url, c.lang, c.heading_path,
-                    c.text, 1.0 AS rank, false AS whole
-             FROM corpus.chunk c WHERE c.text ILIKE '%%' || %s || '%%' ESCAPE '\\' AND {filters} LIMIT %s)
-            UNION ALL
-            (SELECT 'whole:' || c.owner_key, c.owner_key, c.owner_kind, c.title, c.url, c.lang, '{{}}'::text[],
-                    substr(c.text, greatest(1, strpos(lower(c.text), lower(%s)) - 150), 450), 0.5, true
-             FROM ({_UNCHUNKED}) c WHERE c.text ILIKE '%%' || %s || '%%' ESCAPE '\\' AND {filters} LIMIT %s)
-            """, (pattern, *fparams, limit, q, pattern, *fparams, limit))[:limit]
+            SELECT * FROM (
+                SELECT c.id::text AS id, {cols}, c.heading_path, 1.0 AS rank, false AS whole, c.ordinal
+                FROM corpus.chunk c WHERE c.text ILIKE '%%' || %s || '%%' ESCAPE '\\' AND {filters}
+                UNION ALL
+                SELECT 'whole:' || c.owner_key, {cols}, '{{}}'::text[], 0.5, true, 0
+                FROM ({_UNCHUNKED}) c WHERE c.text ILIKE '%%' || %s || '%%' ESCAPE '\\' AND {filters}) h
+            ORDER BY rank DESC, lang, title, ordinal{cap}""", (pattern, *fparams, pattern, *fparams, *lparams))
     return _all(conn, f"""
-        WITH query AS (SELECT %s::text AS q),
-        chunk_hits AS (
-            SELECT c.id::text AS id, c.owner_key, c.owner_kind, c.title, c.url, c.lang, c.heading_path, c.text,
+        WITH query AS (SELECT %s::text AS q)
+        SELECT * FROM (
+            SELECT c.id::text AS id, {cols}, c.heading_path,
                    ts_rank_cd(c.search, websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query))) AS rank,
                    false AS whole
             FROM corpus.chunk c
             WHERE c.search @@ websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query)) AND {filters}
-            ORDER BY rank DESC LIMIT %s),
-        whole_hits AS (
-            SELECT 'whole:' || c.owner_key AS id, c.owner_key, c.owner_kind, c.title, c.url, c.lang,
-                   '{{}}'::text[] AS heading_path, c.text,
+            UNION ALL
+            SELECT 'whole:' || c.owner_key, {cols}, '{{}}'::text[],
                    ts_rank_cd(c.search, websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query)))
-                     / 4 AS rank,                                     -- a whole page vs a passage: damped
-                   true AS whole
+                     / 4,                                             -- a whole page vs a passage: damped
+                   true
             FROM ({_UNCHUNKED}) c
-            WHERE c.search @@ websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query)) AND {filters}
-            ORDER BY rank DESC LIMIT %s),
-        hits AS (SELECT * FROM chunk_hits UNION ALL SELECT * FROM whole_hits ORDER BY rank DESC LIMIT %s)
-        SELECT h.id, h.owner_key, h.owner_kind, h.title, h.url, h.lang, h.heading_path, h.rank, h.whole,
-               ts_headline(corpus.ts_config(h.lang), h.text,
-                           websearch_to_tsquery(corpus.ts_config(h.lang), (SELECT q FROM query)),
-                           'StartSel=«, StopSel=», MaxFragments=2, MaxWords=30, MinWords=10') AS text
-        FROM hits h ORDER BY h.rank DESC""", (q, *fparams, limit, *fparams, limit, limit))
+            WHERE c.search @@ websearch_to_tsquery(corpus.ts_config(c.lang), (SELECT q FROM query)) AND {filters}) h
+        ORDER BY rank DESC, id{cap}""", (q, *fparams, *fparams, *lparams))
+
+
+def passages(conn: psycopg.Connection, q: str, hits: list[dict], *, exact: bool, full: bool = False) -> dict[str, str]:
+    """The text to show for each hit, by hit id. A chunk: its full-text highlight (``«…»`` around the matches), or
+    the whole chunk when ``exact`` or ``full``. A page not chunked yet: an excerpt around the match."""
+    out: dict[str, str] = {}
+    chunk_ids = [h["id"] for h in hits if not h.get("whole")]
+    owners = [h["owner_key"] for h in hits if h.get("whole")]
+    headline = ("ts_headline(corpus.ts_config(c.lang), c.text, websearch_to_tsquery(corpus.ts_config(c.lang), %s), "
+                "'StartSel=«, StopSel=», MaxFragments=2, MaxWords=30, MinWords=10')")
+    if chunk_ids:
+        plain = exact or full
+        rows = _all(conn, f"SELECT c.id::text AS id, {'c.text' if plain else headline} AS text FROM corpus.chunk c "
+                          "WHERE c.id = ANY(%s::uuid[])", ((chunk_ids,) if plain else (q, chunk_ids)))
+        out.update({r["id"]: r["text"] for r in rows})
+    if owners:
+        excerpt = ("substr(c.text, greatest(1, strpos(lower(c.text), lower(%s)) - 150), 450)" if exact
+                   else headline)
+        rows = _all(conn, f"""
+            SELECT 'whole:' || c.owner_key AS id, {excerpt} AS text FROM (
+                SELECT p.source || ':' || p.external_id AS owner_key, v.lang, v.markdown AS text
+                FROM corpus.page p JOIN corpus.page_version v ON v.id = p.current_version_id
+                WHERE p.source || ':' || p.external_id = ANY(%s)
+                UNION ALL
+                SELECT 'document:' || d.media_id, v.lang, v.markdown
+                FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id
+                WHERE 'document:' || d.media_id = ANY(%s)) c""", (q, owners, owners))
+        out.update({r["id"]: r["text"] for r in rows})
+    return out
 
 
 def _like_literal(q: str) -> str:

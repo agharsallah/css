@@ -70,6 +70,9 @@ def _duration(seconds: int | None) -> str:
 PAGE_SIZE = 50
 EXPORT_MAX_ITEMS = 10_000      # items in one whole-items download (built in memory)
 EXPORT_SEMANTIC_HITS = 100    # passages the meaning search adds to a topic download (their pages, whole)
+KEYWORD_MAX = 10_000          # keyword passages one search ranks (all of them, short of a very common word)
+SEMANTIC_MAX = 300            # passages the meaning search returns: every chunk is similar to some degree
+SEARCH_CACHE_SECONDS = 300    # a search's ranked results, kept while someone pages through them
 
 
 class SemanticSearch:
@@ -295,34 +298,72 @@ def create_app(settings: Settings) -> Starlette:
         with conn() as c:
             return page("errors.html", nav="errors", rows=queries.recent_errors(c, 100))
 
-    async def run_search(q: str, *, lang: str | None, kind: str | None, mode: str,
-                         limit: int = 30) -> tuple[list[dict], list[str], dict]:
-        rows, notes, timing = [], [], {}
+    cache: dict[tuple, tuple[float, dict]] = {}
+
+    async def ranked(q: str, *, lang: str | None, kind: str | None, mode: str) -> dict:
+        """Every result of a search, best first, without the keyword passages' text (``with_text`` adds it to the
+        rows shown). Kept a few minutes, so turning pages neither searches nor embeds the query again."""
+        key = (q, lang, kind, mode)
+        hit = cache.get(key)
+        if hit and time.monotonic() - hit[0] < SEARCH_CACHE_SECONDS:
+            return hit[1]
+        notes, timing = [], {}
         keyword: list[dict] = []
+        matching = None
         if mode in ("hybrid", "keyword", "exact"):
             started = time.perf_counter()
-            with conn() as c:
-                keyword = queries.search(c, q, lang=lang, kind=kind, exact=mode == "exact",
-                                         limit=limit * 4 // 3 if mode == "hybrid" else limit)
+
+            def keyword_search() -> tuple[list[dict], int]:
+                with conn() as c:
+                    hits = queries.search_hits(c, q, lang=lang, kind=kind, exact=mode == "exact", limit=KEYWORD_MAX)
+                    n = queries.export_items(c, q=q, match="exact" if mode == "exact" else "keyword",
+                                             kind=kind, lang=lang, count_only=True)
+                return hits, n
+
+            keyword, matching = await run_in_threadpool(keyword_search)
             timing["keyword"] = time.perf_counter() - started
+            if len(keyword) >= KEYWORD_MAX:
+                notes.append(f"Keyword search stops at the best {KEYWORD_MAX:,} passages; narrow the query or "
+                             "filter by language or type to see the rest.")
         vector: list[dict] = []
         if mode in ("hybrid", "semantic"):
             try:
                 vector, timing["semantic"] = await run_in_threadpool(
-                    semantic.search, q, lang=lang, kind=kind, limit=limit * 4 // 3 if mode == "hybrid" else limit)
+                    semantic.search, q, lang=lang, kind=kind, limit=SEMANTIC_MAX)
             except Exception as exc:  # noqa: BLE001 - the page says why and keeps the keyword results
                 notes.append(f"Semantic search unavailable: {exc}")
         if mode == "hybrid":
-            rows = rrf_fuse(keyword, vector, limit=limit)
+            rows = rrf_fuse(keyword, vector, limit=len(keyword) + len(vector))
         elif mode == "semantic":
             rows = [{**h, "semantic_rank": i, "semantic_score": h.get("score")} for i, h in enumerate(vector, 1)]
         else:
             rows = [{**h, "keyword_rank": i} for i, h in enumerate(keyword, 1)]
-        if mode == "exact":                     # mark the matches like the full-text highlights
-            pattern = re.compile(re.escape(q), re.IGNORECASE)
-            rows = [{**r, "text": pattern.sub(lambda m: f"«{m.group(0)}»", r.get("text") or "")} for r in rows]
         timing["found"] = {"keyword": len(keyword), "semantic": len(vector)}
-        return rows, notes, timing
+        result = {"rows": rows, "notes": notes, "timing": timing, "matching": matching}
+        if not any(n.startswith("Semantic search unavailable") for n in notes):   # retried once the model loads
+            if len(cache) >= 32:
+                cache.pop(min(cache, key=lambda k: cache[k][0]))
+            cache[key] = (time.monotonic(), result)
+        return result
+
+    def with_text(rows: list[dict], q: str, mode: str, *, full: bool = False) -> list[dict]:
+        """Copies of ``rows`` with their passage: the keyword highlight for what keyword search found (or the
+        whole chunk when ``full``), the indexed chunk for what only the meaning search found."""
+        rows = [dict(r) for r in rows]
+        need = [r for r in rows if r.get("keyword_rank")]
+        texts: dict[str, str] = {}
+        if need:
+            with conn() as c:
+                for i in range(0, len(need), 1000):
+                    texts.update(queries.passages(c, q, need[i:i + 1000], exact=mode == "exact", full=full))
+        for r in rows:
+            if r["id"] in texts:
+                r["text"] = texts[r["id"]]
+        if mode == "exact" and not full:        # mark the matches like the full-text highlights
+            pattern = re.compile(re.escape(q), re.IGNORECASE)
+            for r in rows:
+                r["text"] = pattern.sub(lambda m: f"«{m.group(0)}»", r.get("text") or "")
+        return rows
 
     def search_filters(request: Request) -> tuple[str, str | None, str | None, str]:
         f = _filters(request, "q", "lang", "kind", "mode")
@@ -332,32 +373,30 @@ def create_app(settings: Settings) -> Starlette:
 
     async def search(request: Request) -> HTMLResponse:
         q, lang, kind, mode = search_filters(request)
-        rows, notes, timing, matching = [], [], {}, None
+        rows, notes, timing, matching, pg = [], [], {}, None, None
         if q:
-            rows, notes, timing = await run_search(q, lang=lang, kind=kind, mode=mode)
-            if mode != "semantic":
-                with conn() as c:
-                    matching = queries.export_items(c, q=q, match="exact" if mode == "exact" else "keyword",
-                                                    kind=kind, lang=lang, count_only=True)
+            result = await ranked(q, lang=lang, kind=kind, mode=mode)
+            notes, timing, matching = result["notes"], result["timing"], result["matching"]
+            pg = _pager(request, len(result["rows"]))
+            shown = result["rows"][pg["offset"]:pg["offset"] + pg["size"]]
+            rows = await run_in_threadpool(with_text, shown, q, mode)
         export_qs = urlencode({k: v for k, v in (("q", q), ("mode", mode), ("lang", lang), ("kind", kind)) if v})
         return page("search.html", nav="search", q=q, lang=lang, kind=kind, mode=mode, rows=rows, notes=notes,
                     timing=timing, model=settings.embed_model, semantic_ready=semantic.ready.is_set(),
-                    semantic_error=semantic.error, matching=matching, export_qs=export_qs)
+                    semantic_error=semantic.error, matching=matching, export_qs=export_qs, pg=pg,
+                    semantic_max=SEMANTIC_MAX)
 
     def download(body: bytes, name: str, media_type: str) -> Response:
         return Response(body, media_type=media_type,
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     async def export_results(request: Request) -> Response:
-        """The passages of a search, as the search page ranks them (up to ``limit``)."""
+        """Every result of a search, ranked as on the search page, each with its whole passage."""
         q, lang, kind, mode = search_filters(request)
         if not q:
             return PlainTextResponse("a query (q) is needed", status_code=400)
-        try:
-            limit = min(max(int(request.query_params.get("limit") or 100), 1), 500)
-        except ValueError:
-            limit = 100
-        rows, _, _ = await run_search(q, lang=lang, kind=kind, mode=mode, limit=limit)
+        result = await ranked(q, lang=lang, kind=kind, mode=mode)
+        rows = await run_in_threadpool(with_text, result["rows"], q, mode, full=True)
         if request.query_params.get("format") == "json":
             body = exports.results_json(rows, q=q, mode=mode, lang=lang, kind=kind)
             return download(body, exports.filename("results", q, "json"), "application/json")

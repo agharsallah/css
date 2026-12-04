@@ -141,3 +141,27 @@ def test_hash_embedder_is_deterministic_and_normalised() -> None:
 
     assert a == embedder.embed_query("Fieber Fieber Mücke")
     assert sum(x * x for x in a) == pytest.approx(1.0)
+
+
+def test_pages_embedded_together_each_get_the_vectors_of_their_own_chunks(corpus, settings, vectors) -> None:  # noqa: ANN001
+    settings.chunk_max_chars, settings.embed_group_chunks = 400, 5
+    save(corpus, *(make_snapshot(f"ld_{i}", title=f"T{i}", markdown=f"# T{i}\n\n{paragraphs(i + 1, f'w{i}')}\n")
+                   for i in range(4)))
+    embedder = HashEmbedder(16)
+
+    result = index(corpus, settings, embedder, vectors)
+
+    assert result.stats["indexed"] == 4
+    for owner, chunks in corpus.chunks.items():
+        title = owner.removeprefix("page:ld_")
+        for cid, chunk in chunks:
+            assert vectors.points[cid][0] == embedder.embed_passages([chunk.embedding_text(f"T{title}")])[0]
+
+
+def test_german_then_french_are_indexed_first(corpus, settings) -> None:  # noqa: ANN001
+    from bag_corpus.domain.model import Language
+
+    save(corpus, *(make_snapshot(f"ld_{lang.value}", lang=lang) for lang in (Language.EN, Language.IT, Language.FR,
+                                                                             Language.DE)))
+
+    assert [i.lang for i in corpus.items_to_index(model="m")] == ["de", "fr", "it", "en"]

@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     embed_model: str = "intfloat/multilingual-e5-large"
     embed_cache_dir: Path | None = None
     embed_batch_size: int = 32
+    embed_group_chunks: int = 128          # chunks of several pages embedded together, sorted by length
     chunk_max_chars: int = 1500
     embed_threads: int | None = None   # ONNX threads; set it to the CPU quota (more threads than cores spin-wait)
     control_jobs: str = ""          # e.g. "pipeline,news": the dashboard can start/stop bagcorpus-<job>.service
