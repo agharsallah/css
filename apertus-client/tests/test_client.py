@@ -105,6 +105,7 @@ def test_dotenv_closer_file_wins_and_environment_wins_over_files(tmp_path, monke
     for var in ("LLM_NAME", "LLM_API_KEY", "LLM_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("LLM_BASE_URL", "https://from-env")
+    monkeypatch.setattr("apertus_client.settings.CLIENT_DIR", tmp_path / "no-client-env-here")
     monkeypatch.chdir(module)
 
     load_dotenv()
@@ -112,3 +113,18 @@ def test_dotenv_closer_file_wins_and_environment_wins_over_files(tmp_path, monke
     assert settings.model == "cube-model"  # the module's own .env
     assert settings.api_key == "root-key"  # the repo-root .env
     assert settings.base_url == "https://from-env"  # the real environment
+
+
+def test_dotenv_in_the_client_folder_is_found_from_any_module(tmp_path, monkeypatch):
+    client_dir = tmp_path / "apertus-client"
+    client_dir.mkdir()
+    (client_dir / ".env").write_text("LLM_API_KEY=client-key\n")
+    module = tmp_path / "other-cube"
+    module.mkdir()
+    (tmp_path / ".git").mkdir()
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.setattr("apertus_client.settings.CLIENT_DIR", client_dir)
+    monkeypatch.chdir(module)
+
+    load_dotenv()
+    assert ApertusSettings.from_env().api_key == "client-key"

@@ -5,9 +5,10 @@ The variable names are fixed by the hackathon template:
     LLM_BASE_URL  the gateway, e.g. https://gateway.keera.ch/api/v1
     LLM_API_KEY   your key (never commit it)
 
-.env files are searched from the current folder up to the repository root. A variable that is already set
-wins over any file, and a .env closer to the current folder wins over one further up. So the team can keep
-one .env at the repo root, and a module can still override the model in its own folder.
+.env files are searched from the current folder up to the repository root, then in apertus-client/.env.
+A variable that is already set wins over any file, and a .env closer to the current folder wins over one
+further away. So the team keeps one .env (repo root or apertus-client/), and a module can still override the
+model in its own folder.
 """
 
 import os
@@ -23,20 +24,32 @@ MODEL_70B_THINKING = "apertus-v1-5-70b-thinking"
 DEFAULT_BASE_URL = "https://gateway.keera.ch/api/v1"
 
 
+CLIENT_DIR = Path(__file__).resolve().parents[2]  # the apertus-client/ folder
+
+
 def load_dotenv(start: Path | None = None) -> None:
-    """Read KEY=VALUE lines from every .env between `start` (default: current folder) and the repo root."""
+    """Read KEY=VALUE lines from the .env files, closest first:
+
+    1. every .env between `start` (default: the current folder) and the repository root,
+    2. then apertus-client/.env, where .env.example sits, so the key works there for every module too.
+    """
     folder = (start or Path.cwd()).resolve()
     for directory in [folder, *folder.parents]:
-        env_file = directory / ".env"
-        if env_file.is_file():
-            for line in env_file.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, _, value = line.partition("=")
-                    # setdefault: a variable set earlier (real environment, or a closer .env) is kept
-                    os.environ.setdefault(key.strip(), value.strip().strip("'\""))
+        _read_env_file(directory / ".env")
         if (directory / ".git").exists():  # stop at the repository root
             break
+    _read_env_file(CLIENT_DIR / ".env")
+
+
+def _read_env_file(env_file: Path) -> None:
+    if not env_file.is_file():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, _, value = line.partition("=")
+            # setdefault: a variable set earlier (real environment, or a closer .env) is kept
+            os.environ.setdefault(key.strip(), value.strip().strip("'\""))
 
 
 @dataclass(frozen=True)
