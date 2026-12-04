@@ -32,8 +32,12 @@ class FastEmbedder:
         self.dimension = len(next(iter(self._model.embed(["dimension probe"]))))
 
     def embed_passages(self, texts: Sequence[str]) -> list[list[float]]:
-        prefixed = [f"passage: {t}" if self._e5 else t for t in texts]
-        return [v.tolist() for v in self._model.embed(prefixed, batch_size=self._batch)]
+        # identical texts are embedded once; sorting by length keeps each batch's padding short
+        unique = sorted(set(texts), key=len)
+        prefixed = [f"passage: {t}" if self._e5 else t for t in unique]
+        by_text = {t: v.tolist() for t, v in zip(unique, self._model.embed(prefixed, batch_size=self._batch),
+                                                 strict=True)}
+        return [by_text[t] for t in texts]
 
     def embed_query(self, text: str) -> list[float]:
         return next(iter(self._model.embed([f"query: {text}" if self._e5 else text]))).tolist()

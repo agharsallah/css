@@ -1,0 +1,15 @@
+# Speech-in: openai/whisper-large-v3 via faster-whisper (CTranslate2)
+faster-whisper==1.2.1
+ctranslate2==4.9.1
+av==19.0.2
+numpy==2.5.5
+# GPU runtime libraries for CTranslate2 (CUDA 12); drop them for CPU-only
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cudnn-cu12==9.29.0.40
+# HTTP service for the orchestrator (src/server.py)
+starlette==1.10.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+# Evaluation only (python src/speech_in.py --eval)
+jiwer==4.0.0
+text2num==3.1.0

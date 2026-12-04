@@ -6,17 +6,28 @@
     chat.messages                                       # the history, ready to log or save as JSON
 
 If a request fails, the question is taken back out of the history, so the same question can simply be asked
-again. Long conversations keep only the last `max_turns` turns (the system prompt always stays).
+again. Long conversations keep only the last `max_turns` turns (the system prompt always stays). If the
+gateway still says the conversation is too long for the model (context_length_exceeded), the oldest turns are
+dropped one by one and the request is sent again.
+
+Every request of a conversation carries the same `session_id` (X-Keera-Session), so the gateway's logs show
+them together.
 """
 
-from collections.abc import Iterator
-from typing import TYPE_CHECKING, Any
+import logging
+import uuid
+from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING, Any, TypeVar
 
+from .errors import ContextLengthError
 from .messages import ChatResponse, Message, Usage, user
 from .tools import Toolbox
 
 if TYPE_CHECKING:
     from .client import ApertusClient, ToolsArg
+
+log = logging.getLogger("apertus_client")
+T = TypeVar("T")
 
 
 class Conversation:
@@ -27,9 +38,11 @@ class Conversation:
         system: str | None = None,
         tools: "ToolsArg" = None,
         max_turns: int | None = 20,
+        session_id: str | None = None,
         **defaults: Any,
     ):
         self.client = client
+        self.session_id = session_id or f"conv_{uuid.uuid4().hex}"  # e.g. your call or ticket id
         self.system = system  # can be changed between turns
         self.toolbox = tools if isinstance(tools, Toolbox) else Toolbox(tools or [])
         self.max_turns = max_turns
@@ -44,10 +57,12 @@ class Conversation:
         self._history.append(user(text))
         try:
             if self.toolbox:
-                run = self.client.run_tools(self._request(), self.toolbox, **self._options(options))
+                run = self._shortening_if_too_long(
+                    lambda: self.client.run_tools(self._request(), self.toolbox, **self._options(options)))
                 new_messages, response, usage = run.messages, run.response, run.usage
             else:
-                response = self.client.complete(self._request(), **self._options(options))
+                response = self._shortening_if_too_long(
+                    lambda: self.client.complete(self._request(), **self._options(options)))
                 new_messages, usage = [response.to_message()], response.usage
         except Exception:
             self._history.pop()  # take the question back: the history stays consistent, ask again later
@@ -68,9 +83,15 @@ class Conversation:
         self._history.append(user(text))
         pieces: list[str] = []
         try:
-            for piece in self.client.stream(self._request(), **self._options(options)):
-                pieces.append(piece)
-                yield piece
+            while True:
+                try:
+                    for piece in self.client.stream(self._request(), **self._options(options)):
+                        pieces.append(piece)
+                        yield piece
+                    break
+                except ContextLengthError:
+                    if pieces or not self._drop_oldest_turn():  # raised before the first piece, so safe to resend
+                        raise
         except BaseException:  # also when the caller stops reading early
             self._history.pop()
             raise
@@ -108,7 +129,24 @@ class Conversation:
 
     def _options(self, options: dict[str, Any]) -> dict[str, Any]:
         # The system prompt is already in the messages: do not let the client add its default one again.
-        return {**self.defaults, **options, "system": None}
+        return {"session": self.session_id, **self.defaults, **options, "system": None}
+
+    def _shortening_if_too_long(self, send: Callable[[], T]) -> T:
+        while True:
+            try:
+                return send()
+            except ContextLengthError:
+                if not self._drop_oldest_turn():
+                    raise
+
+    def _drop_oldest_turn(self) -> bool:
+        """Forget the oldest turn, never the question being asked. False when there is nothing left to drop."""
+        starts = [i for i, m in enumerate(self._history) if m["role"] == "user"]
+        if len(starts) < 2:
+            return False
+        del self._history[: starts[1]]
+        log.warning("conversation too long for the model: dropped the oldest turn, %d left", len(starts) - 1)
+        return True
 
     def _trim(self) -> None:
         """Keep the last `max_turns` turns. A turn starts at a user message, so tool calls are never split

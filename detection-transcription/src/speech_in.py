@@ -1,0 +1,374 @@
+"""Speech-in: audio -> Standard German / French / Italian text + language + dialect tag + confidence.
+
+One model only: openai/whisper-large-v3 (run locally through its CTranslate2 conversion,
+Systran/faster-whisper-large-v3, i.e. the same weights). The STT benchmark
+(research/testing-stt/REPORT.md) picked it over every Swiss German fine-tune: 17.7% WER on
+Swiss German, 11.5% on French, and the only model that got every amount right.
+
+Per request (archi-pt2 sequence diagram, steps 3 and 4):
+
+  audio --> encoder (first 30 s, run once)
+              |-> language ID       de (Swiss German, incl. lb/nl/af confusions) | fr | it | en
+              '-> dialect ID        pooled encoder output -> BS | BE | VS | IS | ... (dialect_id.py)
+        --> transcribe            whisper-large-v3 with the detected language + domain terms
+        --> SpeechInResult        .to_response() is the step-4 answer to the orchestrator, which shows
+                                  the text to the user (step 5) before forwarding it to Safety-in
+
+The dialect tag only drives the dialect voice in Speech-out; the core pipeline always works on
+the transcript. If the UI dialect picker sent a hint it wins over the classifier (archi-pt2 §4:
+"ship the picker as the reliable default").
+
+Usage:
+  python src/speech_in.py [audio ...]   # print the step-4 response per clip (wav, mp3, webm, ...)
+  python src/speech_in.py --eval        # all data/*.wav, WER + language + dialect accuracy
+  python src/server.py                  # HTTP service for the orchestrator: POST /v1/speech-in
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import io
+import json
+import math
+import os
+import sys
+import uuid
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import BinaryIO
+
+# On Windows, CTranslate2 needs the cuBLAS/cuDNN DLLs from the nvidia-* pip packages on the DLL path.
+_nv = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
+for _sub in ("cublas", "cudnn", "cuda_nvrtc"):
+    _d = _nv / _sub / "bin"
+    if _d.is_dir():
+        os.add_dll_directory(str(_d))
+        os.environ["PATH"] = str(_d) + os.pathsep + os.environ["PATH"]
+
+import ctranslate2
+import av
+import numpy as np
+from faster_whisper import WhisperModel
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from confirm import LOW, flag_words, read_back
+from dialect_id import TAG_LABELS, DialectClassifier, pool, tag_from_filename
+
+ROOT = Path(__file__).resolve().parent.parent
+log = logging.getLogger("speech_in")
+DATA = ROOT / "data"
+
+MODEL_NAME = "openai/whisper-large-v3"
+MODEL_CT2 = os.environ.get("STT_MODEL_DIR", "Systran/faster-whisper-large-v3")  # CT2 copy of the same weights
+if (ROOT / MODEL_CT2).is_dir():  # a fine-tuned model from src/finetune/export.py, relative to the project
+    MODEL_CT2 = str(ROOT / MODEL_CT2)
+if os.environ.get("STT_MODEL_DIR"):
+    MODEL_NAME = f"{MODEL_NAME} + LoRA ({Path(MODEL_CT2).name})"
+SAMPLE_RATE = 16000
+MAX_AUDIO_S = 60  # sequence diagram: "audio (max 60 s)"
+
+SUPPORTED = {"de", "fr", "it", "en"}
+# Swiss German is often mis-identified as a nearby Germanic language; fold those into "de".
+GERMANIC = {"de", "lb", "nl", "af", "yi", "nn", "no", "da"}
+LID_MIN_CONF = 0.6
+DIALECT_MIN_CONF = 0.7  # archi-pt2 §4: dialect voice only if confidence > 0.7
+STT_MIN_CONF = 0.5  # exp(mean avg_logprob); below this the UI should insist on confirmation
+LOW_WORD_SHARE = 0.1  # >= 10% unsure words: only Basel clip 01 (the dropped "nicht") on the test set
+LANG_TAGS = {"fr": "FR", "it": "IT", "en": "EN"}
+TERMS = {
+    "de": "Franchise, Selbstbehalt, Prämie, Krankenkasse, CSS, Leistungsabrechnung, Franken, Hausarzt",
+    "fr": "franchise, quote-part, prime, caisse maladie, CSS, décompte de prestations, francs, médecin",
+    "it": "franchigia, aliquota percentuale, premio, cassa malati, CSS, conteggio delle prestazioni, franchi",
+}
+
+
+@dataclass
+class Dialect:
+    tag: str  # BS | BE | VS | IS | ZH | CH-DE (Swiss German, region unknown) | FR | IT | EN
+    label: str
+    confidence: float
+    source: str  # "ui" (picker), "classifier", "language" (from language ID), "fallback"
+    scores: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass
+class SpeechInResult:
+    trace_id: str
+    transcript: str
+    language: str
+    language_confidence: float
+    dialect: Dialect
+    stt_confidence: float
+    duration_s: float
+    words: list[dict] = field(default_factory=list)
+    model: str = MODEL_NAME
+
+    @property
+    def needs_confirmation(self) -> bool:
+        rb = read_back(self.words, self.language)
+        low_share = sum(w["p"] < LOW for w in self.words) / len(self.words) if self.words else 0.0
+        return bool(not self.transcript or self.language_confidence < LID_MIN_CONF
+                    or self.stt_confidence < STT_MIN_CONF or low_share >= LOW_WORD_SHARE
+                    or (rb and rb["uncertain"]))
+
+    def to_response(self) -> dict:
+        """Step 4 of the sequence diagram: what Speech-in returns to the orchestrator.
+
+        The orchestrator shows `text` to the user as "Did I understand you correctly?" (editable,
+        step 5; always, and with more insistence when `needs_confirmation`), then sends the confirmed
+        text to Safety-in. Field names follow archi-pt2's API contract.
+        """
+        return {
+            "trace_id": self.trace_id,
+            "text": self.transcript,
+            "language": self.language,
+            "dialect": {
+                "tag": self.dialect.tag,
+                "label": self.dialect.label,
+                "confidence": round(self.dialect.confidence, 3),
+                "source": self.dialect.source,
+                "use_for_voice": self.dialect.confidence > DIALECT_MIN_CONF and self.dialect.tag != "CH-DE",
+            },
+            "stt": {
+                "model": self.model,
+                "confidence": round(self.stt_confidence, 3),
+                "language_confidence": round(self.language_confidence, 3),
+                "duration_s": round(self.duration_s, 1),
+            },
+            "needs_confirmation": self.needs_confirmation,
+            # Step 5 aids: per-word confidence (flag "low" < 0.5, "check" < 0.7) and the amounts and
+            # negations to read back to the user before the text goes on (see confirm.py).
+            "words": flag_words(self.words),
+            "read_back": read_back(self.words, self.language),
+        }
+
+
+def load_audio(source: str | Path | bytes | BinaryIO) -> np.ndarray:
+    """Decode any format ffmpeg/PyAV reads (wav, mp3, ogg, webm/opus from browsers) to 16 kHz mono float32."""
+    if isinstance(source, bytes):
+        source = io.BytesIO(source)
+    chunks = []
+    with av.open(str(source) if isinstance(source, Path) else source, mode="r") as container:
+        if not container.streams.audio:
+            raise ValueError("no audio stream")
+        resampler = av.AudioResampler(format="flt", layout="mono", rate=SAMPLE_RATE)
+        for frame in container.decode(audio=0):
+            chunks += [f.to_ndarray().reshape(-1) for f in resampler.resample(frame)]
+        chunks += [f.to_ndarray().reshape(-1) for f in resampler.resample(None)]
+    return np.concatenate(chunks).astype(np.float32) if chunks else np.zeros(0, np.float32)
+
+
+class SpeechIn:
+    def __init__(self, device: str | None = None, dialect_classifier: DialectClassifier | bool | None = None):
+        device = device or ("cuda" if ctranslate2.get_cuda_device_count() else "cpu")
+        self.model = WhisperModel(MODEL_CT2, device=device, compute_type="float16" if device == "cuda" else "int8")
+        if dialect_classifier is None or dialect_classifier is True:
+            dialect_classifier = DialectClassifier.load()
+        self.dialects: DialectClassifier | None = dialect_classifier or None
+        # Remote Swiss German model (src/nemotron_job.py serve). whisper keeps language ID,
+        # dialect ID and French, and takes over again if the endpoint fails.
+        self.remote = None
+        # Default: Nemotron for Swiss German (14.4% vs 18.3% WER on the CSS clips, results/nemotron_css.json).
+        # STT_DE_BACKEND=whisper forces whisper-large-v3 for everything.
+        if os.environ.get("STT_DE_BACKEND", "nemotron").lower() == "nemotron":
+            from nemotron_client import NemotronClient, endpoint_url
+
+            url = endpoint_url()
+            if url:
+                self.remote = NemotronClient(url)
+                log.info("Swiss German transcription via Nemotron at %s", url)
+            else:
+                log.warning("no Nemotron endpoint (python src/nemotron_job.py serve); Swiss German uses whisper")
+
+    # -- one encoder pass: language ID + dialect embedding ------------------------------------
+    def analyze(self, audio: np.ndarray) -> tuple[str, float, np.ndarray]:
+        """Return (language, language confidence, dialect embedding) from one pass of the encoder."""
+        chunk = audio[: 30 * SAMPLE_RATE]
+        feats = self.model.feature_extractor(chunk)
+        n_frames = feats.shape[-1]
+        feats = np.pad(feats, ((0, 0), (0, max(0, 3000 - n_frames))))[:, :3000]
+        enc = self.model.encode(feats)
+
+        probs: dict[str, float] = {}
+        for token, p in self.model.model.detect_language(enc)[0]:
+            code = token[2:-2]  # "<|de|>" -> "de"
+            key = "de" if code in GERMANIC else code
+            probs[key] = probs.get(key, 0.0) + p
+        lang = max(SUPPORTED, key=lambda c: probs.get(c, 0.0))
+
+        enc_cpu = enc.to_device(ctranslate2.Device.cpu) if enc.device != "cpu" else enc
+        frames = np.array(enc_cpu, dtype=np.float32)[0]
+        voiced = max(1, min(frames.shape[0], n_frames // 2))  # encoder halves the mel frame rate
+        return lang, probs.get(lang, 0.0), pool(frames[:voiced])
+
+    def detect_dialect(self, lang: str, embedding: np.ndarray, hint: str | None = None,
+                       classifier: DialectClassifier | None = None) -> Dialect:
+        if hint:
+            tag = hint.upper()
+            return Dialect(tag, TAG_LABELS.get(tag, tag), 1.0, "ui")
+        if lang != "de":
+            tag = LANG_TAGS.get(lang, lang.upper())
+            return Dialect(tag, TAG_LABELS.get(tag, tag), 1.0, "language")
+        clf = classifier or self.dialects
+        if clf is None:
+            return Dialect("CH-DE", TAG_LABELS["CH-DE"], 0.0, "fallback")
+        g = clf.predict(embedding)
+        return Dialect(g.tag, TAG_LABELS.get(g.tag, g.tag), g.confidence, "classifier", g.scores)
+
+    def transcribe(self, audio: np.ndarray, lang: str) -> tuple[str, float, list[dict]]:
+        """Return (text, clip confidence, words). Each word carries whisper's probability `p`."""
+        segments, _ = self.model.transcribe(
+            audio, language=lang, beam_size=5, temperature=0, vad_filter=True,
+            initial_prompt=TERMS.get(lang), condition_on_previous_text=False, word_timestamps=True,
+        )
+        segments = list(segments)
+        text = " ".join(s.text.strip() for s in segments).strip()
+        dur = sum(s.end - s.start for s in segments)
+        mean_lp = sum(s.avg_logprob * (s.end - s.start) for s in segments) / dur if dur else -math.inf
+        # Whisper starts each new word with a space; pieces without one ("'000" after "1") continue the
+        # previous word. Merge them so "1'000" is one word, with the lowest probability of its pieces.
+        words: list[dict] = []
+        for w in (w for s in segments for w in (s.words or [])):
+            if words and w.word.strip() and not w.word[:1].isspace():
+                prev = words[-1]
+                prev.update(word=prev["word"] + w.word.strip(), p=min(prev["p"], round(float(w.probability), 3)),
+                            end=round(float(w.end), 2))
+            elif w.word.strip():
+                words.append({"word": w.word.strip(), "p": round(float(w.probability), 3),
+                              "start": round(float(w.start), 2), "end": round(float(w.end), 2)})
+        return text, math.exp(mean_lp) if segments else 0.0, words
+
+    def process(self, audio: np.ndarray | str | Path | bytes | BinaryIO, lang_hint: str | None = None,
+                dialect_hint: str | None = None, trace_id: str | None = None,
+                classifier: DialectClassifier | None = None) -> SpeechInResult:
+        if not isinstance(audio, np.ndarray):
+            audio = load_audio(audio)
+        audio = audio[: MAX_AUDIO_S * SAMPLE_RATE]
+        lang, lid_conf, emb = self.analyze(audio)
+        if lang_hint in SUPPORTED:
+            lang, lid_conf = lang_hint, 1.0
+        dialect = self.detect_dialect(lang, emb, dialect_hint, classifier)
+        model_used = MODEL_NAME
+        if lang == "de" and self.remote is not None:
+            try:
+                text, stt_conf, words = self.remote.transcribe(audio)
+                model_used = "Flurin17/nemotron-3.5-transcribe-swiss-german"
+            except Exception as exc:  # endpoint down or job stopped: keep answering with whisper
+                log.warning("Nemotron endpoint failed (%s); using whisper", exc)
+                text, stt_conf, words = self.transcribe(audio, lang)
+                model_used = f"{MODEL_NAME} (Nemotron unavailable)"
+        else:
+            text, stt_conf, words = self.transcribe(audio, lang)
+        return SpeechInResult(trace_id or uuid.uuid4().hex[:8], text, lang, lid_conf, dialect, stt_conf,
+                              len(audio) / SAMPLE_RATE, words, model=model_used)
+
+
+def load_references() -> dict[int, dict]:
+    """Reference texts from data/data_description.md: the "Kundenfrage" quotes (Standard German, French for 03/04)."""
+    import re
+
+    text = (DATA / "data_description.md").read_text(encoding="utf-8")
+    refs = {}
+    for block in re.split(r"\n## ", text)[1:]:
+        num = int(block.split(".", 1)[0])
+        fr = re.search(r"\*\*Kundenfrage \(FR\):\*\* „(.+?)“", block)
+        de = re.search(r"\*\*Kundenfrage:\*\* „(.+?)“", block)
+        refs[num] = {"ref": (fr or de).group(1), "lang": "fr" if fr else "de"}
+    return refs
+
+
+def normalize(s: str, lang: str = "de") -> str:
+    """Lowercase, strip punctuation, and write numbers as digits so "dreihundert" == "300"."""
+    import re
+    import string
+
+    from text_to_num import alpha2digit
+
+    s = s.lower().replace("’", "").replace("'", " ").replace("ß", "ss")
+    s = re.sub(r"(\d)[’' ](\d{3})", r"\1\2", s)  # 1’000 -> 1000
+    s = re.sub(r"pour cent|prozent|%", " PCT ", s)
+    s = alpha2digit(s, lang).replace("PCT", "prozent")
+    s = s.translate(str.maketrans({c: " " for c in string.punctuation + "„“«»–—…"}))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def evaluate(speech: SpeechIn) -> None:
+    """Score all data/*.wav: language ID, WER, dialect ID.
+
+    Dialect accuracy is leave-one-out: each clip is classified by prototypes fitted on the other
+    clips. With one speaker per dialect this measures speaker similarity as much as dialect.
+    """
+    import jiwer
+
+    refs = load_references()
+    wavs = sorted(DATA.glob("*.wav"))
+    analysed = []
+    for wav in wavs:
+        audio = load_audio(wav)
+        lang, lid, emb = speech.analyze(audio)
+        analysed.append((wav, audio, lang, lid, emb))
+    de = [(w, e) for w, _, l, _, e in analysed if l == "de" and tag_from_filename(w)]
+
+    rows = []
+    for wav, audio, lang, lid, emb in analysed:
+        others = [(w, e) for w, e in de if w != wav]
+        clf = DialectClassifier.fit(np.stack([e for _, e in others]), [tag_from_filename(w) for w, _ in others]) \
+            if len({tag_from_filename(w) for w, _ in others}) > 1 else None
+        dialect = speech.detect_dialect(lang, emb, classifier=clf)
+        text, stt_conf, words = speech.transcribe(audio, lang)
+        num = int(wav.name[:2])
+        ref, ref_lang = refs[num]["ref"], refs[num]["lang"]
+        m = jiwer.process_words(normalize(ref, ref_lang), normalize(text, ref_lang))
+        expected_tag = tag_from_filename(wav) or LANG_TAGS.get(ref_lang, "CH-DE")
+        rows.append({
+            "file": wav.name, "lang": lang, "expected_lang": ref_lang, "lid_conf": lid,
+            "dialect": dialect.tag, "dialect_conf": dialect.confidence, "expected_dialect": expected_tag,
+            "dialect_scores": dialect.scores, "stt_confidence": stt_conf, "wer": m.wer,
+            "errors": m.substitutions + m.deletions + m.insertions,
+            "ref_words": m.hits + m.substitutions + m.deletions, "reference": ref, "hypothesis": text, "words": words,
+        })
+        r = rows[-1]
+        mark = "ok" if r["dialect"] == expected_tag else f"✗ expected {expected_tag}"
+        print(f"{wav.name:28s} lang={lang} ({lid:.2f})  dialect={dialect.tag} ({dialect.confidence:.2f}) {mark}  "
+              f"WER={m.wer:6.1%}  stt_conf={stt_conf:.2f}\n    {text}", flush=True)
+
+    def wer(sel):
+        n = sum(r["ref_words"] for r in sel)
+        return sum(r["errors"] for r in sel) / n if n else None
+
+    swiss = [r for r in rows if r["expected_lang"] == "de"]
+    summary = {
+        "model": MODEL_NAME,
+        "lid_accuracy": sum(r["lang"] == r["expected_lang"] for r in rows) / len(rows),
+        "dialect_accuracy_all": sum(r["dialect"] == r["expected_dialect"] for r in rows) / len(rows),
+        "dialect_accuracy_swissgerman_loo": sum(r["dialect"] == r["expected_dialect"] for r in swiss) / len(swiss),
+        "dialect_confident_share": sum(r["dialect_conf"] > DIALECT_MIN_CONF for r in swiss) / len(swiss),
+        "wer_all": wer(rows), "wer_de": wer(swiss), "wer_fr": wer([r for r in rows if r["expected_lang"] == "fr"]),
+        "wer_by_dialect": {t: wer([r for r in swiss if r["expected_dialect"] == t])
+                           for t in sorted({r["expected_dialect"] for r in swiss})},
+    }
+    print(json.dumps(summary, indent=2))
+    out = ROOT / "wer_results_speech_in.json"
+    out.write_text(json.dumps({"summary": summary, "files": rows}, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"wrote {out}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("wavs", nargs="*")
+    ap.add_argument("--eval", action="store_true", help="score data/*.wav against data_description.md")
+    ap.add_argument("--lang", help="language hint from the UI (de/fr/it/en)")
+    ap.add_argument("--dialect", help="dialect hint from the UI picker (BS/BE/VS/IS/ZH)")
+    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+
+    speech = SpeechIn()
+    if args.eval:
+        return evaluate(speech)
+    for wav in [Path(p) for p in args.wavs] or sorted(DATA.glob("*.wav")):
+        payload = speech.process(wav, lang_hint=args.lang, dialect_hint=args.dialect).to_response()
+        print(json.dumps({"file": wav.name, **payload}, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()

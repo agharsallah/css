@@ -70,6 +70,9 @@ def migrate(conn: psycopg.Connection) -> list[str]:
     return applied
 
 
+INDEX_LANG_ORDER = ("de", "fr", "it", "en")   # German and French first: most readers, most questions
+
+
 class PostgresCorpus:
     """RunLog, FetchLog, PageRepository, DocumentRepository, IndexRepository and ExportRepository."""
 
@@ -331,8 +334,8 @@ class PostgresCorpus:
                )
                SELECT c.* FROM candidates c LEFT JOIN corpus.index_state s ON s.owner_key = c.owner_key
                WHERE s.owner_key IS NULL OR s.version_id <> c.version_id OR s.model <> %s
-               ORDER BY c.owner_kind DESC, c.owner_key
-               LIMIT %s""", (model, limit)).fetchall()
+               ORDER BY array_position(%s::text[], c.lang) NULLS LAST, c.owner_kind DESC, c.owner_key
+               LIMIT %s""", (model, list(INDEX_LANG_ORDER), limit)).fetchall()
         return [IndexItem(owner_key=r["owner_key"], owner_kind=r["owner_kind"], version_id=r["version_id"],
                           lang=r["lang"], title=r["title"], url=r["url"], markdown=r["markdown"],
                           payload=r["payload"]) for r in rows]

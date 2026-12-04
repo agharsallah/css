@@ -62,6 +62,10 @@ chat.reset()           # start over, same system prompt
 
 - If a request fails, the question is taken back out of the history: just ask again.
 - Only the last `max_turns=20` turns are kept, so long chats do not overflow the model's context.
+- If the gateway still says the conversation is too long for the model (`context_length_exceeded`), the oldest
+  turns are dropped one at a time and the request is sent again. The system prompt and the current question stay.
+- Every request of a conversation carries the same `chat.session_id` (`X-Keera-Session` header), so the gateway's
+  logs show them together. Pass your own, e.g. the call id: `client.conversation(session_id="call-42")`.
 - `chat.add({...})` puts in messages by hand, e.g. context from another module, or a history restored from storage.
 - Options for every turn: `client.conversation(temperature=0.5, model=MODEL_70B)`, or per turn: `chat.ask("...", max_tokens=300)`.
 
@@ -131,6 +135,26 @@ for piece in chat.stream("..."):            # in a conversation: the answer ente
 | `reasoning` | the thinking of the `-thinking` models (`None` for the others) |
 | `finish_reason` | `"stop"`, `"length"` (cut off by `max_tokens`: `response.truncated` is `True`), `"tool_calls"` |
 | `usage` | `prompt_tokens`, `completion_tokens`, `total_tokens` |
+| `meta` | what the gateway reports in its headers (below) |
+
+### Gateway information: request id, rate limit, budget
+
+Every answer carries the Keera gateway's response headers in `response.meta`, and the client keeps the latest in
+`client.last_meta` (also after `ask()`, `stream()` and `list_models()`):
+
+| Field | Header | |
+|---|---|---|
+| `request_id` | `X-Request-Id` | quote it to the gateway's admins to find a request |
+| `model` | `X-Keera-Model` | the model that really answered |
+| `requests_limit`, `requests_remaining` | `X-RateLimit-Limit-Requests`, `X-RateLimit-Remaining-Requests` | per minute |
+| `budget_limit_chf`, `budget_remaining_chf`, `budget_reset`, `budget_scope` | `X-Keera-Budget-*` | when a budget is set |
+
+A field is `None` when the gateway did not send the header. Each request also sends `X-Keera-Client:
+apertus-client/<version>`.
+
+```python
+client.list_models()     # [ModelInfo(id="apertus-v1-5-8b", max_context_tokens=262144, capabilities=("vision",)...)]
+```
 
 ### Options
 
@@ -153,10 +177,16 @@ Everything is an `ApertusError`; catch the subclasses to react differently:
 | Error | When | What to do |
 |---|---|---|
 | `ConfigError` | no key in `.env` | fix the configuration |
-| `GatewayError` (`.status`) | 400, 401, 404...: the request is wrong | fix the request; not retried |
+| `GatewayError` | 400, 401, 403, 404...: the request is wrong | fix the request; not retried |
+| `ContextLengthError` | the messages are too long for the model (a `GatewayError`) | shorten them (a conversation does it itself) |
 | `UnavailableError` | timeouts, 429, 5xx, still failing after the retries | fall back, or tell the user to try later |
+| `QuotaError` | budget, credit, daily or monthly quota used up (an `UnavailableError`) | not retried: it resets later |
 | `ResponseError` | no valid JSON when JSON was asked | retry with a clearer prompt, or fall back |
 | `ToolLoopError` | still calling tools after `max_steps` | check the tools and the prompt |
+
+`GatewayError` and `QuotaError` carry `.status`, `.code` (the [Keera error code](https://docs.keera.ch/reference/errors),
+e.g. `expired_api_key`, `model_not_found`, `filter_refused`) and `.request_id`. For the common codes the message
+also says what to do, e.g. `wrong_base_url` -> "LLM_BASE_URL must end in /api/v1".
 
 ```python
 try:
@@ -173,13 +203,16 @@ except UnavailableError:
 | `MODEL_70B` | `apertus-v1-5-70b` | better German and French answers, about 7x slower |
 | `MODEL_8B_THINKING`, `MODEL_70B_THINKING` | `…-thinking` | reasons first (`response.reasoning`), slower, no tools |
 
+All four have a 262,144-token context and run in Switzerland (`location: "ch"`). `client.list_models()` shows
+what your key may use.
+
 **Don't trust the model's own knowledge for facts.** In our tests 8B said the smallest adult franchise is
 CHF 100 (it is 300). Amounts and rules must come from retrieved sources or from code (a tool).
 
 ## Good practice built in
 
 - **Retries** with exponential backoff and jitter on timeouts, 429 and 5xx, honouring `Retry-After`.
-  Errors that retrying cannot fix fail at once.
+  Errors that retrying cannot fix fail at once, including a used-up budget or daily/monthly quota.
 - **Privacy**: messages and answers are never logged (only model, status and timing at DEBUG level), and the key is
   hidden from `print(settings)`.
 - **One HTTP connection pool per client**: create one client and reuse it; `with ApertusClient() as client:`
@@ -193,15 +226,21 @@ CHF 100 (it is 300). Amounts and rules must come from retrieved sources or from 
 | [client.py](src/apertus_client/client.py) | `ApertusClient`: ask, chat, complete, chat_json, stream, run_tools, conversation |
 | [conversation.py](src/apertus_client/conversation.py) | `Conversation`: history, follow-ups, trimming |
 | [tools.py](src/apertus_client/tools.py) | `@tool`, `Tool`, `Toolbox`: schema from type hints, safe execution |
-| [messages.py](src/apertus_client/messages.py) | `system()`, `user()`, ...; `ChatResponse`, `ToolCall`, `Usage` |
-| [transport.py](src/apertus_client/transport.py) | HTTP, retries, streaming: the only file that talks to the network |
+| [messages.py](src/apertus_client/messages.py) | `system()`, `user()`, ...; `ChatResponse`, `ToolCall`, `Usage`, `GatewayMeta`, `ModelInfo` |
+| [transport.py](src/apertus_client/transport.py) | HTTP, retries, streaming, Keera error codes: the only file that talks to the network |
 | [settings.py](src/apertus_client/settings.py) | `.env` and environment variables, model names |
 | [errors.py](src/apertus_client/errors.py) | the error types |
 | [parsing.py](src/apertus_client/parsing.py) | `extract_json` |
 
+## Gateway documentation
+
+[docs.keera.ch](https://docs.keera.ch) ([llms.txt](https://docs.keera.ch/llms.txt)): [API endpoints and headers](https://docs.keera.ch/use/api),
+[error codes](https://docs.keera.ch/reference/errors), [models](https://docs.keera.ch/manage/models),
+[keys](https://docs.keera.ch/manage/projects-and-keys).
+
 ## Tests
 
 ```sh
-uv run pytest -q          # 52 offline tests: the gateway is faked, no key needed
-uv run pytest -m live     # 8 tests against the real gateway (uses the shared quota)
+uv run pytest -q          # 69 offline tests: the gateway is faked, no key needed
+uv run pytest -m live     # 9 tests against the real gateway (uses the shared quota)
 ```

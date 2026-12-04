@@ -441,6 +441,8 @@ class InMemoryCorpus:
                 or state[0] != i.version_id or state[1] != model]
         todo.sort(key=lambda i: i.owner_key)
         todo.sort(key=lambda i: i.owner_kind, reverse=True)
+        order = ("de", "fr", "it", "en")
+        todo.sort(key=lambda i: order.index(i.lang) if i.lang in order else len(order))
         return todo[:limit] if limit is not None else todo
 
     def replace_chunks(self, item: IndexItem, chunks: Sequence[Chunk], ids: Sequence[str]) -> None:
