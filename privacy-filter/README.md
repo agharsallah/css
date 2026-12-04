@@ -43,9 +43,11 @@ The same value always gets the same placeholder in one text (`[NAME_1] ... [NAME
 
 ## How to use it
 
+Apertus is reached through the shared [apertus-client](../apertus-client/), which reads the `.env` at the
+**repository root** (`LLM_BASE_URL`, `LLM_API_KEY`). Nothing to configure in this folder.
+
 ```sh
 uv sync
-cp .env.example .env            # LLM_NAME, LLM_BASE_URL, LLM_API_KEY (Apertus, OpenAI-compatible endpoint)
 
 uv run privacy-filter "Ich bin Lea Brunner, 079 123 45 67"            # one text → JSON
 uv run privacy-filter "..." --no-llm                                  # regex layer only
@@ -63,12 +65,38 @@ result.clean_text, result.pii_found
 
 Over HTTP: `POST /anonymize` with the input above; `GET /health` says whether Apertus is configured.
 
+## Settings
+
+All optional, as environment variables or in a `.env` (see [.env.example](.env.example)):
+
+| Variable | Default | |
+|---|---|---|
+| `PRIVACY_FILTER_MODEL` | `apertus-v1-5-8b` | `apertus-v1-5-70b` for better recall, about 7x slower |
+| `PRIVACY_FILTER_PROMPT` | `prompt.toml` | another prompt file |
+| `PRIVACY_FILTER_TIMEOUT` | `20` | seconds before giving up on Apertus (then regex rules only) |
+
+## The prompt
+
+The whole prompt is in **[prompt.toml](prompt.toml)**: the instructions, how the transcript is wrapped, and the
+worked examples. Change it there, no code change needed, then run `uv run python eval/evaluate.py` to check
+nothing got worse. Keep example names different from the ones in `eval/cases.jsonl`, or the score means nothing.
+
+## Results (36 test texts, December 2026)
+
+| Model | Personal data removed | Needed data kept | Time per text |
+|---|---:|---:|---:|
+| regex rules only | 50 % (all numbers and IDs) | 100 % | instant |
+| **apertus-v1-5-8b** (default) | **96 %** | 100 % | ~0.2 s |
+| apertus-v1-5-70b | 100 % | 100 % | ~1.4 s |
+
+8B still misses some diagnoses and employers (e.g. "Lungenentzündung", "Bäckerei Huber").
+
 ## How it works
 
 | Step | What | Why |
 |---|---|---|
 | 1. Regex rules ([regex_rules.py](src/privacy_filter/regex_rules.py)) | AHV (756…, EAN-13 check digit), IBAN (mod-97), insurance-card numbers (80756…), numbers after "Versichertennummer / numéro d'assuré / …", phone, email, birth dates, street addresses, numbers read aloud digit by digit ("sieben fünf sechs Punkt …"), any 8+ digit run | Exact and testable. Runs **first**, so these identifiers never reach the LLM gateway. |
-| 2. Apertus ([llm_detector.py](src/privacy_filter/llm_detector.py)) | Names, addresses, ages, health details, anything indirect | Needs language understanding. Apertus only **lists** findings as JSON (temperature 0, few-shot DE/FR, the transcript wrapped as data against prompt injection). It never rewrites the text. |
+| 2. Apertus ([llm_detector.py](src/privacy_filter/llm_detector.py), prompt in [prompt.toml](prompt.toml)) | Names, addresses, ages, health details, anything indirect | Needs language understanding. Apertus only **lists** findings as JSON (temperature 0, few-shot DE/FR, the transcript wrapped as data against prompt injection). It never rewrites the text. |
 | 3. Checks ([anonymize.py](src/privacy_filter/anonymize.py), [allowlist.py](src/privacy_filter/allowlist.py)) | A finding is used only if it is really in the text (whole word) and not on the allowlist (amounts, percentages, insurance terms, months, cantons, CSS/BAG) | The model cannot invent content or mask what the calculator needs ("300 Franken"). |
 
 ## Tests and evaluation
