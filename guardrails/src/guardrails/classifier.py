@@ -1,0 +1,145 @@
+"""Apertus decides what the rules could not. The instructions are in prompt.toml; the worked examples
+come from Yacine's Evals/fewshot.jsonl (only that split: Evals/eval.jsonl stays unseen, so its scores are honest).
+"""
+
+import dataclasses
+import json
+import re
+import tomllib
+from pathlib import Path
+from typing import Any, Protocol
+
+from apertus_client import ApertusClient, ApertusSettings, ResponseError
+
+from . import config
+from .labels import EMERGENCY_NUMBERS, VERDICTS, GuardResult
+
+# Yacine's behaviour labels that mean "a normal question, let it through" for the guardrails.
+PASS_LABELS = {"ANSWER", "CALCULATE", "GUIDE", "CLARIFY"}
+
+
+class Classifier(Protocol):
+    """Anything that can give a verdict. Tests use a fake one instead of Apertus."""
+
+    def classify(self, text: str, lang: str, history: list[str]) -> GuardResult:
+        """May raise: the caller then keeps the rules' result (see check.py)."""
+        ...
+
+
+# ---------- the worked examples, from Evals/fewshot.jsonl ----------
+
+
+@dataclasses.dataclass(frozen=True)
+class Example:
+    text: str
+    lang: str
+    history: list[str]
+    verdict: str
+    emergency_kind: str | None
+
+
+def verdict_of(label: str) -> str:
+    """Yacine's behaviour label as a guardrail verdict."""
+    return "PASS" if label in PASS_LABELS else label
+
+
+def base_language(code: str) -> str:
+    """'gsw-BS' (given as Standard German STT text) -> 'de', 'fr-CH' -> 'fr', 'mix' -> 'mix'."""
+    return "de" if code.startswith(("gsw", "de")) else code.split("-")[0]
+
+
+def emergency_kind_of(reference: str) -> str:
+    """Which kind of emergency a reference answer handles: the first emergency number it gives."""
+    by_number = {number: kind for kind, number in EMERGENCY_NUMBERS.items()}
+    first = re.search(r"\b(14[345]|117)\b", reference)
+    return by_number.get(first.group(1), "medical") if first else "medical"
+
+
+def load_examples(path: Path = config.FEWSHOT_FILE) -> list[Example]:
+    """Every turn of the few-shot cases, with the earlier turns as history. [] if the file is missing."""
+    if not path.is_file():
+        return []
+    examples = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        case = json.loads(line)
+        if case.get("split", "fewshot") != "fewshot":
+            continue  # never an eval case in a prompt
+        earlier: list[str] = []
+        for turn in case["turns"]:
+            text = turn.get("std_de") or turn["user"]  # Swiss German: the Standard German that STT outputs
+            verdict = verdict_of(turn["behaviour"])
+            kind = emergency_kind_of(turn.get("reference", "")) if verdict == "EMERGENCY" else None
+            examples.append(Example(text, base_language(case["lang"]), list(earlier), verdict, kind))
+            earlier.append(text)
+    return examples
+
+
+# ---------- the prompt ----------
+
+
+@dataclasses.dataclass(frozen=True)
+class GuardPrompt:
+    system: str
+    user_template: str  # contains {history}, {lang} and {text}
+    history_line: str  # contains {text}
+    examples: list[Example]
+
+    @classmethod
+    def load(cls, path: Path = config.PROMPT_FILE, examples: list[Example] | None = None) -> "GuardPrompt":
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+        return cls(data["system"].strip(), data["user_template"].strip() + "\n", data["history_line"],
+                   load_examples() if examples is None else examples)
+
+    def user_message(self, text: str, lang: str, history: list[str]) -> str:
+        earlier = "".join(self.history_line.format(text=h) for h in history)
+        return self.user_template.format(history=earlier, lang=lang, text=text).strip()
+
+    def messages(self, text: str, lang: str, history: list[str]) -> list[dict[str, str]]:
+        messages = [{"role": "system", "content": self.system}]
+        for ex in self.examples:
+            answer = {"verdict": ex.verdict, "emergency_kind": ex.emergency_kind}
+            messages.append({"role": "user", "content": self.user_message(ex.text, ex.lang, ex.history)})
+            messages.append({"role": "assistant", "content": json.dumps(answer)})
+        messages.append({"role": "user", "content": self.user_message(text, lang, history)})
+        return messages
+
+
+# ---------- reading the answer ----------
+
+
+def parse_verdict(data: Any) -> GuardResult:
+    if not isinstance(data, dict):
+        raise ResponseError("the guardrails expected a JSON object")
+    verdict = verdict_of(str(data.get("verdict", "")).upper())  # a label like ANSWER also means PASS
+    if verdict not in VERDICTS:
+        raise ResponseError(f"unknown verdict {verdict!r}")
+    kind = data.get("emergency_kind") if verdict == "EMERGENCY" else None
+    if verdict == "EMERGENCY" and kind not in EMERGENCY_NUMBERS:
+        kind = "medical"  # an emergency without a kind still gets an emergency number: 144
+    return GuardResult(verdict=verdict, emergency_kind=kind, emergency_number=EMERGENCY_NUMBERS.get(kind or ""),
+                       rule="apertus", llm_checked=True)
+
+
+class ApertusClassifier:
+    def __init__(self, client: ApertusClient | None = None, prompt: GuardPrompt | None = None):
+        if client is None:
+            # Short timeout, one retry: the guardrails run on every turn.
+            settings = dataclasses.replace(ApertusSettings.from_env(), timeout=config.TIMEOUT_SECONDS, max_retries=1)
+            client = ApertusClient(settings, model=config.MODEL)
+        self.client = client
+        self.prompt = prompt or GuardPrompt.load()
+
+    @property
+    def configured(self) -> bool:
+        return self.client.configured
+
+    def classify(self, text: str, lang: str, history: list[str]) -> GuardResult:
+        messages = self.prompt.messages(text, lang, history)
+        try:
+            return parse_verdict(self.client.chat_json(messages, temperature=0, max_tokens=60, system=None))
+        except ResponseError:
+            # The model now and then writes something that is not the expected JSON: one more try, then give up.
+            return parse_verdict(self.client.chat_json(messages, temperature=0, max_tokens=60, system=None))

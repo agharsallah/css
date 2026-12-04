@@ -1,0 +1,26 @@
+"""Settings of the guardrails. Each one has a default, so nothing has to be set.
+
+The Apertus connection (LLM_BASE_URL, LLM_API_KEY) comes from the shared apertus-client, which reads the .env at
+the repository root or in apertus-client/. Only what is specific to this module is here:
+
+    GUARDRAILS_MODEL     Apertus model. Default: apertus-v1-5-8b (fast). apertus-v1-5-70b is more accurate.
+    GUARDRAILS_PROMPT    path to the prompt file. Default: guardrails/prompt.toml
+    GUARDRAILS_FEWSHOT   Yacine's few-shot cases, used as worked examples. Default: Evals/fewshot.jsonl
+    GUARDRAILS_TIMEOUT   seconds to wait for Apertus before giving up. Default: 20
+"""
+
+import os
+from pathlib import Path
+
+from apertus_client import MODEL_8B, load_dotenv
+
+PROJECT_DIR = Path(__file__).resolve().parents[2]  # the guardrails/ folder
+REPO_DIR = PROJECT_DIR.parent
+
+load_dotenv()  # so the variables above can also be set in a .env file
+
+MODEL = os.environ.get("GUARDRAILS_MODEL") or MODEL_8B
+PROMPT_FILE = Path(os.environ.get("GUARDRAILS_PROMPT") or PROJECT_DIR / "prompt.toml")
+# Only the few-shot split may go into a prompt; Evals/eval.jsonl is never shown to the model (honest scores).
+FEWSHOT_FILE = Path(os.environ.get("GUARDRAILS_FEWSHOT") or REPO_DIR / "Evals" / "fewshot.jsonl")
+TIMEOUT_SECONDS = float(os.environ.get("GUARDRAILS_TIMEOUT") or 20)
