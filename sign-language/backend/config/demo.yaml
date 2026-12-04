@@ -1,0 +1,46 @@
+# Insurance demo scenarios. `sign-api demo-clips` builds a replayable landmark clip for each one from recorded or
+# imported samples (default: the Signsuisse reference signs). The frontend's "Demo" tab plays it, recognises it
+# and sends the confirmed sentence to answer-engine.
+#
+# glosses   the signs, in DSGS order (question word usually at the end)
+# german    what a person would write; the template composer gives the word-by-word gist, apertus the sentence
+version: "2026-12-04"
+
+# level     easy = short one-handed signs that are clearly different from all others (good for signing live)
+# variants  which sample to use for a gloss, as its source ("signsuisse:<id>"); default: the first one
+
+scenarios:
+  - id: notfall-easy
+    title: "Einfach: Notfall bezahlt?"
+    level: easy
+    glosses: [NOTFALL, BEZAHLEN]
+    variants: {BEZAHLEN: "signsuisse:125639"}   # BEZAHLEN 4: one hand, unlike any other sign in the list
+    german: Bezahlt die Krankenkasse einen Notfall?
+  - id: franchise-wechseln
+    title: Franchise wechseln
+    glosses: [ICH, FRANCHISE, WECHSELN, WANN]
+    german: Wann kann ich meine Franchise wechseln?
+  - id: arztrechnung
+    title: Wer bezahlt die Arztrechnung?
+    glosses: [ARZT, RECHNUNG, BEZAHLEN, WER]
+    german: Wer bezahlt die Arztrechnung?
+  - id: praemie
+    title: Wie hoch ist meine Prämie?
+    glosses: [MEIN, PRAEMIE, MONAT, KOSTEN, WIE, VIEL]
+    german: Wie viel kostet meine Prämie pro Monat?
+  - id: unfall-spital
+    title: Unfall und Spital
+    glosses: [UNFALL, SPITAL, KOSTEN, KRANKENKASSE, BEZAHLEN]
+    german: Bezahlt die Krankenkasse die Spitalkosten nach einem Unfall?
+  - id: zahnarzt
+    title: Zahnarzt
+    glosses: [ZAHNARZT, KOSTEN, KRANKENKASSE, ZURUECKZAHLEN]
+    german: Zahlt die Krankenkasse die Zahnarztkosten zurück?
+  - id: kuendigen
+    title: Krankenkasse kündigen
+    glosses: [ICH, KRANKENKASSE, KUENDIGEN, WOLLEN, WIE]
+    german: Wie kann ich meine Krankenkasse kündigen?
+  - id: franchise-300
+    title: Franchise 300 Franken (Zahlen)
+    glosses: [MEIN, FRANCHISE, "3", "0", "0", FRANKEN]
+    german: Meine Franchise ist 300 Franken.
