@@ -73,6 +73,7 @@ def frontmatter(row: dict, s: Settings) -> dict:
         return {
             "id": f"document:{row['media_id']}",
             "kind": "document",
+            "site": "css.ch" if _is_css(row) else "bag.admin.ch",
             "title": row.get("title") or row["filename"],
             "lang": row.get("lang"),
             "url": row["public_url"],
@@ -95,6 +96,7 @@ def frontmatter(row: dict, s: Settings) -> dict:
     fm = {
         "id": f"{row['source']}:{row['external_id']}",
         "kind": row["source"],
+        "site": "css.ch" if _is_css(row) else "bag.admin.ch",
         "title": row["title"],
         "description": row.get("description") or None,
         "lang": row["lang"],

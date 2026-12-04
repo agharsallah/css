@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 
 from bag_corpus.application.export import _safe, frontmatter, relative_path, render
 from bag_corpus.config import Settings
+from bag_corpus.domain.model import site_of
 
 _MARKERS = re.compile("[«»]")
 
@@ -42,21 +43,29 @@ def _csv(header: list[str], rows: list[list]) -> bytes:
 
 # ---------------------------------------------------------------- the results as shown on the search page
 def results_csv(rows: list[dict]) -> bytes:
-    return _csv(["rank", "found_by", "keyword_rank", "semantic_rank", "semantic_score", "kind", "lang", "title",
-                 "section", "url", "id", "passage"],
-                [[i, _found_by(r), r.get("keyword_rank"), r.get("semantic_rank"), _score(r), r.get("owner_kind"),
-                  r.get("lang"), r.get("title"), r.get("heading_path") or [], r.get("url"), r.get("owner_key"),
+    return _csv(["rank", "found_by", "keyword_rank", "semantic_rank", "semantic_score", "site", "kind", "lang",
+                 "title", "section", "url", "id", "passage"],
+                [[i, _found_by(r), r.get("keyword_rank"), r.get("semantic_rank"), _score(r), _site(r),
+                  r.get("owner_kind"), r.get("lang"), r.get("title"), r.get("heading_path") or [], r.get("url"),
+                  r.get("owner_key"),
                   _MARKERS.sub("", r.get("text") or "")] for i, r in enumerate(rows, 1)])
 
 
-def results_json(rows: list[dict], *, q: str, mode: str, lang: str | None, kind: str | None) -> bytes:
-    body = {"query": q, "mode": mode, "lang": lang, "kind": kind, "exported_at": datetime.now(UTC).isoformat(),
+def results_json(rows: list[dict], *, q: str, mode: str, lang: str | None, kind: str | None,
+                 site: str | None = None) -> bytes:
+    body = {"query": q, "mode": mode, "lang": lang, "kind": kind, "site": site,
+            "exported_at": datetime.now(UTC).isoformat(),
             "results": [{"rank": i, "found_by": _found_by(r), "keyword_rank": r.get("keyword_rank"),
                          "semantic_rank": r.get("semantic_rank"), "semantic_score": _score(r),
-                         "kind": r.get("owner_kind"), "lang": r.get("lang"), "title": r.get("title"),
+                         "site": _site(r), "kind": r.get("owner_kind"), "lang": r.get("lang"),
+                         "title": r.get("title"),
                          "section": r.get("heading_path") or [], "url": r.get("url"), "id": r.get("owner_key"),
                          "passage": _MARKERS.sub("", r.get("text") or "")} for i, r in enumerate(rows, 1)]}
     return json.dumps(body, ensure_ascii=False, indent=2, default=str).encode()
+
+
+def _site(r: dict) -> str:
+    return r.get("site") or site_of(r.get("owner_key") or "")
 
 
 def _found_by(r: dict) -> str:
@@ -101,9 +110,10 @@ def items_jsonl(rows: list[dict], settings: Settings) -> bytes:
 
 
 def items_csv(rows: list[dict]) -> bytes:
-    return _csv(["id", "kind", "lang", "title", "url", "published_at", "source_updated_at", "fetched_at", "version",
-                 "removed_at", "words", "score"],
-                [[r["owner_key"], r.get("source") or "document", r.get("lang"), r.get("title") or r.get("filename"),
+    return _csv(["id", "site", "kind", "lang", "title", "url", "published_at", "source_updated_at", "fetched_at",
+                 "version", "removed_at", "words", "score"],
+                [[r["owner_key"], site_of(r["owner_key"]), r.get("source") or "document", r.get("lang"),
+                  r.get("title") or r.get("filename"),
                   r.get("url"), r.get("published_at") or r.get("document_date"), r.get("source_updated_at"),
                   r.get("fetched_at"), r.get("version_no"), r.get("removed_at"),
                   len((r.get("markdown") or "").split()), _rank(r)] for r in rows])

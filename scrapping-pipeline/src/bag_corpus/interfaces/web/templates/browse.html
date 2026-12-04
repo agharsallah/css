@@ -2,8 +2,10 @@
 {% block body %}
 <h1>Browse the corpus</h1>
 <form class="filters" method="get">
-<label>type <select name="kind" onchange="this.form.submit()">
-{% for v, l in [("page","BAG pages"),("press_release","BAG press releases"),("css_page","css.ch pages"),("document","documents")] %}<option value="{{ v }}" {{ "selected" if f.kind == v }}>{{ l }}</option>{% endfor %}</select></label>
+<label>site · type <select name="kind" onchange="this.form.submit()">
+<optgroup label="bag.admin.ch">{% for v, l in [("page","bag.admin.ch · pages"),("press_release","bag.admin.ch · press releases")] %}<option value="{{ v }}" {{ "selected" if f.kind == v }}>{{ l }}</option>{% endfor %}</optgroup>
+<optgroup label="css.ch"><option value="css_page" {{ "selected" if f.kind == "css_page" }}>css.ch · pages</option></optgroup>
+<optgroup label="either site"><option value="document" {{ "selected" if f.kind == "document" }}>PDFs &amp; documents</option></optgroup></select></label>
 <label>language <select name="lang" onchange="this.form.submit()"><option value="">all</option>
 {% for l in langs %}<option value="{{ l.value }}" {{ "selected" if f.lang == l.value }}>{{ l.value }}</option>{% endfor %}</select></label>
 <label>state <select name="state" onchange="this.form.submit()">
@@ -20,11 +22,12 @@
 <a class="btn" href="/export/items?{{ export_qs }}&amp;format=zip" title="Markdown files with front matter, manifest.jsonl, README.md">ZIP of Markdown</a>
 <a class="btn" href="/export/items?{{ export_qs }}&amp;format=jsonl" title="one JSON object per item: metadata and full text">JSONL</a>
 <a class="btn" href="/export/items?{{ export_qs }}&amp;format=csv" title="metadata only, one row per item">CSV list</a></div></div>{% endif %}
-<table><tr><th>title</th><th>lang</th>{% if f.kind == "document" %}<th class="num">size</th><th class="num">pages</th><th>text</th>{% else %}<th>type</th>{% endif %}<th class="num">versions</th><th>last changed</th><th>first seen</th><th class="num">chunks</th><th>embedded</th></tr>
-{% for r in rows %}<tr>
+<table><tr><th>site</th><th>title</th><th>lang</th>{% if f.kind == "document" %}<th class="num">size</th><th class="num">pages</th><th>text</th>{% else %}<th>type</th>{% endif %}<th class="num">versions</th><th>last changed</th><th>first seen</th><th class="num">chunks</th><th>embedded</th></tr>
+{% for r in rows %}{% set s = r.url | site %}<tr>
+<td><span class="site site-{{ 'css' if s == 'css.ch' else 'bag' }}">{{ s }}</span></td>
 <td>{% if f.kind == "document" %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title or r.slug }}</a>{% else %}<a href="/pages/{{ r.id }}">{{ r.title }}</a>{% endif %}
 {% if r.removed_at %} <span class="badge failed">removed {{ r.removed_at | ago }}</span>{% endif %}
-<br><a class="muted" href="{{ r.url }}" target="_blank" rel="noopener" style="font-size:12px">{{ r.url | replace("https://www.bag.admin.ch", "") | truncate(90) }}</a></td>
+<br><a class="cite" href="{{ r.url }}" target="_blank" rel="noopener">{{ r.url }}</a></td>
 <td>{{ r.lang or "" }}</td>
 {% if f.kind == "document" %}<td class="num">{{ r.size_bytes | bytes }}</td><td class="num">{{ r.page_count or "" }}</td><td class="{{ 'ok' if r.detail == 'ok' else 'warn' }}">{{ r.detail }}</td>
 {% else %}<td class="muted">{{ r.content_type or "" }}</td>{% endif %}
@@ -32,7 +35,7 @@
 <td>{{ r.last_changed | ago }}</td><td class="muted">{{ r.first_seen_at.strftime("%Y-%m-%d") }}</td>
 <td class="num">{{ r.chunk_count if r.chunk_count is not none else "" }}</td>
 <td>{% if r.model and not r.model.startswith("chunks-only") %}<span class="ok">✓ yes</span>{% elif r.model %}<span class="warn">chunked only</span>{% else %}<span class="muted">not yet</span>{% endif %}</td></tr>
-{% else %}<tr><td colspan="10" class="muted">Nothing matches these filters.</td></tr>{% endfor %}
+{% else %}<tr><td colspan="11" class="muted">Nothing matches these filters.</td></tr>{% endfor %}
 </table>
 {% include "_pager.html" %}
 {% endblock %}

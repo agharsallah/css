@@ -12,7 +12,7 @@ import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import psycopg
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -26,10 +26,15 @@ from starlette.routing import Route
 from bag_corpus import __version__
 from bag_corpus.application.retrieval import rrf_fuse
 from bag_corpus.config import Settings
+from bag_corpus.domain.model import SITES, site_of
 from bag_corpus.infrastructure import postgres, queries
 from bag_corpus.interfaces.web import control, exports
 
 TEMPLATES = Path(__file__).parent / "templates"
+
+
+def _site_of_url(url: str | None) -> str:
+    return "css.ch" if urlsplit(url or "").hostname in ("www.css.ch", "css.ch") else "bag.admin.ch"
 
 
 def _ago(value: datetime | None) -> str:
@@ -103,7 +108,8 @@ class SemanticSearch:
                 self.error = f"{type(exc).__name__}: {exc}"[:300]
             self.ready.set()
 
-    def search(self, q: str, *, lang: str | None, kind: str | None, limit: int) -> tuple[list[dict], float]:
+    def search(self, q: str, *, lang: str | None, kind: str | None, limit: int,
+               site: str | None = None) -> tuple[list[dict], float]:
         if not self.ready.wait(timeout=1):
             raise RuntimeError("the embedding model is still loading (a minute after a restart; the first time it "
                                "downloads ~2 GB) - keyword results only for now")
@@ -112,7 +118,7 @@ class SemanticSearch:
         started = time.perf_counter()
         vector = self.embedder.embed_query(q)
         try:
-            hits = self.index.search(vector, limit=limit, lang=lang, kind=kind)
+            hits = self.index.search(vector, limit=limit, lang=lang, kind=kind, site=site)
         except Exception as exc:
             if "Not found" in str(exc) or "doesn't exist" in str(exc):
                 raise RuntimeError("no vectors yet: run 'chunk & embed' first") from exc
@@ -157,7 +163,7 @@ def _live(run: dict) -> dict:
 
 def create_app(settings: Settings) -> Starlette:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape())
-    env.filters.update(ago=_ago, bytes=_bytes, duration=_duration, highlight=_highlight,
+    env.filters.update(site=_site_of_url, ago=_ago, bytes=_bytes, duration=_duration, highlight=_highlight,
                        tojson_pretty=lambda v: json.dumps(v, indent=2, default=str, ensure_ascii=False))
     env.globals.update(version=__version__, settings=settings)
 
@@ -300,10 +306,10 @@ def create_app(settings: Settings) -> Starlette:
 
     cache: dict[tuple, tuple[float, dict]] = {}
 
-    async def ranked(q: str, *, lang: str | None, kind: str | None, mode: str) -> dict:
+    async def ranked(q: str, *, lang: str | None, kind: str | None, mode: str, site: str | None = None) -> dict:
         """Every result of a search, best first, without the keyword passages' text (``with_text`` adds it to the
         rows shown). Kept a few minutes, so turning pages neither searches nor embeds the query again."""
-        key = (q, lang, kind, mode)
+        key = (q, lang, kind, mode, site)
         hit = cache.get(key)
         if hit and time.monotonic() - hit[0] < SEARCH_CACHE_SECONDS:
             return hit[1]
@@ -315,9 +321,10 @@ def create_app(settings: Settings) -> Starlette:
 
             def keyword_search() -> tuple[list[dict], int]:
                 with conn() as c:
-                    hits = queries.search_hits(c, q, lang=lang, kind=kind, exact=mode == "exact", limit=KEYWORD_MAX)
+                    hits = queries.search_hits(c, q, lang=lang, kind=kind, site=site, exact=mode == "exact",
+                                               limit=KEYWORD_MAX)
                     n = queries.export_items(c, q=q, match="exact" if mode == "exact" else "keyword",
-                                             kind=kind, lang=lang, count_only=True)
+                                             kind=kind, lang=lang, site=site, count_only=True)
                 return hits, n
 
             keyword, matching = await run_in_threadpool(keyword_search)
@@ -329,7 +336,7 @@ def create_app(settings: Settings) -> Starlette:
         if mode in ("hybrid", "semantic"):
             try:
                 vector, timing["semantic"] = await run_in_threadpool(
-                    semantic.search, q, lang=lang, kind=kind, limit=SEMANTIC_MAX)
+                    semantic.search, q, lang=lang, kind=kind, site=site, limit=SEMANTIC_MAX)
             except Exception as exc:  # noqa: BLE001 - the page says why and keeps the keyword results
                 notes.append(f"Semantic search unavailable: {exc}")
         if mode == "hybrid":
@@ -339,6 +346,8 @@ def create_app(settings: Settings) -> Starlette:
         else:
             rows = [{**h, "keyword_rank": i} for i, h in enumerate(keyword, 1)]
         timing["found"] = {"keyword": len(keyword), "semantic": len(vector)}
+        for r in rows:                              # the site a citation names
+            r["site"] = site_of(r.get("owner_key") or "")
         result = {"rows": rows, "notes": notes, "timing": timing, "matching": matching}
         if not any(n.startswith("Semantic search unavailable") for n in notes):   # retried once the model loads
             if len(cache) >= 32:
@@ -365,23 +374,26 @@ def create_app(settings: Settings) -> Starlette:
                 r["text"] = pattern.sub(lambda m: f"«{m.group(0)}»", r.get("text") or "")
         return rows
 
-    def search_filters(request: Request) -> tuple[str, str | None, str | None, str]:
-        f = _filters(request, "q", "lang", "kind", "mode")
+    def search_filters(request: Request) -> tuple[str, str | None, str | None, str, str | None]:
+        f = _filters(request, "q", "lang", "kind", "mode", "site")
         mode = f["mode"] if f["mode"] in ("hybrid", "semantic", "keyword", "exact") else "hybrid"
         kind = f["kind"] if f["kind"] in ("page", "press_release", "css_page", "document") else None
-        return f["q"] or "", f["lang"], kind, mode
+        site = f["site"] if f["site"] in SITES else None
+        return f["q"] or "", f["lang"], kind, mode, site
 
     async def search(request: Request) -> HTMLResponse:
-        q, lang, kind, mode = search_filters(request)
+        q, lang, kind, mode, site = search_filters(request)
         rows, notes, timing, matching, pg = [], [], {}, None, None
         if q:
-            result = await ranked(q, lang=lang, kind=kind, mode=mode)
+            result = await ranked(q, lang=lang, kind=kind, mode=mode, site=site)
             notes, timing, matching = result["notes"], result["timing"], result["matching"]
             pg = _pager(request, len(result["rows"]))
             shown = result["rows"][pg["offset"]:pg["offset"] + pg["size"]]
             rows = await run_in_threadpool(with_text, shown, q, mode)
-        export_qs = urlencode({k: v for k, v in (("q", q), ("mode", mode), ("lang", lang), ("kind", kind)) if v})
-        return page("search.html", nav="search", q=q, lang=lang, kind=kind, mode=mode, rows=rows, notes=notes,
+        export_qs = urlencode({k: v for k, v in (("q", q), ("mode", mode), ("lang", lang), ("kind", kind),
+                                                 ("site", site)) if v})
+        return page("search.html", nav="search", q=q, lang=lang, kind=kind, site=site, mode=mode, rows=rows,
+                    notes=notes,
                     timing=timing, model=settings.embed_model, semantic_ready=semantic.ready.is_set(),
                     semantic_error=semantic.error, matching=matching, export_qs=export_qs, pg=pg,
                     semantic_max=SEMANTIC_MAX)
@@ -392,13 +404,13 @@ def create_app(settings: Settings) -> Starlette:
 
     async def export_results(request: Request) -> Response:
         """Every result of a search, ranked as on the search page, each with its whole passage."""
-        q, lang, kind, mode = search_filters(request)
+        q, lang, kind, mode, site = search_filters(request)
         if not q:
             return PlainTextResponse("a query (q) is needed", status_code=400)
-        result = await ranked(q, lang=lang, kind=kind, mode=mode)
+        result = await ranked(q, lang=lang, kind=kind, mode=mode, site=site)
         rows = await run_in_threadpool(with_text, result["rows"], q, mode, full=True)
         if request.query_params.get("format") == "json":
-            body = exports.results_json(rows, q=q, mode=mode, lang=lang, kind=kind)
+            body = exports.results_json(rows, q=q, mode=mode, lang=lang, kind=kind, site=site)
             return download(body, exports.filename("results", q, "json"), "application/json")
         return download(exports.results_csv(rows), exports.filename("results", q, "csv"), "text/csv; charset=utf-8")
 
@@ -418,20 +430,20 @@ def create_app(settings: Settings) -> Starlette:
                          "changed in the last days": f["since"]}
             q = f["q"]
         else:
-            q, lang, kind, mode = search_filters(request)
+            q, lang, kind, mode, site = search_filters(request)
             if not q:
                 return PlainTextResponse("a query (q) is needed", status_code=400)
             owners: list[str] = []
             if mode in ("hybrid", "semantic"):          # what the meaning search finds, keywords or not
                 try:
-                    hits, _ = await run_in_threadpool(semantic.search, q, lang=lang, kind=kind,
+                    hits, _ = await run_in_threadpool(semantic.search, q, lang=lang, kind=kind, site=site,
                                                       limit=EXPORT_SEMANTIC_HITS)
                     owners = sorted({h["owner_key"] for h in hits if h.get("owner_key")})
                 except Exception:  # noqa: BLE001, S110 - keyword matches only, as on the search page
                     pass
             args = {"q": None if mode == "semantic" else q, "match": "exact" if mode == "exact" else "keyword",
-                    "owner_keys": owners, "kind": kind, "lang": lang}
-            selection = {"query": q, "mode": mode, "language": lang, "type": kind}
+                    "owner_keys": owners, "kind": kind, "lang": lang, "site": site}
+            selection = {"query": q, "mode": mode, "language": lang, "type": kind, "site": site}
 
         def build() -> tuple[bytes, str, str]:
             rows: list[dict] = []

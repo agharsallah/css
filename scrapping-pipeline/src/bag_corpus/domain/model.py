@@ -40,6 +40,15 @@ class SourceKind(StrEnum):
     CSS_PAGE = "css_page"              # www.css.ch (CSS health insurance), found through its sitemaps
 
 
+# the website a piece of content comes from: what a citation names
+SITES = ("bag.admin.ch", "css.ch")
+
+
+def site_of(owner_key: str) -> str:
+    """``css_page:…`` and css.ch's files (``document:css_…``) are css.ch; everything else is bag.admin.ch."""
+    return "css.ch" if owner_key.startswith(("css_page:", "document:css_")) else "bag.admin.ch"
+
+
 class ChangeKind(StrEnum):
     NEW = "new"
     CHANGED = "changed"

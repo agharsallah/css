@@ -13,34 +13,71 @@
 <td class="muted">{% for k, v in r.counts.items() %}{{ k }} {{ "{:,}".format(v) }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}
 </table>
 {% endif %}
-{% set all = (coverage | selectattr("lang", "none") | first) if coverage else none %}
-{% set emb_pct = (100 * all.embedded / all.owners) | round(0) | int if all and all.owners else 0 %}
+{% set all = (coverage | selectattr("g_site", "equalto", 1) | first) if coverage else none %}
+{% macro pct(r) %}{{ (100 * r.embedded / r.owners) | round(0) | int if r and r.owners else 0 }}{% endmacro %}
+{% set bag = (coverage | selectattr("site", "equalto", "bag.admin.ch") | selectattr("g_lang", "equalto", 1) | first) if coverage else none %}
+{% set css = (coverage | selectattr("site", "equalto", "css.ch") | selectattr("g_lang", "equalto", 1) | first) if coverage else none %}
+<div class="grid2 sites">
+<div class="sitecard"><div class="head"><span class="site site-bag">bag.admin.ch</span> Federal Office of Public Health</div>
 <div class="tiles">
-<div class="tile"><div class="n">{{ "{:,}".format(totals.pages or 0) }}</div><div class="l">pages (live)</div><div class="s">{{ "{:,}".format(totals.page_versions or 0) }} versions kept</div></div>
-<div class="tile"><div class="n">{{ "{:,}".format(totals.press_releases or 0) }}</div><div class="l">press releases</div></div>
-<div class="tile"><div class="n">{{ "{:,}".format(totals.css_pages or 0) }}</div><div class="l">css.ch pages</div>{% set csw = last.get("css_pages") %}<div class="s">{% if csw %}swept {{ csw.started_at | ago }}{% else %}not collected yet{% endif %}</div></div>
-<div class="tile"><div class="n">{{ "{:,}".format(totals.documents or 0) }}</div><div class="l">documents (PDF…)</div><div class="s">{{ totals.document_bytes | bytes }} stored</div></div>
-<div class="tile"><div class="n">{{ "{:,}".format(totals.chunks or 0) }}</div><div class="l">chunks (full-text)</div></div>
-<div class="tile"><div class="n">{{ emb_pct }}%</div><div class="l">embedded in Qdrant</div><div class="s">{{ "{:,}".format(all.embedded if all else 0) }} of {{ "{:,}".format(all.owners if all else 0) }} items</div></div>
-<div class="tile"><div class="n">{{ "{:,}".format(totals.translation_groups or 0) }}</div><div class="l">translation groups</div></div>
-<div class="tile"><div class="n">{{ "{:,}".format(totals.removed or 0) }}</div><div class="l">removed from the site</div></div>
-{% set sweep = last.get("pages") %}
-<div class="tile"><div class="n">{{ (sweep.started_at | ago) if sweep else "never" }}</div><div class="l">last page sweep</div><div class="s">{% if sweep %}<span class="{{ sweep.status }}">{{ sweep.status }}</span>{% endif %}</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.pages or 0) }}</div><div class="l">pages</div>{% set r = last.get("pages") %}<div class="s">{% if r %}swept {{ r.started_at | ago }}{% else %}never collected{% endif %}</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.press_releases or 0) }}</div><div class="l">press releases</div>{% set r = last.get("press_releases") %}<div class="s">{% if r %}listed {{ r.started_at | ago }}{% else %}never collected{% endif %}</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(bag.chunks if bag else 0) }}</div><div class="l">passages</div></div>
+<div class="tile"><div class="n">{{ pct(bag) }}%</div><div class="l">embedded</div><div class="s">{{ "{:,}".format(bag.embedded if bag else 0) }} of {{ "{:,}".format(bag.owners if bag else 0) }} items</div></div>
+</div></div>
+<div class="sitecard"><div class="head"><span class="site site-css">css.ch</span> CSS health insurance, private customers</div>
+<div class="tiles">
+<div class="tile"><div class="n">{{ "{:,}".format(totals.css_pages or 0) }}</div><div class="l">pages</div>{% set r = last.get("css_pages") %}<div class="s">{% if r %}swept {{ r.started_at | ago }}{% if r.status == "running" %} (running){% endif %}{% else %}never collected{% endif %}</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(css.chunks if css else 0) }}</div><div class="l">passages</div></div>
+<div class="tile"><div class="n">{{ pct(css) }}%</div><div class="l">embedded</div><div class="s">{{ "{:,}".format(css.embedded if css else 0) }} of {{ "{:,}".format(css.owners if css else 0) }} items</div></div>
+</div></div>
+</div>
+<div class="tiles">
+<div class="tile"><div class="n">{{ "{:,}".format(all.owners if all else 0) }}</div><div class="l">items, both sites</div><div class="s">{{ "{:,}".format(totals.page_versions or 0) }} page versions kept</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.documents or 0) }}</div><div class="l">PDFs &amp; documents</div><div class="s">{{ totals.document_bytes | bytes }} stored</div></div>
+<div class="tile"><div class="n">{{ pct(all) }}%</div><div class="l">embedded in Qdrant</div><div class="s">{{ "{:,}".format(all.embedded if all else 0) }} of {{ "{:,}".format(all.owners if all else 0) }} items</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.removed or 0) }}</div><div class="l">removed from the sites</div></div>
+</div>
 </div>
 
 {% if jobs %}
 <h2>Run the crawler</h2>
 <form method="post" action="/control/run" onsubmit="return confirm('Start this run?')">
-<label><input type="checkbox" name="step" value="pages" checked> pages (all languages)</label>&nbsp;
-<label><input type="checkbox" name="step" value="press_releases"> press releases</label>&nbsp;
-<label><input type="checkbox" name="step" value="css_pages"> css.ch pages</label>&nbsp;
-<label><input type="checkbox" name="step" value="documents"> PDFs &amp; documents</label>&nbsp;
-<label><input type="checkbox" name="step" value="export" checked> Markdown export</label>&nbsp;
-<label><input type="checkbox" name="step" value="index" checked> chunk &amp; embed (Qdrant)</label>&nbsp;
-<button>Run</button>
+{% set steps = [
+  ("collect", "pages", true, "bag.admin.ch", "Pages",
+   "Every page of the Federal Office of Public Health site in de, fr, it and en: diseases, health insurance (KVG) rules, prevention, statistics. Found through its sitemaps and language map.",
+   "{:,} pages stored".format(totals.pages or 0), "≈ 2 h the first time; then skipped if the site published nothing"),
+  ("collect", "press_releases", false, "bag.admin.ch", "Press releases",
+   "BAG press releases from the federal news service, all four languages.",
+   "{:,} stored".format(totals.press_releases or 0), "≈ 1 h per language the first time; then only new ones (minutes)"),
+  ("collect", "css_pages", false, "css.ch", "Private-customer pages",
+   "The insurer's public pages in de, fr, it and en: insurance products and comparison tables, FAQs, how-to services (deductible, claims), health magazine. Found through its sitemaps.",
+   "{:,} pages stored".format(totals.css_pages or 0), "≈ 1.5 h the first time; then only pages whose sitemap date changed"),
+  ("collect", "documents", false, "both sites", "PDFs & documents",
+   "Files the collected pages link to (product sheets, regulations, reports), downloaded once and converted to text.",
+   "{:,} stored".format(totals.documents or 0), "slowest step: hours to days for all of them"),
+  ("process", "export", true, "", "Markdown export",
+   "Writes one .md file per page and document, with front matter (source, language, version, governance).",
+   "", "minutes; no requests to the sites"),
+  ("process", "index", true, "", "Chunk & embed",
+   "Splits new or changed content into passages for keyword search (Postgres) and embeds them into Qdrant for semantic search. German first, then French; css.ch first.",
+   "{:,} passages".format(totals.chunks or 0), "about 1 passage/s on this server; only what changed since the last run"),
+] %}
+<table class="runpick">
+<tr><th></th><th>site</th><th>what</th><th>stored now</th><th>last run</th><th>duration</th></tr>
+{% for group, value, checked, site, name, what, stored, duration in steps %}
+{% if loop.first or steps[loop.index0 - 1][0] != group %}<tr><td colspan="6" class="grp">{{ "1 · Collect from the websites (polite: 1 request/s, robots.txt respected)" if group == "collect" else "2 · Process what was collected (no requests to the sites)" }}</td></tr>{% endif %}
+{% set r = last.get(value) %}
+<tr><td><input type="checkbox" name="step" value="{{ value }}" id="step-{{ value }}" {{ "checked" if checked }}></td>
+<td>{% if site == "css.ch" %}<span class="site site-css">css.ch</span>{% elif site == "bag.admin.ch" %}<span class="site site-bag">bag.admin.ch</span>{% else %}<span class="muted">{{ site }}</span>{% endif %}</td>
+<td><label for="step-{{ value }}"><b>{{ name }}</b></label><div class="muted small">{{ what }}</div></td>
+<td class="num">{{ stored }}</td>
+<td>{% if r %}<span class="{{ r.status }}">{{ r.status }}</span> <span class="muted">{{ r.started_at | ago }}</span>{% else %}<span class="muted">never</span>{% endif %}</td>
+<td class="muted small">{{ duration }}</td></tr>
+{% endfor %}
+</table>
+<p><button>Run the ticked steps</button> <span class="muted">They run in the order shown. Only new or changed content is fetched again, and a stopped run continues where it stopped next time.</span></p>
 </form>
-<p class="muted">At 1 request/s: all pages ≈ 2 h; css.ch private customers ≈ 1.5 h the first time, then only pages whose sitemap date changed; press releases ≈ 1 h per language the first time; PDFs take longest.
-Only new or changed content is fetched again, and a stopped run continues where it stopped next time.</p>
 {% if manual %}
 <table><tr><th>run (steps)</th><th>state</th><th>started</th><th>ended</th><th></th></tr>
 {% for m in manual %}<tr><td>{{ m.steps }}</td>
@@ -51,14 +88,15 @@ Only new or changed content is fetched again, and a stopped run continues where 
 </table>{% endif %}
 {% endif %}
 
-<h2>Coverage by language</h2>
-<table><tr><th>language</th><th class="num">pages</th><th class="num">press releases</th><th class="num">css.ch</th><th class="num">documents</th><th class="num">chunks</th><th>chunked</th><th>embedded</th></tr>
-{% for r in coverage %}{% set total_row = r.lang is none %}
-<tr{% if total_row %} style="font-weight:600"{% endif %}><td>{% if total_row %}all{% else %}<a href="/browse?lang={{ r.lang }}">{{ r.lang }}</a>{% endif %}</td>
-<td class="num">{% if total_row %}{{ "{:,}".format(r.pages) }}{% else %}<a href="/browse?kind=page&lang={{ r.lang }}">{{ "{:,}".format(r.pages) }}</a>{% endif %}</td>
-<td class="num">{% if total_row %}{{ "{:,}".format(r.press_releases) }}{% else %}<a href="/browse?kind=press_release&lang={{ r.lang }}">{{ "{:,}".format(r.press_releases) }}</a>{% endif %}</td>
-<td class="num">{% if total_row %}{{ "{:,}".format(r.css_pages) }}{% else %}<a href="/browse?kind=css_page&lang={{ r.lang }}">{{ "{:,}".format(r.css_pages) }}</a>{% endif %}</td>
-<td class="num">{% if total_row %}{{ "{:,}".format(r.documents) }}{% else %}<a href="/documents?lang={{ r.lang }}">{{ "{:,}".format(r.documents) }}</a>{% endif %}</td>
+<h2>Coverage by site and language</h2>
+<table><tr><th>site</th><th>language</th><th class="num">pages</th><th class="num">press releases</th><th class="num">documents</th><th class="num">passages</th><th>chunked</th><th>embedded</th></tr>
+{% for r in coverage %}{% set sub = r.g_lang == 1 %}{% set pkind = "css_page" if r.site == "css.ch" else "page" %}
+<tr{% if sub %} style="font-weight:600"{% endif %}>
+<td>{% if r.g_site %}both sites{% elif not sub %}<span class="site site-{{ 'css' if r.site == 'css.ch' else 'bag' }}">{{ r.site }}</span>{% else %}{{ r.site }} total{% endif %}</td>
+<td>{% if sub %}all{% else %}{{ r.lang }}{% endif %}</td>
+<td class="num">{% if sub %}{{ "{:,}".format(r.pages) }}{% else %}<a href="/browse?kind={{ pkind }}&lang={{ r.lang }}">{{ "{:,}".format(r.pages) }}</a>{% endif %}</td>
+<td class="num">{% if r.site == "css.ch" %}<span class="muted">—</span>{% elif sub %}{{ "{:,}".format(r.press_releases) }}{% else %}<a href="/browse?kind=press_release&lang={{ r.lang }}">{{ "{:,}".format(r.press_releases) }}</a>{% endif %}</td>
+<td class="num">{{ "{:,}".format(r.documents) }}</td>
 <td class="num">{{ "{:,}".format(r.chunks) }}</td>
 {% set ch = (100 * r.indexed / r.owners) | round(0) | int if r.owners else 0 %}{% set em = (100 * r.embedded / r.owners) | round(0) | int if r.owners else 0 %}
 <td><span class="meter"><i style="width:{{ ch }}%"></i></span>{{ ch }}%</td>

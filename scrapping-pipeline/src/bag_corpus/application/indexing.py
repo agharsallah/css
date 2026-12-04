@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from bag_corpus.application.context import Context, StepResult
 from bag_corpus.domain.chunking import CHUNKER_VERSION, Chunk, chunk_id, chunk_markdown
+from bag_corpus.domain.model import site_of
 from bag_corpus.domain.ports import Embedder, IndexItem, IndexRepository, VectorIndex
 
 
@@ -62,7 +63,8 @@ def build_index(
                     vectors.delete_owner(item.owner_key)                # e.g. a page emptied to its title
                 elif embedder and vectors:
                     payloads = [{
-                        "owner_key": item.owner_key, "owner_kind": item.owner_kind, "version_id": item.version_id,
+                        "owner_key": item.owner_key, "owner_kind": item.owner_kind, "site": site_of(item.owner_key),
+                        "version_id": item.version_id,
                         "lang": item.lang, "title": item.title, "url": item.url, "ordinal": c.ordinal,
                         "heading_path": list(c.heading_path), "text": c.text, "chunk_sha256": c.sha256,
                         "embedding_model": embedder.model_name, **item.payload,

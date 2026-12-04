@@ -132,23 +132,30 @@ _UNCHUNKED = """
 """
 
 
+def site_sql(kind_col: str, key_col: str) -> str:
+    """The site of a row, in SQL (keep in step with ``domain.model.site_of``)."""
+    return (f"(CASE WHEN {kind_col} = 'css_page' OR {key_col} LIKE 'document:css!_%%' ESCAPE '!' "
+            "THEN 'css.ch' ELSE 'bag.admin.ch' END)")
+
+
 def search(conn: psycopg.Connection, q: str, *, lang: str | None, exact: bool, limit: int = 25,
-           kind: str | None = None) -> list[dict]:
+           kind: str | None = None, site: str | None = None) -> list[dict]:
     """Exact: case-insensitive substring. Otherwise: ranked full-text search in each text's own language
     (stemming per language; websearch syntax: "a phrase", -word, or). Searches the chunks, plus the current
     versions not chunked yet (``whole: true``), so a page is findable as soon as it is downloaded. The text is the
     highlighted passage (full-text) or the chunk (exact)."""
-    hits = search_hits(conn, q, lang=lang, kind=kind, exact=exact, limit=limit)
+    hits = search_hits(conn, q, lang=lang, kind=kind, site=site, exact=exact, limit=limit)
     texts = passages(conn, q, hits, exact=exact)
     return [{**h, "text": texts.get(h["id"], "")} for h in hits]
 
 
 def search_hits(conn: psycopg.Connection, q: str, *, lang: str | None, exact: bool, limit: int | None = None,
-                kind: str | None = None) -> list[dict]:
+                kind: str | None = None, site: str | None = None) -> list[dict]:
     """Every match, best first, without its text (``passages`` loads that for the rows shown): a common word
     matches thousands of passages, and a page not chunked yet carries its whole text."""
-    filters = "(%s::text IS NULL OR c.lang = %s) AND (%s::text IS NULL OR c.owner_kind = %s)"
-    fparams = (lang, lang, kind, kind)
+    filters = ("(%s::text IS NULL OR c.lang = %s) AND (%s::text IS NULL OR c.owner_kind = %s) "
+               f"AND (%s::text IS NULL OR {site_sql('c.owner_kind', 'c.owner_key')} = %s)")
+    fparams = (lang, lang, kind, kind, site, site)
     cols = "c.owner_key, c.owner_kind, c.title, c.url, c.lang"
     cap = " LIMIT %s" if limit else ""
     lparams = (limit,) if limit else ()
@@ -217,26 +224,29 @@ def _like_literal(q: str) -> str:
 # ---------------------------------------------------------------- overview statistics
 
 def coverage(conn: psycopg.Connection) -> list[dict]:
-    """Per language: what is live, what is chunked, what is embedded (index_state), what was removed."""
+    """Per site and language: what is live, what is chunked, what is embedded (index_state). Subtotal rows per
+    site (``g_lang`` = 1) and for both sites (``g_site`` = 1)."""
     return _all(conn, """
         WITH owners AS (
-            SELECT p.lang, p.source AS kind, p.source || ':' || p.external_id AS owner_key
+            SELECT CASE WHEN p.source = 'css_page' THEN 'css.ch' ELSE 'bag.admin.ch' END AS site,
+                   p.lang, p.source AS kind, p.source || ':' || p.external_id AS owner_key
             FROM corpus.page p WHERE p.removed_at IS NULL AND p.current_version_id IS NOT NULL
             UNION ALL
-            SELECT coalesce(v.lang, '—'), 'document', 'document:' || d.media_id
+            SELECT CASE WHEN d.media_id LIKE 'css!_%%' ESCAPE '!' THEN 'css.ch' ELSE 'bag.admin.ch' END,
+                   coalesce(v.lang, '—'), 'document', 'document:' || d.media_id
             FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id
             WHERE d.removed_at IS NULL)
-        SELECT o.lang,
-               count(*) FILTER (WHERE o.kind = 'page') AS pages,
+        SELECT o.site, o.lang, GROUPING(o.site) AS g_site, GROUPING(o.lang) AS g_lang,
+               count(*) FILTER (WHERE o.kind IN ('page', 'css_page')) AS pages,
                count(*) FILTER (WHERE o.kind = 'press_release') AS press_releases,
-               count(*) FILTER (WHERE o.kind = 'css_page') AS css_pages,
                count(*) FILTER (WHERE o.kind = 'document') AS documents,
                count(s.owner_key) AS indexed,
                count(*) AS owners,
                coalesce(sum(s.chunk_count), 0)::bigint AS chunks,
                count(*) FILTER (WHERE s.owner_key IS NOT NULL AND s.model NOT LIKE 'chunks-only%%') AS embedded
         FROM owners o LEFT JOIN corpus.index_state s ON s.owner_key = o.owner_key
-        GROUP BY ROLLUP (o.lang) ORDER BY o.lang NULLS LAST""")
+        GROUP BY GROUPING SETS ((o.site, o.lang), (o.site), ())
+        ORDER BY GROUPING(o.site), o.site, GROUPING(o.lang), o.lang""")
 
 
 def activity(conn: psycopg.Connection, days: int = 30) -> list[dict]:
@@ -380,6 +390,7 @@ def document_stats(conn: psycopg.Connection) -> dict:
 
 def export_items(conn: psycopg.Connection, *, q: str | None = None, match: str = "keyword",
                  owner_keys: list[str] | None = None, kind: str | None = None, lang: str | None = None,
+                 site: str | None = None,
                  state: str = "live", since_days: int | None = None, limit: int = 5000,
                  count_only: bool = False) -> list[dict] | int:
     """Whole current versions (pages, press releases, documents) for a download, shaped like the Markdown export's
@@ -398,6 +409,10 @@ def export_items(conn: psycopg.Connection, *, q: str | None = None, match: str =
         if row_kind == "page" and kind:
             where.append("p.source = %s")
             params.append(kind)
+        if site:
+            css = "p.source = 'css_page'" if row_kind == "page" else "d.media_id LIKE 'css!_%%' ESCAPE '!'"
+            where.append(f"({css}) = (%s = 'css.ch')")
+            params.append(site)
         if lang:
             where.append("v.lang = %s")
             params.append(lang)

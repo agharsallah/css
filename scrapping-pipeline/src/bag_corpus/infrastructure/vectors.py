@@ -91,7 +91,7 @@ class HashEmbedder:
 class QdrantIndex:
     """One collection, cosine distance; payload indexes on the fields a RAG query filters by."""
 
-    KEYWORD_FIELDS = ("owner_key", "owner_kind", "lang", "source", "content_type", "group_id", "media_id")
+    KEYWORD_FIELDS = ("owner_key", "owner_kind", "site", "lang", "source", "content_type", "group_id", "media_id")
 
     def __init__(self, url: str, *, api_key: str | None, collection: str) -> None:
         from qdrant_client import QdrantClient
@@ -151,12 +151,18 @@ class QdrantIndex:
             return None
 
     def search(self, vector: list[float], *, limit: int = 8, lang: str | None = None,
-               kind: str | None = None) -> list[dict]:
+               kind: str | None = None, site: str | None = None) -> list[dict]:
         from qdrant_client import models
 
-        must = [models.FieldCondition(key=key, match=models.MatchValue(value=value))
-                for key, value in (("lang", lang), ("owner_kind", kind)) if value]
-        flt = models.Filter(must=must) if must else None
+        def match(key: str, value: str) -> models.FieldCondition:
+            return models.FieldCondition(key=key, match=models.MatchValue(value=value))
+
+        must = [match(key, value) for key, value in (("lang", lang), ("owner_kind", kind)) if value]
+        # css.ch = its pages, or a point marked site=css.ch (its files); bag.admin.ch = everything else
+        is_css = [match("owner_kind", "css_page"), match("site", "css.ch")]
+        should = is_css if site == "css.ch" else None
+        must_not = is_css if site == "bag.admin.ch" else None
+        flt = models.Filter(must=must or None, should=should, must_not=must_not) if (must or site) else None
         hits = self.client.query_points(self.collection, query=vector, limit=limit, query_filter=flt,
                                         with_payload=True).points
         return [{"id": str(h.id), "score": h.score, **(h.payload or {})} for h in hits]

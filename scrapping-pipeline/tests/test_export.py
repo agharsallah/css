@@ -50,6 +50,7 @@ def test_page_file_has_front_matter_with_identity_versioning_and_governance(corp
 
     fm, body = read_front_matter(out / "en" / "pages" / "chikungunya.md")
     assert fm["id"] == "page:ld_10585"
+    assert fm["site"] == "bag.admin.ch"
     assert (fm["kind"], fm["lang"], fm["url"], fm["title"]) == (
         "page", "en", "https://www.bag.admin.ch/en/chikungunya", "Chikungunya")
     assert (fm["version"], fm["content_sha256"], fm["run_id"]) == (1, snapshot.fingerprint(), run_id)

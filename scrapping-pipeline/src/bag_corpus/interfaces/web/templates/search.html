@@ -6,8 +6,12 @@
 <label>mode <select name="mode">
 {% for v, l in [("hybrid","hybrid (keyword + semantic)"),("semantic","semantic (meaning)"),("keyword","keyword (full text)"),("exact","exact text")] %}<option value="{{ v }}" {{ "selected" if mode == v }}>{{ l }}</option>{% endfor %}</select></label>
 <label>language <select name="lang"><option value="">all</option>{% for l in ["de","fr","it","en"] %}<option {{ 'selected' if lang == l }}>{{ l }}</option>{% endfor %}</select></label>
+<label>site <select name="site"><option value="">both sites</option>
+{% for v in ["bag.admin.ch","css.ch"] %}<option {{ "selected" if site == v }}>{{ v }}</option>{% endfor %}</select></label>
 <label>type <select name="kind"><option value="">all</option>
-{% for v, l in [("page","BAG pages"),("press_release","BAG press releases"),("css_page","css.ch pages"),("document","documents")] %}<option value="{{ v }}" {{ "selected" if kind == v }}>{{ l }}</option>{% endfor %}</select></label>
+<optgroup label="bag.admin.ch">{% for v, l in [("page","pages"),("press_release","press releases")] %}<option value="{{ v }}" {{ "selected" if kind == v }}>{{ l }}</option>{% endfor %}</optgroup>
+<optgroup label="css.ch"><option value="css_page" {{ "selected" if kind == "css_page" }}>pages</option></optgroup>
+<optgroup label="either site"><option value="document" {{ "selected" if kind == "document" }}>PDFs &amp; documents</option></optgroup></select></label>
 <button>Search</button>
 </form>
 <p class="muted" style="font-size:13px">
@@ -33,17 +37,19 @@
 <a class="btn" href="/export/items?{{ export_qs }}&amp;format=csv" title="metadata only, one row per item">CSV list</a></div>
 </div>
 {% include "_pager.html" %}
-<table><tr><th class="num">#</th><th>found by</th><th>lang</th><th>where</th><th>passage</th></tr>
+<table><tr><th class="num">#</th><th>found by</th><th>site</th><th>lang</th><th>source (cite this)</th><th>passage</th></tr>
 {% for r in rows %}<tr><td class="num">{{ pg.offset + loop.index }}</td>
 <td style="white-space:nowrap;font-size:12px">
 {% if r.keyword_rank %}<div>keyword #{{ r.keyword_rank }}</div>{% endif %}
 {% if r.semantic_rank %}<div>semantic #{{ r.semantic_rank }} <span class="muted">({{ "%.2f" | format(r.semantic_score or 0) }})</span></div>{% endif %}
 {% if r.keyword_rank and r.semantic_rank %}<span class="badge ok">both</span>{% endif %}</td>
+<td><span class="site site-{{ 'css' if r.site == 'css.ch' else 'bag' }}">{{ r.site }}</span></td>
 <td>{{ r.lang }}</td>
-<td style="min-width:220px"><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>
+<td style="min-width:240px"><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>
+<div class="cite">{{ r.url }}</div>
 <br><span class="muted" style="font-size:12px">{{ (r.owner_kind or "") | replace("_", " ") }}{% if r.heading_path %} · {{ r.heading_path | join(" › ") }}{% endif %}{% if r.whole %} · whole page (not chunked yet){% endif %}</span></td>
 <td>{{ r.text | highlight }}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">No match{% if mode != "exact" %} — try another mode or language{% endif %}.</td></tr>{% endfor %}</table>
+{% else %}<tr><td colspan="6" class="muted">No match{% if mode != "exact" %} — try another mode or language{% endif %}.</td></tr>{% endfor %}</table>
 {% if pg.pages > 1 %}{% include "_pager.html" %}{% endif %}
 {% endif %}
 {% endblock %}
