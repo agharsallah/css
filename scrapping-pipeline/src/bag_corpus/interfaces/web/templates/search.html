@@ -7,7 +7,7 @@
 {% for v, l in [("hybrid","hybrid (keyword + semantic)"),("semantic","semantic (meaning)"),("keyword","keyword (full text)"),("exact","exact text")] %}<option value="{{ v }}" {{ "selected" if mode == v }}>{{ l }}</option>{% endfor %}</select></label>
 <label>language <select name="lang"><option value="">all</option>{% for l in ["de","fr","it","en"] %}<option {{ 'selected' if lang == l }}>{{ l }}</option>{% endfor %}</select></label>
 <label>type <select name="kind"><option value="">all</option>
-{% for v, l in [("page","pages"),("press_release","press releases"),("document","documents")] %}<option value="{{ v }}" {{ "selected" if kind == v }}>{{ l }}</option>{% endfor %}</select></label>
+{% for v, l in [("page","BAG pages"),("press_release","BAG press releases"),("css_page","css.ch pages"),("document","documents")] %}<option value="{{ v }}" {{ "selected" if kind == v }}>{{ l }}</option>{% endfor %}</select></label>
 <button>Search</button>
 </form>
 <p class="muted" style="font-size:13px">

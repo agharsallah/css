@@ -45,13 +45,20 @@ class PressReleaseHit:
     extra: dict = field(default_factory=dict)
 
 
-class SiteGateway(Protocol):
+class PageSource(Protocol):
+    """A site whose pages are collected: the BAG CMS, css.ch."""
+
     def site_marker(self) -> str | None: ...                       # changes whenever the site publishes
     def page_locators(self, langs: Sequence[Language]) -> list[PageLocator]: ...
     def fetch_page(self, locator: PageLocator) -> PageSnapshot | None: ...      # None: gone (404)
+    def fetch_file(self, ref: DocumentRef, *, etag: str | None, last_modified: str | None) -> FetchedFile: ...
+
+
+class SiteGateway(PageSource, Protocol):
+    """The BAG site: pages plus the federal news service."""
+
     def press_releases(self, lang: Language, since: datetime | None) -> Iterator[PressReleaseHit]: ...
     def fetch_press_release(self, hit: PressReleaseHit) -> PageSnapshot | None: ...
-    def fetch_file(self, ref: DocumentRef, *, etag: str | None, last_modified: str | None) -> FetchedFile: ...
 
 
 @dataclass(frozen=True, slots=True)

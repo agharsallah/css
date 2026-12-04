@@ -439,8 +439,8 @@ class InMemoryCorpus:
         todo = [i for i in self._index_candidates()
                 if (state := self.index_state.get(i.owner_key)) is None
                 or state[0] != i.version_id or state[1] != model]
-        todo.sort(key=lambda i: i.owner_key)
-        todo.sort(key=lambda i: i.owner_kind, reverse=True)
+        kinds = ("css_page", "page", "press_release", "document")
+        todo.sort(key=lambda i: (kinds.index(i.owner_kind) if i.owner_kind in kinds else len(kinds), i.owner_key))
         order = ("de", "fr", "it", "en")
         todo.sort(key=lambda i: order.index(i.lang) if i.lang in order else len(order))
         return todo[:limit] if limit is not None else todo

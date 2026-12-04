@@ -17,6 +17,7 @@ def totals(conn: psycopg.Connection) -> dict:
     return _one(conn, """
         SELECT (SELECT count(*) FROM corpus.page WHERE removed_at IS NULL AND source = 'page') AS pages,
                (SELECT count(*) FROM corpus.page WHERE removed_at IS NULL AND source = 'press_release') AS press_releases,
+               (SELECT count(*) FROM corpus.page WHERE removed_at IS NULL AND source = 'css_page') AS css_pages,
                (SELECT count(*) FROM corpus.page WHERE removed_at IS NOT NULL) AS removed,
                (SELECT count(*) FROM corpus.page_version) AS page_versions,
                (SELECT count(*) FROM corpus.document WHERE removed_at IS NULL) AS documents,
@@ -33,6 +34,7 @@ def by_language(conn: psycopg.Connection) -> list[dict]:
         SELECT p.lang,
                count(*) FILTER (WHERE p.source = 'page') AS pages,
                count(*) FILTER (WHERE p.source = 'press_release') AS press_releases,
+               count(*) FILTER (WHERE p.source = 'css_page') AS css_pages,
                max(v.fetched_at) AS last_change,
                count(*) FILTER (WHERE v.version_no > 1) AS with_history
         FROM corpus.page p JOIN corpus.page_version v ON v.id = p.current_version_id
@@ -227,6 +229,7 @@ def coverage(conn: psycopg.Connection) -> list[dict]:
         SELECT o.lang,
                count(*) FILTER (WHERE o.kind = 'page') AS pages,
                count(*) FILTER (WHERE o.kind = 'press_release') AS press_releases,
+               count(*) FILTER (WHERE o.kind = 'css_page') AS css_pages,
                count(*) FILTER (WHERE o.kind = 'document') AS documents,
                count(s.owner_key) AS indexed,
                count(*) AS owners,

@@ -55,7 +55,7 @@ def run(
     vectors: Annotated[bool, typer.Option(help="Embed into Qdrant (off: chunks in Postgres only)")] = True,
     trigger: Annotated[str, typer.Option(help="manual | timer (recorded on the run)")] = "manual",
 ) -> None:
-    """Run the pipeline: pages -> press_releases -> documents -> export -> index."""
+    """Run the pipeline: pages -> press_releases -> css_pages -> documents -> export -> index."""
     s = _settings()
     a = _app(s)
     # stdout carries only the JSON summary: anything a library prints goes to stderr (the journal)

@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     languages: str = "de,fr,it,en"               # subset to collect; the site offers these four
     terms_url: str = "https://www.admin.ch/gov/en/start/terms-and-conditions.html"
     publisher: str = "Federal Office of Public Health FOPH (BAG)"
+    # css.ch: the insurer's public pages (private customers by default; sections are path prefixes per language)
+    css_base_url: str = "https://www.css.ch"
+    css_publisher: str = "CSS Kranken-Versicherung AG"
+    css_terms_url: str = "https://www.css.ch/en/about-css/who-we-are/company/css-group/legal-notice.html"
+    css_sections: str = "de/privatkunden,fr/clients-prives,it/clienti-privati,en/private-customers"
 
     # ---------- politeness: one request at a time, at most this many per second, with jitter
     requests_per_second: float = Field(1.0, gt=0, le=5)
@@ -52,7 +57,7 @@ class Settings(BaseSettings):
     qdrant_url: str | None = "http://127.0.0.1:6333"
     qdrant_api_key: str | None = None
     qdrant_collection: str = "bag_corpus"
-    embed_model: str = "intfloat/multilingual-e5-large"
+    embed_model: str = "Xenova/multilingual-e5-large-q8"   # e5-large in int8 (see vectors.CUSTOM_MODELS)
     embed_cache_dir: Path | None = None
     embed_batch_size: int = 32
     embed_group_chunks: int = 128          # chunks of several pages embedded together, sorted by length
@@ -91,6 +96,10 @@ class Settings(BaseSettings):
     @property
     def control_job_list(self) -> list[str]:
         return [j.strip() for j in self.control_jobs.split(",") if j.strip()]
+
+    @property
+    def css_section_list(self) -> list[str]:
+        return [x.strip().strip("/") for x in self.css_sections.split(",") if x.strip()]
 
     @property
     def dashboard_database_url(self) -> str:

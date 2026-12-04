@@ -272,7 +272,7 @@ def create_app(settings: Settings) -> Starlette:
 
     async def browse(request: Request) -> HTMLResponse:
         f = _filters(request, "kind", "lang", "q", "state", "since", "sort")
-        kind = f["kind"] if f["kind"] in ("page", "press_release", "document") else "page"
+        kind = f["kind"] if f["kind"] in ("page", "press_release", "css_page", "document") else "page"
         state = f["state"] if f["state"] in ("live", "removed", "all") else "live"
         since = int(f["since"]) if (f["since"] or "").isdigit() else None
         args = {"kind": kind, "lang": f["lang"], "q": f["q"], "state": state, "since_days": since,
@@ -368,7 +368,7 @@ def create_app(settings: Settings) -> Starlette:
     def search_filters(request: Request) -> tuple[str, str | None, str | None, str]:
         f = _filters(request, "q", "lang", "kind", "mode")
         mode = f["mode"] if f["mode"] in ("hybrid", "semantic", "keyword", "exact") else "hybrid"
-        kind = f["kind"] if f["kind"] in ("page", "press_release", "document") else None
+        kind = f["kind"] if f["kind"] in ("page", "press_release", "css_page", "document") else None
         return f["q"] or "", f["lang"], kind, mode
 
     async def search(request: Request) -> HTMLResponse:
@@ -410,7 +410,7 @@ def create_app(settings: Settings) -> Starlette:
             return PlainTextResponse("format: zip, jsonl or csv", status_code=400)
         if request.query_params.get("scope") == "browse":
             f = _filters(request, "kind", "lang", "q", "state", "since")
-            kind = f["kind"] if f["kind"] in ("page", "press_release", "document") else "page"
+            kind = f["kind"] if f["kind"] in ("page", "press_release", "css_page", "document") else "page"
             state = f["state"] if f["state"] in ("live", "removed", "all") else "live"
             args = {"q": f["q"], "match": "title", "kind": kind, "lang": f["lang"], "state": state,
                     "since_days": int(f["since"]) if (f["since"] or "").isdigit() else None}

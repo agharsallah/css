@@ -188,7 +188,7 @@ def test_indexed_items_are_not_returned_again_until_version_or_model_changes(rep
     index_all(repo)
 
     assert [(i.owner_key, i.owner_kind) for i in first] == [
-        ("press_release:bag_1", "press_release"), ("page:ld_1", "page"), ("document:A", "document")]
+        ("page:ld_1", "page"), ("press_release:bag_1", "press_release"), ("document:A", "document")]
     assert repo.items_to_index(model="m1") == []
     assert len(repo.items_to_index(model="m2")) == 3
     repo.save_snapshot(make_snapshot("ld_1", documents=[ref], markdown="# T\n\nEdited.\n"), run_id=new_run(repo))

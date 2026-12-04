@@ -18,6 +18,7 @@
 <div class="tiles">
 <div class="tile"><div class="n">{{ "{:,}".format(totals.pages or 0) }}</div><div class="l">pages (live)</div><div class="s">{{ "{:,}".format(totals.page_versions or 0) }} versions kept</div></div>
 <div class="tile"><div class="n">{{ "{:,}".format(totals.press_releases or 0) }}</div><div class="l">press releases</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(totals.css_pages or 0) }}</div><div class="l">css.ch pages</div>{% set csw = last.get("css_pages") %}<div class="s">{% if csw %}swept {{ csw.started_at | ago }}{% else %}not collected yet{% endif %}</div></div>
 <div class="tile"><div class="n">{{ "{:,}".format(totals.documents or 0) }}</div><div class="l">documents (PDF…)</div><div class="s">{{ totals.document_bytes | bytes }} stored</div></div>
 <div class="tile"><div class="n">{{ "{:,}".format(totals.chunks or 0) }}</div><div class="l">chunks (full-text)</div></div>
 <div class="tile"><div class="n">{{ emb_pct }}%</div><div class="l">embedded in Qdrant</div><div class="s">{{ "{:,}".format(all.embedded if all else 0) }} of {{ "{:,}".format(all.owners if all else 0) }} items</div></div>
@@ -32,12 +33,13 @@
 <form method="post" action="/control/run" onsubmit="return confirm('Start this run?')">
 <label><input type="checkbox" name="step" value="pages" checked> pages (all languages)</label>&nbsp;
 <label><input type="checkbox" name="step" value="press_releases"> press releases</label>&nbsp;
+<label><input type="checkbox" name="step" value="css_pages"> css.ch pages</label>&nbsp;
 <label><input type="checkbox" name="step" value="documents"> PDFs &amp; documents</label>&nbsp;
 <label><input type="checkbox" name="step" value="export" checked> Markdown export</label>&nbsp;
 <label><input type="checkbox" name="step" value="index" checked> chunk &amp; embed (Qdrant)</label>&nbsp;
 <button>Run</button>
 </form>
-<p class="muted">At 1 request/s: all pages ≈ 2 h; press releases ≈ 1 h per language the first time; PDFs take longest.
+<p class="muted">At 1 request/s: all pages ≈ 2 h; css.ch private customers ≈ 1.5 h the first time, then only pages whose sitemap date changed; press releases ≈ 1 h per language the first time; PDFs take longest.
 Only new or changed content is fetched again, and a stopped run continues where it stopped next time.</p>
 {% if manual %}
 <table><tr><th>run (steps)</th><th>state</th><th>started</th><th>ended</th><th></th></tr>
@@ -50,17 +52,18 @@ Only new or changed content is fetched again, and a stopped run continues where 
 {% endif %}
 
 <h2>Coverage by language</h2>
-<table><tr><th>language</th><th class="num">pages</th><th class="num">press releases</th><th class="num">documents</th><th class="num">chunks</th><th>chunked</th><th>embedded</th></tr>
+<table><tr><th>language</th><th class="num">pages</th><th class="num">press releases</th><th class="num">css.ch</th><th class="num">documents</th><th class="num">chunks</th><th>chunked</th><th>embedded</th></tr>
 {% for r in coverage %}{% set total_row = r.lang is none %}
 <tr{% if total_row %} style="font-weight:600"{% endif %}><td>{% if total_row %}all{% else %}<a href="/browse?lang={{ r.lang }}">{{ r.lang }}</a>{% endif %}</td>
 <td class="num">{% if total_row %}{{ "{:,}".format(r.pages) }}{% else %}<a href="/browse?kind=page&lang={{ r.lang }}">{{ "{:,}".format(r.pages) }}</a>{% endif %}</td>
 <td class="num">{% if total_row %}{{ "{:,}".format(r.press_releases) }}{% else %}<a href="/browse?kind=press_release&lang={{ r.lang }}">{{ "{:,}".format(r.press_releases) }}</a>{% endif %}</td>
+<td class="num">{% if total_row %}{{ "{:,}".format(r.css_pages) }}{% else %}<a href="/browse?kind=css_page&lang={{ r.lang }}">{{ "{:,}".format(r.css_pages) }}</a>{% endif %}</td>
 <td class="num">{% if total_row %}{{ "{:,}".format(r.documents) }}{% else %}<a href="/documents?lang={{ r.lang }}">{{ "{:,}".format(r.documents) }}</a>{% endif %}</td>
 <td class="num">{{ "{:,}".format(r.chunks) }}</td>
 {% set ch = (100 * r.indexed / r.owners) | round(0) | int if r.owners else 0 %}{% set em = (100 * r.embedded / r.owners) | round(0) | int if r.owners else 0 %}
 <td><span class="meter"><i style="width:{{ ch }}%"></i></span>{{ ch }}%</td>
 <td><span class="meter"><i style="width:{{ em }}%"></i></span>{{ em }}%</td></tr>
-{% else %}<tr><td colspan="7" class="muted">Nothing collected yet.</td></tr>{% endfor %}
+{% else %}<tr><td colspan="8" class="muted">Nothing collected yet.</td></tr>{% endfor %}
 </table>
 
 {% set ppeak = namespace(v=1) %}{% for d in activity %}{% if d.new + d.changed > ppeak.v %}{% set ppeak.v = d.new + d.changed %}{% endif %}{% endfor %}
@@ -84,7 +87,7 @@ Only new or changed content is fetched again, and a stopped run continues where 
 <div>
 <h2>Freshness by step</h2>
 <table><tr><th>step</th><th>last run</th><th>status</th><th>trigger</th></tr>
-{% for kind in ["pipeline","pages","press_releases","documents","export","index"] %}{% set r = last.get(kind) %}
+{% for kind in ["pipeline","pages","press_releases","css_pages","documents","export","index"] %}{% set r = last.get(kind) %}
 <tr><td><a href="/runs?kind={{ kind }}">{{ kind }}</a></td><td>{% if r %}<a href="/runs/{{ r.id }}">{{ r.started_at | ago }}</a>{% else %}<span class="muted">never</span>{% endif %}</td>
 <td>{% if r %}<span class="badge {{ r.status }}">{{ r.status }}</span>{% endif %}</td><td class="muted">{{ r.trigger if r }}</td></tr>{% endfor %}
 </table>

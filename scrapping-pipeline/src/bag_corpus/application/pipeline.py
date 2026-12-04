@@ -1,6 +1,6 @@
 """The pipeline: the steps of one run, in order, each recorded as its own crawl_run under a parent run.
 
-    pages -> press_releases -> documents -> export -> index
+    pages -> press_releases -> css_pages -> documents -> export -> index
 
 Each step takes a Postgres advisory lock named after it: when the nightly run and the daytime news run
 overlap, the second one skips the busy step instead of doing the work twice. When the site becomes unavailable
@@ -17,8 +17,8 @@ import structlog
 from bag_corpus.application.context import Context, StepResult
 from bag_corpus.domain.ports import RunLog, SiteUnavailable
 
-STEPS = ("pages", "press_releases", "documents", "export", "index")
-NETWORK_STEPS = {"pages", "press_releases", "documents"}
+STEPS = ("pages", "press_releases", "css_pages", "documents", "export", "index")
+NETWORK_STEPS = {"pages", "press_releases", "css_pages", "documents"}
 
 log = structlog.get_logger(__name__)
 

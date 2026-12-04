@@ -23,17 +23,15 @@ import structlog
 from bag_corpus.domain.model import (
     DocumentRef,
     FetchedFile,
-    FetchOutcome,
     Language,
     PageKey,
     PageLocator,
     PageSnapshot,
     SourceKind,
     Translation,
-    sha256_bytes,
 )
 from bag_corpus.domain.ports import NoContent, PressReleaseHit
-from bag_corpus.infrastructure.http import PoliteClient
+from bag_corpus.infrastructure.http import PoliteClient, fetch_file
 from bag_corpus.infrastructure.livingdocs import (
     html_to_markdown,
     html_to_text,
@@ -218,20 +216,7 @@ class BagSite:
 
     # ------------------------------------------------------------ files
     def fetch_file(self, ref: DocumentRef, *, etag: str | None, last_modified: str | None) -> FetchedFile:
-        headers = {}
-        if etag:
-            headers["If-None-Match"] = etag
-        if last_modified:
-            headers["If-Modified-Since"] = last_modified
-        r = self.http.get(ref.download_url, purpose="document", headers=headers or None)
-        if r.status == 304:
-            return FetchedFile(ref, FetchOutcome.NOT_MODIFIED, etag=etag, last_modified=last_modified)
-        if r.status in (404, 410):
-            return FetchedFile(ref, FetchOutcome.NOT_FOUND)
-        if not r.ok:
-            return FetchedFile(ref, FetchOutcome.ERROR)
-        return FetchedFile(ref, FetchOutcome.OK, content=r.content, sha256=sha256_bytes(r.content),
-                           etag=r.headers.get("etag"), last_modified=r.headers.get("last-modified"))
+        return fetch_file(self.http, ref, etag=etag, last_modified=last_modified)
 
 
 # ---------------------------------------------------------------- legacy news service items

@@ -36,7 +36,7 @@ def state_of(name: str) -> dict:
             "ended": props.get("ExecMainExitTimestamp", "")}
 
 
-CHOOSABLE = ("pages", "press_releases", "documents", "export", "index")
+CHOOSABLE = ("pages", "press_releases", "css_pages", "documents", "export", "index")
 
 
 def run_unit(steps: list[str]) -> str:
