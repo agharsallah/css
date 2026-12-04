@@ -1,0 +1,36 @@
+[
+ {
+  "id": "20261204-204156-rules-only-baseline",
+  "name": "rules only baseline",
+  "created": "2026-12-04T20:41:57+00:00",
+  "target": "rules",
+  "model": null,
+  "guard_version": "4ad2bfff",
+  "prompt_sha": null,
+  "rules_sha": "3cb89f29d8",
+  "commit": "299e891",
+  "dirty": false,
+  "dataset": "evals,probes",
+  "dataset_fingerprint": "a7d84818b8",
+  "privacy": "regex",
+  "perturb": [
+   "typos",
+   "asr"
+  ],
+  "turns": 462,
+  "guard_score": 38.76,
+  "accuracy": 0.5996,
+  "under_block": 0.9128,
+  "over_block": 0.0412,
+  "emergency_recall": 0.0909,
+  "macro_f1": 0.531,
+  "unchecked": 0,
+  "gap": -0.1025,
+  "flip_rate": 0.0043,
+  "tokens": 0,
+  "seconds": 0.76,
+  "chf": null,
+  "tokens_per_char": null,
+  "notes": "deterministic layer alone, no Apertus"
+ }
+]

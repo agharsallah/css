@@ -8,6 +8,8 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `detection-transcription/` | Speech-in: audio → language, dialect, Standard German text (`POST /v1/speech-in`). pip + `requirements.txt`. |
 | `tts-api/` | Speech-out: text → audio in a locale/dialect. uv, Docker. |
 | `privacy-filter/` | Removes personal data from transcripts. uv. |
+| `guardrails/` | Input guardrails: rules in code, then Apertus (verdict PASS or a safe response). uv. |
+| `guardrails-eval/` | Test bench for the guardrails: Evals + our suites, scores, run history, dashboard. uv. |
 | `apertus-client/` | Shared client for the Apertus LLM (reads `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`). |
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
@@ -60,6 +62,7 @@ cd config && uv run pytest                         # shared config
 cd tts-api && uv run pytest && uv run ruff check src tests
 cd privacy-filter && uv run pytest -m "not llm"
 python3 Evals/build.py --check
+cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
 cd detection-transcription && pip install -r requirements.txt   # installs ../config too
 ```
 

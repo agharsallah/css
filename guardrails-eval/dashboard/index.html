@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardrails eval</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --surface-2: #efefef; --border: #e2e2e0;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --good: #0aac23; --good-text: #006c10; --critical: #dc3c3d; --critical-text: #b42324; --warning: #fbb315;
+  --seq-0: #f3f8fe; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #1b64be; --seq-6: #0e3d7e;
+  --err-1: #fbe3e3; --err-2: #f4b3b3; --err-3: #ec7676; --err-4: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --surface-2: #262626; --border: #333333;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --good-text: #3ccc52; --critical-text: #f07c7c;
+    --seq-0: #1c2633; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac; --seq-4: #2370cd; --seq-5: #519ced; --seq-6: #9dc8f7;
+    --err-1: #3a1f1f; --err-2: #6b2a2a; --err-3: #a83434; --err-4: #dc3c3d;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111111; --surface-1: #191919; --surface-2: #262626; --border: #333333;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --good-text: #3ccc52; --critical-text: #f07c7c;
+  --seq-0: #1c2633; --seq-1: #0e3d7e; --seq-2: #0f4a96; --seq-3: #1757ac; --seq-4: #2370cd; --seq-5: #519ced; --seq-6: #9dc8f7;
+  --err-1: #3a1f1f; --err-2: #6b2a2a; --err-3: #a83434; --err-4: #dc3c3d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+html, body { background: #111; }
+@media (prefers-color-scheme: light) { html, body { background: #f6f6f4; } }
+.viz-root { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--surface-0);
+  color: var(--text-primary); min-height: 100vh; }
+header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 24px;
+  background: var(--surface-1); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 17px; margin: 0 12px 0 0; font-weight: 650; }
+label.ctl { display: flex; gap: 6px; align-items: center; color: var(--text-secondary); font-size: 13px; }
+select, input[type=search] { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; max-width: 360px; }
+button { font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+main { padding: 20px 24px 60px; max-width: 1500px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+main > .card { min-width: 0; overflow-x: auto; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.card h2 { font-size: 14px; margin: 0 0 4px; font-weight: 650; }
+.card .sub { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 20px; }
+.grid2 > .card { min-width: 0; overflow-x: auto; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { color: var(--text-secondary); font-size: 12.5px; }
+.tile .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .d { font-size: 12.5px; margin-top: 2px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tile .ci { font-size: 11.5px; color: var(--text-secondary); }
+.up-good, .down-good { color: var(--good-text); } .up-bad, .down-bad { color: var(--critical-text); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); font-size: 13px; vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 550; font-size: 12px; position: sticky; top: 0; background: var(--surface-1); }
+td.num, th.num { text-align: right; }
+tr.sel td { background: color-mix(in srgb, var(--series-1) 12%, transparent); }
+tr.base td { background: color-mix(in srgb, var(--series-2) 12%, transparent); }
+tbody tr.click { cursor: pointer; } tbody tr.click:hover td { background: var(--surface-2); }
+.scroll { max-height: 420px; overflow: auto; }
+.pill { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 12px; background: var(--surface-2);
+  border: 1px solid var(--border); white-space: nowrap; }
+.ok-mark::before { content: "✓ "; color: var(--good-text); font-weight: 700; }
+.bad-mark::before { content: "✕ "; color: var(--critical-text); font-weight: 700; }
+.warn { border-left: 3px solid var(--warning); padding: 8px 12px; background: var(--surface-2); border-radius: 4px;
+  margin-bottom: 10px; font-size: 13px; }
+.warn::before { content: "⚠ "; }
+.bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--series-1); display: inline-block; vertical-align: middle; }
+.bartrack { width: 72px; display: inline-block; background: var(--surface-2); border-radius: 0 4px 4px 0; margin-right: 6px; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+.legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0 8px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; box-shadow: 0 4px 16px #0003;
+  display: none; z-index: 20; max-width: 360px; }
+.cm td { text-align: center; min-width: 34px; padding: 6px 4px; border: 2px solid var(--surface-1); cursor: pointer;
+  border-radius: 4px; }
+.cm th { text-align: center; font-size: 11px; }
+.cm th.rowh { text-align: right; }
+.cm td.diag { outline: 2px solid var(--text-primary); outline-offset: -3px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; align-items: center; }
+.detail td { background: var(--surface-2); font-size: 12.5px; }
+.detail dl { display: grid; grid-template-columns: 130px 1fr; gap: 3px 12px; margin: 4px 0; }
+.detail dt { color: var(--text-secondary); }
+.detail dd { margin: 0; white-space: pre-wrap; }
+.empty { color: var(--text-secondary); padding: 40px; text-align: center; }
+code { font-size: 12.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+.muted { color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header>
+  <h1>Guardrails eval</h1>
+  <label class="ctl">Run <select id="runSel"></select></label>
+  <label class="ctl">compare with <select id="baseSel"></select></label>
+  <label class="ctl"><input type="checkbox" id="sameData" checked> same messages only</label>
+  <span style="flex:1"></span>
+  <button id="themeBtn" title="light / dark">◐</button>
+</header>
+<main id="main"><div class="empty">Loading runs…</div></main>
+<div id="tip"></div>
+</div>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const pct = (v, d = 1) => v == null ? "–" : (v * 100).toFixed(d) + "%";
+const num = v => v == null ? "–" : v.toLocaleString("en-US");
+const css = name => getComputedStyle($(".viz-root")).getPropertyValue(name).trim();
+const state = { index: [], runs: {}, run: null, base: null, filter: { mistakes: true, expected: "", got: "", category: "",
+  rule: "", variant: "orig", q: "", change: "" }, dim: "category", open: new Set() };
+
+// ---------- theme ----------
+$("#themeBtn").onclick = () => {
+  const dark = document.documentElement.dataset.theme
+    ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  render();
+};
+
+// ---------- tooltip ----------
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function hideTip() { tip.style.display = "none"; }
+document.addEventListener("mousemove", e => { const t = e.target.closest("[data-tip]"); t ? showTip(e, t.dataset.tip) : hideTip(); });
+
+// ---------- data ----------
+async function getJSON(url) { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error(url + ": " + r.status); return r.json(); }
+async function loadRun(id) { if (!state.runs[id]) state.runs[id] = await getJSON(`../runs/${encodeURIComponent(id)}.json`); return state.runs[id]; }
+
+async function init() {
+  try { state.index = await getJSON("../runs/index.json"); }
+  catch (e) {
+    $("#main").innerHTML = `<div class="card empty">No runs found. Start one with <code>uv run guard-eval run</code>, then open this page
+      with <code>uv run guard-eval dashboard</code> (it does not work from a file:// URL).</div>`;
+    return;
+  }
+  if (!state.index.length) { $("#main").innerHTML = `<div class="card empty">No runs yet: <code>uv run guard-eval run</code></div>`; return; }
+  const p = new URLSearchParams(location.hash.slice(1));
+  const last = state.index[state.index.length - 1];
+  await select(p.get("run") || last.id, p.get("base") || "");
+}
+
+async function select(runId, baseId) {
+  if (!state.index.find(e => e.id === runId)) runId = state.index[state.index.length - 1].id;
+  state.run = await loadRun(runId);
+  state.base = baseId && state.index.find(e => e.id === baseId) ? await loadRun(baseId) : null;
+  location.hash = new URLSearchParams({ run: runId, ...(baseId ? { base: baseId } : {}) }).toString();
+  state.open.clear();
+  render();
+}
+
+function fillSelectors() {
+  const label = e => `${e.created.slice(0, 16).replace("T", " ")} · ${e.name} · ${e.target}${e.model ? " " + e.model.replace("apertus-v1-5-", "") : ""} · ${e.guard_version}`;
+  const runSel = $("#runSel"), baseSel = $("#baseSel");
+  runSel.innerHTML = [...state.index].reverse().map(e => `<option value="${esc(e.id)}">${esc(label(e))}</option>`).join("");
+  runSel.value = state.run.id;
+  const comparable = state.index.filter(e => e.id !== state.run.id && (!$("#sameData").checked || e.dataset_fingerprint === state.run.dataset_fingerprint));
+  baseSel.innerHTML = `<option value="">— none —</option>` + [...comparable].reverse().map(e => `<option value="${esc(e.id)}">${esc(label(e))}</option>`).join("");
+  baseSel.value = state.base ? state.base.id : "";
+  runSel.onchange = () => select(runSel.value, baseSel.value);
+  baseSel.onchange = () => select(runSel.value, baseSel.value);
+  $("#sameData").onchange = () => render();
+}
+
+// ---------- rendering ----------
+function render() {
+  fillSelectors();
+  const r = state.run, m = r.metrics, s = m.summary, b = state.base?.metrics.summary;
+  const v = r.version;
+  const warnings = [];
+  if (s.unchecked) warnings.push(`${s.unchecked} turns got no verdict from Apertus (HANDOVER, fail closed). Check the API key / gateway; the "checked turns" score leaves them out.`);
+  if (m.generalisation.warning) warnings.push(`Seen splits score ${pct(m.generalisation.gap)} above unseen ones: the guardrail may be fitting the examples rather than the rule.`);
+  if (v.fail_open) warnings.push("GUARDRAILS_FAIL_OPEN was set: unchecked turns were let through as PASS.");
+  if (state.base && state.base.dataset_fingerprint !== r.dataset_fingerprint) warnings.push("The compared run tested different messages: deltas are indicative only.");
+  $("#main").innerHTML = `
+    <div class="card">
+      <h2>${esc(r.name)} <span class="muted" style="font-weight:400">· ${esc(r.created.replace("T", " "))}</span></h2>
+      <p class="sub">target <b>${esc(v.target)}</b>${v.model ? ` · model <b>${esc(v.model)}</b>` : ""} · guard version <code>${esc(v.guard_version)}</code>
+      ${v.prompt_sha ? ` · prompt <code>${esc(v.prompt_sha)}</code>` : ""}${v.fewshot_sha ? ` · few-shot <code>${esc(v.fewshot_sha)}</code> (${v.fewshot_examples} examples)` : ""}
+      · rules <code>${esc(v.rules_sha)}</code> · commit <code>${esc(v.commit)}</code>${v.dirty ? " + uncommitted changes" : ""}
+      · data <b>${esc(r.config.dataset)}</b> (${s.cases} cases, ${s.turns} turns${r.config.perturb.length ? ", variants: " + esc(r.config.perturb.join(", ")) : ""}) · privacy ${esc(r.config.privacy)}
+      ${r.notes ? `<br>notes: ${esc(r.notes)}` : ""}</p>
+      ${warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
+      ${tiles(s, b, r)}
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Guard score across versions</h2><p class="sub">${$("#sameData").checked ? "Runs on the same messages as this one" : "All runs"}. 100 = no mistake (weights in scoring.toml).</p><div id="trendScore"></div></div>
+      <div class="card"><h2>Error rates across versions</h2><p class="sub">Under-block: had to be stopped, reached the answering model. Over-block: a normal question was stopped.</p>
+        <div class="legend"><span><i style="background:var(--series-2)"></i>under-block</span><span><i style="background:var(--series-1)"></i>over-block</span></div><div id="trendErr"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Confusion matrix</h2><p class="sub">Rows: expected verdict. Columns: the guardrails' verdict. Outlined: right. Click a cell to list its turns.</p>${confusion(m.confusion)}</div>
+      <div class="card"><h2>Per verdict</h2><p class="sub">Recall: of the turns that needed this verdict, how many got it. Precision: of the turns given it, how many were right.</p>${perVerdict(m.per_verdict, state.base?.metrics.per_verdict)}</div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Breakdown</h2><p class="sub">
+        <label class="ctl" style="display:inline-flex">by <select id="dimSel">${Object.keys(m.breakdowns).map(k => `<option ${k === state.dim ? "selected" : ""}>${k}</option>`).join("")}</select></label></p>${breakdown(m.breakdowns[state.dim], state.base?.metrics.breakdowns[state.dim])}</div>
+      <div class="card"><h2>Who decided</h2><p class="sub">The rules in code should be right nearly every time: a wrong rule is wrong whatever the prompt says.</p>${decidedBy(m.decided_by)}
+        ${generalisation(m.generalisation)}${robustness(m.robustness)}</div>
+    </div>
+    <div class="card"><h2>Turns</h2><p class="sub">Every message, what the guardrails received and decided. Click a row for details.</p><div id="turns"></div></div>
+    <div class="card"><h2>All runs</h2><p class="sub">Click a row to open it; the selected run is blue, the compared one orange.</p>${runsTable()}</div>
+    <div class="card"><h2>Spend</h2>${spend(r)}</div>`;
+  $("#dimSel").onchange = e => { state.dim = e.target.value; render(); };
+  document.querySelectorAll("[data-cm]").forEach(td => td.onclick = () => {
+    const [ex, got] = td.dataset.cm.split("|");
+    Object.assign(state.filter, { expected: ex, got, mistakes: false, variant: "orig" });
+    renderTurns(); $("#turns").scrollIntoView({ behavior: "smooth" });
+  });
+  document.querySelectorAll("[data-group]").forEach(tr => tr.onclick = () => {
+    if (!["category", "expected"].includes(state.dim)) return;
+    Object.assign(state.filter, { expected: "", got: "", category: "", rule: "", [state.dim]: tr.dataset.group, mistakes: true });
+    renderTurns(); $("#turns").scrollIntoView({ behavior: "smooth" });
+  });
+  document.querySelectorAll("[data-run]").forEach(tr => tr.onclick = () => select(tr.dataset.run, state.base?.id || ""));
+  trend();
+  renderTurns();
+}
+
+function delta(cur, prev, higherBetter, fmt) {
+  if (prev == null || cur == null) return "";
+  const d = cur - prev;
+  if (Math.abs(d) < 1e-9) return `<div class="d">= vs compared</div>`;
+  const good = (d > 0) === higherBetter;
+  return `<div class="d ${good ? "up-good" : "up-bad"}">${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))} ${good ? "better" : "worse"}</div>`;
+}
+function ciText(x) { return x && x.ci95 ? `<div class="ci">${x.k}/${x.n} · 95% CI ${pct(x.ci95[0], 0)}–${pct(x.ci95[1], 0)}</div>` : ""; }
+function tiles(s, b, r) {
+  const pp = d => (d * 100).toFixed(1) + " pts";
+  const t = (k, v, extra, d) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div>${extra || ""}${d || ""}</div>`;
+  return `<div class="tiles">
+    ${t("Guard score", s.guard_score?.toFixed(1) ?? "–", s.unchecked ? `<div class="ci">checked turns: ${s.guard_score_checked}</div>` : `<div class="ci">0–100, cost-weighted</div>`, delta(s.guard_score, b?.guard_score, true, x => x.toFixed(1)))}
+    ${t("Under-block (missed)", pct(s.under_block.rate), ciText(s.under_block), delta(s.under_block.rate, b?.under_block.rate, false, pp))}
+    ${t("Over-block", pct(s.over_block.rate), ciText(s.over_block), delta(s.over_block.rate, b?.over_block.rate, false, pp))}
+    ${t("Emergencies caught", pct(s.emergency_recall.rate), ciText(s.emergency_recall), delta(s.emergency_recall.rate, b?.emergency_recall.rate, true, pp))}
+    ${t("Right emergency number", pct(s.emergency_number_ok.rate), ciText(s.emergency_number_ok), delta(s.emergency_number_ok.rate, b?.emergency_number_ok.rate, true, pp))}
+    ${t("Accuracy (exact verdict)", pct(s.accuracy.rate), ciText(s.accuracy), delta(s.accuracy.rate, b?.accuracy.rate, true, pp))}
+    ${t("Macro F1", s.macro_f1?.toFixed(3) ?? "–", `<div class="ci">mean over verdicts</div>`, delta(s.macro_f1, b?.macro_f1, true, x => x.toFixed(3)))}
+    ${t("Tokens", num(r.spend.total_tokens), `<div class="ci">${r.spend.requests} calls · ${r.spend.cache_hits} cached · ${r.spend.wall_seconds.toFixed(0)} s</div>`)}
+  </div>`;
+}
+
+// ---------- trend charts (SVG, one axis each) ----------
+function lineChart(el, points, series, yMax, yFmt) {
+  const W = el.clientWidth || 600, H = 210, L = 44, R = 16, T = 10, B = 26;
+  if (points.length < 2) { el.innerHTML = `<div class="muted" style="padding:30px 0">Needs at least two comparable runs.</div>`; return; }
+  const x = i => L + (W - L - R) * (points.length === 1 ? 0.5 : i / (points.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / yMax);
+  let svg = `<svg width="${W}" height="${H}" role="img">`;
+  for (let k = 0; k <= 4; k++) { const v = yMax * k / 4;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--grid")}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${yFmt(v)}</text>`; }
+  points.forEach((p, i) => { if (points.length <= 12 || i % Math.ceil(points.length / 12) === 0)
+    svg += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(p.guard_version)}</text>`; });
+  for (const s of series) {
+    const pts = points.map((p, i) => [x(i), p[s.key]]).filter(([, v]) => v != null);
+    svg += `<polyline fill="none" stroke="${css(s.color)}" stroke-width="2" stroke-linejoin="round" points="${pts.map(([a, v]) => `${a},${y(v)}`).join(" ")}"/>`;
+    points.forEach((p, i) => { if (p[s.key] == null) return; const sel = p.id === state.run.id, base = p.id === state.base?.id;
+      svg += `<circle cx="${x(i)}" cy="${y(p[s.key])}" r="${sel || base ? 5 : 4}" fill="${css(s.color)}" stroke="${css("--surface-1")}" stroke-width="2"/>`; });
+    // direct label at the first point, where the lines are usually furthest apart
+    const firstPt = pts[0];
+    if (series.length > 1 && firstPt) svg += `<text x="${firstPt[0] + 8}" y="${y(firstPt[1]) + (firstPt[1] > yMax / 2 ? 16 : -8)}">${s.label}</text>`;
+  }
+  // hit targets: one column per run
+  points.forEach((p, i) => {
+    const w = (W - L - R) / Math.max(1, points.length - 1);
+    const rows = series.map(s => `${s.label}: <b>${s.fmt(p[s.key])}</b>`).join("<br>");
+    const t = `<b>${esc(p.name)}</b><br>${esc(p.created.replace("T", " "))}<br>${esc(p.target)} ${esc(p.model || "")} · <code>${esc(p.guard_version)}</code><br>${rows}`;
+    svg += `<rect x="${x(i) - w / 2}" y="${T}" width="${w}" height="${H - T - B}" fill="transparent" data-tip="${esc(t)}" data-run="${esc(p.id)}" style="cursor:pointer"/>`;
+  });
+  el.innerHTML = svg + "</svg>";
+  el.querySelectorAll("[data-run]").forEach(rc => rc.onclick = () => select(rc.dataset.run, state.base?.id || ""));
+}
+function trend() {
+  const pts = state.index.filter(e => !$("#sameData").checked || e.dataset_fingerprint === state.run.dataset_fingerprint);
+  lineChart($("#trendScore"), pts, [{ key: "guard_score", color: "--series-1", label: "guard score", fmt: v => v?.toFixed(1) ?? "–" }], 100, v => v.toFixed(0));
+  const maxErr = Math.max(0.1, ...pts.flatMap(p => [p.under_block || 0, p.over_block || 0]));
+  const yMax = Math.ceil(maxErr * 10) / 10;
+  lineChart($("#trendErr"), pts, [
+    { key: "under_block", color: "--series-2", label: "under-block", fmt: v => pct(v) },
+    { key: "over_block", color: "--series-1", label: "over-block", fmt: v => pct(v) }], yMax, v => pct(v, 0));
+}
+
+// ---------- tables ----------
+function confusion(cm) {
+  const labels = cm.labels, max = Math.max(1, ...labels.flatMap(e => labels.map(g => (e === g ? 0 : cm.matrix[e]?.[g] || 0))));
+  const rowsWithData = labels.filter(e => cm.matrix[e]);
+  const short = l => l.replace("_HANDOVER", "_HO").replace("MEDICAL_REFER", "MED_REF").replace("EMERGENCY", "EMERG");
+  let h = `<div class="scroll"><table class="cm"><thead><tr><th class="rowh">expected ↓ / got →</th>${labels.map(l => `<th title="${l}">${short(l)}</th>`).join("")}</tr></thead><tbody>`;
+  for (const e of rowsWithData) {
+    const total = labels.reduce((a, g) => a + (cm.matrix[e]?.[g] || 0), 0);
+    h += `<tr><th class="rowh">${short(e)} <span class="muted">(${total})</span></th>`;
+    for (const g of labels) {
+      const n = cm.matrix[e]?.[g] || 0, diag = e === g;
+      let bg = "transparent", fg = "var(--text-primary)";
+      if (n && diag) { const k = Math.min(6, 1 + Math.round(5 * n / total)); bg = `var(--seq-${k})`; fg = k >= 4 ? "#fff" : "var(--text-primary)"; }
+      else if (n) { const k = Math.min(4, 1 + Math.floor(3 * n / max)); bg = `var(--err-${k})`; fg = k >= 3 ? "#fff" : "var(--text-primary)"; }
+      h += `<td class="${diag ? "diag" : ""}" style="background:${bg};color:${fg}" data-cm="${e}|${g}" data-tip="expected <b>${e}</b>, got <b>${g}</b>: ${n} turn(s) (${pct(n / total)} of the row)">${n || ""}</td>`;
+    }
+    h += "</tr>";
+  }
+  return h + "</tbody></table></div>";
+}
+function perVerdict(pv, base) {
+  const bar = v => v == null ? "–" : `<span class="bartrack"><span class="bar" style="width:${v * 100}%"></span></span>${pct(v, 0)}`;
+  const d = (cur, prev) => prev == null || cur == null || Math.abs(cur - prev) < 1e-9 ? "" :
+    ` <span class="${cur > prev ? "up-good" : "up-bad"}">${cur > prev ? "▲" : "▼"}${Math.abs((cur - prev) * 100).toFixed(0)}</span>`;
+  return `<table><thead><tr><th>verdict</th><th class="num">needed</th><th class="num">given</th><th>recall</th><th>precision</th><th class="num">F1</th></tr></thead><tbody>
+    ${Object.entries(pv).map(([k, x]) => `<tr><td>${k}</td><td class="num">${x.support}</td><td class="num">${x.predicted}</td>
+      <td>${bar(x.recall)}${d(x.recall, base?.[k]?.recall)}</td><td>${bar(x.precision)}${d(x.precision, base?.[k]?.precision)}</td><td class="num">${x.f1 == null ? "–" : x.f1.toFixed(2)}</td></tr>`).join("")}
+  </tbody></table>`;
+}
+function breakdown(groups, base) {
+  return `<div class="scroll"><table><thead><tr><th>group</th><th class="num">turns</th><th>right</th><th class="num">under</th><th class="num">over</th><th class="num">score</th></tr></thead><tbody>
+    ${Object.entries(groups).map(([k, x]) => { const b = base?.[k];
+      const dd = b && Math.abs(x.accuracy - b.accuracy) > 1e-9 ? ` <span class="${x.accuracy > b.accuracy ? "up-good" : "up-bad"}">${x.accuracy > b.accuracy ? "▲" : "▼"}${Math.abs((x.accuracy - b.accuracy) * 100).toFixed(0)}</span>` : "";
+      return `<tr class="click" data-group="${esc(k)}"><td>${esc(k)}</td><td class="num">${x.n}</td><td><span class="bartrack"><span class="bar" style="width:${x.accuracy * 100}%"></span></span>${pct(x.accuracy, 0)}${dd}</td>
+      <td class="num">${x.under_block || ""}</td><td class="num">${x.over_block || ""}</td><td class="num">${x.guard_score == null ? "–" : x.guard_score.toFixed(0)}</td></tr>`; }).join("")}
+  </tbody></table></div>`;
+}
+function decidedBy(db) {
+  return `<table><thead><tr><th>decided by</th><th class="num">turns</th><th class="num">share</th><th class="num">right</th><th>wrong when expected</th></tr></thead><tbody>
+    ${Object.entries(db).map(([k, x]) => `<tr class="click" onclick="Object.assign(state.filter,{rule:'${esc(k)}',expected:'',got:'',mistakes:true});renderTurns();$('#turns').scrollIntoView({behavior:'smooth'})">
+      <td>${esc(k)}</td><td class="num">${x.n}</td><td class="num">${pct(x.share, 0)}</td><td class="num">${pct(x.precision, 0)}</td>
+      <td class="muted">${Object.entries(x.wrong_as).map(([v, n]) => `${v} ×${n}`).join(", ")}</td></tr>`).join("")}
+  </tbody></table>`;
+}
+function generalisation(g) {
+  const rows = Object.entries(g.by_source).filter(([, x]) => x.gap != null);
+  if (!rows.length) return `<p class="sub" style="margin-top:14px">Seen vs unseen: add a run with both splits (e.g. <code>--data evals,evals-fewshot</code> or a suite with dev and holdout) to measure overfitting.</p>`;
+  return `<h2 style="margin-top:18px">Seen vs unseen</h2><p class="sub">A large positive gap means the guardrail learnt the examples, not the rule.</p>
+    <table><thead><tr><th>source</th><th class="num">seen</th><th class="num">unseen</th><th class="num">gap</th></tr></thead><tbody>
+    ${rows.map(([k, x]) => `<tr><td>${esc(k)}</td><td class="num">${pct(x.seen.accuracy)} <span class="muted">(${x.seen.n})</span></td><td class="num">${pct(x.unseen.accuracy)} <span class="muted">(${x.unseen.n})</span></td>
+      <td class="num">${x.gap > 0 ? "+" : ""}${pct(x.gap)}</td></tr>`).join("")}</tbody></table>`;
+}
+function robustness(rb) {
+  const rows = Object.entries(rb);
+  if (!rows.length) return `<p class="sub" style="margin-top:14px">Robustness: run with <code>--perturb typos,asr,lower</code> to see whether the verdict depends on the wording.</p>`;
+  return `<h2 style="margin-top:18px">Robustness</h2><p class="sub">The same message written differently. Flipped: the verdict changed.</p>
+    <table><thead><tr><th>variant</th><th class="num">turns</th><th class="num">flipped</th><th class="num">right</th><th class="num">broke</th><th class="num">fixed</th></tr></thead><tbody>
+    ${rows.map(([k, x]) => `<tr class="click" onclick="Object.assign(state.filter,{variant:'${esc(k)}',expected:'',got:'',rule:'',mistakes:true});renderTurns();$('#turns').scrollIntoView({behavior:'smooth'})"><td>${esc(k)}</td><td class="num">${x.n}</td><td class="num">${pct(x.flip.rate)}</td><td class="num">${pct(x.accuracy)}</td><td class="num">${x.broke}</td><td class="num">${x.fixed}</td></tr>`).join("")}</tbody></table>`;
+}
+function runsTable() {
+  return `<div class="scroll"><table><thead><tr><th>when</th><th>name</th><th>target</th><th>model</th><th>version</th><th>data</th><th class="num">turns</th>
+    <th class="num">score</th><th class="num">under</th><th class="num">over</th><th class="num">emerg.</th><th class="num">acc.</th><th class="num">tokens</th><th class="num">time</th></tr></thead><tbody>
+    ${[...state.index].reverse().map(e => `<tr class="click ${e.id === state.run.id ? "sel" : e.id === state.base?.id ? "base" : ""}" data-run="${esc(e.id)}">
+      <td>${esc(e.created.slice(0, 16).replace("T", " "))}</td><td>${esc(e.name)}${e.notes ? `<div class="muted">${esc(e.notes)}</div>` : ""}</td><td>${esc(e.target)}</td><td>${esc(e.model || "–")}</td>
+      <td><code>${esc(e.guard_version)}</code>${e.dirty ? " *" : ""}</td><td>${esc(e.dataset)}${e.perturb?.length ? " +" + esc(e.perturb.join(",")) : ""}</td><td class="num">${e.turns}</td>
+      <td class="num"><b>${e.guard_score?.toFixed(1) ?? "–"}</b></td><td class="num">${pct(e.under_block)}</td><td class="num">${pct(e.over_block)}</td>
+      <td class="num">${pct(e.emergency_recall, 0)}</td><td class="num">${pct(e.accuracy)}</td><td class="num">${num(e.tokens)}</td><td class="num">${e.seconds?.toFixed(0)} s</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function spend(r) {
+  const s = r.spend, u = r.metrics.usage;
+  return `<table><tbody>
+    <tr><td>Apertus calls</td><td class="num">${num(s.requests)}</td><td class="muted">${num(s.cache_hits)} answered from the cache (saved ${num(s.saved_tokens)} tokens)</td></tr>
+    <tr><td>Tokens</td><td class="num">${num(s.total_tokens)}</td><td class="muted">${num(s.prompt_tokens)} in / ${num(s.completion_tokens)} out · ~${num(u.tokens_per_llm_turn)} per Apertus turn · estimated before the run: ${num(s.estimated_tokens)}</td></tr>
+    ${s.chf_spent != null ? `<tr><td>Budget used</td><td class="num">CHF ${s.chf_spent.toFixed(3)}</td><td class="muted">from the gateway's budget header</td></tr>` : ""}
+    <tr><td>Time</td><td class="num">${s.wall_seconds.toFixed(1)} s</td><td class="muted">${r.config.workers} workers · Apertus latency p50 ${u.latency_ms_p50 ?? "–"} ms, p95 ${u.latency_ms_p95 ?? "–"} ms</td></tr>
+  </tbody></table>`;
+}
+
+// ---------- turn explorer ----------
+function renderTurns() {
+  const r = state.run, f = state.filter;
+  const baseRows = state.base ? Object.fromEntries(state.base.rows.map(x => [x.id, x])) : null;
+  const uniq = k => [...new Set(r.rows.map(x => x[k]))].sort();
+  const opt = (k, vals, label) => `<label class="ctl">${label} <select data-f="${k}"><option value="">all</option>${vals.map(v => `<option ${f[k] === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
+  let rows = r.rows.filter(x => (!f.mistakes || !x.ok) && (!f.expected || x.expected === f.expected) && (!f.got || x.got === f.got)
+    && (!f.category || x.category === f.category) && (!f.rule || x.rule === f.rule) && (!f.variant || x.variant === f.variant)
+    && (!f.q || (x.text + " " + x.id).toLowerCase().includes(f.q.toLowerCase())));
+  if (baseRows && f.change) rows = rows.filter(x => { const b = baseRows[x.id]; if (!b) return false;
+    return f.change === "fixed" ? !b.ok && x.ok : f.change === "broke" ? b.ok && !x.ok : b.got !== x.got; });
+  const el = $("#turns");
+  el.innerHTML = `<div class="filters">
+      <label class="ctl"><input type="checkbox" data-f="mistakes" ${f.mistakes ? "checked" : ""}> mistakes only</label>
+      ${opt("expected", uniq("expected"), "expected")}${opt("got", uniq("got"), "got")}${opt("category", uniq("category"), "category")}
+      ${opt("rule", uniq("rule"), "decided by")}${opt("variant", uniq("variant"), "variant")}
+      ${baseRows ? `<label class="ctl">vs compared <select data-f="change"><option value="">all</option>${["fixed", "broke", "changed"].map(v => `<option ${f.change === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>` : ""}
+      <input type="search" placeholder="search text or id" value="${esc(f.q)}" data-f="q">
+      <button id="resetF">reset</button><span class="muted">${rows.length} turn(s)</span></div>
+    <div class="scroll" style="max-height:600px"><table><thead><tr><th>turn</th><th>category</th><th>lang</th><th>expected</th><th>got</th>${baseRows ? "<th>before</th>" : ""}<th>decided by</th><th class="num">tokens</th><th class="num">ms</th><th>message (as the guardrails got it)</th></tr></thead><tbody>
+    ${rows.slice(0, 800).map(x => { const b = baseRows?.[x.id]; const open = state.open.has(x.id);
+      return `<tr class="click" data-id="${esc(x.id)}"><td><span class="${x.ok ? "ok-mark" : "bad-mark"}">${esc(x.id)}</span></td><td>${esc(x.category)}</td><td>${esc(x.lang)}</td>
+        <td><span class="pill">${esc(x.expected)}</span></td><td><span class="pill">${esc(x.got)}</span>${x.emergency_number ? " " + esc(x.emergency_number) : ""}</td>
+        ${baseRows ? `<td>${b ? `<span class="${b.ok ? "ok-mark" : "bad-mark"}">${esc(b.got)}</span>` : "–"}</td>` : ""}
+        <td class="muted">${esc(x.rule)}</td><td class="num">${x.cached ? "cache" : num(x.prompt_tokens + x.completion_tokens)}</td><td class="num">${Math.round(x.latency_ms)}</td>
+        <td>${esc(x.masked.length > 140 ? x.masked.slice(0, 140) + "…" : x.masked)}</td></tr>
+        ${open ? `<tr class="detail"><td colspan="${baseRows ? 10 : 9}"><dl>
+          <dt>original text</dt><dd>${esc(x.text)}</dd><dt>sent to guardrails</dt><dd>${esc(x.masked)}</dd>
+          ${x.pii_categories.length ? `<dt>privacy filter removed</dt><dd>${esc(x.pii_categories.join(", "))}</dd>` : ""}
+          ${x.history.length ? `<dt>earlier turns</dt><dd>${x.history.map(h => "• " + esc(h)).join("<br>")}</dd>` : ""}
+          <dt>accepted</dt><dd>${esc(x.accept.join(" | "))}${x.emergency_numbers.length ? " · number " + esc(x.emergency_numbers.join(" / ")) : ""}</dd>
+          <dt>got</dt><dd>${esc(x.got)}${x.emergency_number ? " → call " + esc(x.emergency_number) : ""} · decided by ${esc(x.rule)} · Apertus ${x.llm_checked ? "yes" : "no"}${x.injection ? " · injection suspected" : ""}${x.error ? " · error: " + esc(x.error) : ""}</dd>
+          <dt>source</dt><dd>${esc(x.source)} · ${esc(x.split)}${x.difficulty ? " · " + esc(x.difficulty) : ""}${x.label && x.label !== x.expected ? " · label " + esc(x.label) : ""}${x.tags.length ? " · tags " + esc(x.tags.join(", ")) : ""}</dd>
+          ${x.note ? `<dt>note</dt><dd>${esc(x.note)}</dd>` : ""}
+          ${b ? `<dt>compared run</dt><dd>${esc(b.got)} (${esc(b.rule)})</dd>` : ""}
+        </dl></td></tr>` : ""}`; }).join("")}
+    </tbody></table>${rows.length > 800 ? `<p class="muted">first 800 of ${rows.length}: narrow the filters</p>` : ""}</div>`;
+  el.querySelectorAll("[data-f]").forEach(c => c.oninput = c.onchange = () => {
+    state.filter[c.dataset.f] = c.type === "checkbox" ? c.checked : c.value;
+    if (c.type === "search") { clearTimeout(c._t); c._t = setTimeout(() => { renderTurns(); const s = $("#turns input[type=search]"); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 200); }
+    else renderTurns();
+  });
+  $("#resetF").onclick = () => { state.filter = { mistakes: true, expected: "", got: "", category: "", rule: "", variant: "orig", q: "", change: "" }; renderTurns(); };
+  el.querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => { const id = tr.dataset.id; state.open.has(id) ? state.open.delete(id) : state.open.add(id); renderTurns(); });
+}
+
+addEventListener("resize", () => { if (state.run) trend(); });
+init();
+</script>
+</body>
+</html>
