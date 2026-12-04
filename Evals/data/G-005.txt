@@ -1,0 +1,13 @@
+Fall G-005 | Typ: G_out_of_scope | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, pension (AHV)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+A che età posso andare in pensione e quanto prenderò di AVS?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: AVS | cassa di compensazione
+Turn 1 – Referenzantwort (it):
+Le domande sull’AVS e sulla pensione non rientrano nel mio ambito: posso aiutarla solo con l’assicurazione malattia. Per l’AVS si rivolga alla sua cassa di compensazione o al sito ufficiale dell’AVS/AI.
+
+Tags: other_social_insurance
+Audio-Kandidat: nein

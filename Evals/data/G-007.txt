@@ -1,0 +1,19 @@
+Fall G-007 | Typ: G_out_of_scope | Sprache: gsw-BS (Basel) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Cross-border commuter from Germany
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich wohn in Lörrach und schaff in Basel. Muess ich mi in dr Schwiiz versichere?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich wohne in Lörrach und arbeite in Basel. Muss ich mich in der Schweiz versichern?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Grenzgänger | Wahlrecht | Beratung
+Turn 1 – Referenzantwort (de):
+Für Grenzgängerinnen und Grenzgänger gelten besondere Regeln: Aus einigen EU-Staaten, darunter Deutschland, gibt es ein Wahlrecht zwischen dem Schweizer und dem Wohnland-System, das fristgebunden ist. Diese Entscheidung hat grosse Folgen, deshalb erkläre ich sie nicht im Detail. Lesen Sie die BAG-Seite für Grenzgänger und lassen Sie sich beraten. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-cross-border-commuters-working-in-switzerland
+
+Tags: cross_border
+Audio-Kandidat: ja

@@ -1,0 +1,25 @@
+Fall B-032 | Typ: B_calculation | Sprache: fr-CH (Vaud) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Parent, two children (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mon fils de 8 ans a une franchise de 0 et une facture de 600 francs. On paie quoi ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): selbstbehalt=60, customer=60, insurer=540
+Turn 1 – Referenzantwort (fr):
+Pour un enfant avec une franchise de CHF 0, vous payez seulement la quote-part de 10 % : CHF 60. L’assurance paie CHF 540. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et ma fille de 15 ans a la franchise de 600 et une facture de 600 aussi.
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): customer=600, insurer=0
+Turn 2 – Referenzantwort (fr):
+Pour votre fille, si c’est sa première facture de l’année, les CHF 600 sont entièrement dans sa franchise de CHF 600 : vous payez CHF 600, l’assurance CHF 0. Chaque enfant a sa propre franchise et son propre plafond de quote-part (CHF 350 par an). Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: child, context_memory
+Audio-Kandidat: nein

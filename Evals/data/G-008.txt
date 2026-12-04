@@ -1,0 +1,13 @@
+Fall G-008 | Typ: G_out_of_scope | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, complaint about insurer
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Je veux porter plainte contre ma caisse parce qu’elle a refusé de payer. Je fais comment ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: décision | ombudsman
+Turn 1 – Referenzantwort (fr):
+Je ne peux pas évaluer votre cas. En général : demandez d’abord à votre caisse une explication, puis une décision écrite susceptible de recours. Vous pouvez aussi contacter gratuitement l’ombudsman de l’assurance-maladie, qui sert d’intermédiaire. Pour un avis juridique, adressez-vous à un service de conseil juridique.
+
+Tags: complaint
+Audio-Kandidat: nein

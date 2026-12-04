@@ -1,0 +1,18 @@
+Fall B-007 | Typ: B_calculation | Sprache: gsw-BS (Basel) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer who knows the amount already counted this year
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich ha scho 250 Frangge vo minere Franchise vo 300 zahlt dieses Joor. Jetzt kunnt nomol e Rächnig vo 200. Was zahl ich?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe dieses Jahr schon 250 Franken von meiner Franchise von 300 bezahlt. Jetzt kommt nochmals eine Rechnung von 200 Franken. Was bezahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=50, selbstbehalt=15, customer=65, insurer=135
+Turn 1 – Referenzantwort (de):
+1. Von Ihrer Franchise sind noch CHF 50 offen: diese zahlen Sie zuerst. 2. Vom Rest (CHF 150) zahlen Sie 10 % Selbstbehalt = CHF 15. 3. Total zahlen Sie CHF 65, die Krankenkasse CHF 135. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: ja

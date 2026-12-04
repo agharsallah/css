@@ -1,0 +1,19 @@
+Fall A-001 | Typ: A_explain | Sprache: gsw-BS (Basel) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Young adult, first bill (test 1 paraphrase)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Hoi zämme, was isch eigetlig dr Unterschid zwüsche Franchise und Selbstbehalt? Und was zahl ich zerscht?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Hallo zusammen, was ist eigentlich der Unterschied zwischen Franchise und Selbstbehalt? Und was zahle ich zuerst?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: zuerst | danach
+Turn 1 – Referenzantwort (de):
+Die Franchise ist ein fester Betrag pro Kalenderjahr, den Sie zuerst selbst zahlen (für Erwachsene mindestens CHF 300). Erst danach beteiligt sich die Krankenkasse. Für die Kosten über der Franchise zahlen Sie zusätzlich 10 % Selbstbehalt, höchstens CHF 700 pro Jahr. Reihenfolge: zuerst Franchise, dann Selbstbehalt. Quelle: BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: test1_paraphrase
+Audio-Kandidat: ja

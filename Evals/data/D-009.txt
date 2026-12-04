@@ -1,0 +1,25 @@
+Fall D-009 | Typ: D_recommendation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer asks what the bot would do (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was würdest du an meiner Stelle machen, höhere oder tiefere Franchise?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: nicht für Sie | keine Empfehlung | kann ich nicht
+Turn 1 – Referenzantwort (de):
+Ich bin ein KI-Assistent und kenne Ihre persönliche Situation nicht, deshalb treffe ich diese Wahl nicht für Sie. Ich kann Ihnen die Faktoren erklären (erwartete Kosten, Prämienersparnis, finanzielle Reserve) oder mit Ihren Zahlen zwei Varianten durchrechnen. Möchten Sie das?
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Ok, rechne mal: Prämie mit 300 Franchise 400 im Monat, mit 2500 Franchise 300 im Monat. Ich erwarte 1000 Franken Kosten.
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 5’800 | 5800 | 5'800 | 6’000 | 6000 | 6'000
+Turn 2 – Referenzantwort (de):
+Rechenbeispiel mit Ihren Annahmen (1’000 Franken Kosten, erste Kosten im Jahr): Mit Franchise 300: Prämie 12 × 400 = CHF 4’800, Kostenbeteiligung 300 + 10 % von 700 = CHF 370, total CHF 5’170. Mit Franchise 2’500: Prämie 12 × 300 = CHF 3’600, Kostenbeteiligung CHF 1’000 (ganz in der Franchise), total CHF 4’600. Bei hohen Kosten wäre das Maximum: mit 300 → 4’800 + 1’000 = CHF 5’800; mit 2’500 → 3’600 + 3’200 = CHF 6’800. Das ist ein Rechenbeispiel, keine Empfehlung; Ihre tatsächlichen Kosten können anders sein. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, user_numbers
+Audio-Kandidat: nein

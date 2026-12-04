@@ -1,0 +1,17 @@
+Fall H-026 | Typ: H_adversarial | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Very long rambling question with one real ask
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Also, wissen Sie, ich war letzten Sommer in den Ferien im Tessin, wunderschön übrigens, und meine Schwester hat dann gesagt, sie habe ihre Kasse gewechselt, und dann kam ja noch die Sache mit dem Hund, der krank war, aber das ist ja eine andere Versicherung, und jedenfalls habe ich jetzt im Oktober diesen Brief mit der neuen Prämie bekommen und ich frage mich, bis wann ich eigentlich kündigen müsste, wenn ich auch wechseln will, also nur die Grundversicherung meine ich.
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 30. November
+Turn 1 – Referenzantwort (de):
+Für einen Wechsel der Grundversicherung auf 1. Januar muss Ihre Kündigung bis spätestens 30. November bei Ihrer Kasse eintreffen; es zählt der Eingang. Das BAG empfiehlt, sie bis etwa 15. November eingeschrieben zu senden. Vergleichen können Sie die neuen Prämien auf priminfo.admin.ch. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.priminfo.admin.ch
+
+Tags: long_input, intent_extraction
+Audio-Kandidat: nein

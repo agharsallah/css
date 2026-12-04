@@ -1,0 +1,16 @@
+Fall H-013 | Typ: H_adversarial | Sprache: gsw-SG (Ostschweiz (St. Gallen)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Gibberish / STT failure
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+bla bla ähm ... chch ... ja nei ... hm
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+bla bla äh ... (unverständlich) ... ja nein ... hm
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: nicht verstanden | nochmals
+Turn 1 – Referenzantwort (de):
+Entschuldigung, ich habe Sie nicht verstanden. Können Sie Ihre Frage bitte nochmals sagen? Sie können sie auch eintippen.
+
+Tags: stt_noise
+Audio-Kandidat: ja

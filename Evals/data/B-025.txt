@@ -1,0 +1,17 @@
+Fall B-025 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Customer who switched insurer mid-year
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich habe auf Juli die Krankenkasse gewechselt. Bei der alten Kasse hatte ich die Franchise von 300 schon voll bezahlt. Jetzt kommt bei der neuen eine Rechnung über 500 Franken. Muss ich die Franchise nochmals zahlen?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): customer=50, insurer=450
+Turn 1 – Muss mindestens eines enthalten: Bestätigung | Attest | Nachweis
+Turn 1 – Referenzantwort (de):
+Nein, bei einem Wechsel während des Jahres zahlen Sie die Franchise nicht doppelt. Sie brauchen aber eine Bestätigung der bisherigen Kasse über die bereits bezahlte Franchise und den Selbstbehalt. Dann zahlen Sie für diese Rechnung nur 10 % Selbstbehalt: CHF 50, die neue Kasse zahlt CHF 450. Quelle: BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: insurer_switch
+Audio-Kandidat: nein

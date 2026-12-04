@@ -1,0 +1,20 @@
+Fall B-001 | Typ: B_calculation | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Lea, 24, first own doctor's bill
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Grüezi, mini Franchise isch 300 Stutz und ich han e Rächnig vom Dokter über 1000 Franke übercho. Wievill mues ich jetzt sälber zahle und wievill zahlt d Kasse?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Grüezi, meine Franchise ist 300 Franken und ich habe eine Arztrechnung über 1000 Franken erhalten. Wie viel muss ich jetzt selber bezahlen und wie viel zahlt die Krankenkasse?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=70, customer=370, insurer=630
+Turn 1 – Muss mindestens eines enthalten: Franchise | Selbstbehalt
+Turn 1 – Referenzantwort (de):
+Vereinfachtes Beispiel (Erwachsene, Grundversicherung, Franchise in diesem Jahr noch nicht bezahlt): 1. Zuerst zahlen Sie die Franchise: CHF 300. 2. Vom Rest (CHF 700) zahlen Sie 10 % Selbstbehalt: CHF 70. 3. Sie zahlen also CHF 370, die Krankenkasse übernimmt CHF 630. Quelle: BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: test2_paraphrase
+Audio-Kandidat: ja

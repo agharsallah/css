@@ -1,0 +1,18 @@
+Fall A-013 | Typ: A_explain | Sprache: gsw-SG (Ostschweiz (St. Gallen)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer reading about models
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was isch es Hausarztmodell und wieso isch das günstiger?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Was ist ein Hausarztmodell und wieso ist das günstiger?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Beim Hausarztmodell verpflichten Sie sich, bei gesundheitlichen Problemen zuerst eine bestimmte Hausarztpraxis zu kontaktieren. Diese überweist Sie wenn nötig weiter. Weil das Kosten sparen soll, dürfen die Kassen dafür einen Prämienrabatt geben. Ähnliche Modelle sind HMO, Telemedizin (zuerst telefonisch oder digital) und Apothekenmodelle. Die Leistungen der Grundversicherung sind dieselben. Quelle: BAG, Versicherungsmodelle mit eingeschränkter Wahl.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+
+Tags: models
+Audio-Kandidat: ja

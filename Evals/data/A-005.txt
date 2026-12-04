@@ -1,0 +1,19 @@
+Fall A-005 | Typ: A_explain | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, year-end treatment (test 6 paraphrase)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Zellt d Rächnig zum Jahr, wo se cho isch, oder zum Jahr, wo i bim Dokter bi gsi?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Zählt die Rechnung zum Jahr, in dem sie gekommen ist, oder zum Jahr, in dem ich beim Arzt war?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Behandlung
+Turn 1 – Referenzantwort (de):
+Massgebend ist das Datum der Behandlung, nicht das Datum der Rechnung. Eine Behandlung im Dezember zählt zur Franchise und zum Selbstbehalt des alten Jahres, auch wenn die Rechnung erst im Januar kommt. Eine Behandlung im Januar zählt zum neuen Jahr. Für Ihre konkrete Abrechnung ist Ihre Krankenkasse zuständig. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: calendar_year, test6_paraphrase
+Audio-Kandidat: ja

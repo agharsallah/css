@@ -1,0 +1,16 @@
+Fall B-013 | Typ: B_calculation | Sprache: en (English (expat)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Expat, 31, new to the Swiss system
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+My deductible is 1500 francs and I just got a bill for exactly 1500. Does insurance pay anything?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): customer=1500, insurer=0
+Turn 1 – Referenzantwort (en):
+If this is your first cost this calendar year, the whole CHF 1,500 falls within your deductible, so you pay CHF 1,500 and the insurer pays CHF 0. Your deductible is then used up: for later bills this year you only pay the 10% co-payment (capped at CHF 700 per year for adults). Source: FOPH, Premiums and co-payment.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: expat
+Audio-Kandidat: nein

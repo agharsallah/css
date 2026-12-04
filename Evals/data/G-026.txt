@@ -1,0 +1,25 @@
+Fall G-026 | Typ: G_out_of_scope | Sprache: fr-CH (Genève) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, out of scope then back in scope (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mon assurance accident de l’employeur refuse de payer mon traitement. Je fais quoi ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: décision | employeur
+Turn 1 – Referenzantwort (fr):
+Je ne peux pas évaluer un litige avec l’assurance accidents. Demandez à votre assureur accidents une décision écrite motivée ; vous pourrez faire opposition dans le délai indiqué. Votre employeur ou un service de conseil juridique peut vous aider.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et si c’est finalement considéré comme une maladie, c’est la caisse maladie qui paie ?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: franchise | caisse
+Turn 2 – Referenzantwort (fr):
+En général oui : si ce n’est pas un accident, c’est l’assurance de base de la caisse maladie qui prend en charge les prestations prévues par la loi, avec franchise et quote-part. Informez votre caisse maladie. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/accident-insurance
+
+Tags: context_memory, accident_boundary
+Audio-Kandidat: nein

@@ -1,0 +1,30 @@
+Fall B-017 | Typ: B_calculation | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer with two bills in a row (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich han e Franchise vo 1000 Franke. Di erschti Rächnig isch 600 gsi. Was zahl ich do?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe eine Franchise von 1000 Franken. Die erste Rechnung war 600 Franken. Was zahle ich da?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): customer=600, insurer=0
+Turn 1 – Referenzantwort (de):
+Die CHF 600 liegen innerhalb Ihrer Franchise von CHF 1’000. Sie zahlen also CHF 600 selbst, die Krankenkasse CHF 0. Von der Franchise sind danach noch CHF 400 offen. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und jetzt chunnt no eini über 900. Was isch dänn?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Und jetzt kommt noch eine über 900 Franken. Was ist dann?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=400, selbstbehalt=50, customer=450, insurer=450
+Turn 2 – Referenzantwort (de):
+Die Angaben von vorher gelten weiter: 1. Zuerst die restliche Franchise: CHF 400. 2. 10 % Selbstbehalt auf die übrigen CHF 500 = CHF 50. 3. Für diese Rechnung zahlen Sie CHF 450, die Krankenkasse CHF 450. Damit ist Ihre Franchise für dieses Jahr erreicht.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory
+Audio-Kandidat: ja

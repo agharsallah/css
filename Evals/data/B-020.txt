@@ -1,0 +1,15 @@
+Fall B-020 | Typ: B_calculation | Sprache: fr-CH (Valais (francophone)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Young worker with the highest deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai pris la franchise à 2500. Cette année j’ai 2700 francs de frais médicaux en tout. Je paie quoi ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=2500, selbstbehalt=20, customer=2520, insurer=180
+Turn 1 – Referenzantwort (fr):
+1. Franchise : CHF 2’500. 2. Quote-part de 10 % sur les CHF 200 restants = CHF 20. 3. Vous payez CHF 2’520, l’assurance CHF 180. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: nein

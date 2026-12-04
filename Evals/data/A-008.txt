@@ -1,0 +1,19 @@
+Fall A-008 | Typ: A_explain | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer wanting to switch insurer
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Bis wänn mues ich d Grundversicherig kündige, wänn ich uf Januar wächsle wott?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Bis wann muss ich die Grundversicherung kündigen, wenn ich auf Januar wechseln will?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 30. November | 30 November
+Turn 1 – Referenzantwort (de):
+Die Kündigung muss bis spätestens 30. November bei Ihrer bisherigen Kasse eintreffen. Es zählt der Eingang, nicht der Poststempel; das BAG empfiehlt, sie bis etwa 15. November eingeschrieben zu senden. Die neuen Prämien werden bis 31. Oktober mitgeteilt. Wer offene Zahlungen mit Mahnung hat, kann nicht wechseln. Quelle: BAG, FAQ Prämien.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: deadlines
+Audio-Kandidat: ja

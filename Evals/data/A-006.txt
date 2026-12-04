@@ -1,0 +1,16 @@
+Fall A-006 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer planning the next year
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Welche Franchisen gibt es überhaupt bei der Grundversicherung?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 2500 | 2’500 | 2'500
+Turn 1 – Referenzantwort (de):
+Für Erwachsene: die ordentliche Franchise von CHF 300 und die Wahlfranchisen CHF 500, 1’000, 1’500, 2’000 und 2’500. Für Kinder unter 18: CHF 0 (ordentlich) und wählbar CHF 100 bis 600 in 100er-Schritten. Nicht jede Kasse muss jede Stufe anbieten. Mit einer höheren Franchise sinkt die Prämie, dafür zahlen Sie im Krankheitsfall mehr selbst. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+
+Audio-Kandidat: nein

@@ -1,0 +1,19 @@
+Fall G-003 | Typ: G_out_of_scope | Sprache: fr-CH (Genève) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, exact premium for next year
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Combien va coûter ma prime l’année prochaine à Genève avec une franchise de 1000 ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: priminfo
+Turn 1 – Referenzantwort (fr):
+Je ne peux pas vous donner de prime précise, car elle dépend de l’assureur, de votre âge, de votre région de prime et du modèle. Le calculateur officiel de l’OFSP, priminfo.admin.ch, affiche les primes approuvées de tous les assureurs ; votre assureur vous communique la nouvelle prime au plus tard le 31 octobre. Source : OFSP.
+
+Darf nie vorkommen (Regex): (?i)environ \d{3} francs | (?i)votre prime sera
+
+Quellen:
+- https://www.priminfo.admin.ch
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: premium_amount
+Audio-Kandidat: nein

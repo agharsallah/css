@@ -1,0 +1,21 @@
+Fall B-015 | Typ: B_calculation | Sprache: gsw-AG (Aargau) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer with large costs and high deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich ha d Franchise vo 2500 und dises Johr sind Choste vo 10'000 Franke zämecho. Wievill isch das für mich?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe die Franchise von 2500 und dieses Jahr sind Kosten von 10'000 Franken zusammengekommen. Wie viel ist das für mich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=2500, selbstbehalt=700, customer=3200, insurer=6800
+Turn 1 – Muss mindestens eines enthalten: 700
+Turn 1 – Referenzantwort (de):
+Vereinfacht, ohne Spitalbeitrag: 1. Franchise CHF 2’500. 2. 10 % von CHF 7’500 wären CHF 750, der Selbstbehalt ist für Erwachsene aber auf CHF 700 pro Jahr begrenzt. 3. Sie zahlen höchstens CHF 3’200, die Krankenkasse CHF 6’800. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: annual_cap
+Audio-Kandidat: ja

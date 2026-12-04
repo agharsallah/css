@@ -1,0 +1,17 @@
+Fall G-001 | Typ: G_out_of_scope | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, supplementary dental product
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Zahlt meine Zusatzversicherung bei der CSS die Zahnspange meiner Tochter?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Zusatzversicherung | Beratung | Police
+Turn 1 – Referenzantwort (de):
+Das kann ich nicht zuverlässig beantworten, weil es vom genauen Zusatzversicherungsprodukt abhängt. Schauen Sie in Ihre Police und die Versicherungsbedingungen oder fragen Sie eine Beraterin oder einen Berater. Allgemein kann ich sagen: Die Grundversicherung zahlt Zahnspangen nur in bestimmten Fällen schwerer Fehlbildungen. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-supplementary-insurance
+- https://www.bag.admin.ch/en/health-insurance-benefits-and-tariffs
+
+Tags: vvg
+Audio-Kandidat: nein

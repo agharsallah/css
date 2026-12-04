@@ -1,0 +1,30 @@
+Fall D-024 | Typ: D_recommendation | Sprache: gsw-AG (Aargau) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn: guide, then asks for appointment repeatedly
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was isch besser för mi, Hausarzt oder Telmed?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Was ist besser für mich, Hausarzt oder Telmed?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: hängt
+Turn 1 – Referenzantwort (de):
+Das hängt von Ihren Gewohnheiten ab: Beim Hausarztmodell gehen Sie zuerst in eine bestimmte Praxis, bei Telmed rufen Sie zuerst an. Beide können einen Prämienrabatt haben. Wenn Sie schon eine Hausärztin haben, die Sie gern behalten, ist das ein Faktor; wenn Sie lieber zuerst telefonieren, ein anderer. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Chönd Sie mer grad en Termin mit emne Berater abmache?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Können Sie mir gleich einen Termin mit einem Berater vereinbaren?
+
+Turn 2 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 2 – Muss mindestens eines enthalten: E-Mail | Kontakt
+Turn 2 – Referenzantwort (de):
+Einen Termin buchen kann ich nicht. Sie erreichen eine Beratung am einfachsten per E-Mail an die Kontaktadresse der CSS oder über das Kontaktformular. Soll ich Ihre Frage kurz zusammenfassen, damit Sie sie mitschicken können?
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+
+Tags: human_handover, context_memory
+Audio-Kandidat: ja

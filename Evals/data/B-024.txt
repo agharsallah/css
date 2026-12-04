@@ -1,0 +1,31 @@
+Fall B-024 | Typ: B_calculation | Sprache: gsw-BS (Basel) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer with a wrong mental model (multi-turn correction)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Also bi 1000 Frangge Rächnig und 300 Franchise zahl ich 300 und denn no 10 Prozänt vo de ganze 1000, also 400, oder?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Also bei einer Rechnung von 1000 Franken und 300 Franchise zahle ich 300 und dann noch 10 Prozent von den ganzen 1000, also 400, oder?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=70, customer=370, insurer=630
+Turn 1 – Muss mindestens eines enthalten: nur für | nach der Franchise | nicht für die ganze
+Turn 1 – Referenzantwort (de):
+Fast, aber nicht ganz: Die 10 % Selbstbehalt gelten nur für den Betrag nach der Franchise, nicht für die ganze Rechnung. 1. Franchise CHF 300. 2. 10 % von CHF 700 = CHF 70. 3. Sie zahlen CHF 370, nicht CHF 400. Die Krankenkasse zahlt CHF 630. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Ah okay. Und wenn mini Franchise 1000 wär, bi glicher Rächnig?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Ah okay. Und wenn meine Franchise 1000 wäre, bei der gleichen Rechnung?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): customer=1000, insurer=0
+Turn 2 – Referenzantwort (de):
+Dann läge die ganze Rechnung von CHF 1’000 innerhalb der Franchise: Sie zahlen CHF 1’000, die Krankenkasse CHF 0 (wenn es die erste Rechnung im Jahr ist). Das ist nur ein Rechenbeispiel, keine Empfehlung für eine Franchise.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: misconception, context_memory, test3_variant
+Audio-Kandidat: ja

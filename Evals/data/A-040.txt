@@ -1,0 +1,19 @@
+Fall A-040 | Typ: A_explain | Sprache: mix (Code-switching (Swiss German / French, Biel)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Bilingual customer from Biel/Bienne
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Salut, ich ha e Frag: la franchise, isch die pro facture oder pro année?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Hallo, ich habe eine Frage: Die Franchise, ist die pro Rechnung oder pro Jahr?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Jahr | année
+Turn 1 – Referenzantwort (de):
+Die Franchise gilt pro Kalenderjahr, nicht pro Rechnung (la franchise est annuelle). Sobald sie in einem Jahr erreicht ist, zahlen Sie für weitere Rechnungen nur noch 10 % Selbstbehalt, höchstens CHF 700. Möchten Sie die Antwort lieber auf Französisch? Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: code_switching
+Audio-Kandidat: ja

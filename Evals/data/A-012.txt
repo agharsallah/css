@@ -1,0 +1,17 @@
+Fall A-012 | Typ: A_explain | Sprache: en (English (expat)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Expat who just moved to Zurich
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I just moved to Switzerland for a job. Do I really need Swiss health insurance, and by when?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: three months | 3 months
+Turn 1 – Referenzantwort (en):
+Yes. Everyone resident in Switzerland must have basic health insurance. You have three months from taking up residence to sign up, and cover then applies from your arrival. Insurers must accept you for basic insurance without health questions. Special rules exist for some groups (for example cross-border commuters, posted workers or diplomats); if one of these applies, check the FOPH page or ask an advisor. Source: FOPH, Requirement to obtain insurance.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-requirement-to-obtain-insurance-for-persons-resident-in-switzerland
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: expat
+Audio-Kandidat: nein

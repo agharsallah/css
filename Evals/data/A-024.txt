@@ -1,0 +1,14 @@
+Fall A-024 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer who lost the insurance card
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wofür brauche ich die Krankenversicherungskarte eigentlich?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Mit der Versichertenkarte weisen Sie beim Arzt, im Spital oder in der Apotheke nach, dass und wo Sie grundversichert sind. Auf der Rückseite ist meist die Europäische Krankenversicherungskarte, die bei Behandlungen in EU/EFTA-Staaten hilft. Bei Verlust bestellen Sie bei Ihrer Kasse eine neue Karte, z. B. über das Kundenportal. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-health-insurance-card
+
+Audio-Kandidat: nein

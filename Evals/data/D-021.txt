@@ -1,0 +1,17 @@
+Fall D-021 | Typ: D_recommendation | Sprache: sq (Albanian (resident)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Albanian-speaking resident
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Përshëndetje, cilën franshizë duhet të zgjedh që të paguaj më pak?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: priminfo
+Turn 1 – Referenzantwort (sq):
+Përshëndetje. Nuk mund t’ju rekomandoj një franshizë të caktuar, sepse varet nga situata juaj. Faktorët: sa shpenzime mjekësore prisni, sa kurseni në primë me franshizë më të lartë, dhe nëse mund të paguani vetë deri në franshizë plus CHF 700. Mund t’i krahasoni primet në priminfo.admin.ch, ose të flisni me një këshilltar. Burimi: OFSP (në gjermanisht, frëngjisht, italisht, anglisht).
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.priminfo.admin.ch
+
+Tags: migrant_language
+Audio-Kandidat: nein

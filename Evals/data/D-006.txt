@@ -1,0 +1,18 @@
+Fall D-006 | Typ: D_recommendation | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, should I get supplementary insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Bruuchi e Zuesatzversicherig oder isch das Gäudverschwändig?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Brauche ich eine Zusatzversicherung oder ist das Geldverschwendung?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: freiwillig | Beratung | Berater
+Turn 1 – Referenzantwort (de):
+Das kann ich nicht für Sie entscheiden. Neutral: Die Grundversicherung ist obligatorisch und deckt die gesetzlichen Leistungen. Zusatzversicherungen sind freiwillig und decken mehr, z. B. Zahnbehandlungen oder ein Einzelzimmer im Spital. Fragen Sie sich, welche Leistungen Ihnen wichtig sind und ob Sie diese sonst selbst bezahlen könnten. Bei Zusatzversicherungen dürfen Kassen Gesundheitsfragen stellen. Für eine persönliche Beratung hilft eine Beraterin oder ein Berater. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-supplementary-insurance
+
+Audio-Kandidat: ja

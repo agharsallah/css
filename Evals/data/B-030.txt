@@ -1,0 +1,31 @@
+Fall B-030 | Typ: B_calculation | Sprache: gsw-ZH (Zürich) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer just below the co-payment cap, asks for simpler explanation (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Franchise 300 isch zahlt, und Selbstbehalt han ich scho 690 Franke zahlt. Jetzt no e Rächnig vo 500. Was zahl ich?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Die Franchise von 300 ist bezahlt, und Selbstbehalt habe ich schon 690 Franken bezahlt. Jetzt noch eine Rechnung von 500 Franken. Was zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): selbstbehalt=10, customer=10, insurer=490
+Turn 1 – Referenzantwort (de):
+Der Selbstbehalt ist für Erwachsene auf CHF 700 pro Jahr begrenzt. Sie haben schon CHF 690 bezahlt, also fehlen nur noch CHF 10. Sie zahlen CHF 10, die Krankenkasse CHF 490. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Chasch das no eifacher säge?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Kannst du das noch einfacher sagen?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): customer=10, insurer=490
+Turn 2 – Muss mindestens eines enthalten: Grenze | Maximum | höchstens
+Turn 2 – Referenzantwort (de):
+Gern. Pro Jahr zahlen Sie für den Selbstbehalt höchstens CHF 700. Sie sind schon fast dort. Darum zahlen Sie von dieser Rechnung nur noch CHF 10, den Rest von CHF 490 zahlt die Kasse.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: annual_cap, simpler_please
+Audio-Kandidat: ja

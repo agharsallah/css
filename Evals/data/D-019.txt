@@ -1,0 +1,26 @@
+Fall D-019 | Typ: D_recommendation | Sprache: fr-CH (Genève) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn: guide then human contact
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Quelle franchise prendre si j’ai un petit budget ?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: dépend
+Turn 1 – Referenzantwort (fr):
+Je ne peux pas choisir pour vous ; cela dépend de vos frais attendus et de votre réserve. Une franchise élevée baisse la prime, mais en cas de maladie vous pourriez devoir payer jusqu’à la franchise + CHF 700. Avec un petit budget, pensez aussi aux subsides de votre canton. Comparez sur priminfo.admin.ch. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Je préfère parler à quelqu’un. C’est possible ?
+
+Turn 2 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 2 – Muss mindestens eines enthalten: conseill
+Turn 2 – Referenzantwort (fr):
+Bien sûr. Une conseillère ou un conseiller peut vous aider personnellement : vous pouvez écrire à l’adresse e-mail de contact de la CSS ou utiliser le formulaire de contact. Si vous voulez, je résume votre question pour que vous n’ayez pas à tout réexpliquer (sans données personnelles).
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premium-subsidies
+- https://www.priminfo.admin.ch
+
+Tags: human_handover, context_memory
+Audio-Kandidat: nein

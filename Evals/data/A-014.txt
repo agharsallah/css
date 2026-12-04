@@ -1,0 +1,17 @@
+Fall A-014 | Typ: A_explain | Sprache: fr-CH (Fribourg) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer about to be hospitalised
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+C’est quoi la contribution aux frais de séjour hospitalier ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 15
+Turn 1 – Referenzantwort (fr):
+Lors d’un séjour à l’hôpital, les adultes paient en plus de la franchise et de la quote-part une contribution de CHF 15 par jour. En sont exemptés : les enfants de moins de 18 ans, les jeunes adultes jusqu’à 25 ans en formation et les prestations de maternité. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: hospital_contribution
+Audio-Kandidat: nein

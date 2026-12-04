@@ -1,0 +1,24 @@
+Fall A-041 | Typ: A_explain | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Young adult, first own policy (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai 19 ans et je reçois ma première police d’assurance. C’est quoi la franchise ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (fr):
+La franchise est le montant fixe que vous payez vous-même chaque année civile avant que l’assurance participe aux coûts. Pour les adultes, la franchise ordinaire est de CHF 300 ; vous pouvez choisir plus haut (jusqu’à CHF 2’500) contre une prime plus basse. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et après la franchise, l’assurance paie tout ?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 10 % | quote-part
+Turn 2 – Referenzantwort (fr):
+Pas tout : après la franchise, vous payez encore 10 % des coûts (la quote-part), au maximum CHF 700 par an. Le reste est payé par l’assurance. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: young_adult, context_memory
+Audio-Kandidat: ja

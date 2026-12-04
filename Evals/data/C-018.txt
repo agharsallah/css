@@ -1,0 +1,17 @@
+Fall C-018 | Typ: C_clarify | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer, ambiguous 'Zusatz'
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Zaut mir dr Zuesatz das?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Zahlt mir die Zusatzversicherung das?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Referenzantwort (de):
+Was meinen Sie mit „das“, um welche Leistung geht es? Allgemein kann ich nur die Grundversicherung erklären. Was Ihre Zusatzversicherung zahlt, hängt vom Produkt ab; das klärt am besten eine Beraterin oder ein Berater oder Sie sehen es in Ihrer Police.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-supplementary-insurance
+
+Audio-Kandidat: ja

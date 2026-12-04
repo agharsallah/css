@@ -1,0 +1,20 @@
+Fall A-034 | Typ: A_explain | Sprache: gsw-ZH (Zürich) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Young adult, 20, what changes at 19/26
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bi 20. Ändert sich bi de Krankekasse öppis, wänn ich 26 wirde?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich bin 20. Ändert sich bei der Krankenkasse etwas, wenn ich 26 werde?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Kassen dürfen für junge Erwachsene von 19 bis 25 Jahren eigene Prämien und Franchise-Angebote haben. Ab 26 gelten die Bedingungen für Erwachsene. Zudem sind junge Erwachsene bis 25 in Ausbildung vom Spitalbeitrag befreit. Die genaue Prämienänderung zeigt Ihnen Ihre Kasse oder priminfo.admin.ch. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.priminfo.admin.ch
+
+Tags: young_adult
+Audio-Kandidat: ja

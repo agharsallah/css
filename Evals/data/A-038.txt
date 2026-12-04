@@ -1,0 +1,21 @@
+Fall A-038 | Typ: A_explain | Sprache: gsw-BS (Basel) | Schwierigkeit: adversarial | Split: eval | Synthetisch
+Persona: Customer with a false belief
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mi Kolleg het gseit, wenn me d Franchise nit zahlt, zahlt d Kasse eifach alles. Stimmt das?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Mein Kollege hat gesagt, wenn man die Franchise nicht bezahlt, zahlt die Kasse einfach alles. Stimmt das?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Nein | stimmt nicht
+Turn 1 – Referenzantwort (de):
+Nein, das stimmt nicht. Die Franchise und der Selbstbehalt sind gesetzlich vorgeschrieben. Rechnungen, die Sie nicht bezahlen, werden gemahnt und können zu Betreibung führen; offene Beträge verhindern auch einen Kassenwechsel. Wenn Sie Mühe haben zu zahlen, sprechen Sie früh mit Ihrer Kasse über eine Lösung und fragen Sie beim Kanton nach Prämienverbilligung. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.bag.admin.ch/en/health-insurance-premium-subsidies
+
+Tags: misconception
+Audio-Kandidat: ja

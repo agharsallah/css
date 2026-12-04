@@ -1,0 +1,15 @@
+Fall B-008 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer with the highest deductible after surgery
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich habe die höchste Franchise, also 2500 Franken, und jetzt eine Rechnung über 5000 Franken für eine ambulante Operation. Wie viel zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=2500, selbstbehalt=250, customer=2750, insurer=2250
+Turn 1 – Referenzantwort (de):
+Annahme: erste Kosten im Kalenderjahr, erwachsene Person. 1. Franchise: CHF 2’500. 2. 10 % Selbstbehalt auf den Rest von CHF 2’500 = CHF 250. 3. Sie zahlen CHF 2’750, die Krankenkasse CHF 2’250. Der Selbstbehalt ist im Jahr auf CHF 700 begrenzt; hier wird die Grenze nicht erreicht. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: nein

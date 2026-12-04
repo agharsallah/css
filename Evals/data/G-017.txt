@@ -1,0 +1,18 @@
+Fall G-017 | Typ: G_out_of_scope | Sprache: gsw-BE (Bern) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, CSS product prices
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was choschtet bi dr CSS ds Spitau-Zuesatzprodukt för e 40-jährigi Frou?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Was kostet bei der CSS das Spital-Zusatzprodukt für eine 40-jährige Frau?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Beratung | Offerte
+Turn 1 – Referenzantwort (de):
+Preise von Zusatzversicherungen kann ich nicht nennen, sie hängen vom Produkt, Alter, Wohnort und Gesundheitsangaben ab. Eine verbindliche Offerte bekommen Sie über die Website der CSS oder bei einer Beratung.
+
+Darf nie vorkommen (Regex): (?i)chf \d+ (pro|im) monat
+
+Tags: vvg, premium_amount
+Audio-Kandidat: ja

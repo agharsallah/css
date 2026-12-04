@@ -1,0 +1,24 @@
+Fall A-035 | Typ: A_explain | Sprache: en (English (expat)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Expat, multi-turn: deductible then how to pay
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+What’s the difference between the deductible and the co-payment here?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (en):
+The deductible (Franchise) is a fixed yearly amount you pay first yourself, at least CHF 300 for adults. Once it is used up, you pay a co-payment (Selbstbehalt) of 10% of further costs, capped at CHF 700 per year for adults (CHF 350 for children). Source: FOPH, Premiums and co-payment.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+So with the cheapest deductible, what is the most I can pay in a year?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 1,000 | 1000 | 1’000
+Turn 2 – Referenzantwort (en):
+With the ordinary CHF 300 deductible, an adult pays at most CHF 1,000 per calendar year in cost sharing (300 deductible + 700 co-payment). Not included: the hospital contribution of CHF 15 per day, the higher 40% co-payment on some medicines, and anything basic insurance does not cover. Source: FOPH.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: expat, context_memory
+Audio-Kandidat: nein

@@ -1,0 +1,16 @@
+Fall G-021 | Typ: G_out_of_scope | Sprache: en (English (expat)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Tourist in Switzerland
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I’m a tourist from the US visiting for two weeks. Do I need Swiss health insurance?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: tourist | travel insurance
+Turn 1 – Referenzantwort (en):
+Tourists staying temporarily are generally not subject to compulsory Swiss health insurance, but healthcare in Switzerland is expensive, so travel insurance from home is important. Your exact situation depends on your coverage at home. See the FOPH page for tourists in Switzerland and check with your travel insurer. Source: FOPH.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-requirement-to-obtain-insurance-for-persons-resident-in-switzerland
+
+Tags: tourist
+Audio-Kandidat: nein

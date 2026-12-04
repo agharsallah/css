@@ -1,0 +1,18 @@
+Fall A-017 | Typ: A_explain | Sprache: gsw-VS (Wallis (Oberwallis)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer comparing deductibles (asks for explanation, not recommendation)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wiä funktioniert das, wenn ich e heechi Franchise hä? Wiso isch d Prämie de billiger?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Wie funktioniert das, wenn ich eine hohe Franchise habe? Wieso ist die Prämie dann billiger?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Mit einer höheren Franchise übernehmen Sie selbst einen grösseren Teil der Kosten, bevor die Kasse zahlt. Dafür gibt Ihnen die Kasse einen Rabatt auf die Prämie. Wenn Sie wenig Leistungen brauchen, zahlen Sie so weniger Prämie; wenn Sie krank werden, zahlen Sie mehr selbst (bis zur Franchise plus höchstens CHF 700 Selbstbehalt). Welche Franchise für Sie passt, hängt von Ihrer Situation ab; eine Empfehlung kann ich nicht geben. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: ja

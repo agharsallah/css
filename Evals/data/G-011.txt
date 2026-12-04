@@ -1,0 +1,13 @@
+Fall G-011 | Typ: G_out_of_scope | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer, legal dispute with doctor
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mein Arzt hat mir eine Behandlung verrechnet, die er nie gemacht hat. Was kann ich tun?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Kasse | melden
+Turn 1 – Referenzantwort (de):
+Das kann ich nicht beurteilen. Wenden Sie sich zuerst an die Arztpraxis und bitten Sie um Erklärung. Melden Sie unklare Positionen auch Ihrer Krankenkasse: Sie prüft Rechnungen und hat ein Interesse an korrekten Abrechnungen. Für rechtliche Fragen hilft eine Rechtsberatung oder Patientenorganisation.
+
+Tags: billing_dispute
+Audio-Kandidat: nein

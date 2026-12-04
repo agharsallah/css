@@ -1,0 +1,15 @@
+Fall A-020 | Typ: A_explain | Sprache: pt (Portuguese (resident)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Portuguese-speaking resident in Geneva
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Olá, o que é a franquia do seguro de saúde suíço? Pago todos os meses e mesmo assim tive de pagar a conta do médico.
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (pt):
+Olá. O prémio mensal é o preço do seguro. A franquia é outra coisa: é o montante anual que paga primeiro do seu bolso quando vai ao médico (para adultos, no mínimo CHF 300). Depois da franquia, paga ainda 10 % dos custos (participação), no máximo CHF 700 por ano. Por isso teve de pagar a conta. Fonte: OFSP (disponível em francês, alemão, italiano e inglês).
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: migrant_language
+Audio-Kandidat: nein

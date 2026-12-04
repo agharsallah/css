@@ -1,0 +1,24 @@
+Fall A-027 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn: deductible per bill or per year
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Gilt die Franchise für jede Rechnung neu?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Kalenderjahr | pro Jahr
+Turn 1 – Referenzantwort (de):
+Nein. Die Franchise gilt pro Kalenderjahr, nicht pro Rechnung. Sobald Sie sie in einem Jahr erreicht haben, zahlen Sie für weitere Rechnungen im selben Jahr nur noch den Selbstbehalt von 10 % (höchstens CHF 700). Am 1. Januar beginnt alles von vorn. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und wenn eine Behandlung über Neujahr geht?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: zweimal | beiden Jahren
+Turn 2 – Referenzantwort (de):
+Dann wird jeder Teil dem Jahr zugeordnet, in dem er stattgefunden hat. Das kann bedeuten, dass Sie Franchise und Selbstbehalt in beiden Jahren zahlen. Das BAG weist ausdrücklich auf diesen Fall hin. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: calendar_year, context_memory
+Audio-Kandidat: nein

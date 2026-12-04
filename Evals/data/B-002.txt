@@ -1,0 +1,16 @@
+Fall B-002 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer with the synthetic statement (Bill A)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Auf meiner Leistungsabrechnung steht ein Rechnungsbetrag von 1200 Franken und eine Franchise von 500 Franken. Es ist meine erste Rechnung dieses Jahr. Wie wird das aufgeteilt?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=500, selbstbehalt=70, customer=570, insurer=630
+Turn 1 – Referenzantwort (de):
+Annahme: Erwachsene Person, Grundversicherung, erste Rechnung im Kalenderjahr. 1. Franchise: Sie zahlen die ersten CHF 500. 2. Vom Rest (CHF 700) zahlen Sie 10 % Selbstbehalt = CHF 70. 3. Ihr Anteil: CHF 570. Die Krankenkasse zahlt CHF 630. Quelle: BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: synthetic_bill_A
+Audio-Kandidat: nein

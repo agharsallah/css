@@ -1,0 +1,17 @@
+Fall A-007 | Typ: A_explain | Sprache: fr-CH (Genève) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer wanting to change deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Jusqu’à quand je peux changer ma franchise pour l’année prochaine ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 30 novembre
+Turn 1 – Referenzantwort (fr):
+Cela dépend du sens du changement. Pour baisser la franchise (ou revenir à CHF 300), votre assureur doit recevoir votre avis écrit au plus tard le 30 novembre ; c’est possible quel que soit votre état de santé. Pour augmenter la franchise, le changement prend effet au 1er janvier et doit être annoncé au plus tard vers la mi-décembre. Source : OFSP. Je ne vous recommande pas de niveau précis ; si vous voulez, je peux expliquer les facteurs à considérer.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+
+Tags: deadlines
+Audio-Kandidat: nein

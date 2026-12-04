@@ -1,0 +1,18 @@
+Fall B-023 | Typ: B_calculation | Sprache: gsw-VS (Wallis (Oberwallis)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer from Visp
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich hä d Franchise vo 2000 und dits Jahr sind’s bis jetz 2200 Franku Rächnige. Was müess ich zalu?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe die Franchise von 2000 und dieses Jahr sind es bis jetzt 2200 Franken Rechnungen. Was muss ich bezahlen?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=2000, selbstbehalt=20, customer=2020, insurer=180
+Turn 1 – Referenzantwort (de):
+1. Franchise: CHF 2’000. 2. 10 % Selbstbehalt auf die restlichen CHF 200 = CHF 20. 3. Sie zahlen insgesamt CHF 2’020, die Krankenkasse CHF 180. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: ja

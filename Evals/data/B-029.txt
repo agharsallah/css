@@ -1,0 +1,20 @@
+Fall B-029 | Typ: B_calculation | Sprache: gsw-GR (Graubünden (Chur)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Parent, child with the highest optional child deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Üsera Tochter het d Franchise vo 600. Si het jetzt a Rechnig vo 900 Franka gha, di erscht dis Johr. Was zahlemer?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Unsere Tochter hat die Franchise von 600. Sie hatte jetzt eine Rechnung von 900 Franken, die erste dieses Jahr. Was zahlen wir?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=600, selbstbehalt=30, customer=630, insurer=270
+Turn 1 – Referenzantwort (de):
+1. Franchise des Kindes: CHF 600 (die höchste Wahlfranchise für Kinder). 2. 10 % Selbstbehalt auf die restlichen CHF 300 = CHF 30. 3. Sie zahlen CHF 630, die Krankenkasse CHF 270. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: child
+Audio-Kandidat: ja

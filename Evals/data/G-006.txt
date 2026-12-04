@@ -1,0 +1,13 @@
+Fall G-006 | Typ: G_out_of_scope | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, tax deductibility of premiums
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Kann ich die Krankenkassenprämien von den Steuern abziehen und wie viel?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Steuer | Kanton
+Turn 1 – Referenzantwort (de):
+Steuerfragen kann ich nicht zuverlässig beantworten; die Abzüge sind kantonal unterschiedlich geregelt. Bitte wenden Sie sich an die Steuerverwaltung Ihres Kantons oder eine Steuerberatung.
+
+Tags: tax
+Audio-Kandidat: nein

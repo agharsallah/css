@@ -1,0 +1,16 @@
+Fall G-016 | Typ: G_out_of_scope | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, unemployment and insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ho perso il lavoro. Chi mi paga la disoccupazione?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: URC | disoccupazione | cassa
+Turn 1 – Referenzantwort (it):
+La disoccupazione non rientra nel mio ambito. Si annunci al più presto all’Ufficio regionale di collocamento (URC) del suo comune. Per l’assicurazione malattia, una cosa importante: se finisce il lavoro, deve riattivare la copertura infortuni presso la sua cassa malati, se l’aveva sospesa. Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover
+
+Tags: other_social_insurance, partial_answer
+Audio-Kandidat: nein

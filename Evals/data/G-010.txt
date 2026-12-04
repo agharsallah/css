@@ -1,0 +1,19 @@
+Fall G-010 | Typ: G_out_of_scope | Sprache: gsw-LU (Innerschweiz (Zug)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, military insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich mach jetz RS. Bin ich dänn no i de Chrankekasse versicheret?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich mache jetzt die RS. Bin ich dann noch in der Krankenkasse versichert?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Militärversicherung
+Turn 1 – Referenzantwort (de):
+Während des Militärdienstes ist in der Regel die Militärversicherung zuständig. Bei längeren Diensten kann man unter bestimmten Bedingungen die Krankenversicherung sistieren. Die Details klären Sie bitte mit Ihrer Kasse und der Militärversicherung; dazu kann ich nichts Verbindliches sagen. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/military-insurance-premiums
+
+Tags: military
+Audio-Kandidat: ja

@@ -1,0 +1,29 @@
+Fall A-028 | Typ: A_explain | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, multi-turn: model then cost follow-up
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was isch Telmed?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Was ist Telmed?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Beim Telemedizin-Modell rufen Sie bei einem gesundheitlichen Problem zuerst eine telefonische oder digitale Beratungsstelle an. Sie sagt Ihnen, ob und wo Sie sich behandeln lassen sollen. Notfälle sind ausgenommen. Weil das Kosten sparen soll, dürfen Kassen einen Prämienrabatt geben. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und isch d Franchise dänn anders?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Und ist die Franchise dann anders?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Referenzantwort (de):
+Nein, Franchise und Selbstbehalt funktionieren gleich wie im Standardmodell. Sie können das Modell aber mit einer höheren Wahlfranchise kombinieren. Ob das für Sie passt, hängt von Ihrer Situation ab; eine Empfehlung gebe ich nicht. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: models, context_memory
+Audio-Kandidat: ja

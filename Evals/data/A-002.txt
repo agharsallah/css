@@ -1,0 +1,14 @@
+Fall A-002 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer confused by terms
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was ist der Unterschied zwischen Prämie und Franchise? Ich dachte, ich zahle ja schon jeden Monat.
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Die Prämie ist der monatliche Beitrag für die Versicherung, den Sie immer zahlen, auch wenn Sie nie zum Arzt gehen. Die Franchise und der Selbstbehalt sind Ihre Kostenbeteiligung: Sie fallen nur an, wenn Sie Leistungen beziehen. Zuerst zahlen Sie die Franchise (z. B. CHF 300), danach 10 % Selbstbehalt bis höchstens CHF 700 im Jahr. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: nein

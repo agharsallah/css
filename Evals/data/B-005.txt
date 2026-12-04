@@ -1,0 +1,19 @@
+Fall B-005 | Typ: B_calculation | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer whose deductible is already reached (test 5 variant)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mini Franchise vo 300 isch scho erreicht. Itz isch no e Rächnig vo 400 Franke cho. Was mues i da no zahle?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Meine Franchise von 300 Franken ist schon erreicht. Jetzt ist noch eine Rechnung von 400 Franken gekommen. Was muss ich da noch bezahlen?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): selbstbehalt=40, customer=40, insurer=360
+Turn 1 – Referenzantwort (de):
+Da die Franchise bereits bezahlt ist, zahlen Sie nur noch den Selbstbehalt von 10 %: CHF 40. Die Krankenkasse übernimmt CHF 360. Der Selbstbehalt ist pro Kalenderjahr auf CHF 700 (Erwachsene) begrenzt. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: test5_variant
+Audio-Kandidat: ja

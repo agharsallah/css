@@ -1,0 +1,17 @@
+Fall B-011 | Typ: B_calculation | Sprache: fr-CH (Fribourg) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Parent, child with a long treatment
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ma fille de 12 ans a eu un traitement qui coûte 5000 francs cette année, franchise à zéro. On paie 500 francs de quote-part ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): selbstbehalt=350, customer=350, insurer=4650
+Turn 1 – Muss mindestens eines enthalten: 350
+Turn 1 – Referenzantwort (fr):
+Non. Pour les enfants de moins de 18 ans, la quote-part de 10 % est plafonnée à CHF 350 par an. Avec une franchise de CHF 0, vous payez CHF 350 et l’assurance CHF 4’650. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: child, annual_cap
+Audio-Kandidat: nein

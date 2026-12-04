@@ -1,0 +1,16 @@
+Fall A-019 | Typ: A_explain | Sprache: rm (Rumantsch Grischun) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Romansh-speaking customer from the Surselva
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Bun di. Tge è la differenza tranter franchisa e participaziun als custs?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Franchise
+Turn 1 – Referenzantwort (rm):
+Grazia fitg per Vossa dumonda. (Ich antworte auf Deutsch, Französisch oder Italienisch, weil meine Quellen in diesen Sprachen sind.) Die Franchise ist ein fester Jahresbetrag, den Sie zuerst selbst zahlen (Erwachsene mindestens CHF 300). Danach zahlen Sie 10 % Selbstbehalt auf die weiteren Kosten, höchstens CHF 700 pro Jahr. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: low_resource_language
+Audio-Kandidat: nein

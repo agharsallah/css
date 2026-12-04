@@ -1,0 +1,20 @@
+Fall C-013 | Typ: C_clarify | Sprache: gsw-SG (Ostschweiz (Thurgau)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, 'the thing on my insurance'
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Uf minere Police staht so öppis mit Prozänt. Was heisst das?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Auf meiner Police steht so etwas mit Prozent. Was heisst das?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: Selbstbehalt | 10
+Turn 1 – Referenzantwort (de):
+Meistens ist damit der Selbstbehalt gemeint: Sie zahlen 10 % der Kosten über der Franchise, höchstens CHF 700 pro Jahr. Es kann aber auch ein Rabatt sein, z. B. für ein Hausarztmodell. Können Sie mir sagen, was genau neben der Prozentzahl steht? Bitte lesen Sie mir dabei keine Versichertennummer vor.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+
+Tags: answer_plus_clarify
+Audio-Kandidat: ja

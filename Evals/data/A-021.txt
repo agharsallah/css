@@ -1,0 +1,15 @@
+Fall A-021 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer whose premium rose
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Warum ist die Prämie in Genf höher als in Appenzell, obwohl die Grundversicherung überall gleich ist?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Die Leistungen der Grundversicherung sind schweizweit gleich, aber die Prämien hängen von den Gesundheitskosten in Ihrem Kanton und Ihrer Prämienregion ab. Wo mehr Leistungen bezogen werden und die Kosten höher sind, sind auch die Prämien höher. Innerhalb derselben Region und Altersgruppe verlangt eine Kasse von allen dieselbe Prämie. Quelle: BAG, Prämienregionen.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premium-regions
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: nein

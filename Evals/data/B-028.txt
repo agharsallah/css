@@ -1,0 +1,25 @@
+Fall B-028 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Student, 22, in education, 3 days in hospital (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bin 22 und studiere. Ich war 3 Tage im Spital, Rechnung 3000 Franken, Franchise 300. Was zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=270, hospital=0, customer=570, insurer=2430
+Turn 1 – Referenzantwort (de):
+1. Franchise: CHF 300. 2. 10 % Selbstbehalt auf CHF 2’700 = CHF 270. 3. Den Spitalbeitrag von CHF 15 pro Tag zahlen Sie nicht, weil junge Erwachsene bis 25 in Ausbildung davon befreit sind. Ihr Anteil: CHF 570, die Krankenkasse zahlt CHF 2’430. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und wenn ich schon arbeiten würde?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): hospital=45, customer=615, insurer=2385
+Turn 2 – Referenzantwort (de):
+Dann käme der Spitalbeitrag dazu: 3 Tage × CHF 15 = CHF 45. Ihr Anteil wäre CHF 615, die Krankenkasse zahlte CHF 2’385. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: hospital_contribution, context_memory
+Audio-Kandidat: nein

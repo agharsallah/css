@@ -1,0 +1,24 @@
+Fall A-026 | Typ: A_explain | Sprache: fr-CH (Vaud) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn follow-ups on deadlines
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Si je change de caisse, est-ce que je repaie la franchise ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (fr):
+Si vous changez au 1er janvier, une nouvelle année commence de toute façon et la franchise repart à zéro. Si vous changez en cours d’année (possible au 30 juin seulement avec le modèle ordinaire et la franchise de CHF 300), vous ne payez pas deux fois : il faut une attestation de l’ancien assureur indiquant ce que vous avez déjà payé. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et je dois envoyer la résiliation quand ?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 30 novembre | 31 mars
+Turn 2 – Referenzantwort (fr):
+Pour un changement au 1er janvier, la résiliation doit être reçue par votre assureur au plus tard le 30 novembre (l’OFSP conseille de l’envoyer en recommandé vers le 15 novembre). Pour un changement au 30 juin, elle doit être reçue au plus tard le 31 mars. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: deadlines, context_memory
+Audio-Kandidat: nein

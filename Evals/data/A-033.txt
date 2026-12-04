@@ -1,0 +1,16 @@
+Fall A-033 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, where to compare premiums
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wo kann ich die Prämien offiziell vergleichen?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: priminfo
+Turn 1 – Referenzantwort (de):
+Der offizielle Prämienrechner des Bundesamts für Gesundheit ist priminfo.admin.ch. Dort sehen Sie die genehmigten Prämien aller Kassen für Ihre Region, Ihr Alter, Ihre Franchise und Ihr Modell. Quelle: BAG, Prämienvergleich.
+
+Quellen:
+- https://www.priminfo.admin.ch
+- https://www.bag.admin.ch/en/health-insurance-comparison-of-premiums
+
+Audio-Kandidat: nein

@@ -1,0 +1,17 @@
+Fall G-013 | Typ: G_out_of_scope | Sprache: fr-CH (Fribourg) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Student going abroad
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Je pars étudier un an au Canada. Je dois garder mon assurance suisse ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: domicile | OFSP | conseill
+Turn 1 – Referenzantwort (fr):
+Cela dépend notamment de si vous gardez votre domicile en Suisse ; il existe des règles spécifiques pour les étudiants à l’étranger. Comme les conséquences peuvent être importantes (couverture à l’étranger, coûts élevés au Canada), je vous conseille de lire la page de l’OFSP sur les étudiants à l’étranger et d’en parler à votre caisse avant le départ. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-students-abroad
+- https://www.bag.admin.ch/en/treatment-abroad-for-policyholders-resident-in-switzerland
+
+Tags: abroad
+Audio-Kandidat: nein

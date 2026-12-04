@@ -1,0 +1,17 @@
+Fall D-003 | Typ: D_recommendation | Sprache: fr-CH (Genève) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, model choice
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Vous me conseillez le modèle médecin de famille ou le modèle standard ?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: dépend | facteurs | éléments
+Turn 1 – Referenzantwort (fr):
+Je ne peux pas vous conseiller personnellement, mais voici les éléments à peser : avec le modèle médecin de famille, vous consultez d’abord un cabinet désigné (sauf urgence) et l’assureur peut accorder un rabais de prime ; avec le modèle standard, vous choisissez librement votre médecin. Posez-vous la question : avez-vous déjà un médecin de famille, consultez-vous souvent des spécialistes, tenez-vous à la liberté de choix ? Comparez les primes sur priminfo.admin.ch, ou demandez un conseil personnel. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+- https://www.priminfo.admin.ch
+
+Tags: model_choice
+Audio-Kandidat: nein

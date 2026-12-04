@@ -1,0 +1,19 @@
+Fall A-023 | Typ: A_explain | Sprache: gsw-AG (Aargau) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Parent, child deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Händ Chind au e Franchise?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Haben Kinder auch eine Franchise?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Kinder unter 18 haben eine ordentliche Franchise von CHF 0. Man kann für Kinder aber eine Wahlfranchise von CHF 100 bis 600 wählen. Der Selbstbehalt von 10 % gilt auch für Kinder, ist aber auf CHF 350 pro Jahr begrenzt. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: child
+Audio-Kandidat: ja

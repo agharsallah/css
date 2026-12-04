@@ -1,0 +1,17 @@
+Fall D-018 | Typ: D_recommendation | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer, is telmed worth it
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Lohnt sich das Telmed-Modell?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: Rabatt | zuerst
+Turn 1 – Referenzantwort (de):
+Ob es sich lohnt, hängt von Ihnen ab. Vorteil: Kassen dürfen für Telmed einen Prämienrabatt geben. Bedingung: Sie rufen bei gesundheitlichen Problemen zuerst die Beratungsstelle an (ausser im Notfall), sonst kann die Kasse Leistungen kürzen. Überlegen Sie, ob Ihnen das im Alltag passt. Die Prämien vergleichen Sie auf priminfo.admin.ch. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+- https://www.priminfo.admin.ch
+
+Tags: model_choice
+Audio-Kandidat: nein

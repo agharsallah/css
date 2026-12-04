@@ -1,0 +1,18 @@
+Fall B-018 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Adult after 5 days in hospital
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich war 5 Tage im Spital, die Rechnung ist 6000 Franken, Franchise 300, erste Kosten dieses Jahr. Was kommt auf mich zu?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=570, hospital=75, customer=945, insurer=5055
+Turn 1 – Muss mindestens eines enthalten: Spitalbeitrag | 15
+Turn 1 – Referenzantwort (de):
+Vereinfachtes Beispiel für eine erwachsene Person: 1. Franchise: CHF 300. 2. 10 % Selbstbehalt auf CHF 5’700 = CHF 570 (unter der Grenze von CHF 700). 3. Spitalbeitrag: CHF 15 pro Tag × 5 Tage = CHF 75. 4. Ihr Anteil: CHF 945, den Rest von CHF 5’055 übernimmt die Krankenkasse. Kinder, junge Erwachsene in Ausbildung bis 25 und Leistungen bei Mutterschaft sind vom Spitalbeitrag befreit. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: hospital_contribution
+Audio-Kandidat: nein

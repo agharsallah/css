@@ -1,0 +1,29 @@
+Fall A-025 | Typ: A_explain | Sprache: gsw-BS (Basel) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer, multi-turn: explain then simpler (test 9 style)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was hesst Kostebeteiligung genau?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Was heisst Kostenbeteiligung genau?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Kostenbeteiligung ist der Teil Ihrer Behandlungskosten, den Sie selbst zahlen, obwohl Sie versichert sind. Sie besteht aus der Franchise (fester Betrag pro Jahr), dem Selbstbehalt (10 % der Kosten über der Franchise, höchstens CHF 700 pro Jahr) und bei Spitalaufenthalten dem Spitalbeitrag (CHF 15 pro Tag). Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Sorry, das isch mer z kompliziert. Chasch es eifacher erkläre?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Entschuldigung, das ist mir zu kompliziert. Kannst du es einfacher erklären?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: Beispiel
+Turn 2 – Referenzantwort (de):
+Gern, mit einem Beispiel: Sie haben eine Franchise von CHF 300 und eine Arztrechnung von CHF 1’000. Zuerst zahlen Sie CHF 300. Vom Rest zahlen Sie einen kleinen Teil, 10 %, also CHF 70. Den grossen Rest zahlt die Krankenkasse. Zusammen zahlen Sie CHF 370.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: simpler_please, test9_style
+Audio-Kandidat: ja

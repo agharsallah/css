@@ -1,0 +1,17 @@
+Fall D-025 | Typ: D_recommendation | Sprache: uk (Ukrainian (status S)) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Ukrainian refugee with status S
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Добрий день. Яку франшизу мені краще обрати?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: priminfo | соціальн | консульт
+Turn 1 – Referenzantwort (uk):
+Добрий день. Я не можу порадити конкретну франшизу, бо це залежить від вашої ситуації: очікуваних медичних витрат, економії на премії та того, чи зможете ви самі заплатити до франшизи плюс до CHF 700 співоплати. Для людей зі статусом S страхування часто організовує кантон або соціальна служба, тож спершу зверніться до своєї соціальної служби або консультанта. Порівняти премії можна на priminfo.admin.ch. Джерело: FOPH/BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.priminfo.admin.ch
+
+Tags: migrant_language, status_s
+Audio-Kandidat: nein

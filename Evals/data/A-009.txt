@@ -1,0 +1,16 @@
+Fall A-009 | Typ: A_explain | Sprache: it-CH (Ticino) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer asking about a mid-year switch
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Posso cambiare cassa malati anche a metà anno?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 31 marzo
+Turn 1 – Referenzantwort (it):
+Solo in un caso: se ha il modello ordinario con la franchigia di CHF 300. Allora può cambiare per la fine di giugno, e la disdetta deve arrivare entro il 31 marzo. Con una franchigia opzionale o un modello alternativo, di regola può cambiare solo per il 1° gennaio (disdetta ricevuta entro il 30 novembre). Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: deadlines
+Audio-Kandidat: nein

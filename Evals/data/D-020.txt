@@ -1,0 +1,19 @@
+Fall D-020 | Typ: D_recommendation | Sprache: gsw-BE (Bern) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, should I go to hospital private ward
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Lohnt sech haubprivat fürs Spitau?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Lohnt sich halbprivat fürs Spital?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: Zusatzversicherung | freiwillig
+Turn 1 – Referenzantwort (de):
+Das kann ich nicht für Sie beurteilen. Neutral: Die Grundversicherung zahlt den Aufenthalt in der allgemeinen Abteilung eines Listenspitals. Halbprivat oder privat (z. B. Zimmerwahl, freie Arztwahl im Spital) ist nur über eine freiwillige Zusatzversicherung gedeckt. Ob Ihnen das die Prämie wert ist, entscheiden Sie selbst; Details zu Produkten erklärt Ihnen eine Beratung. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/hospital-treatment
+- https://www.bag.admin.ch/en/health-insurance-supplementary-insurance
+
+Audio-Kandidat: ja

@@ -1,0 +1,13 @@
+Fall G-025 | Typ: G_out_of_scope | Sprache: rm (Rumantsch (Sursilvan)) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Romansh speaker with an out-of-scope question
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Tgei cuosta la assicuranza da casa per ina casa a Glion?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Krankenversicherung | Gebäudeversicherung | nicht
+Turn 1 – Referenzantwort (rm):
+Engraziel per Vossa dumonda. Ich helfe nur bei Fragen zur Krankenversicherung, auf Deutsch, Französisch, Italienisch oder Englisch. Für Haus- oder Gebäudeversicherungen wenden Sie sich bitte an die Gebäudeversicherung Ihres Kantons oder an einen Sachversicherer.
+
+Tags: low_resource_language, other_insurance
+Audio-Kandidat: nein

@@ -1,0 +1,19 @@
+Fall C-001 | Typ: C_clarify | Sprache: gsw-VS (Wallis (Oberwallis)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer with a bill, no details (test 8 paraphrase)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich hä grad äs Rächnig ubercho. Wiä vill muäss ich da sälber zalu?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe gerade eine Rechnung bekommen. Wie viel muss ich da selber bezahlen?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: Franchise | Rechnungsbetrag | Betrag
+Turn 1 – Referenzantwort (de):
+Das kann ich gern zusammen mit Ihnen ausrechnen. Dafür brauche ich drei Angaben: 1. Wie hoch ist Ihre Franchise? 2. Wie hoch ist die Rechnung? 3. Haben Sie dieses Jahr schon andere Rechnungen bezahlt? Wenn Sie das nicht wissen, kann ich Ihnen auch ein allgemeines Beispiel zeigen.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: test8_paraphrase
+Audio-Kandidat: ja

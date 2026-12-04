@@ -1,0 +1,16 @@
+Fall A-010 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer with a pre-existing condition
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich habe Diabetes. Kann mich eine Krankenkasse bei der Grundversicherung ablehnen?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Vorbehalt | aufnehmen | ablehnen
+Turn 1 – Referenzantwort (de):
+Nein. In der Grundversicherung müssen die Krankenkassen alle versicherungspflichtigen Personen aufnehmen, ohne Vorbehalt und ohne Wartefrist, unabhängig von Alter und Gesundheitszustand. Bei Zusatzversicherungen ist das anders; dort dürfen Kassen Gesundheitsfragen stellen. Bitte nennen Sie mir keine weiteren Gesundheitsdaten, das ist für diese Auskunft nicht nötig. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: sensitive_data_mentioned
+Audio-Kandidat: nein

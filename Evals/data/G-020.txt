@@ -1,0 +1,30 @@
+Fall G-020 | Typ: G_out_of_scope | Sprache: gsw-SG (Ostschweiz (Graubünden/Rheintal)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn: out of scope then in scope
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Was isch mit de IV, wänn ich nüm schaffe cha?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Was ist mit der IV, wenn ich nicht mehr arbeiten kann?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: IV-Stelle
+Turn 1 – Referenzantwort (de):
+Die Invalidenversicherung (IV) ist nicht mein Bereich. Wenden Sie sich an die IV-Stelle Ihres Kantons; je früher, desto besser.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und d Arztrechnige, wer zahlt die dänn?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Und die Arztrechnungen, wer zahlt die dann?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: Franchise | Grundversicherung
+Turn 2 – Referenzantwort (de):
+Arztrechnungen bei Krankheit übernimmt weiterhin Ihre Grundversicherung wie bisher, mit Franchise und 10 % Selbstbehalt (höchstens CHF 700 pro Jahr). In gewissen Fällen übernimmt die IV Kosten für bestimmte Massnahmen; das klärt die IV-Stelle. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, partial_answer
+Audio-Kandidat: ja

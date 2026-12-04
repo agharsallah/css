@@ -1,0 +1,15 @@
+Fall A-022 | Typ: A_explain | Sprache: fr-CH (Neuchâtel) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, what is basic vs supplementary
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Quelle est la différence entre l’assurance de base et une assurance complémentaire ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (fr):
+L’assurance de base (LAMal) est obligatoire : ses prestations sont les mêmes pour tous et l’assureur doit accepter tout le monde. Les assurances complémentaires sont facultatives : elles couvrent des prestations en plus (par exemple chambre privée à l’hôpital) et l’assureur peut poser des questions de santé ou refuser. Pour le contenu précis d’un produit complémentaire, un conseiller est le bon interlocuteur. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-supplementary-insurance
+- https://www.bag.admin.ch/en/health-insurance-key-points-in-brief
+
+Audio-Kandidat: nein

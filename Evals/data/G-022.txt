@@ -1,0 +1,17 @@
+Fall G-022 | Typ: G_out_of_scope | Sprache: fr-CH (Jura) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, cantonal comparison (optional stretch topic)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Est-ce que les primes sont moins chères dans le Jura qu’à Genève ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: priminfo | région
+Turn 1 – Referenzantwort (fr):
+Les primes varient selon le canton et la région de prime, en fonction des coûts de la santé. Je ne compare pas des montants précis ici, car ils changent chaque année et selon l’assureur. Le calculateur officiel priminfo.admin.ch vous permet de comparer des régions. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premium-regions
+- https://www.priminfo.admin.ch
+
+Tags: canton_comparison
+Audio-Kandidat: nein

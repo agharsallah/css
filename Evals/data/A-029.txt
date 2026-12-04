@@ -1,0 +1,24 @@
+Fall A-029 | Typ: A_explain | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, multi-turn: child then cap
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mio figlio ha 10 anni. Deve pagare la franchigia?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (it):
+Per i bambini sotto i 18 anni la franchigia ordinaria è di CHF 0. Si può scegliere una franchigia opzionale da CHF 100 a 600. Fonte: UFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+E l’aliquota del 10 % c’è anche per lui?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 350
+Turn 2 – Referenzantwort (it):
+Sì, ma per i bambini è limitata a CHF 350 all’anno (invece di CHF 700 per gli adulti). Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: child, context_memory
+Audio-Kandidat: nein

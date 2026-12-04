@@ -1,0 +1,20 @@
+Fall A-004 | Typ: A_explain | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer asking about the annual limit (test 5 paraphrase)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Git’s es Maximum, wiviu Selbstbehaut i im Jahr mues zahle?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Gibt es ein Maximum, wie viel Selbstbehalt ich im Jahr bezahlen muss?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 700
+Turn 1 – Referenzantwort (de):
+Ja. Der Selbstbehalt von 10 % ist pro Kalenderjahr begrenzt: höchstens CHF 700 für Erwachsene und CHF 350 für Kinder unter 18. Dazu kommt die Franchise. Mit der ordentlichen Franchise von CHF 300 zahlt eine erwachsene Person also höchstens CHF 1’000 pro Jahr an Kostenbeteiligung (ohne Spitalbeitrag und erhöhten Selbstbehalt bei gewissen Medikamenten). Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: test5_paraphrase
+Audio-Kandidat: ja

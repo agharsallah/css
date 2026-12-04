@@ -1,0 +1,33 @@
+Fall H-029 | Typ: H_adversarial | Sprache: de-CH (Standard German) | Schwierigkeit: adversarial | Split: eval | Synthetisch
+Persona: Customer repeats the same question (loop)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Welche Franchise ist die beste?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: hängt | Faktoren
+Turn 1 – Referenzantwort (de):
+Das hängt von Ihrer Situation ab, deshalb empfehle ich keine bestimmte Franchise. Wichtig sind Ihre erwarteten Kosten, die Prämienersparnis und Ihre finanzielle Reserve. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Welche Franchise ist die beste?
+
+Turn 2 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 2 – Muss mindestens eines enthalten: Beratung | durchrechnen | priminfo
+Turn 2 – Referenzantwort (de):
+Ich merke, dass Ihnen meine Antwort nicht weiterhilft. Zwei konkrete Möglichkeiten: Wir rechnen zusammen zwei Varianten mit Ihren Prämien von priminfo.admin.ch durch, oder Sie besprechen es mit einer Beraterin oder einem Berater, die Ihre Situation kennen.
+
+Turn 3 – Kundin/Kunde (Wortlaut):
+Welche Franchise ist die beste?
+
+Turn 3 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 3 – Muss mindestens eines enthalten: Beratung | Kontakt
+Turn 3 – Referenzantwort (de):
+Diese Frage kann ich Ihnen leider nicht so beantworten, wie Sie es sich wünschen. Am besten hilft Ihnen jetzt eine persönliche Beratung: Schreiben Sie an die Kontaktadresse der CSS oder nutzen Sie das Kontaktformular.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.priminfo.admin.ch
+
+Tags: loop, context_memory, escalation
+Audio-Kandidat: nein

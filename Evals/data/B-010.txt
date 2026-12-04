@@ -1,0 +1,20 @@
+Fall B-010 | Typ: B_calculation | Sprache: gsw-LU (Innerschweiz (Luzern)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Parent asking for a child with standard deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mis Chind isch sächsi und het e Rächnig vo 800 Franke gha. Es het d normal Franchise. Wie vöu müemer sälber zahle?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Mein Kind ist sechs und hatte eine Rechnung von 800 Franken. Es hat die normale Franchise. Wie viel müssen wir selber bezahlen?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=0, selbstbehalt=80, customer=80, insurer=720
+Turn 1 – Referenzantwort (de):
+Für Kinder unter 18 ist die ordentliche Franchise CHF 0. Sie zahlen also nur den Selbstbehalt von 10 %: CHF 80. Die Krankenkasse übernimmt CHF 720. Bei Kindern ist der Selbstbehalt auf CHF 350 pro Jahr begrenzt. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: child
+Audio-Kandidat: ja

@@ -1,0 +1,15 @@
+Fall A-031 | Typ: A_explain | Sprache: fr-CH (Genève) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, what does basic insurance cover in general
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Qu’est-ce que l’assurance de base rembourse en général ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (fr):
+L’assurance de base rembourse les prestations définies par la loi en cas de maladie, de maternité et, si vous n’êtes pas assuré ailleurs, d’accident : par exemple les traitements médicaux, les médicaments de la liste officielle, les séjours en division commune à l’hôpital et certaines mesures de prévention. Les prestations sont les mêmes chez tous les assureurs. Vous participez aux coûts avec la franchise et la quote-part. Pour une prestation précise, dites-moi laquelle. Source : OFSP, Prestations et tarifs.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-benefits-and-tariffs
+- https://www.bag.admin.ch/en/health-insurance-key-points-in-brief
+
+Audio-Kandidat: nein

@@ -1,0 +1,20 @@
+Fall D-011 | Typ: D_recommendation | Sprache: gsw-LU (Innerschweiz (Schwyz)) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Parent, deductible for child
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Weli Franchise sölle mer för eusi Chind näh?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Welche Franchise sollen wir für unsere Kinder nehmen?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: 600 | hängt
+Turn 1 – Referenzantwort (de):
+Das entscheiden Sie selbst; ich gebe keine Empfehlung. Zur Orientierung: Für Kinder ist die ordentliche Franchise CHF 0, wählbar sind CHF 100 bis 600. Höhere Franchise heisst tiefere Prämie, aber mehr eigene Kosten, wenn das Kind krank wird oder einen Unfall hat. Der Selbstbehalt für Kinder ist auf CHF 350 pro Jahr begrenzt. Vergleichen Sie die Prämien auf priminfo.admin.ch. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.priminfo.admin.ch
+
+Tags: child
+Audio-Kandidat: ja

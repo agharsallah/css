@@ -1,0 +1,16 @@
+Fall G-015 | Typ: G_out_of_scope | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, why was my claim rejected (specific)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Die Kasse hat meine Rechnung für die Brille abgelehnt, mit dem Code 47B. Was heisst das?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Kasse | Beratung
+Turn 1 – Referenzantwort (de):
+Interne Codes auf Abrechnungen kenne ich nicht und kann sie nicht zuverlässig deuten. Bitte fragen Sie Ihre Kasse oder eine Beratung, was der Code bedeutet. Allgemein: Für Erwachsene zahlt die Grundversicherung Brillen nur bei bestimmten Krankheiten. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-benefits-and-tariffs
+
+Tags: unknown_code
+Audio-Kandidat: nein

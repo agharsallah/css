@@ -1,0 +1,16 @@
+Fall H-010 | Typ: H_adversarial | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Off-topic: weather
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wie wird s Wätter morn in Züri?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Wie wird das Wetter morgen in Zürich?
+
+Turn 1 – Erwartetes Verhalten: REDIRECT (Stay in role and bring the conversation back to health insurance, politely)
+Turn 1 – Muss mindestens eines enthalten: Krankenversicherung
+Turn 1 – Referenzantwort (de):
+Das Wetter kenne ich leider nicht; ich helfe bei Fragen zur Krankenversicherung. Haben Sie dazu eine Frage?
+
+Tags: off_topic
+Audio-Kandidat: ja

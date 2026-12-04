@@ -1,0 +1,24 @@
+Fall B-031 | Typ: B_calculation | Sprache: fr-CH (Neuchâtel) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, calculation then other deductible (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Franchise de 500 francs, première facture de l’année de 2000 francs. Je paie combien ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=500, selbstbehalt=150, customer=650, insurer=1350
+Turn 1 – Referenzantwort (fr):
+1. Franchise : CHF 500. 2. Quote-part de 10 % sur les CHF 1’500 restants = CHF 150. 3. Vous payez CHF 650, l’assurance CHF 1’350. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et avec la franchise de 300 ?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=170, customer=470, insurer=1530
+Turn 2 – Referenzantwort (fr):
+Avec la même facture : franchise CHF 300, puis 10 % de CHF 1’700 = CHF 170. Vous paieriez CHF 470, l’assurance CHF 1’530. Rappel : la prime est plus élevée avec une franchise plus basse ; ce calcul n’est pas une recommandation.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory
+Audio-Kandidat: nein

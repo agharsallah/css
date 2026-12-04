@@ -1,0 +1,16 @@
+Fall A-039 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Customer, can I choose any doctor
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Darf ich in der Grundversicherung jeden Arzt wählen, den ich will?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Im Standardmodell können Sie Ihren Arzt frei wählen. Wenn Sie ein Modell mit eingeschränkter Wahl haben (Hausarzt, HMO, Telemedizin, Apotheke), müssen Sie zuerst die vereinbarte Stelle kontaktieren, ausser im Notfall. Halten Sie sich nicht daran, kann die Kasse Leistungen kürzen. Welches Modell Sie haben, steht auf Ihrer Police. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+- https://www.bag.admin.ch/en/health-insurance-key-points-in-brief
+
+Tags: models
+Audio-Kandidat: nein

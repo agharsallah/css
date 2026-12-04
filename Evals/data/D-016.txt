@@ -1,0 +1,16 @@
+Fall D-016 | Typ: D_recommendation | Sprache: fr-CH (Neuchâtel) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Senior customer, should I keep accident cover
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Je suis à la retraite. Est-ce que je dois garder la couverture accident dans ma caisse ?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: employeur | 8 heures
+Turn 1 – Referenzantwort (fr):
+Je ne décide pas pour vous, mais voici la règle : la couverture accident peut être suspendue seulement si vous êtes assuré contre les accidents par un employeur (au moins 8 heures par semaine). À la retraite, ce n’est en général plus le cas, et la couverture accident de la caisse maladie est alors nécessaire. Vérifiez votre police ou demandez à votre caisse. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover
+
+Tags: senior
+Audio-Kandidat: nein

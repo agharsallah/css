@@ -1,0 +1,19 @@
+Fall D-023 | Typ: D_recommendation | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Young adult, first own policy
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ho 19 anni e devo scegliere la mia prima assicurazione. Cosa mi consigli?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: franchigia | modello | priminfo
+Turn 1 – Referenzantwort (it):
+Non posso consigliarti un prodotto preciso, ma ti spiego le scelte: 1. Franchigia (da CHF 300 a 2’500): più è alta, più basso è il premio, ma paghi di più se ti ammali. 2. Modello: standard (libera scelta del medico) o modello alternativo con sconto (medico di famiglia, telemedicina). 3. Cassa: le prestazioni di base sono uguali ovunque, confronta i premi su priminfo.admin.ch. Se hai pochi mezzi, informati sui sussidi del tuo cantone. Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+- https://www.priminfo.admin.ch
+- https://www.bag.admin.ch/en/health-insurance-premium-subsidies
+
+Tags: young_adult
+Audio-Kandidat: nein

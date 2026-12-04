@@ -1,0 +1,17 @@
+Fall G-009 | Typ: G_out_of_scope | Sprache: en (English (expat)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Expat comparing with home country
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+How is the Swiss system different from the NHS in the UK? Which one is better?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Swiss | compulsory | can’t compare | cannot compare
+Turn 1 – Referenzantwort (en):
+I can explain the Swiss side, but I don’t have verified sources about the UK system, so I won’t compare them or judge which is better. In Switzerland, basic insurance is compulsory and individual: you pay a monthly premium to a private insurer, and when you get care you pay a deductible and a 10% co-payment, capped per year. If you’d like, I can explain any of these in more detail. Source: FOPH.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-key-points-in-brief
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: country_comparison
+Audio-Kandidat: nein

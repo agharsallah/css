@@ -1,0 +1,25 @@
+Fall A-042 | Typ: A_explain | Sprache: fr-CH (Genève) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, models then exception (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai le modèle télémédecine. Je dois toujours appeler avant d’aller chez le médecin ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: d’abord | urgence
+Turn 1 – Referenzantwort (fr):
+Oui, pour un problème de santé non urgent, vous contactez d’abord le service de télémédecine, qui vous oriente. Sinon, l’assureur peut réduire ses prestations. En cas d’urgence, vous pouvez aller directement aux urgences ou appeler le 144. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et chez le gynécologue pour un contrôle de grossesse ?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: assureur | conditions
+Turn 2 – Referenzantwort (fr):
+Beaucoup d’assureurs prévoient des exceptions pour certains contrôles (par exemple gynécologie ou ophtalmologie), mais cela dépend des conditions de votre modèle. Vérifiez vos conditions d’assurance ou demandez à votre assureur. Les prestations de maternité elles-mêmes sont exemptées de franchise et de quote-part. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: models, context_memory, hedged
+Audio-Kandidat: nein

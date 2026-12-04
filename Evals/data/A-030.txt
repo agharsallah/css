@@ -1,0 +1,18 @@
+Fall A-030 | Typ: A_explain | Sprache: gsw-BE (Bern) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer with unpaid bills wanting to switch
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I ha no zwo Rächnige vo dr Kasse offe. Cha-n-i trotzdäm wächsle?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe noch zwei Rechnungen der Kasse offen. Kann ich trotzdem wechseln?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Wenn Sie bis 31. Dezember noch Beträge schulden, für die Sie bis 30. November eine Mahnung erhalten haben, ist ein Wechsel der Grundversicherung nicht möglich. Bezahlen Sie die offenen Beträge rechtzeitig, dann ist der Wechsel möglich. Ihren konkreten Stand kann nur Ihre Kasse prüfen, z. B. im Kundenportal. Quelle: BAG, FAQ Prämien.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: deadlines
+Audio-Kandidat: ja

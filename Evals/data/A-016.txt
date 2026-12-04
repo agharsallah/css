@@ -1,0 +1,19 @@
+Fall A-016 | Typ: A_explain | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Pregnant customer
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bin schwanger. Mues ich für d Kontrolle bim Gynäkolog au Franchise zahle?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich bin schwanger. Muss ich für die Kontrollen beim Gynäkologen auch Franchise bezahlen?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 13
+Turn 1 – Referenzantwort (de):
+Für die besonderen Leistungen bei Mutterschaft (z. B. Kontrolluntersuchungen, Ultraschall, Geburt, Geburtsvorbereitung, Stillberatung) zahlen Sie weder Franchise noch Selbstbehalt. Zudem gilt: Ab der 13. Schwangerschaftswoche bis 8 Wochen nach der Geburt zahlen Sie auch bei Krankheit keine Kostenbeteiligung. Quelle: BAG. Herzlichen Glückwunsch!
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: maternity
+Audio-Kandidat: ja

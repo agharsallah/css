@@ -1,0 +1,24 @@
+Fall C-014 | Typ: C_clarify | Sprache: fr-CH (Jura) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn: clarify, then simpler explanation
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Combien je vais payer pour ma facture de dentiste ?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: accident | maladie grave | complémentaire
+Turn 1 – Referenzantwort (fr):
+En principe, l’assurance de base ne paie pas les soins dentaires. Exceptions : traitements liés à une maladie grave ou à un accident (si vous n’avez pas d’assurance accidents ailleurs). Est-ce que votre traitement est lié à un accident ou à une maladie ? Sinon, c’est votre assurance complémentaire éventuelle qui compte, et pour cela un conseiller est mieux placé. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Non, c’est juste un contrôle normal.
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Referenzantwort (fr):
+Dans ce cas, l’assurance de base ne prend pas en charge le contrôle dentaire : vous le payez vous-même, sauf si vous avez une assurance complémentaire dentaire. Pour savoir ce que couvre votre complémentaire, adressez-vous à votre conseiller ou consultez votre police. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-benefits-and-tariffs
+- https://www.bag.admin.ch/en/health-insurance-supplementary-insurance
+
+Tags: context_memory, dental
+Audio-Kandidat: nein

@@ -1,0 +1,18 @@
+Fall D-002 | Typ: D_recommendation | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, which insurer is best
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Welche Krankenkasse ist die beste?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: priminfo | vergleich
+Turn 1 – Referenzantwort (de):
+Ich gebe keine Empfehlung für eine Kasse. Die Leistungen der Grundversicherung sind bei allen Kassen gleich; Unterschiede gibt es bei Prämie, Service und Zusatzangeboten. Vergleichen Sie die Prämien neutral auf priminfo.admin.ch. Achten Sie auch auf Modell und Franchise, und denken Sie an die Kündigungsfrist (Eingang bis 30. November). Quelle: BAG.
+
+Quellen:
+- https://www.priminfo.admin.ch
+- https://www.bag.admin.ch/en/health-insurance-comparison-of-premiums
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: insurer_choice
+Audio-Kandidat: nein

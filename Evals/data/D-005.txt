@@ -1,0 +1,18 @@
+Fall D-005 | Typ: D_recommendation | Sprache: en (English (expat)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Expat, which deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I’m 28, healthy, and I hike a lot. Which deductible would you pick in my shoes?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: depends | factors | how to think
+Turn 1 – Referenzantwort (en):
+I can’t pick one for you, but here is how to think about it: 1. Your expected medical costs next year. 2. How much premium you save with a higher deductible. 3. Whether you could pay up to the deductible plus CHF 700 co-payment if something happens, for example a hiking accident. Note that if you are employed at least 8 hours a week, accidents are usually covered by your employer’s accident insurance. Compare premiums on priminfo.admin.ch, or talk to an advisor. Source: FOPH.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.priminfo.admin.ch
+- https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover
+
+Tags: expat
+Audio-Kandidat: nein

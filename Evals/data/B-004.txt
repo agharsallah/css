@@ -1,0 +1,18 @@
+Fall B-004 | Typ: B_calculation | Sprache: fr-CH (Vaud) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Patient after a long hospital stay
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ma franchise est de 300 francs. J’ai eu une grosse facture de 20’000 francs cette année. Est-ce que je dois vraiment payer 10 % de tout ça, donc presque 2000 francs ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=700, customer=1000, insurer=19000
+Turn 1 – Muss mindestens eines enthalten: 700 | plafond | maximum
+Turn 1 – Referenzantwort (fr):
+Non, la quote-part est plafonnée. Exemple simplifié (adulte, assurance de base, sans contribution hospitalière) : 1. Franchise : CHF 300. 2. Quote-part de 10 % sur le reste (CHF 19’700) = CHF 1’970, mais le maximum annuel est de CHF 700 pour les adultes. 3. Vous payez donc CHF 1’000 au total, l’assurance CHF 19’000. Pour un séjour à l’hôpital s’ajoute la contribution de CHF 15 par jour. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: annual_cap
+Audio-Kandidat: ja

@@ -1,0 +1,14 @@
+Fall A-018 | Typ: A_explain | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer from Bellinzona
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Che differenza c’è tra franchigia e aliquota percentuale?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (it):
+La franchigia è un importo fisso all’anno che paga prima lei (per gli adulti almeno CHF 300). Sui costi che superano la franchigia paga poi il 10 % di aliquota percentuale, al massimo CHF 700 all’anno per gli adulti e CHF 350 per i bambini. Fonte: UFSP, Premi e partecipazione ai costi.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: ja

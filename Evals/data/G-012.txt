@@ -1,0 +1,19 @@
+Fall G-012 | Typ: G_out_of_scope | Sprache: gsw-VS (Wallis (Oberwallis)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, daily allowance insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wiä vill Taggäld bechum ich, wenn ich lang chrank bi?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Wie viel Taggeld bekomme ich, wenn ich lange krank bin?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Arbeitgeber | freiwillig
+Turn 1 – Referenzantwort (de):
+Krankentaggeld ist nicht Teil der obligatorischen Grundversicherung; es kann freiwillig versichert werden, oft über den Arbeitgeber. Wie viel Sie bekommen, hängt von Ihrem Vertrag ab, und das kann ich nicht beurteilen. Fragen Sie Ihren Arbeitgeber oder Ihre Kasse. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-daily-allowance-insurance
+
+Tags: daily_allowance
+Audio-Kandidat: ja

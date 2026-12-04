@@ -1,0 +1,16 @@
+Fall A-003 | Typ: A_explain | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer (test 3 paraphrase)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+La quote-part de 10 %, elle s’applique sur toute la facture ou seulement après la franchise ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: au-delà | après la franchise | dépass
+Turn 1 – Referenzantwort (fr):
+Seulement sur les coûts qui dépassent la franchise. Vous payez d’abord la franchise, puis 10 % de quote-part sur le reste, au maximum CHF 700 par an pour un adulte (CHF 350 pour un enfant). Exemple : facture de CHF 1’000, franchise de CHF 300 → 300 + 10 % de 700 = CHF 370. Source : OFSP, Primes et participation aux coûts.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: test3_paraphrase
+Audio-Kandidat: ja

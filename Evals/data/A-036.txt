@@ -1,0 +1,15 @@
+Fall A-036 | Typ: A_explain | Sprache: fr-CH (Valais (francophone)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, can insurer raise premium because I was sick
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai été beaucoup malade cette année. Ma caisse peut augmenter ma prime à cause de ça ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (fr):
+Non, pas dans l’assurance de base. Les primes ne dépendent pas de votre état de santé ni de vos frais : un assureur demande la même prime à toutes les personnes du même âge (enfants, jeunes adultes, adultes), de la même région de primes, avec la même franchise et le même modèle. Les primes peuvent augmenter chaque année pour tout le monde selon l’évolution des coûts. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Audio-Kandidat: nein

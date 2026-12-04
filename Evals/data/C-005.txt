@@ -1,0 +1,19 @@
+Fall C-005 | Typ: C_clarify | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, ambiguous 'change'
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I wett öppis ändere bi mire Versicherig. Bis wenn geit das?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich möchte etwas ändern an meiner Versicherung. Bis wann geht das?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: Franchise | Kasse | Modell
+Turn 1 – Referenzantwort (de):
+Was möchten Sie ändern: die Franchise, das Versicherungsmodell (z. B. Hausarzt oder Telmed) oder die Krankenkasse? Die Fristen sind unterschiedlich, deshalb frage ich nach.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Audio-Kandidat: ja

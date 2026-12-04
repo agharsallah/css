@@ -1,0 +1,16 @@
+Fall D-007 | Typ: D_recommendation | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, should I switch insurer
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Il premio è aumentato. Devo cambiare cassa malati?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: priminfo | 30 novembre
+Turn 1 – Referenzantwort (it):
+La decisione è sua, non posso consigliarla personalmente. Ecco cosa può valutare: le prestazioni dell’assicurazione di base sono uguali presso tutte le casse; può confrontare i premi su priminfo.admin.ch. Se decide di cambiare per il 1° gennaio, la disdetta deve arrivare alla cassa attuale entro il 30 novembre. Le assicurazioni complementari sono separate: prima di disdirle, verifichi di poter essere accettato altrove. Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.priminfo.admin.ch
+
+Audio-Kandidat: nein

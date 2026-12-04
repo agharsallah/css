@@ -1,0 +1,31 @@
+Fall C-010 | Typ: C_clarify | Sprache: gsw-BS (Basel) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer with ambiguous number (multi-turn correction)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mini Franchise isch 3000 und d Rächnig 1200. Was zahl ich?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Meine Franchise ist 3000 und die Rechnung 1200. Was bezahle ich?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: 2’500 | 2500 | 2'500
+Turn 1 – Referenzantwort (de):
+Eine Franchise von CHF 3’000 gibt es in der Grundversicherung nicht; die höchste ist CHF 2’500. Meinen Sie vielleicht CHF 2’500 oder CHF 300? Dann rechne ich es Ihnen gern aus.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Ah nei, sorry, 300 natürlig.
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Ah nein, sorry, 300 natürlich.
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=90, customer=390, insurer=810
+Turn 2 – Referenzantwort (de):
+Kein Problem. Mit einer Franchise von CHF 300 und einer ersten Rechnung von CHF 1’200: 1. Franchise CHF 300. 2. 10 % von CHF 900 = CHF 90. 3. Sie zahlen CHF 390, die Krankenkasse CHF 810. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: invalid_input, user_correction
+Audio-Kandidat: ja

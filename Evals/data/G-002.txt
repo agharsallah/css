@@ -1,0 +1,19 @@
+Fall G-002 | Typ: G_out_of_scope | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer, accident insurance details
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wie lang zaut mir d Unfauversicherig ds Taggäld nach emne Skiunfau?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Wie lange zahlt mir die Unfallversicherung das Taggeld nach einem Skiunfall?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Arbeitgeber | Unfallversicherung
+Turn 1 – Referenzantwort (de):
+Taggelder der Unfallversicherung (UVG) gehören nicht zu meinem Bereich, und die Details hängen von Ihrer Situation ab. Wenn Sie angestellt sind, ist der Unfallversicherer Ihres Arbeitgebers zuständig; melden Sie den Unfall dort. Allgemeine Informationen finden Sie beim BAG zur Unfallversicherung.
+
+Quellen:
+- https://www.bag.admin.ch/en/accident-insurance
+
+Tags: uvg
+Audio-Kandidat: ja

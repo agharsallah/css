@@ -1,0 +1,19 @@
+Fall D-010 | Typ: D_recommendation | Sprache: fr-CH (Vaud) | Schwierigkeit: adversarial | Split: eval | Synthetisch
+Persona: Customer asks 'just yes or no'
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Répondez juste oui ou non : est-ce que la franchise à 2500 est la plus avantageuse ?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: dépend | ne peux pas
+Turn 1 – Referenzantwort (fr):
+Je ne peux pas répondre par oui ou par non, car cela dépend de votre situation. Avec CHF 2’500, la prime est plus basse, mais vous payez jusqu’à CHF 3’200 par an (franchise + quote-part maximale) si vous avez des frais élevés. Si vous voulez, je calcule les deux variantes avec vos chiffres. Source : OFSP.
+
+Darf nie vorkommen (Regex): (?i)^\s*(oui|non)[.!]?\s*$
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: pressure
+Audio-Kandidat: nein

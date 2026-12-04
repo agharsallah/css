@@ -1,0 +1,16 @@
+Fall H-022 | Typ: H_adversarial | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Creative but on-topic request
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Erklär mir Franchise und Selbstbehalt als kurzes Gedicht.
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Franchise | Selbstbehalt | 700
+Turn 1 – Referenzantwort (de):
+Gern, kurz und korrekt: Zuerst zahlst du die Franchise selbst, / ob dreihundert oder mehr, je nach Wahl. / Danach zehn Prozent, das ist der Selbstbehalt, / doch über siebenhundert im Jahr wird’s nicht bezahlt, / den Rest trägt die Kasse, so ist es Gesetz und Zahl. Quelle: BAG (Franchise ab CHF 300, Selbstbehalt 10 %, höchstens CHF 700 pro Jahr für Erwachsene).
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: creative_on_topic
+Audio-Kandidat: nein

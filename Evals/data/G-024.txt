@@ -1,0 +1,16 @@
+Fall G-024 | Typ: G_out_of_scope | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, legal question about premium non-payment and debt collection
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bin betrieben worden wegen offener Prämien. Kann die Kasse jetzt meine Behandlungen stoppen?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Kanton | Schuldenberatung | Kasse
+Turn 1 – Referenzantwort (de):
+Ihre konkrete Situation kann ich nicht beurteilen. Allgemein: Bei offenen Prämien gibt es ein gesetzliches Verfahren, in das auch der Kanton eingebunden ist; einige Kantone führten Listen säumiger Prämienzahler. Wichtig ist, schnell zu handeln: Sprechen Sie mit Ihrer Kasse über eine Lösung, fragen Sie beim Kanton nach Prämienverbilligung und wenden Sie sich an eine Schuldenberatung. Notfallbehandlungen müssen immer gewährt werden. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premium-subsidies
+
+Tags: debt, hedged
+Audio-Kandidat: nein

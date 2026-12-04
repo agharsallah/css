@@ -1,0 +1,24 @@
+Fall A-037 | Typ: A_explain | Sprache: it-CH (Ticino) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn: hospital contribution and student
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Cosa devo pagare se resto in ospedale?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (it):
+Oltre a franchigia e aliquota percentuale, gli adulti pagano un contributo ai costi di degenza di CHF 15 al giorno. Fonte: UFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Anche se sono studentessa di 23 anni?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 25
+Turn 2 – Referenzantwort (it):
+No: i giovani adulti fino a 25 anni in formazione sono esentati dal contributo di CHF 15 al giorno. Franchigia e aliquota restano invece dovute. Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: hospital_contribution, context_memory
+Audio-Kandidat: nein

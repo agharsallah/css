@@ -1,0 +1,16 @@
+Fall B-009 | Typ: B_calculation | Sprache: it-CH (Ticino) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer close to the annual co-payment cap
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ho una franchigia di 1000 franchi, quest’anno non l’ho ancora pagata, ma ho già pagato 650 franchi di aliquota percentuale. Ora arriva una fattura di 3000 franchi. Quanto pago?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=1000, selbstbehalt=50, customer=1050, insurer=1950
+Turn 1 – Referenzantwort (it):
+Esempio semplificato secondo i suoi dati: 1. Franchigia: CHF 1’000. 2. Aliquota del 10 % sul resto (CHF 2’000) sarebbe CHF 200, ma il massimo annuo è CHF 700 per gli adulti e lei ha già pagato CHF 650: restano solo CHF 50. 3. Lei paga CHF 1’050, l’assicurazione CHF 1’950. Fonte: UFSP. Nota: è una combinazione insolita (aliquota pagata ma franchigia no); se i dati non sono giusti, me lo dica.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: annual_cap, unusual_input
+Audio-Kandidat: nein

@@ -1,0 +1,15 @@
+Fall B-021 | Typ: B_calculation | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer from Lugano
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Franchigia di 1000 franchi, prima fattura dell’anno di 1800 franchi. Mi spiega il calcolo passo per passo?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=1000, selbstbehalt=80, customer=1080, insurer=720
+Turn 1 – Referenzantwort (it):
+Certo. 1. Prima paga la franchigia: CHF 1’000. 2. Sui restanti CHF 800 paga l’aliquota percentuale del 10 %: CHF 80. 3. In totale paga CHF 1’080, l’assicurazione CHF 720. Esempio semplificato per un adulto nell’assicurazione di base. Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: ja

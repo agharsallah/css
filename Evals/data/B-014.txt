@@ -1,0 +1,18 @@
+Fall B-014 | Typ: B_calculation | Sprache: gsw-SG (Ostschweiz (St. Gallen)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Apprentice, first bill exactly at deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich han e Rechnig vo 300 Franke und mini Franchise isch au 300. Isch das jetzt alles mini Sach?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe eine Rechnung von 300 Franken und meine Franchise ist auch 300. Muss ich das jetzt alles selber bezahlen?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): customer=300, insurer=0
+Turn 1 – Referenzantwort (de):
+Wenn es Ihre erste Rechnung im Kalenderjahr ist: ja, die CHF 300 entsprechen genau Ihrer Franchise. Sie zahlen CHF 300, die Krankenkasse CHF 0. Für weitere Rechnungen in diesem Jahr zahlen Sie dann nur noch 10 % Selbstbehalt (höchstens CHF 700 im Jahr). Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Audio-Kandidat: ja

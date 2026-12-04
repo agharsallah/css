@@ -1,0 +1,18 @@
+Fall A-032 | Typ: A_explain | Sprache: gsw-LU (Innerschweiz (Zug)) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Employee asking about accident cover in basic insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich schaffe 100 Prozänt. Bruuch ich d Unfalldeckig i de Chrankekasse öberhaupt?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich arbeite 100 Prozent. Brauche ich die Unfalldeckung in der Krankenkasse überhaupt?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Referenzantwort (de):
+Wer mindestens 8 Stunden pro Woche bei einem Arbeitgeber angestellt ist, ist über den Arbeitgeber obligatorisch gegen Unfall versichert (auch in der Freizeit). Solche Personen können die Unfalldeckung in der Krankenkasse sistieren und so Prämie sparen. Wenn die Anstellung endet, muss die Unfalldeckung wieder aktiviert werden. Ob das in Ihrem Fall zutrifft, klären Sie mit Ihrem Arbeitgeber oder Ihrer Kasse. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover
+
+Tags: accident_boundary
+Audio-Kandidat: ja

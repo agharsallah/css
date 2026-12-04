@@ -1,0 +1,16 @@
+Fall G-018 | Typ: G_out_of_scope | Sprache: fr-CH (Genève) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Diplomat's spouse
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mon mari travaille pour l’ONU à Genève. Est-ce qu’on doit avoir la LAMal ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: règles particulières | spécifiques
+Turn 1 – Referenzantwort (fr):
+Pour les membres des organisations internationales et leurs familles, il existe des règles particulières, avec parfois un droit d’option. Je ne peux pas évaluer votre cas. Consultez la page de l’OFSP sur les diplomates et fonctionnaires internationaux, et le service des ressources humaines de l’organisation. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-requirement-to-obtain-insurance-for-persons-resident-in-switzerland
+
+Tags: special_status
+Audio-Kandidat: nein

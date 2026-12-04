@@ -1,0 +1,19 @@
+Fall A-011 | Typ: A_explain | Sprache: gsw-LU (Innerschweiz (Luzern)) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Low-income family
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mer händ ned vöu Gäld. Git’s öppis, dass d Prämie günstiger wird?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Wir haben nicht viel Geld. Gibt es etwas, damit die Prämie günstiger wird?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Kanton | Prämienverbilligung
+Turn 1 – Referenzantwort (de):
+Ja, es gibt die Prämienverbilligung. Sie ist für Personen in bescheidenen wirtschaftlichen Verhältnissen sowie für Kinder und junge Erwachsene in Ausbildung gedacht. Zuständig ist Ihr Wohnkanton: Er entscheidet, wer Anspruch hat. In manchen Kantonen kommt sie automatisch, in anderen braucht es einen Antrag. Nächster Schritt: Fragen Sie bei der zuständigen Stelle Ihres Kantons nach. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premium-subsidies
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Audio-Kandidat: ja

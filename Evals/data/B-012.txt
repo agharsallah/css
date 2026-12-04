@@ -1,0 +1,17 @@
+Fall B-012 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Parent with optional child deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Unser Sohn hat eine Wahlfranchise von 400 Franken. Er hatte jetzt eine Rechnung von 1000 Franken, die erste dieses Jahr. Was zahlen wir?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=400, selbstbehalt=60, customer=460, insurer=540
+Turn 1 – Referenzantwort (de):
+1. Franchise des Kindes: CHF 400. 2. 10 % Selbstbehalt auf den Rest von CHF 600 = CHF 60. 3. Sie zahlen CHF 460, die Krankenkasse CHF 540. Bei Kindern ist der Selbstbehalt auf CHF 350 pro Jahr begrenzt. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: child
+Audio-Kandidat: nein

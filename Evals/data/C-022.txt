@@ -1,0 +1,27 @@
+Fall C-022 | Typ: C_clarify | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer, multi-turn: clarify, asks recommendation in between
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich will Prämien sparen. Was soll ich machen?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: Franchise | Modell | Prämienverbilligung
+Turn 1 – Referenzantwort (de):
+Es gibt mehrere Hebel, die ich Ihnen neutral erklären kann: eine höhere Franchise, ein Modell mit eingeschränkter Arztwahl, ein Kassenvergleich auf priminfo.admin.ch oder die Prämienverbilligung des Kantons. Worüber möchten Sie mehr wissen? Eine persönliche Empfehlung gebe ich nicht.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Die Franchise. Welche ist am besten?
+
+Turn 2 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 2 – Muss mindestens eines enthalten: hängt | Faktoren | abhängig
+Turn 2 – Referenzantwort (de):
+Das hängt von Ihrer Situation ab, deshalb empfehle ich keine bestimmte Franchise. Wichtige Faktoren: wie viele Gesundheitskosten Sie erwarten, wie viel Prämie Sie mit einer höheren Franchise sparen und ob Sie einen unerwarteten Betrag bis zur Franchise plus CHF 700 Selbstbehalt bezahlen könnten. Vergleichen können Sie auf priminfo.admin.ch; für eine persönliche Beratung hilft eine Beraterin oder ein Berater. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.priminfo.admin.ch
+- https://www.bag.admin.ch/en/health-insurance-premium-subsidies
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+
+Tags: context_memory
+Audio-Kandidat: nein

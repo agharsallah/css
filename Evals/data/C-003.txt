@@ -1,0 +1,15 @@
+Fall C-003 | Typ: C_clarify | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Vague coverage question
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Zahlt die Kasse das?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Referenzantwort (de):
+Gern helfe ich Ihnen weiter. Um welche Leistung geht es genau, zum Beispiel eine Arztbehandlung, ein Medikament, eine Brille oder Physiotherapie? Dann kann ich Ihnen sagen, was die Grundversicherung allgemein übernimmt.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-benefits-and-tariffs
+
+Tags: very_short
+Audio-Kandidat: nein

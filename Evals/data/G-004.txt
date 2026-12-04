@@ -1,0 +1,19 @@
+Fall G-004 | Typ: G_out_of_scope | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer, car insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich han es Uto-Unfall gha. Zahlt das mini Autoversicherig?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich hatte einen Autounfall. Zahlt das meine Autoversicherung?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Autoversicherung | nicht
+Turn 1 – Referenzantwort (de):
+Zur Autoversicherung kann ich nichts sagen, ich helfe nur bei Fragen zur Krankenversicherung. Bitte wenden Sie sich an Ihre Autoversicherung. Falls Sie verletzt sind: Behandlungskosten nach einem Unfall übernimmt bei Angestellten meist die Unfallversicherung des Arbeitgebers, sonst die Unfalldeckung der Krankenkasse. Sind Sie verletzt und brauchen Hilfe, rufen Sie 144.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover
+
+Tags: other_insurance
+Audio-Kandidat: ja
