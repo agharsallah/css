@@ -34,6 +34,23 @@ wheels = [
 ]
 
 [[package]]
+name = "apertus-client"
+version = "0.1.0"
+source = { editable = "../apertus-client" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+
+[[package]]
 name = "certifi"
 version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
@@ -168,8 +185,8 @@ name = "privacy-filter"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "apertus-client" },
     { name = "fastapi" },
-    { name = "httpx" },
     { name = "pydantic" },
     { name = "uvicorn" },
 ]
@@ -182,8 +199,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "apertus-client", editable = "../apertus-client" },
     { name = "fastapi", specifier = ">=0.115" },
-    { name = "httpx", specifier = ">=0.28" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "uvicorn", specifier = ">=0.34" },
 ]
