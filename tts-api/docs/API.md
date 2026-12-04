@@ -59,7 +59,8 @@ configuration always give the same voice.
    provider. Providers that are not enabled are removed and recorded as `provider_skipped:<names>`. If none
    is left, the request fails with `503 provider-unavailable`.
 5. **Candidate pool.** All voices of the remaining providers that cover the spoken locale and are allowed by
-   the licence policy, in provider order, then catalog order. An empty pool returns `422 voice-not-found`;
+   the licence policy, in provider order, then catalog order (the catalog lists the best-measured voice for
+   each dialect first, so the order is a quality ranking). An empty pool returns `422 voice-not-found`;
    the message says whether the provider has no voice for the locale or its voices are disabled by the
    licence policy.
 6. **Preference.** The first voice in the pool that matches:

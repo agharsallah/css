@@ -117,3 +117,41 @@ def test_forced_voice_on_a_disabled_provider_is_unavailable(catalog):
 
     with pytest.raises(ProviderUnavailableError, match="piper"):
         r.resolve(req(locale="gsw-BE", voice_id="piper-be"))
+
+
+# Expected picks follow the measurements in research/synthetic-dialects (see the notes in config/catalog.yaml):
+# the most intelligible measured voice for the dialect, gender and register wins.
+@pytest.mark.parametrize(
+    ("locale", "gender", "professionalism", "voice"),
+    [
+        ("gsw-VS", "any", "standard", "el-sims-ch"),
+        ("gsw-LU", "any", "standard", "el-sims-ch"),
+        ("gsw-BS", "any", "standard", "el-heidi-ki-ch"),
+        ("gsw-BE", "any", "standard", "el-mia-ch"),
+        ("gsw-VS", "female", "standard", "el-seraina-ch"),
+        ("gsw-BS", "female", "casual", "el-lea-ch"),
+        ("gsw-BS", "male", "standard", "el-amir-ch"),
+        ("gsw-LU", "male", "professional", "el-joel-ch"),
+        ("gsw-BE", "male", "standard", "el-simon-ch"),
+        ("gsw-ZH", "any", "standard", "el-mia-ch"),  # not measured: the general Swiss voices
+        ("de-CH", "male", "professional", "el-thomas-ch"),
+        ("fr-CH", "male", "professional", "el-benoit-ch"),
+    ],
+)
+def test_dialect_voice_choice_follows_the_measurements(catalog, locale, gender, professionalism, voice):
+    res = resolver(catalog).resolve(req(locale=locale, gender=gender, professionalism=professionalism))
+
+    assert res.voice.id == voice
+    assert not any(f.startswith("gender") for f in res.fallbacks)
+
+
+def test_thomas_no_longer_reads_dialect(catalog):
+    """Highest dialect WER and a wrong number in research: he keeps Swiss Standard German only."""
+    assert catalog.voice("el-thomas-ch").locales == ["de-CH"]
+
+
+def test_every_dialect_still_has_both_genders_on_elevenlabs(catalog):
+    for code, loc in catalog.locales.items():
+        if loc.kind == "dialect":
+            genders = {v.gender for v in catalog.voices if v.provider == "elevenlabs" and code in v.locales}
+            assert genders == {"female", "male"}, code

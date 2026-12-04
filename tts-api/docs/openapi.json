@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CSS Voice TTS API",
-    "description": "\nText-to-speech for the CSS voicebot: **Swiss German dialects** (Basel, Bern, Wallis, Luzern, Zürich, Aargau,\nGraubünden, St. Gallen), **Swiss Standard German**, **Standard German**, **French**, **Italian** and **English**.\n\n* **Stream** (`POST /v1/speech/stream`) for live playback, or **download** (`POST /v1/speech`) a complete file.\n* Choose **locale**, **gender**, **tone** and **professionalism**. Every compromise is reported in `X-TTS-*` headers.\n* Dialect locales expect **dialect text** (Swiss German has no standard spelling). For safety-critical sentences\n  set `safe_mode=true` to speak Swiss Standard German instead.\n* Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.\n\nProvider choice is evidence-based (`research/testing-tts/REPORT.md`): ElevenLabs `eleven_v4` was the most\nintelligible in every dialect; Piper SwissDial is the local, non-commercial fallback.\n",
-    "version": "0.1.0"
+    "description": "\nText-to-speech for the CSS voicebot: **Swiss German dialects** (Basel, Bern, Wallis, Luzern, Z\u00fcrich, Aargau,\nGraub\u00fcnden, St. Gallen), **Swiss Standard German**, **Standard German**, **French**, **Italian** and **English**.\n\n* **Stream** (`POST /v1/speech/stream`) for live playback, or **download** (`POST /v1/speech`) a complete file.\n* Choose **locale**, **gender**, **tone** and **professionalism**. Every compromise is reported in `X-TTS-*` headers.\n* Dialect locales expect **dialect text** (Swiss German has no standard spelling). For safety-critical sentences\n  set `safe_mode=true` to speak Swiss Standard German instead.\n* Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.\n\nProvider choice is evidence-based (`research/testing-tts/REPORT.md`): ElevenLabs `eleven_v4` was the most\nintelligible in every dialect; Piper SwissDial is the local, non-commercial fallback.\n",
+    "version": "0.2.0"
   },
   "paths": {
     "/v1/speech/stream": {
@@ -746,7 +746,7 @@
             "gender": "female",
             "locale": "gsw-BE",
             "professionalism": "standard",
-            "text": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+            "text": "Zersch zahlet Dir d Franchise, und n\u00e4r no z\u00e4h Proz\u00e4nt S\u00e4ubschtbehaut.",
             "tone": "warm"
           },
           {
@@ -878,6 +878,12 @@
           "commercial_use": {
             "type": "boolean",
             "title": "Commercial Use"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "description": "Loudness correction applied to this voice (0 = not measured).",
+            "default": 0.0
           },
           "available": {
             "type": "boolean",

@@ -2,7 +2,7 @@
 # Locale codes and their metadata: ../config/locales.yaml (repo-wide).
 # Validated at startup (src/tts_api/catalog/schema.py). A broken catalog stops the service from starting.
 # Change process: see docs/GOVERNANCE.md (owner review, licence check, listening check per new voice).
-catalog_version: "2026-12-04"
+catalog_version: "2026-12-04.2"
 
 # ---------------------------------------------------------------------------------------------------
 # Locales this service speaks, and the providers that serve each one (tried in order; the first one that
@@ -47,15 +47,31 @@ professionalism:
 # ---------------------------------------------------------------------------------------------------
 # Voices. registers = professionalism levels the voice suits. commercial_use=false voices are only served
 # when TTS_ALLOW_NON_COMMERCIAL_VOICES=true. ElevenLabs voices are shared library voices (licence:
-# ElevenLabs terms of service). Dialect locales on ElevenLabs use Swiss-accented voices reading dialect
-# text; per-dialect native voices are a planned improvement (docs/ROADMAP.md).
+# ElevenLabs terms of service).
+#
+# ORDER MATTERS: for each request the first voice that fits (provider routing, then this order) wins, so the
+# best-measured voice for a locale comes first. gain_db = loudness correction to about -20 dBFS, measured on
+# eleven_v4 output in research/synthetic-dialects (mean over 10-20 clips per voice); 0 = not measured.
+#
+# Evidence for the dialect voices: research/synthetic-dialects, 200 eleven_v4 clips (questions + evals50 sets),
+# transcribed by ElevenLabs Scribe and rewritten to Standard German (dialect.py). "WER" below is that word error
+# rate against the Standard German meaning, per dialect, 10 clips each. Lower is more intelligible. It does
+# not measure dialect authenticity, and the dialect texts are not native-checked (see docs/ROADMAP.md).
 # ---------------------------------------------------------------------------------------------------
 voices:
-  # --- Swiss German: Swiss Standard German + all dialects (ElevenLabs) ---
-  - {id: el-mia-ch, provider: elevenlabs, provider_voice_id: rf6om1hG105SScFBBLVW, name: "Mia (Swiss)", gender: female, registers: [casual, standard], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true, notes: "Won the dialect round-trip test (eleven_v4)."}
-  - {id: el-heidi-ch, provider: elevenlabs, provider_voice_id: kMdYHZK2wkocJnpZxE08, name: "Heidi (Swiss, clear)", gender: female, registers: [standard, professional], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true}
-  - {id: el-thomas-ch, provider: elevenlabs, provider_voice_id: TkdZIL3wb66JqM3JPjal, name: "Thomas (Swiss business)", gender: male, registers: [standard, professional], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true}
-  - {id: el-simon-ch, provider: elevenlabs, provider_voice_id: IVOxk5cceHtyIS9ovqvK, name: "Simon (Swiss accent)", gender: male, registers: [casual, standard], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true}
+  # --- Swiss German dialects, per-dialect voices (ElevenLabs). Each covers only the dialects it was measured in. ---
+  - {id: el-sims-ch, provider: elevenlabs, provider_voice_id: NuD3WFc14qaQBT3L5MXC, name: "Sims (Swiss accent)", gender: male, registers: [casual, standard], locales: [gsw-VS, gsw-LU], licence: elevenlabs-tos, commercial_use: true, gain_db: 5.2, notes: "Most intelligible dialect voice: WER Wallis 6.8%, Luzern 10.0%; numbers right 20/20."}
+  - {id: el-heidi-ki-ch, provider: elevenlabs, provider_voice_id: ogdlaxy0T9rCSVdH0VJM, name: "Heidi (Swiss German, customer service)", gender: female, registers: [standard, professional], locales: [gsw-BS, gsw-LU], licence: elevenlabs-tos, commercial_use: true, gain_db: -1.0, notes: "WER Basel 14.8%, Luzern 12.5%; numbers right 20/20. Library description: customer service, voice assistants."}
+  - {id: el-seraina-ch, provider: elevenlabs, provider_voice_id: 4yZGYlR0JpmqiCxBgPi5, name: "Seraina (Swiss, warm)", gender: female, registers: [casual, standard], locales: [gsw-VS], licence: elevenlabs-tos, commercial_use: true, gain_db: 1.2, notes: "WER Wallis 15.8% (Mia: 21.2%); numbers right 10/10."}
+  - {id: el-lea-ch, provider: elevenlabs, provider_voice_id: pBoQR9uUVgHGJvDl41wX, name: "Lea (young, Swiss)", gender: female, registers: [casual], locales: [gsw-BS, gsw-LU], licence: elevenlabs-tos, commercial_use: true, gain_db: 17.2, notes: "WER Basel 16.3%, Luzern 13.7%; numbers right 20/20. Raw output is about 17 dB quieter than the others."}
+  - {id: el-amir-ch, provider: elevenlabs, provider_voice_id: CiJIsNSMBuMD4zyU5ZtP, name: "Amir (Swiss German)", gender: male, registers: [casual, standard], locales: [gsw-BS], licence: elevenlabs-tos, commercial_use: true, gain_db: 1.7, notes: "WER Basel 17.4%, numbers right 10/10. Not used for Wallis: WER 28.3% there."}
+  - {id: el-joel-ch, provider: elevenlabs, provider_voice_id: uYCPzx1CVH5qosGkvHCm, name: "Joel (deep, Swiss)", gender: male, registers: [standard, professional], locales: [gsw-BS, gsw-LU], licence: elevenlabs-tos, commercial_use: true, gain_db: -0.1, notes: "WER Basel 20.2%, Luzern 15.5%; numbers right 18/20 (missed '6' once)."}
+
+  # --- Swiss German: Swiss Standard German + all dialects (ElevenLabs). The only voices for ZH, AG, GR, SG. ---
+  - {id: el-mia-ch, provider: elevenlabs, provider_voice_id: rf6om1hG105SScFBBLVW, name: "Mia (Swiss)", gender: female, registers: [casual, standard], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true, gain_db: 2.3, notes: "Won the dialect round-trip test (eleven_v4). WER Bern 13.8%, Wallis 21.2%."}
+  - {id: el-heidi-ch, provider: elevenlabs, provider_voice_id: kMdYHZK2wkocJnpZxE08, name: "Heidi (Swiss, clear)", gender: female, registers: [standard, professional], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true, gain_db: -1.3, notes: "WER Bern 15.5%."}
+  - {id: el-simon-ch, provider: elevenlabs, provider_voice_id: IVOxk5cceHtyIS9ovqvK, name: "Simon (Swiss accent)", gender: male, registers: [casual, standard], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true, gain_db: -2.6, notes: "WER Bern 13.8%."}
+  - {id: el-thomas-ch, provider: elevenlabs, provider_voice_id: TkdZIL3wb66JqM3JPjal, name: "Thomas (Swiss business)", gender: male, registers: [standard, professional], locales: [de-CH], licence: elevenlabs-tos, commercial_use: true, gain_db: -3.0, notes: "Swiss Standard German only: reading Bern dialect he had the highest WER (28.5%) and got a number wrong."}
 
   # --- Standard German (Germany) ---
   - {id: el-leonie-de, provider: elevenlabs, provider_voice_id: uvysWDLbKpA4XvpD3GI6, name: "Leonie", gender: female, registers: [standard, professional], locales: [de-DE], licence: elevenlabs-tos, commercial_use: true}
@@ -64,9 +80,10 @@ voices:
   - {id: el-otto-de, provider: elevenlabs, provider_voice_id: FTNCalFNG5bRnkkaP5Ug, name: "Otto", gender: male, registers: [casual, standard], locales: [de-DE], licence: elevenlabs-tos, commercial_use: true}
 
   # --- French (Swiss accent) ---
-  - {id: el-nathalie-ch, provider: elevenlabs, provider_voice_id: liiuwXIkU9JRzMLLqlt9, name: "Nathalie (Swiss French)", gender: female, registers: [casual, standard, professional], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-nathalie-ch, provider: elevenlabs, provider_voice_id: liiuwXIkU9JRzMLLqlt9, name: "Nathalie (Swiss French)", gender: female, registers: [casual, standard, professional], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true, gain_db: 1.0, notes: "WER 1.7% (20 clips)."}
+  - {id: el-benoit-ch, provider: elevenlabs, provider_voice_id: UrmXiS7SMCsG30833AQb, name: "Benoit (Swiss French, finance)", gender: male, registers: [standard, professional], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true, gain_db: 0.8, notes: "WER 1.3% (10 clips)."}
   - {id: el-peter-ch, provider: elevenlabs, provider_voice_id: GgV5QStPLpmkN7FOHJtY, name: "Peter (Swiss French)", gender: male, registers: [standard, professional], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true}
-  - {id: el-thierry-ch, provider: elevenlabs, provider_voice_id: 7APv1upCOoKr8fIMQr3L, name: "Thierry (Swiss French)", gender: male, registers: [casual], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-thierry-ch, provider: elevenlabs, provider_voice_id: 7APv1upCOoKr8fIMQr3L, name: "Thierry (Swiss French)", gender: male, registers: [casual], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true, gain_db: 1.1, notes: "WER 0.7% (10 clips)."}
 
   # --- Italian (no Swiss-Italian voices in the library yet: standard Italian) ---
   - {id: el-tiziana-it, provider: elevenlabs, provider_voice_id: RXoaSpLaWTEckJgPUBG3, name: "Tiziana", gender: female, registers: [standard, professional], locales: [it-CH], licence: elevenlabs-tos, commercial_use: true}

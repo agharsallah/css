@@ -39,6 +39,8 @@ class ElevenLabsProvider:
                 "speed": p.get("speed", 1.0),
             },
         }
+        if self._settings.elevenlabs_seed is not None:
+            body["seed"] = self._settings.elevenlabs_seed
         if self._settings.elevenlabs_send_language_code:
             body["language_code"] = job.language
         return body

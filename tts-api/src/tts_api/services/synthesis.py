@@ -4,6 +4,7 @@ import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field, replace
 
+from tts_api.audio.gain import with_gain
 from tts_api.catalog.schema import Catalog
 from tts_api.core.errors import ProviderError, ProviderUnavailableError, TTSError, VoiceNotFoundError
 from tts_api.core.models import ProviderChoice, SpeechRequest
@@ -22,6 +23,7 @@ class SynthesisPlan:
     provider: TTSProvider
     job: SynthesisJob
     warnings: list[str] = field(default_factory=list)
+    gain_db: float = 0.0  # loudness correction applied to the PCM (catalog gain_db of the voice)
 
     @property
     def headers(self) -> dict[str, str]:
@@ -57,7 +59,8 @@ class SynthesisService:
             params=style_params(self.catalog, res.voice.provider, req),
         )
         warnings = warnings_for(text, res.locale, req.input_variety, req.safe_mode)
-        return SynthesisPlan(req, res, provider, job, warnings)
+        gain = res.voice.gain_db if self.settings.loudness_normalization else 0.0
+        return SynthesisPlan(req, res, provider, job, warnings, gain)
 
     async def open_stream(self, plan: SynthesisPlan) -> tuple[SynthesisPlan, AsyncIterator[bytes]]:
         """Start synthesis and wait for the first chunk, so errors surface before HTTP headers go out.
@@ -65,6 +68,7 @@ class SynthesisService:
         Runtime failover: if the provider fails before producing audio and the caller did not force a provider
         or voice, the next eligible provider for the locale is tried (licence policy still applies). The
         returned plan is the one that actually produced audio; failed providers appear in its fallbacks.
+        The stream carries the voice's loudness correction (plan.gain_db), so every voice plays at one level.
         """
         failed: list[str] = []
         first_error: ProviderError | None = None
@@ -97,7 +101,7 @@ class SynthesisService:
             finally:
                 await stream.aclose()  # close the provider (HTTP stream / worker) even on client disconnect
 
-        return plan, rest()
+        return plan, with_gain(rest(), plan.gain_db)
 
 
 def describe(exc: BaseException) -> str:

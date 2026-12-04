@@ -75,6 +75,16 @@ async def test_language_code_is_omitted_when_disabled(api, provider_for):
     assert "language_code" not in json.loads(route.calls.last.request.content)
 
 
+async def test_seed_is_sent_only_when_configured(api, provider_for):
+    route = api.post(STREAM_PATH).respond(200, content=b"\x01\x02")
+
+    await collect(provider_for())
+    assert "seed" not in json.loads(route.calls.last.request.content)
+
+    await collect(provider_for(elevenlabs_seed=42))
+    assert json.loads(route.calls.last.request.content)["seed"] == 42
+
+
 async def test_odd_length_chunks_are_realigned_to_whole_int16_samples(api, provider_for):
     api.post(STREAM_PATH).mock(return_value=httpx.Response(
         200, stream=ChunkedStream([b"\x01\x02\x03", b"\x04\x05\x06\x07", b"\x08"])))

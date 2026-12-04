@@ -22,7 +22,7 @@ def test_locales_list_every_catalog_locale_with_available_voice_counts(make_clie
     assert by_code["gsw-BE"] == {
         "code": "gsw-BE", "label": "Bern", "id": "Bern-gsw-BE",
         "name": "Bärndütsch (Bern)", "language": "de", "kind": "dialect",
-        "providers": ["elevenlabs", "piper"], "safe_fallback": "de-CH", "available_voices": 4,
+        "providers": ["elevenlabs", "piper"], "safe_fallback": "de-CH", "available_voices": 3,
     }
 
 
@@ -34,13 +34,17 @@ def test_locale_voice_counts_follow_provider_status_and_licence_policy(make_sett
     assert (counts["gsw-LU"], counts["de-CH"]) == (1, 0)
 
 
+LU_VOICES = ["el-sims-ch", "el-heidi-ki-ch", "el-lea-ch", "el-joel-ch", "el-mia-ch", "el-heidi-ch", "el-simon-ch",
+             "piper-lu"]
+
+
 @pytest.mark.parametrize(
     ("query", "expected"),
     [
-        ("locale=gsw-LU", ["el-mia-ch", "el-heidi-ch", "el-thomas-ch", "el-simon-ch", "piper-lu"]),
-        ("locale=gsw-LU&gender=male", ["el-thomas-ch", "el-simon-ch", "piper-lu"]),
-        ("locale=gsw-LU&gender=any", ["el-mia-ch", "el-heidi-ch", "el-thomas-ch", "el-simon-ch", "piper-lu"]),
-        ("locale=gsw-LU&professionalism=professional", ["el-heidi-ch", "el-thomas-ch"]),
+        ("locale=gsw-LU", LU_VOICES),
+        ("locale=gsw-LU&gender=male", ["el-sims-ch", "el-joel-ch", "el-simon-ch", "piper-lu"]),
+        ("locale=gsw-LU&gender=any", LU_VOICES),
+        ("locale=gsw-LU&professionalism=professional", ["el-heidi-ki-ch", "el-joel-ch", "el-heidi-ch"]),
         ("locale=en&gender=female&professionalism=casual", ["el-jessica-en"]),
         ("locale=xx-YY", []),
     ],
@@ -63,9 +67,10 @@ def test_voice_entries_describe_licence_and_availability(make_client):
     assert voices["piper-bs"] == {
         "id": "piper-bs", "name": "SwissDial Basel", "provider": "piper", "gender": "female",
         "registers": ["casual", "standard"], "locales": ["gsw-BS"], "licence": "CC-BY-NC-4.0",
-        "commercial_use": False, "available": False,
+        "commercial_use": False, "gain_db": 0.0, "available": False,
     }
     assert voices["el-mia-ch"]["available"] is True
+    assert voices["el-lea-ch"]["gain_db"] == 17.2
 
 
 def test_styles_list_every_tone_and_professionalism_level(make_client, catalog):
