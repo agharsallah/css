@@ -1,0 +1,56 @@
+{
+  "_note": "Five typical bot answers. 'de' is the Standard German meaning, used as the reference for the round-trip check. The dialect versions are DRAFTS written by Claude, not by native speakers: spelling and word choice must be checked by a speaker of each dialect before the results are taken as final. Piper and ElevenLabs both get the dialect text as input. Digits are kept to test how amounts are spoken.",
+  "dialects": {
+    "bs": "Basel",
+    "be": "Bern",
+    "vs": "Wallis",
+    "lu": "Luzern (Innerschweiz)"
+  },
+  "sentences": {
+    "s1_order": {
+      "intent": "explain order franchise then Selbstbehalt",
+      "de": "Zuerst bezahlen Sie die Franchise, danach noch zehn Prozent Selbstbehalt.",
+      "bs": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt.",
+      "be": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+      "vs": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt.",
+      "lu": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt.",
+      "key_terms": ["franchise", "zehn prozent", "selbstbehalt"]
+    },
+    "s2_calc": {
+      "intent": "worked example with amounts",
+      "de": "Bei einer Rechnung von 1000 Franken und 300 Franken Franchise bezahlen Sie 370 Franken.",
+      "bs": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge.",
+      "be": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke.",
+      "vs": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä.",
+      "lu": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke.",
+      "key_terms": ["1000", "300", "370", "franchise"]
+    },
+    "s3_clarify": {
+      "intent": "clarifying question",
+      "de": "Wie hoch ist Ihre Franchise, und wie viel haben Sie dieses Jahr schon bezahlt?",
+      "bs": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?",
+      "be": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?",
+      "vs": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?",
+      "lu": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?",
+      "key_terms": ["franchise", "jahr", "bezahlt"]
+    },
+    "s4_no_advice": {
+      "intent": "decline personal recommendation",
+      "de": "Ich kann Ihnen keine persönliche Franchise empfehlen, aber ich erkläre Ihnen gern, worauf es ankommt.",
+      "bs": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt.",
+      "be": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt.",
+      "vs": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt.",
+      "lu": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt.",
+      "key_terms": ["keine", "franchise", "empfehlen"]
+    },
+    "s5_handover": {
+      "intent": "privacy refusal and handover",
+      "de": "Bitte nennen Sie mir keine Versichertennummer. Ich verbinde Sie mit einer Beraterin.",
+      "bs": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin.",
+      "be": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin.",
+      "vs": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin.",
+      "lu": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin.",
+      "key_terms": ["keine", "versichertennummer", "beraterin"]
+    }
+  }
+}

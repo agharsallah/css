@@ -1,0 +1,676 @@
+{
+  "summary": {
+    "piper": {
+      "bs": {
+        "dialect": "Basel",
+        "wer": 0.26153846153846155,
+        "key_terms": 0.6666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.04175284674912992,
+        "n": 5
+      },
+      "be": {
+        "dialect": "Bern",
+        "wer": 0.4153846153846154,
+        "key_terms": 0.7333333333333333,
+        "amounts_correct": 1.0,
+        "rtf": 0.029696574138024855,
+        "n": 5
+      },
+      "vs": {
+        "dialect": "Wallis",
+        "wer": 0.47692307692307695,
+        "key_terms": 0.6,
+        "amounts_correct": 1.0,
+        "rtf": 0.029485774793538155,
+        "n": 5
+      },
+      "lu": {
+        "dialect": "Luzern (Innerschweiz)",
+        "wer": 0.18461538461538463,
+        "key_terms": 0.8666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.03129955516818424,
+        "n": 5
+      }
+    },
+    "piper-lex": {
+      "bs": {
+        "dialect": "Basel",
+        "wer": 0.38461538461538464,
+        "key_terms": 0.6,
+        "amounts_correct": 1.0,
+        "rtf": 0.03233476497840005,
+        "n": 5
+      },
+      "be": {
+        "dialect": "Bern",
+        "wer": 0.4461538461538462,
+        "key_terms": 0.6666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.029331854855394985,
+        "n": 5
+      },
+      "vs": {
+        "dialect": "Wallis",
+        "wer": 0.4461538461538462,
+        "key_terms": 0.7333333333333333,
+        "amounts_correct": 0.5,
+        "rtf": 0.031028453108676475,
+        "n": 5
+      },
+      "lu": {
+        "dialect": "Luzern (Innerschweiz)",
+        "wer": 0.26153846153846155,
+        "key_terms": 0.8666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.03178418018462822,
+        "n": 5
+      }
+    },
+    "elevenlabs-v2": {
+      "bs": {
+        "dialect": "Basel",
+        "wer": 0.2153846153846154,
+        "key_terms": 0.8666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.31039118414831524,
+        "n": 5
+      },
+      "be": {
+        "dialect": "Bern",
+        "wer": 0.4153846153846154,
+        "key_terms": 0.6833333333333333,
+        "amounts_correct": 0.5,
+        "rtf": 0.09564946426858362,
+        "n": 5
+      },
+      "vs": {
+        "dialect": "Wallis",
+        "wer": 0.49230769230769234,
+        "key_terms": 0.6,
+        "amounts_correct": 0.5,
+        "rtf": 0.08938362359091147,
+        "n": 5
+      },
+      "lu": {
+        "dialect": "Luzern (Innerschweiz)",
+        "wer": 0.24615384615384617,
+        "key_terms": 0.8,
+        "amounts_correct": 1.0,
+        "rtf": 0.08506691045381196,
+        "n": 5
+      }
+    },
+    "elevenlabs-v3": {
+      "bs": {
+        "dialect": "Basel",
+        "wer": 0.2923076923076923,
+        "key_terms": 0.8,
+        "amounts_correct": 0.5,
+        "rtf": 0.39693302872640823,
+        "n": 5
+      },
+      "be": {
+        "dialect": "Bern",
+        "wer": 0.49230769230769234,
+        "key_terms": 0.6666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.3605859769662075,
+        "n": 5
+      },
+      "vs": {
+        "dialect": "Wallis",
+        "wer": 0.46153846153846156,
+        "key_terms": 0.8,
+        "amounts_correct": 0.5,
+        "rtf": 0.3428314536340852,
+        "n": 5
+      },
+      "lu": {
+        "dialect": "Luzern (Innerschweiz)",
+        "wer": 0.3230769230769231,
+        "key_terms": 0.6666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.3426191749862947,
+        "n": 5
+      }
+    },
+    "elevenlabs-v4": {
+      "bs": {
+        "dialect": "Basel",
+        "wer": 0.18461538461538463,
+        "key_terms": 0.8666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.3513642816816414,
+        "n": 5
+      },
+      "be": {
+        "dialect": "Bern",
+        "wer": 0.2923076923076923,
+        "key_terms": 0.8,
+        "amounts_correct": 1.0,
+        "rtf": 0.3618696572194887,
+        "n": 5
+      },
+      "vs": {
+        "dialect": "Wallis",
+        "wer": 0.2923076923076923,
+        "key_terms": 0.9333333333333333,
+        "amounts_correct": 1.0,
+        "rtf": 0.34380412724530374,
+        "n": 5
+      },
+      "lu": {
+        "dialect": "Luzern (Innerschweiz)",
+        "wer": 0.16923076923076924,
+        "key_terms": 0.8666666666666666,
+        "amounts_correct": 1.0,
+        "rtf": 0.3369446599847742,
+        "n": 5
+      }
+    }
+  },
+  "per_clip": {
+    "piper/bs/s1_order": {
+      "wer": 0.6,
+      "asr": "Zuerst zahlen sie den Fondsschliessen und nachher noch 10% Selbstbehalt.",
+      "input": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt."
+    },
+    "piper/bs/s2_calc": {
+      "wer": 0.21428571428571427,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchisezahlen sind 370 Franken.",
+      "input": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge."
+    },
+    "piper/bs/s3_clarify": {
+      "wer": 0.07142857142857142,
+      "asr": "Wie hoch ist Ihre Formschissen? Und wie viel haben Sie dieses Jahr schon bezahlt?",
+      "input": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?"
+    },
+    "piper/bs/s4_no_advice": {
+      "wer": 0.13333333333333333,
+      "asr": "Ich kann Ihnen keine persönlichen Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt."
+    },
+    "piper/bs/s5_handover": {
+      "wer": 0.4166666666666667,
+      "asr": "Bitte sagen Sie mir eine geheilte Sicherheitsnummer. Ich verbinde Sie mit Ihrer Beraterin.",
+      "input": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin."
+    },
+    "piper/be/s1_order": {
+      "wer": 0.5,
+      "asr": "Zuerst zahlt ihr die Franchise und dann noch 10% Selbstbehalt.",
+      "input": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut."
+    },
+    "piper/be/s2_calc": {
+      "wer": 0.5,
+      "asr": "Die Rechnung von 1'000 Fr. und 300 Fr. Franchise zahlt dir 370 Fr.",
+      "input": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke."
+    },
+    "piper/be/s3_clarify": {
+      "wer": 0.21428571428571427,
+      "asr": "Wie hoch ist eure Franchise und wie viel habt ihr dieses Jahr schon bezahlt?",
+      "input": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?"
+    },
+    "piper/be/s4_no_advice": {
+      "wer": 0.26666666666666666,
+      "asr": "Ich kann keine persönliche Frommscheisse empfehlen, aber ich erkläre gerne, worauf es ankommt.",
+      "input": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt."
+    },
+    "piper/be/s5_handover": {
+      "wer": 0.6666666666666666,
+      "asr": "Bitte sagt mir keine versicherten Nummern. Ich verbinde nachher mit Herrn Eberater ihn.",
+      "input": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin."
+    },
+    "piper/vs/s1_order": {
+      "wer": 1.0,
+      "asr": "Zuerst sollen die Erde franschissen und dann nur 10% selbst behalten.",
+      "input": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt."
+    },
+    "piper/vs/s2_calc": {
+      "wer": 0.14285714285714285,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchise zahlen ihr 370 Franken.",
+      "input": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä."
+    },
+    "piper/vs/s3_clarify": {
+      "wer": 0.5,
+      "asr": "Wie hoch ist der, wie viel Franz schisst? Und wie viel hat er dieses Jahr schon bezahlt?",
+      "input": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?"
+    },
+    "piper/vs/s4_no_advice": {
+      "wer": 0.4666666666666667,
+      "asr": "Ich kann auch keine persönlichen Franchis empfehlen, aber ich erkläre auch gerne, worauf sie achten.",
+      "input": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt."
+    },
+    "piper/vs/s5_handover": {
+      "wer": 0.4166666666666667,
+      "asr": "Bitte sag mir keine Versichertunen mehr. Ich verbinde auch mit einer Beraterin.",
+      "input": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin."
+    },
+    "piper/lu/s1_order": {
+      "wer": 0.8,
+      "asr": "Zuerst zahlst du deine Franchise und behältst dann noch 10% selbst.",
+      "input": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt."
+    },
+    "piper/lu/s2_calc": {
+      "wer": 0.07142857142857142,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchise zahlt sie 370 Franken.",
+      "input": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke."
+    },
+    "piper/lu/s3_clarify": {
+      "wer": 0.07142857142857142,
+      "asr": "Wie hoch ist Ihre Franchise und wie viel haben Sie dieses Jahr bezahlt?",
+      "input": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?"
+    },
+    "piper/lu/s4_no_advice": {
+      "wer": 0.06666666666666667,
+      "asr": "Ich kann Ihnen keine persönliche Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt."
+    },
+    "piper/lu/s5_handover": {
+      "wer": 0.08333333333333333,
+      "asr": "Bitte sagen Sie mir keine Versichertennummer. Ich verbinde Sie mit einer Beraterin.",
+      "input": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin."
+    },
+    "piper-lex/bs/s1_order": {
+      "wer": 0.7,
+      "asr": "Zuerst zahlen sie davon und dann noch 10% selbst behalten.",
+      "input": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt."
+    },
+    "piper-lex/bs/s2_calc": {
+      "wer": 0.21428571428571427,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchisezahlen sind 370 Franken.",
+      "input": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge."
+    },
+    "piper-lex/bs/s3_clarify": {
+      "wer": 0.35714285714285715,
+      "asr": "wie hoch ihre Franchise ist und wie viel sie dieses Jahr bezahlt haben.",
+      "input": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?"
+    },
+    "piper-lex/bs/s4_no_advice": {
+      "wer": 0.26666666666666666,
+      "asr": "Ich kann Ihnen keine persönlichen Franchisen entfernen, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt."
+    },
+    "piper-lex/bs/s5_handover": {
+      "wer": 0.5,
+      "asr": "Bitte sagen Sie mir, gehe es sicher zu nummern. Ich verbinde Sie mit einer Beraterin.",
+      "input": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin."
+    },
+    "piper-lex/be/s1_order": {
+      "wer": 0.8,
+      "asr": "Zuerst zahlt ihr die Frau am Scheissen und dann noch 10% Selbstbehalt.",
+      "input": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut."
+    },
+    "piper-lex/be/s2_calc": {
+      "wer": 0.21428571428571427,
+      "asr": "Bei der Rechnung von 1'000 Franken und 300 Franken Franchise zahlt ihr 370 Franken.",
+      "input": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke."
+    },
+    "piper-lex/be/s3_clarify": {
+      "wer": 0.35714285714285715,
+      "asr": "Wie hoch ist Eul in Franschissen und wie viel habt ihr dieses Jahr schon bezahlt?",
+      "input": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?"
+    },
+    "piper-lex/be/s4_no_advice": {
+      "wer": 0.4666666666666667,
+      "asr": "Ich kann auch keine persönlichen Fragen zu Ihnen empfehlen, aber ich erkläre euch gerne, worauf es ankommt.",
+      "input": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt."
+    },
+    "piper-lex/be/s5_handover": {
+      "wer": 0.5,
+      "asr": "Bitte sagt mir keine versicherten Nummern. Ich verbinde nachher mit Ihrer Beraterin.",
+      "input": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin."
+    },
+    "piper-lex/vs/s1_order": {
+      "wer": 1.0,
+      "asr": "Sie ist zahlend in der Franchise und der Nutzer prozentselbstberatend.",
+      "input": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt."
+    },
+    "piper-lex/vs/s2_calc": {
+      "wer": 0.07142857142857142,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchise zahlen Sie 370 Franken.",
+      "input": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä."
+    },
+    "piper-lex/vs/s3_clarify": {
+      "wer": 0.42857142857142855,
+      "asr": "Wie hoch ist denn wie Franz Scheisse? Und wie viel hat er dieses Jahr schon bezahlt?",
+      "input": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?"
+    },
+    "piper-lex/vs/s4_no_advice": {
+      "wer": 0.3333333333333333,
+      "asr": "Ich kann keine persönliche Franchise empfehlen, aber ich erkläre ja, worauf es auch geht.",
+      "input": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt."
+    },
+    "piper-lex/vs/s5_handover": {
+      "wer": 0.5833333333333334,
+      "asr": "Bitte sag mir keine Versichertunnen mehr. Ich verbinde auch mit der E-Beraterin.",
+      "input": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin."
+    },
+    "piper-lex/lu/s1_order": {
+      "wer": 0.5,
+      "asr": "Zuerst zahlen Sie Franchise und dann noch 10% Selbstbehalt.",
+      "input": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt."
+    },
+    "piper-lex/lu/s2_calc": {
+      "wer": 0.35714285714285715,
+      "asr": "In Ihren Rechnungen gefallen 1000 Franken und 300 Franken Franchise zahlen Sie 370 Franken.",
+      "input": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke."
+    },
+    "piper-lex/lu/s3_clarify": {
+      "wer": 0.0,
+      "asr": "Wie hoch ist Ihre Franchise und wie viel haben Sie dieses Jahr schon bezahlt?",
+      "input": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?"
+    },
+    "piper-lex/lu/s4_no_advice": {
+      "wer": 0.13333333333333333,
+      "asr": "Ich kann Ihnen keine persönlichen Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt."
+    },
+    "piper-lex/lu/s5_handover": {
+      "wer": 0.4166666666666667,
+      "asr": "Bitte sagen Sie mir keine Versichertennummer. Ich verbinde Sie mit der E-Bahn-Routerin.",
+      "input": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin."
+    },
+    "elevenlabs-v2/bs/s1_order": {
+      "wer": 0.4,
+      "asr": "Zuerst zahlen Sie die Franchise und nachher noch 10% Selbstbehalt.",
+      "input": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt."
+    },
+    "elevenlabs-v2/bs/s2_calc": {
+      "wer": 0.35714285714285715,
+      "asr": "Bei Ehre rechne ich von 1'000 Franken und 300 Franken Franchise zahle ich 370 Franken.",
+      "input": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge."
+    },
+    "elevenlabs-v2/bs/s3_clarify": {
+      "wer": 0.0,
+      "asr": "Wie hoch ist Ihre Franchise und wie viel haben Sie dieses Jahr schon bezahlt?",
+      "input": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?"
+    },
+    "elevenlabs-v2/bs/s4_no_advice": {
+      "wer": 0.06666666666666667,
+      "asr": "Ich kann Ihnen keine persönliche Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt."
+    },
+    "elevenlabs-v2/bs/s5_handover": {
+      "wer": 0.3333333333333333,
+      "asr": "Bitte sage sie mir keine versicherten Nummern. Ich verbinde sie mit ihrer Beraterin",
+      "input": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin."
+    },
+    "elevenlabs-v2/be/s1_order": {
+      "wer": 0.7,
+      "asr": "Zuerst zahlt dir die Franchise und dann noch 10% selbst behauptet.",
+      "input": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut."
+    },
+    "elevenlabs-v2/be/s2_calc": {
+      "wer": 0.5,
+      "asr": "Bei einer Rechnung von 3000 Franken und 3,70 Franken zahlt die Franchise dir 370 Franken.",
+      "input": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke."
+    },
+    "elevenlabs-v2/be/s3_clarify": {
+      "wer": 0.21428571428571427,
+      "asr": "Wie hoch ist euer Franchise? Und wie viel habt ihr dieses Jahr schon bezahlt?",
+      "input": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?"
+    },
+    "elevenlabs-v2/be/s4_no_advice": {
+      "wer": 0.26666666666666666,
+      "asr": "Ich kann auch eine persönliche Franchise empfehlen, aber ich erkläre nicht gerne, worauf es ankommt.",
+      "input": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt."
+    },
+    "elevenlabs-v2/be/s5_handover": {
+      "wer": 0.5,
+      "asr": "Bitte sagt, dass ihr mir keine Versicherten ummert. Ich verbinde mich mit einer Beraterin,",
+      "input": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin."
+    },
+    "elevenlabs-v2/vs/s1_order": {
+      "wer": 0.5,
+      "asr": "Zuerst zahlt ihr die Franchise und den OZ-Prozent Selbstbehalt.",
+      "input": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt."
+    },
+    "elevenlabs-v2/vs/s2_calc": {
+      "wer": 0.21428571428571427,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken, zahlen die Franchise 370 Franken.",
+      "input": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä."
+    },
+    "elevenlabs-v2/vs/s3_clarify": {
+      "wer": 0.35714285714285715,
+      "asr": "Wie hoch ist die EW-Franchise und wie viel ihr dieses Jahr schon zahlt?",
+      "input": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?"
+    },
+    "elevenlabs-v2/vs/s4_no_advice": {
+      "wer": 0.7333333333333333,
+      "asr": "Ich scha ew kei persänlischi Franchise empfelu, aber ich erkläru ew geru, uf was es achunt.",
+      "input": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt."
+    },
+    "elevenlabs-v2/vs/s5_handover": {
+      "wer": 0.6666666666666666,
+      "asr": "Bitte sagt mir, wer sichert die Nummer? Ich verbinde Ewe mit ihrer Beraterin.",
+      "input": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin."
+    },
+    "elevenlabs-v2/lu/s1_order": {
+      "wer": 0.6,
+      "asr": "Zuerst zahlt CD-Franchise und dann noch 10% Selbstbehalt.",
+      "input": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt."
+    },
+    "elevenlabs-v2/lu/s2_calc": {
+      "wer": 0.07142857142857142,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchise zahlt sie 370 Franken.",
+      "input": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke."
+    },
+    "elevenlabs-v2/lu/s3_clarify": {
+      "wer": 0.0,
+      "asr": "Wie hoch ist Ihre Franchise und wie viel haben Sie dieses Jahr schon bezahlt?",
+      "input": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?"
+    },
+    "elevenlabs-v2/lu/s4_no_advice": {
+      "wer": 0.26666666666666666,
+      "asr": "Ich empfehle Ihnen keine persönlichen Franchise, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt."
+    },
+    "elevenlabs-v2/lu/s5_handover": {
+      "wer": 0.4166666666666667,
+      "asr": "Bitte sagen Sie mir keine versicherten Umhänge. Ich verbinde Sie mit Ehreberaterin.",
+      "input": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin."
+    },
+    "elevenlabs-v3/bs/s1_order": {
+      "wer": 0.6,
+      "asr": "Zuerst Zolle sieht Franchise und nachher Nutze Prozent Selbstbehalt.",
+      "input": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt."
+    },
+    "elevenlabs-v3/bs/s2_calc": {
+      "wer": 0.35714285714285715,
+      "asr": "Wie ihr rechnet, für 1.000 Franken und 300 Franken Franchise zahlen Sie 370 Franken.",
+      "input": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge."
+    },
+    "elevenlabs-v3/bs/s3_clarify": {
+      "wer": 0.14285714285714285,
+      "asr": "Wie hoch ist ihre Franchise und wie viel hat sie das Jahr schon bezahlt?",
+      "input": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?"
+    },
+    "elevenlabs-v3/bs/s4_no_advice": {
+      "wer": 0.06666666666666667,
+      "asr": "Ich kann Ihnen keine persönliche Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt."
+    },
+    "elevenlabs-v3/bs/s5_handover": {
+      "wer": 0.4166666666666667,
+      "asr": "Bitte sage sie mir kein Versicherte-Numere. Ich verbinde sie mit Ehre-Beraterin.",
+      "input": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin."
+    },
+    "elevenlabs-v3/be/s1_order": {
+      "wer": 0.8,
+      "asr": "Zuerst zahlt dir die Franchise und nur 10% sollst du behalten.",
+      "input": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut."
+    },
+    "elevenlabs-v3/be/s2_calc": {
+      "wer": 0.5,
+      "asr": "Wäre Rechnig für 1.000 Franken, U 300 Franken, Franchise zahle dir 370 Franken.",
+      "input": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke."
+    },
+    "elevenlabs-v3/be/s3_clarify": {
+      "wer": 0.2857142857142857,
+      "asr": "Wie hoch ist euer Franchise? Und wie viel habt ihr das Jahr schon bezahlt?",
+      "input": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?"
+    },
+    "elevenlabs-v3/be/s4_no_advice": {
+      "wer": 0.4,
+      "asr": "Ich empfehle keine persönliche Franchise, aber ich erkläre nicht gerne, worauf es handelt.",
+      "input": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt."
+    },
+    "elevenlabs-v3/be/s5_handover": {
+      "wer": 0.5833333333333334,
+      "asr": "Bitte sägelt dir mir die versicherte Nummer. Ich verbinde Nech mit ihrer Beraterin.",
+      "input": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin."
+    },
+    "elevenlabs-v3/vs/s1_order": {
+      "wer": 0.7,
+      "asr": "Zerstzahl und Irrt Franchise und den Noze Prozent Selbstbehalt.",
+      "input": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt."
+    },
+    "elevenlabs-v3/vs/s2_calc": {
+      "wer": 0.5,
+      "asr": "Benerechnig war 1000 Franken und 300 Franken Franchisezahl und ihr 370 Franken.",
+      "input": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä."
+    },
+    "elevenlabs-v3/vs/s3_clarify": {
+      "wer": 0.21428571428571427,
+      "asr": "Wie hoch ist EWI Franchise und wie viel habt ihr dieses Jahr schon bezahlt?",
+      "input": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?"
+    },
+    "elevenlabs-v3/vs/s4_no_advice": {
+      "wer": 0.5333333333333333,
+      "asr": "Ich empfehle keine persönliche Franchise, aber ich erkläre, was es an Bedingungen gibt.",
+      "input": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt."
+    },
+    "elevenlabs-v3/vs/s5_handover": {
+      "wer": 0.4166666666666667,
+      "asr": "Bitte seht mir keine Versicherungsnummer. Ich verbinde Eve mit ihrer Beraterin.",
+      "input": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin."
+    },
+    "elevenlabs-v3/lu/s1_order": {
+      "wer": 0.5,
+      "asr": "Zerst zahlt sie die Franchise und dann noch 10% Selbstbehalt.",
+      "input": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt."
+    },
+    "elevenlabs-v3/lu/s2_calc": {
+      "wer": 0.21428571428571427,
+      "asr": "Binäre Rechnung von 1'000 Franken und 300 Franken Franchise zahlt Sie 370 Franken.",
+      "input": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke."
+    },
+    "elevenlabs-v3/lu/s3_clarify": {
+      "wer": 0.2857142857142857,
+      "asr": "Wie hoch ist ihr die Franchise und wie viel haben sie das Jahr schon gezahlt?",
+      "input": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?"
+    },
+    "elevenlabs-v3/lu/s4_no_advice": {
+      "wer": 0.2,
+      "asr": "Ich scha' Ihnen keine persönliche Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es geht.",
+      "input": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt."
+    },
+    "elevenlabs-v3/lu/s5_handover": {
+      "wer": 0.5,
+      "asr": "Bitte säge sie Markay versicherten Numere. Ich verbinde sie mit Ehreberotterin.",
+      "input": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin."
+    },
+    "elevenlabs-v4/bs/s1_order": {
+      "wer": 0.4,
+      "asr": "Zuerst zahlst du die Franchise und danach noch 10% Selbstbehalt.",
+      "input": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt."
+    },
+    "elevenlabs-v4/bs/s2_calc": {
+      "wer": 0.2857142857142857,
+      "asr": "Bei einer Rechnung von 1'000 Fr. und 300 Fr. Franchise zahlen Sie 370 Fr.",
+      "input": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge."
+    },
+    "elevenlabs-v4/bs/s3_clarify": {
+      "wer": 0.0,
+      "asr": "Wie hoch ist Ihre Franchise? Und wie viel haben Sie dieses Jahr schon bezahlt?",
+      "input": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?"
+    },
+    "elevenlabs-v4/bs/s4_no_advice": {
+      "wer": 0.06666666666666667,
+      "asr": "Ich kann Ihnen keine persönliche Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es ankommt.",
+      "input": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt."
+    },
+    "elevenlabs-v4/bs/s5_handover": {
+      "wer": 0.25,
+      "asr": "Bitte sage mir keine Versicherungsnummer. Ich verbinde Sie mit einer Beraterin.",
+      "input": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin."
+    },
+    "elevenlabs-v4/be/s1_order": {
+      "wer": 0.7,
+      "asr": "Zuerst zahlt ihr die Franchise und bekommt dann noch 10% selbst.",
+      "input": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut."
+    },
+    "elevenlabs-v4/be/s2_calc": {
+      "wer": 0.14285714285714285,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchise zahlt ihr 370 Franken.",
+      "input": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke."
+    },
+    "elevenlabs-v4/be/s3_clarify": {
+      "wer": 0.21428571428571427,
+      "asr": "Wie hoch ist euer Franchise? Und wie viel habt ihr dieses Jahr schon bezahlt?",
+      "input": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?"
+    },
+    "elevenlabs-v4/be/s4_no_advice": {
+      "wer": 0.2,
+      "asr": "Ich kann keine persönliche Franchise empfehlen, aber ich erkläre gerne, worauf es ankommt.",
+      "input": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt."
+    },
+    "elevenlabs-v4/be/s5_handover": {
+      "wer": 0.3333333333333333,
+      "asr": "Bitte sagt mir keine Versicherungsnummer. Ich verbinde euch mit einer Beraterin.",
+      "input": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin."
+    },
+    "elevenlabs-v4/vs/s1_order": {
+      "wer": 0.6,
+      "asr": "Zuerst zahl- und irrt-Franchise und danach 10% Selbstbehalt.",
+      "input": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt."
+    },
+    "elevenlabs-v4/vs/s2_calc": {
+      "wer": 0.21428571428571427,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchise-Zahl und ihr 370 Franken.",
+      "input": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä."
+    },
+    "elevenlabs-v4/vs/s3_clarify": {
+      "wer": 0.2857142857142857,
+      "asr": "Wie hoch ist die EV franchise? Und wie viel habt ihr dieses Jahr schon bezahlt?",
+      "input": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?"
+    },
+    "elevenlabs-v4/vs/s4_no_advice": {
+      "wer": 0.2,
+      "asr": "Ich kann euch keine persönliche Franchise empfehlen. Aber ich erkläre euch gerne, worauf es ankommt.",
+      "input": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt."
+    },
+    "elevenlabs-v4/vs/s5_handover": {
+      "wer": 0.25,
+      "asr": "Bitte sag mir keine Versichertennummer. Ich verbinde Eve mit einer Beraterin.",
+      "input": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin."
+    },
+    "elevenlabs-v4/lu/s1_order": {
+      "wer": 0.5,
+      "asr": "Zuerst zahlst du die Franchise und danach 10% Selbstbehalt.",
+      "input": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt."
+    },
+    "elevenlabs-v4/lu/s2_calc": {
+      "wer": 0.07142857142857142,
+      "asr": "Bei einer Rechnung von 1'000 Franken und 300 Franken Franchise zahlen Sie 370 Franken.",
+      "input": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke."
+    },
+    "elevenlabs-v4/lu/s3_clarify": {
+      "wer": 0.0,
+      "asr": "Wie hoch ist Ihre Franchise und wie viel haben Sie dieses Jahr schon bezahlt?",
+      "input": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?"
+    },
+    "elevenlabs-v4/lu/s4_no_advice": {
+      "wer": 0.2,
+      "asr": "Ich habe Ihnen keine persönliche Franchise empfehlen, aber ich erkläre Ihnen gerne, worauf es hängt.",
+      "input": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt."
+    },
+    "elevenlabs-v4/lu/s5_handover": {
+      "wer": 0.16666666666666666,
+      "asr": "Bitte sagen Sie mir keine Versicherungsnummer. Ich verbinde Sie mit einer Beraterin.",
+      "input": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin."
+    }
+  }
+}

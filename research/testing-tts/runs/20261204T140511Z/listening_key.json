@@ -1,0 +1,502 @@
+{
+  "c01": {
+    "system": "piper-lex",
+    "clip": "bs/s5_handover",
+    "file": "audio/piper-lex/bs/s5_handover.wav"
+  },
+  "c02": {
+    "system": "piper-lex",
+    "clip": "lu/s1_order",
+    "file": "audio/piper-lex/lu/s1_order.wav"
+  },
+  "c03": {
+    "system": "piper-lex",
+    "clip": "lu/s3_clarify",
+    "file": "audio/piper-lex/lu/s3_clarify.wav"
+  },
+  "c04": {
+    "system": "piper",
+    "clip": "be/s2_calc",
+    "file": "audio/piper/be/s2_calc.wav"
+  },
+  "c05": {
+    "system": "elevenlabs-v4",
+    "clip": "bs/s1_order",
+    "file": "audio/elevenlabs-v4/bs/s1_order.wav"
+  },
+  "c06": {
+    "system": "piper",
+    "clip": "be/s4_no_advice",
+    "file": "audio/piper/be/s4_no_advice.wav"
+  },
+  "c07": {
+    "system": "elevenlabs-v3",
+    "clip": "lu/s1_order",
+    "file": "audio/elevenlabs-v3/lu/s1_order.wav"
+  },
+  "c08": {
+    "system": "piper-lex",
+    "clip": "lu/s2_calc",
+    "file": "audio/piper-lex/lu/s2_calc.wav"
+  },
+  "c09": {
+    "system": "piper-lex",
+    "clip": "bs/s4_no_advice",
+    "file": "audio/piper-lex/bs/s4_no_advice.wav"
+  },
+  "c10": {
+    "system": "piper",
+    "clip": "vs/s2_calc",
+    "file": "audio/piper/vs/s2_calc.wav"
+  },
+  "c11": {
+    "system": "elevenlabs-v3",
+    "clip": "be/s3_clarify",
+    "file": "audio/elevenlabs-v3/be/s3_clarify.wav"
+  },
+  "c12": {
+    "system": "elevenlabs-v2",
+    "clip": "bs/s5_handover",
+    "file": "audio/elevenlabs-v2/bs/s5_handover.wav"
+  },
+  "c13": {
+    "system": "elevenlabs-v4",
+    "clip": "lu/s4_no_advice",
+    "file": "audio/elevenlabs-v4/lu/s4_no_advice.wav"
+  },
+  "c14": {
+    "system": "elevenlabs-v2",
+    "clip": "be/s4_no_advice",
+    "file": "audio/elevenlabs-v2/be/s4_no_advice.wav"
+  },
+  "c15": {
+    "system": "elevenlabs-v4",
+    "clip": "bs/s3_clarify",
+    "file": "audio/elevenlabs-v4/bs/s3_clarify.wav"
+  },
+  "c16": {
+    "system": "elevenlabs-v4",
+    "clip": "vs/s3_clarify",
+    "file": "audio/elevenlabs-v4/vs/s3_clarify.wav"
+  },
+  "c17": {
+    "system": "elevenlabs-v3",
+    "clip": "bs/s5_handover",
+    "file": "audio/elevenlabs-v3/bs/s5_handover.wav"
+  },
+  "c18": {
+    "system": "piper-lex",
+    "clip": "be/s1_order",
+    "file": "audio/piper-lex/be/s1_order.wav"
+  },
+  "c19": {
+    "system": "piper",
+    "clip": "lu/s1_order",
+    "file": "audio/piper/lu/s1_order.wav"
+  },
+  "c20": {
+    "system": "piper",
+    "clip": "be/s3_clarify",
+    "file": "audio/piper/be/s3_clarify.wav"
+  },
+  "c21": {
+    "system": "piper",
+    "clip": "vs/s3_clarify",
+    "file": "audio/piper/vs/s3_clarify.wav"
+  },
+  "c22": {
+    "system": "piper-lex",
+    "clip": "be/s3_clarify",
+    "file": "audio/piper-lex/be/s3_clarify.wav"
+  },
+  "c23": {
+    "system": "elevenlabs-v2",
+    "clip": "lu/s3_clarify",
+    "file": "audio/elevenlabs-v2/lu/s3_clarify.wav"
+  },
+  "c24": {
+    "system": "elevenlabs-v2",
+    "clip": "lu/s4_no_advice",
+    "file": "audio/elevenlabs-v2/lu/s4_no_advice.wav"
+  },
+  "c25": {
+    "system": "elevenlabs-v3",
+    "clip": "bs/s3_clarify",
+    "file": "audio/elevenlabs-v3/bs/s3_clarify.wav"
+  },
+  "c26": {
+    "system": "elevenlabs-v2",
+    "clip": "vs/s3_clarify",
+    "file": "audio/elevenlabs-v2/vs/s3_clarify.wav"
+  },
+  "c27": {
+    "system": "elevenlabs-v4",
+    "clip": "be/s2_calc",
+    "file": "audio/elevenlabs-v4/be/s2_calc.wav"
+  },
+  "c28": {
+    "system": "elevenlabs-v2",
+    "clip": "lu/s5_handover",
+    "file": "audio/elevenlabs-v2/lu/s5_handover.wav"
+  },
+  "c29": {
+    "system": "elevenlabs-v3",
+    "clip": "vs/s5_handover",
+    "file": "audio/elevenlabs-v3/vs/s5_handover.wav"
+  },
+  "c30": {
+    "system": "elevenlabs-v4",
+    "clip": "vs/s2_calc",
+    "file": "audio/elevenlabs-v4/vs/s2_calc.wav"
+  },
+  "c31": {
+    "system": "piper",
+    "clip": "bs/s4_no_advice",
+    "file": "audio/piper/bs/s4_no_advice.wav"
+  },
+  "c32": {
+    "system": "elevenlabs-v3",
+    "clip": "vs/s3_clarify",
+    "file": "audio/elevenlabs-v3/vs/s3_clarify.wav"
+  },
+  "c33": {
+    "system": "piper-lex",
+    "clip": "bs/s1_order",
+    "file": "audio/piper-lex/bs/s1_order.wav"
+  },
+  "c34": {
+    "system": "elevenlabs-v4",
+    "clip": "be/s1_order",
+    "file": "audio/elevenlabs-v4/be/s1_order.wav"
+  },
+  "c35": {
+    "system": "elevenlabs-v3",
+    "clip": "bs/s4_no_advice",
+    "file": "audio/elevenlabs-v3/bs/s4_no_advice.wav"
+  },
+  "c36": {
+    "system": "elevenlabs-v3",
+    "clip": "lu/s2_calc",
+    "file": "audio/elevenlabs-v3/lu/s2_calc.wav"
+  },
+  "c37": {
+    "system": "piper",
+    "clip": "lu/s2_calc",
+    "file": "audio/piper/lu/s2_calc.wav"
+  },
+  "c38": {
+    "system": "elevenlabs-v4",
+    "clip": "vs/s5_handover",
+    "file": "audio/elevenlabs-v4/vs/s5_handover.wav"
+  },
+  "c39": {
+    "system": "piper-lex",
+    "clip": "vs/s4_no_advice",
+    "file": "audio/piper-lex/vs/s4_no_advice.wav"
+  },
+  "c40": {
+    "system": "elevenlabs-v2",
+    "clip": "be/s1_order",
+    "file": "audio/elevenlabs-v2/be/s1_order.wav"
+  },
+  "c41": {
+    "system": "elevenlabs-v3",
+    "clip": "bs/s1_order",
+    "file": "audio/elevenlabs-v3/bs/s1_order.wav"
+  },
+  "c42": {
+    "system": "piper-lex",
+    "clip": "bs/s2_calc",
+    "file": "audio/piper-lex/bs/s2_calc.wav"
+  },
+  "c43": {
+    "system": "piper-lex",
+    "clip": "lu/s4_no_advice",
+    "file": "audio/piper-lex/lu/s4_no_advice.wav"
+  },
+  "c44": {
+    "system": "piper",
+    "clip": "bs/s2_calc",
+    "file": "audio/piper/bs/s2_calc.wav"
+  },
+  "c45": {
+    "system": "piper-lex",
+    "clip": "vs/s3_clarify",
+    "file": "audio/piper-lex/vs/s3_clarify.wav"
+  },
+  "c46": {
+    "system": "elevenlabs-v4",
+    "clip": "be/s3_clarify",
+    "file": "audio/elevenlabs-v4/be/s3_clarify.wav"
+  },
+  "c47": {
+    "system": "elevenlabs-v3",
+    "clip": "vs/s1_order",
+    "file": "audio/elevenlabs-v3/vs/s1_order.wav"
+  },
+  "c48": {
+    "system": "piper",
+    "clip": "bs/s5_handover",
+    "file": "audio/piper/bs/s5_handover.wav"
+  },
+  "c49": {
+    "system": "elevenlabs-v4",
+    "clip": "vs/s1_order",
+    "file": "audio/elevenlabs-v4/vs/s1_order.wav"
+  },
+  "c50": {
+    "system": "elevenlabs-v2",
+    "clip": "bs/s1_order",
+    "file": "audio/elevenlabs-v2/bs/s1_order.wav"
+  },
+  "c51": {
+    "system": "elevenlabs-v2",
+    "clip": "vs/s1_order",
+    "file": "audio/elevenlabs-v2/vs/s1_order.wav"
+  },
+  "c52": {
+    "system": "elevenlabs-v2",
+    "clip": "vs/s2_calc",
+    "file": "audio/elevenlabs-v2/vs/s2_calc.wav"
+  },
+  "c53": {
+    "system": "elevenlabs-v4",
+    "clip": "bs/s4_no_advice",
+    "file": "audio/elevenlabs-v4/bs/s4_no_advice.wav"
+  },
+  "c54": {
+    "system": "piper",
+    "clip": "bs/s1_order",
+    "file": "audio/piper/bs/s1_order.wav"
+  },
+  "c55": {
+    "system": "elevenlabs-v3",
+    "clip": "lu/s3_clarify",
+    "file": "audio/elevenlabs-v3/lu/s3_clarify.wav"
+  },
+  "c56": {
+    "system": "elevenlabs-v4",
+    "clip": "lu/s3_clarify",
+    "file": "audio/elevenlabs-v4/lu/s3_clarify.wav"
+  },
+  "c57": {
+    "system": "piper",
+    "clip": "be/s5_handover",
+    "file": "audio/piper/be/s5_handover.wav"
+  },
+  "c58": {
+    "system": "piper-lex",
+    "clip": "bs/s3_clarify",
+    "file": "audio/piper-lex/bs/s3_clarify.wav"
+  },
+  "c59": {
+    "system": "elevenlabs-v4",
+    "clip": "bs/s5_handover",
+    "file": "audio/elevenlabs-v4/bs/s5_handover.wav"
+  },
+  "c60": {
+    "system": "elevenlabs-v2",
+    "clip": "lu/s1_order",
+    "file": "audio/elevenlabs-v2/lu/s1_order.wav"
+  },
+  "c61": {
+    "system": "elevenlabs-v2",
+    "clip": "be/s5_handover",
+    "file": "audio/elevenlabs-v2/be/s5_handover.wav"
+  },
+  "c62": {
+    "system": "piper-lex",
+    "clip": "be/s2_calc",
+    "file": "audio/piper-lex/be/s2_calc.wav"
+  },
+  "c63": {
+    "system": "elevenlabs-v2",
+    "clip": "be/s2_calc",
+    "file": "audio/elevenlabs-v2/be/s2_calc.wav"
+  },
+  "c64": {
+    "system": "elevenlabs-v4",
+    "clip": "be/s5_handover",
+    "file": "audio/elevenlabs-v4/be/s5_handover.wav"
+  },
+  "c65": {
+    "system": "elevenlabs-v3",
+    "clip": "vs/s2_calc",
+    "file": "audio/elevenlabs-v3/vs/s2_calc.wav"
+  },
+  "c66": {
+    "system": "elevenlabs-v3",
+    "clip": "bs/s2_calc",
+    "file": "audio/elevenlabs-v3/bs/s2_calc.wav"
+  },
+  "c67": {
+    "system": "elevenlabs-v4",
+    "clip": "bs/s2_calc",
+    "file": "audio/elevenlabs-v4/bs/s2_calc.wav"
+  },
+  "c68": {
+    "system": "elevenlabs-v3",
+    "clip": "vs/s4_no_advice",
+    "file": "audio/elevenlabs-v3/vs/s4_no_advice.wav"
+  },
+  "c69": {
+    "system": "piper-lex",
+    "clip": "be/s5_handover",
+    "file": "audio/piper-lex/be/s5_handover.wav"
+  },
+  "c70": {
+    "system": "elevenlabs-v2",
+    "clip": "lu/s2_calc",
+    "file": "audio/elevenlabs-v2/lu/s2_calc.wav"
+  },
+  "c71": {
+    "system": "elevenlabs-v2",
+    "clip": "bs/s3_clarify",
+    "file": "audio/elevenlabs-v2/bs/s3_clarify.wav"
+  },
+  "c72": {
+    "system": "elevenlabs-v4",
+    "clip": "lu/s2_calc",
+    "file": "audio/elevenlabs-v4/lu/s2_calc.wav"
+  },
+  "c73": {
+    "system": "elevenlabs-v3",
+    "clip": "be/s4_no_advice",
+    "file": "audio/elevenlabs-v3/be/s4_no_advice.wav"
+  },
+  "c74": {
+    "system": "elevenlabs-v4",
+    "clip": "lu/s5_handover",
+    "file": "audio/elevenlabs-v4/lu/s5_handover.wav"
+  },
+  "c75": {
+    "system": "elevenlabs-v3",
+    "clip": "be/s5_handover",
+    "file": "audio/elevenlabs-v3/be/s5_handover.wav"
+  },
+  "c76": {
+    "system": "piper-lex",
+    "clip": "lu/s5_handover",
+    "file": "audio/piper-lex/lu/s5_handover.wav"
+  },
+  "c77": {
+    "system": "piper-lex",
+    "clip": "vs/s5_handover",
+    "file": "audio/piper-lex/vs/s5_handover.wav"
+  },
+  "c78": {
+    "system": "piper-lex",
+    "clip": "vs/s2_calc",
+    "file": "audio/piper-lex/vs/s2_calc.wav"
+  },
+  "c79": {
+    "system": "elevenlabs-v2",
+    "clip": "vs/s5_handover",
+    "file": "audio/elevenlabs-v2/vs/s5_handover.wav"
+  },
+  "c80": {
+    "system": "elevenlabs-v2",
+    "clip": "bs/s2_calc",
+    "file": "audio/elevenlabs-v2/bs/s2_calc.wav"
+  },
+  "c81": {
+    "system": "elevenlabs-v3",
+    "clip": "be/s1_order",
+    "file": "audio/elevenlabs-v3/be/s1_order.wav"
+  },
+  "c82": {
+    "system": "elevenlabs-v3",
+    "clip": "lu/s4_no_advice",
+    "file": "audio/elevenlabs-v3/lu/s4_no_advice.wav"
+  },
+  "c83": {
+    "system": "elevenlabs-v4",
+    "clip": "be/s4_no_advice",
+    "file": "audio/elevenlabs-v4/be/s4_no_advice.wav"
+  },
+  "c84": {
+    "system": "piper",
+    "clip": "vs/s4_no_advice",
+    "file": "audio/piper/vs/s4_no_advice.wav"
+  },
+  "c85": {
+    "system": "piper",
+    "clip": "vs/s1_order",
+    "file": "audio/piper/vs/s1_order.wav"
+  },
+  "c86": {
+    "system": "elevenlabs-v4",
+    "clip": "lu/s1_order",
+    "file": "audio/elevenlabs-v4/lu/s1_order.wav"
+  },
+  "c87": {
+    "system": "elevenlabs-v4",
+    "clip": "vs/s4_no_advice",
+    "file": "audio/elevenlabs-v4/vs/s4_no_advice.wav"
+  },
+  "c88": {
+    "system": "piper-lex",
+    "clip": "vs/s1_order",
+    "file": "audio/piper-lex/vs/s1_order.wav"
+  },
+  "c89": {
+    "system": "piper",
+    "clip": "be/s1_order",
+    "file": "audio/piper/be/s1_order.wav"
+  },
+  "c90": {
+    "system": "elevenlabs-v3",
+    "clip": "lu/s5_handover",
+    "file": "audio/elevenlabs-v3/lu/s5_handover.wav"
+  },
+  "c91": {
+    "system": "piper",
+    "clip": "lu/s5_handover",
+    "file": "audio/piper/lu/s5_handover.wav"
+  },
+  "c92": {
+    "system": "piper",
+    "clip": "bs/s3_clarify",
+    "file": "audio/piper/bs/s3_clarify.wav"
+  },
+  "c93": {
+    "system": "piper",
+    "clip": "lu/s4_no_advice",
+    "file": "audio/piper/lu/s4_no_advice.wav"
+  },
+  "c94": {
+    "system": "piper",
+    "clip": "lu/s3_clarify",
+    "file": "audio/piper/lu/s3_clarify.wav"
+  },
+  "c95": {
+    "system": "piper-lex",
+    "clip": "be/s4_no_advice",
+    "file": "audio/piper-lex/be/s4_no_advice.wav"
+  },
+  "c96": {
+    "system": "elevenlabs-v3",
+    "clip": "be/s2_calc",
+    "file": "audio/elevenlabs-v3/be/s2_calc.wav"
+  },
+  "c97": {
+    "system": "piper",
+    "clip": "vs/s5_handover",
+    "file": "audio/piper/vs/s5_handover.wav"
+  },
+  "c98": {
+    "system": "elevenlabs-v2",
+    "clip": "bs/s4_no_advice",
+    "file": "audio/elevenlabs-v2/bs/s4_no_advice.wav"
+  },
+  "c99": {
+    "system": "elevenlabs-v2",
+    "clip": "be/s3_clarify",
+    "file": "audio/elevenlabs-v2/be/s3_clarify.wav"
+  },
+  "c100": {
+    "system": "elevenlabs-v2",
+    "clip": "vs/s4_no_advice",
+    "file": "audio/elevenlabs-v2/vs/s4_no_advice.wav"
+  }
+}

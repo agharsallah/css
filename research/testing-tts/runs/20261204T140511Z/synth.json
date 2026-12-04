@@ -1,0 +1,612 @@
+{
+  "piper": {
+    "bs/s1_order": {
+      "text": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 0.38,
+      "audio_seconds": 4.02,
+      "file": "audio/piper/bs/s1_order.wav"
+    },
+    "bs/s2_calc": {
+      "text": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge.",
+      "seconds": 0.17,
+      "audio_seconds": 5.94,
+      "file": "audio/piper/bs/s2_calc.wav"
+    },
+    "bs/s3_clarify": {
+      "text": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?",
+      "seconds": 0.11,
+      "audio_seconds": 3.67,
+      "file": "audio/piper/bs/s3_clarify.wav"
+    },
+    "bs/s4_no_advice": {
+      "text": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt.",
+      "seconds": 0.14,
+      "audio_seconds": 5.54,
+      "file": "audio/piper/bs/s4_no_advice.wav"
+    },
+    "bs/s5_handover": {
+      "text": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin.",
+      "seconds": 0.13,
+      "audio_seconds": 4.28,
+      "file": "audio/piper/bs/s5_handover.wav"
+    },
+    "be/s1_order": {
+      "text": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+      "seconds": 0.13,
+      "audio_seconds": 4.1,
+      "file": "audio/piper/be/s1_order.wav"
+    },
+    "be/s2_calc": {
+      "text": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke.",
+      "seconds": 0.18,
+      "audio_seconds": 6.19,
+      "file": "audio/piper/be/s2_calc.wav"
+    },
+    "be/s3_clarify": {
+      "text": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?",
+      "seconds": 0.11,
+      "audio_seconds": 3.8,
+      "file": "audio/piper/be/s3_clarify.wav"
+    },
+    "be/s4_no_advice": {
+      "text": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt.",
+      "seconds": 0.14,
+      "audio_seconds": 5.05,
+      "file": "audio/piper/be/s4_no_advice.wav"
+    },
+    "be/s5_handover": {
+      "text": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin.",
+      "seconds": 0.13,
+      "audio_seconds": 4.19,
+      "file": "audio/piper/be/s5_handover.wav"
+    },
+    "vs/s1_order": {
+      "text": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt.",
+      "seconds": 0.13,
+      "audio_seconds": 4.05,
+      "file": "audio/piper/vs/s1_order.wav"
+    },
+    "vs/s2_calc": {
+      "text": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä.",
+      "seconds": 0.21,
+      "audio_seconds": 7.53,
+      "file": "audio/piper/vs/s2_calc.wav"
+    },
+    "vs/s3_clarify": {
+      "text": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?",
+      "seconds": 0.1,
+      "audio_seconds": 3.49,
+      "file": "audio/piper/vs/s3_clarify.wav"
+    },
+    "vs/s4_no_advice": {
+      "text": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt.",
+      "seconds": 0.15,
+      "audio_seconds": 5.24,
+      "file": "audio/piper/vs/s4_no_advice.wav"
+    },
+    "vs/s5_handover": {
+      "text": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin.",
+      "seconds": 0.13,
+      "audio_seconds": 4.31,
+      "file": "audio/piper/vs/s5_handover.wav"
+    },
+    "lu/s1_order": {
+      "text": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 0.11,
+      "audio_seconds": 3.09,
+      "file": "audio/piper/lu/s1_order.wav"
+    },
+    "lu/s2_calc": {
+      "text": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke.",
+      "seconds": 0.15,
+      "audio_seconds": 5.43,
+      "file": "audio/piper/lu/s2_calc.wav"
+    },
+    "lu/s3_clarify": {
+      "text": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?",
+      "seconds": 0.09,
+      "audio_seconds": 2.68,
+      "file": "audio/piper/lu/s3_clarify.wav"
+    },
+    "lu/s4_no_advice": {
+      "text": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt.",
+      "seconds": 0.12,
+      "audio_seconds": 4.32,
+      "file": "audio/piper/lu/s4_no_advice.wav"
+    },
+    "lu/s5_handover": {
+      "text": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin.",
+      "seconds": 0.12,
+      "audio_seconds": 3.76,
+      "file": "audio/piper/lu/s5_handover.wav"
+    }
+  },
+  "piper-lex": {
+    "bs/s1_order": {
+      "text": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 0.18,
+      "audio_seconds": 3.94,
+      "file": "audio/piper-lex/bs/s1_order.wav"
+    },
+    "bs/s2_calc": {
+      "text": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge.",
+      "seconds": 0.17,
+      "audio_seconds": 5.9,
+      "file": "audio/piper-lex/bs/s2_calc.wav"
+    },
+    "bs/s3_clarify": {
+      "text": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?",
+      "seconds": 0.11,
+      "audio_seconds": 3.56,
+      "file": "audio/piper-lex/bs/s3_clarify.wav"
+    },
+    "bs/s4_no_advice": {
+      "text": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt.",
+      "seconds": 0.15,
+      "audio_seconds": 5.64,
+      "file": "audio/piper-lex/bs/s4_no_advice.wav"
+    },
+    "bs/s5_handover": {
+      "text": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin.",
+      "seconds": 0.13,
+      "audio_seconds": 4.38,
+      "file": "audio/piper-lex/bs/s5_handover.wav"
+    },
+    "be/s1_order": {
+      "text": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+      "seconds": 0.13,
+      "audio_seconds": 4.16,
+      "file": "audio/piper-lex/be/s1_order.wav"
+    },
+    "be/s2_calc": {
+      "text": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke.",
+      "seconds": 0.18,
+      "audio_seconds": 6.15,
+      "file": "audio/piper-lex/be/s2_calc.wav"
+    },
+    "be/s3_clarify": {
+      "text": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?",
+      "seconds": 0.11,
+      "audio_seconds": 3.83,
+      "file": "audio/piper-lex/be/s3_clarify.wav"
+    },
+    "be/s4_no_advice": {
+      "text": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt.",
+      "seconds": 0.14,
+      "audio_seconds": 5.11,
+      "file": "audio/piper-lex/be/s4_no_advice.wav"
+    },
+    "be/s5_handover": {
+      "text": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin.",
+      "seconds": 0.13,
+      "audio_seconds": 4.33,
+      "file": "audio/piper-lex/be/s5_handover.wav"
+    },
+    "vs/s1_order": {
+      "text": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt.",
+      "seconds": 0.18,
+      "audio_seconds": 4.33,
+      "file": "audio/piper-lex/vs/s1_order.wav"
+    },
+    "vs/s2_calc": {
+      "text": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä.",
+      "seconds": 0.19,
+      "audio_seconds": 6.71,
+      "file": "audio/piper-lex/vs/s2_calc.wav"
+    },
+    "vs/s3_clarify": {
+      "text": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?",
+      "seconds": 0.11,
+      "audio_seconds": 3.9,
+      "file": "audio/piper-lex/vs/s3_clarify.wav"
+    },
+    "vs/s4_no_advice": {
+      "text": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt.",
+      "seconds": 0.14,
+      "audio_seconds": 5.26,
+      "file": "audio/piper-lex/vs/s4_no_advice.wav"
+    },
+    "vs/s5_handover": {
+      "text": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin.",
+      "seconds": 0.14,
+      "audio_seconds": 4.6,
+      "file": "audio/piper-lex/vs/s5_handover.wav"
+    },
+    "lu/s1_order": {
+      "text": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 0.1,
+      "audio_seconds": 2.98,
+      "file": "audio/piper-lex/lu/s1_order.wav"
+    },
+    "lu/s2_calc": {
+      "text": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke.",
+      "seconds": 0.15,
+      "audio_seconds": 5.11,
+      "file": "audio/piper-lex/lu/s2_calc.wav"
+    },
+    "lu/s3_clarify": {
+      "text": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?",
+      "seconds": 0.09,
+      "audio_seconds": 2.69,
+      "file": "audio/piper-lex/lu/s3_clarify.wav"
+    },
+    "lu/s4_no_advice": {
+      "text": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt.",
+      "seconds": 0.12,
+      "audio_seconds": 4.12,
+      "file": "audio/piper-lex/lu/s4_no_advice.wav"
+    },
+    "lu/s5_handover": {
+      "text": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin.",
+      "seconds": 0.12,
+      "audio_seconds": 3.59,
+      "file": "audio/piper-lex/lu/s5_handover.wav"
+    }
+  },
+  "elevenlabs-v2": {
+    "bs/s1_order": {
+      "text": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 10.06,
+      "audio_seconds": 8.92,
+      "file": "audio/elevenlabs-v2/bs/s1_order.wav"
+    },
+    "bs/s2_calc": {
+      "text": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge.",
+      "seconds": 1.13,
+      "audio_seconds": 8.13,
+      "file": "audio/elevenlabs-v2/bs/s2_calc.wav"
+    },
+    "bs/s3_clarify": {
+      "text": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?",
+      "seconds": 0.6,
+      "audio_seconds": 6.73,
+      "file": "audio/elevenlabs-v2/bs/s3_clarify.wav"
+    },
+    "bs/s4_no_advice": {
+      "text": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt.",
+      "seconds": 0.63,
+      "audio_seconds": 7.29,
+      "file": "audio/elevenlabs-v2/bs/s4_no_advice.wav"
+    },
+    "bs/s5_handover": {
+      "text": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin.",
+      "seconds": 0.56,
+      "audio_seconds": 5.11,
+      "file": "audio/elevenlabs-v2/bs/s5_handover.wav"
+    },
+    "be/s1_order": {
+      "text": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+      "seconds": 0.6,
+      "audio_seconds": 6.32,
+      "file": "audio/elevenlabs-v2/be/s1_order.wav"
+    },
+    "be/s2_calc": {
+      "text": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke.",
+      "seconds": 0.86,
+      "audio_seconds": 10.5,
+      "file": "audio/elevenlabs-v2/be/s2_calc.wav"
+    },
+    "be/s3_clarify": {
+      "text": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?",
+      "seconds": 0.53,
+      "audio_seconds": 5.34,
+      "file": "audio/elevenlabs-v2/be/s3_clarify.wav"
+    },
+    "be/s4_no_advice": {
+      "text": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt.",
+      "seconds": 1.13,
+      "audio_seconds": 9.89,
+      "file": "audio/elevenlabs-v2/be/s4_no_advice.wav"
+    },
+    "be/s5_handover": {
+      "text": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin.",
+      "seconds": 0.69,
+      "audio_seconds": 7.85,
+      "file": "audio/elevenlabs-v2/be/s5_handover.wav"
+    },
+    "vs/s1_order": {
+      "text": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt.",
+      "seconds": 0.61,
+      "audio_seconds": 6.5,
+      "file": "audio/elevenlabs-v2/vs/s1_order.wav"
+    },
+    "vs/s2_calc": {
+      "text": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä.",
+      "seconds": 0.78,
+      "audio_seconds": 10.26,
+      "file": "audio/elevenlabs-v2/vs/s2_calc.wav"
+    },
+    "vs/s3_clarify": {
+      "text": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?",
+      "seconds": 0.73,
+      "audio_seconds": 6.87,
+      "file": "audio/elevenlabs-v2/vs/s3_clarify.wav"
+    },
+    "vs/s4_no_advice": {
+      "text": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt.",
+      "seconds": 0.84,
+      "audio_seconds": 9.43,
+      "file": "audio/elevenlabs-v2/vs/s4_no_advice.wav"
+    },
+    "vs/s5_handover": {
+      "text": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin.",
+      "seconds": 0.63,
+      "audio_seconds": 7.71,
+      "file": "audio/elevenlabs-v2/vs/s5_handover.wav"
+    },
+    "lu/s1_order": {
+      "text": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 0.65,
+      "audio_seconds": 8.45,
+      "file": "audio/elevenlabs-v2/lu/s1_order.wav"
+    },
+    "lu/s2_calc": {
+      "text": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke.",
+      "seconds": 0.71,
+      "audio_seconds": 9.38,
+      "file": "audio/elevenlabs-v2/lu/s2_calc.wav"
+    },
+    "lu/s3_clarify": {
+      "text": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?",
+      "seconds": 0.59,
+      "audio_seconds": 6.27,
+      "file": "audio/elevenlabs-v2/lu/s3_clarify.wav"
+    },
+    "lu/s4_no_advice": {
+      "text": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt.",
+      "seconds": 0.63,
+      "audio_seconds": 7.24,
+      "file": "audio/elevenlabs-v2/lu/s4_no_advice.wav"
+    },
+    "lu/s5_handover": {
+      "text": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin.",
+      "seconds": 0.6,
+      "audio_seconds": 6.55,
+      "file": "audio/elevenlabs-v2/lu/s5_handover.wav"
+    }
+  },
+  "elevenlabs-v3": {
+    "bs/s1_order": {
+      "text": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 3.09,
+      "audio_seconds": 5.68,
+      "file": "audio/elevenlabs-v3/bs/s1_order.wav"
+    },
+    "bs/s2_calc": {
+      "text": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge.",
+      "seconds": 2.54,
+      "audio_seconds": 8.16,
+      "file": "audio/elevenlabs-v3/bs/s2_calc.wav"
+    },
+    "bs/s3_clarify": {
+      "text": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?",
+      "seconds": 1.96,
+      "audio_seconds": 4.72,
+      "file": "audio/elevenlabs-v3/bs/s3_clarify.wav"
+    },
+    "bs/s4_no_advice": {
+      "text": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt.",
+      "seconds": 2.63,
+      "audio_seconds": 6.64,
+      "file": "audio/elevenlabs-v3/bs/s4_no_advice.wav"
+    },
+    "bs/s5_handover": {
+      "text": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin.",
+      "seconds": 2.01,
+      "audio_seconds": 6.32,
+      "file": "audio/elevenlabs-v3/bs/s5_handover.wav"
+    },
+    "be/s1_order": {
+      "text": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+      "seconds": 1.71,
+      "audio_seconds": 5.52,
+      "file": "audio/elevenlabs-v3/be/s1_order.wav"
+    },
+    "be/s2_calc": {
+      "text": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke.",
+      "seconds": 2.99,
+      "audio_seconds": 7.12,
+      "file": "audio/elevenlabs-v3/be/s2_calc.wav"
+    },
+    "be/s3_clarify": {
+      "text": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?",
+      "seconds": 1.68,
+      "audio_seconds": 4.24,
+      "file": "audio/elevenlabs-v3/be/s3_clarify.wav"
+    },
+    "be/s4_no_advice": {
+      "text": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt.",
+      "seconds": 2.53,
+      "audio_seconds": 7.04,
+      "file": "audio/elevenlabs-v3/be/s4_no_advice.wav"
+    },
+    "be/s5_handover": {
+      "text": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin.",
+      "seconds": 2.49,
+      "audio_seconds": 7.84,
+      "file": "audio/elevenlabs-v3/be/s5_handover.wav"
+    },
+    "vs/s1_order": {
+      "text": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt.",
+      "seconds": 2.28,
+      "audio_seconds": 5.76,
+      "file": "audio/elevenlabs-v3/vs/s1_order.wav"
+    },
+    "vs/s2_calc": {
+      "text": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä.",
+      "seconds": 2.6,
+      "audio_seconds": 8.0,
+      "file": "audio/elevenlabs-v3/vs/s2_calc.wav"
+    },
+    "vs/s3_clarify": {
+      "text": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?",
+      "seconds": 2.04,
+      "audio_seconds": 6.08,
+      "file": "audio/elevenlabs-v3/vs/s3_clarify.wav"
+    },
+    "vs/s4_no_advice": {
+      "text": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt.",
+      "seconds": 2.27,
+      "audio_seconds": 6.72,
+      "file": "audio/elevenlabs-v3/vs/s4_no_advice.wav"
+    },
+    "vs/s5_handover": {
+      "text": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin.",
+      "seconds": 2.56,
+      "audio_seconds": 8.0,
+      "file": "audio/elevenlabs-v3/vs/s5_handover.wav"
+    },
+    "lu/s1_order": {
+      "text": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 2.14,
+      "audio_seconds": 4.96,
+      "file": "audio/elevenlabs-v3/lu/s1_order.wav"
+    },
+    "lu/s2_calc": {
+      "text": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke.",
+      "seconds": 2.35,
+      "audio_seconds": 9.2,
+      "file": "audio/elevenlabs-v3/lu/s2_calc.wav"
+    },
+    "lu/s3_clarify": {
+      "text": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?",
+      "seconds": 1.85,
+      "audio_seconds": 4.56,
+      "file": "audio/elevenlabs-v3/lu/s3_clarify.wav"
+    },
+    "lu/s4_no_advice": {
+      "text": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt.",
+      "seconds": 2.67,
+      "audio_seconds": 9.28,
+      "file": "audio/elevenlabs-v3/lu/s4_no_advice.wav"
+    },
+    "lu/s5_handover": {
+      "text": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin.",
+      "seconds": 2.05,
+      "audio_seconds": 6.16,
+      "file": "audio/elevenlabs-v3/lu/s5_handover.wav"
+    }
+  },
+  "elevenlabs-v4": {
+    "bs/s1_order": {
+      "text": "Zerscht zahle Si d Franchise, und nochhär no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 2.13,
+      "audio_seconds": 5.12,
+      "file": "audio/elevenlabs-v4/bs/s1_order.wav"
+    },
+    "bs/s2_calc": {
+      "text": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge.",
+      "seconds": 2.46,
+      "audio_seconds": 7.76,
+      "file": "audio/elevenlabs-v4/bs/s2_calc.wav"
+    },
+    "bs/s3_clarify": {
+      "text": "Wie hoch isch Iri Franchise, und wie vyyl hän Si das Joor scho zahlt?",
+      "seconds": 1.83,
+      "audio_seconds": 5.04,
+      "file": "audio/elevenlabs-v4/bs/s3_clarify.wav"
+    },
+    "bs/s4_no_advice": {
+      "text": "Ich ka Ihne kei persönligi Franchise empfähle, aber ich erklär Ihne gärn, uff was es aakunnt.",
+      "seconds": 1.98,
+      "audio_seconds": 6.56,
+      "file": "audio/elevenlabs-v4/bs/s4_no_advice.wav"
+    },
+    "bs/s5_handover": {
+      "text": "Bitte sage Si mir kei Versichertenummere. Ich verbind Si mit ere Beroterin.",
+      "seconds": 1.78,
+      "audio_seconds": 4.96,
+      "file": "audio/elevenlabs-v4/bs/s5_handover.wav"
+    },
+    "be/s1_order": {
+      "text": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+      "seconds": 1.87,
+      "audio_seconds": 4.96,
+      "file": "audio/elevenlabs-v4/be/s1_order.wav"
+    },
+    "be/s2_calc": {
+      "text": "Bi re Rächnig vo 1000 Franke u 300 Franke Franchise zahlet Dir 370 Franke.",
+      "seconds": 2.99,
+      "audio_seconds": 7.92,
+      "file": "audio/elevenlabs-v4/be/s2_calc.wav"
+    },
+    "be/s3_clarify": {
+      "text": "Wi höch isch Eui Franchise, u wi viu heit Dir das Jahr scho zahlt?",
+      "seconds": 1.62,
+      "audio_seconds": 4.56,
+      "file": "audio/elevenlabs-v4/be/s3_clarify.wav"
+    },
+    "be/s4_no_advice": {
+      "text": "I cha Nech ke persönlechi Franchise empfähle, aber i erkläre Nech gärn, uf was es aachunnt.",
+      "seconds": 2.15,
+      "audio_seconds": 6.48,
+      "file": "audio/elevenlabs-v4/be/s4_no_advice.wav"
+    },
+    "be/s5_handover": {
+      "text": "Bitte säget Dir mir ke Versichertenummere. I verbinde Nech mit ere Beraterin.",
+      "seconds": 2.03,
+      "audio_seconds": 5.52,
+      "file": "audio/elevenlabs-v4/be/s5_handover.wav"
+    },
+    "vs/s1_order": {
+      "text": "Zeerscht zahlunt Ier d Franchise, und de no zä Prozänt Selbschtbehalt.",
+      "seconds": 1.99,
+      "audio_seconds": 5.28,
+      "file": "audio/elevenlabs-v4/vs/s1_order.wav"
+    },
+    "vs/s2_calc": {
+      "text": "Bi ner Rächnig va 1000 Frankä und 300 Frankä Franchise zahlunt Ier 370 Frankä.",
+      "seconds": 2.88,
+      "audio_seconds": 8.0,
+      "file": "audio/elevenlabs-v4/vs/s2_calc.wav"
+    },
+    "vs/s3_clarify": {
+      "text": "Wie hoch ischt Ewwi Franchise, und wie vil heit Ier dis Jaar schoo zahlt?",
+      "seconds": 1.84,
+      "audio_seconds": 5.2,
+      "file": "audio/elevenlabs-v4/vs/s3_clarify.wav"
+    },
+    "vs/s4_no_advice": {
+      "text": "Ich cha ew kei persenlichi Franchise empfälu, aber ich erkläru ew gäru, uf was es achunnt.",
+      "seconds": 1.84,
+      "audio_seconds": 6.8,
+      "file": "audio/elevenlabs-v4/vs/s4_no_advice.wav"
+    },
+    "vs/s5_handover": {
+      "text": "Bitte sägit mier kei Versichertunummeru. Ich verbindu ew mit ere Beraterin.",
+      "seconds": 1.86,
+      "audio_seconds": 5.2,
+      "file": "audio/elevenlabs-v4/vs/s5_handover.wav"
+    },
+    "lu/s1_order": {
+      "text": "Zerscht zahled Sie d Franchise, und denn no zäh Prozänt Sälbschtbehalt.",
+      "seconds": 1.71,
+      "audio_seconds": 4.88,
+      "file": "audio/elevenlabs-v4/lu/s1_order.wav"
+    },
+    "lu/s2_calc": {
+      "text": "Bi nere Rächnig vo 1000 Franke und 300 Franke Franchise zahled Sie 370 Franke.",
+      "seconds": 2.28,
+      "audio_seconds": 7.44,
+      "file": "audio/elevenlabs-v4/lu/s2_calc.wav"
+    },
+    "lu/s3_clarify": {
+      "text": "Wie hööch isch Ihri Franchise, und wie vill händ Sie das Johr scho zahlt?",
+      "seconds": 1.85,
+      "audio_seconds": 4.72,
+      "file": "audio/elevenlabs-v4/lu/s3_clarify.wav"
+    },
+    "lu/s4_no_advice": {
+      "text": "Ich cha Ihne kei persönlechi Franchise empfähle, aber ich erkläre Ihne gärn, uf was es achunnt.",
+      "seconds": 2.06,
+      "audio_seconds": 6.72,
+      "file": "audio/elevenlabs-v4/lu/s4_no_advice.wav"
+    },
+    "lu/s5_handover": {
+      "text": "Bitte säged Sie mer kei Versichertenummere. Ich verbinde Sie mit ere Beroterin.",
+      "seconds": 1.66,
+      "audio_seconds": 5.04,
+      "file": "audio/elevenlabs-v4/lu/s5_handover.wav"
+    }
+  }
+}

@@ -1,0 +1,125 @@
+run folder: /Users/agharsallah/Desktop/git/css/research/testing-tts/runs/20261204T140511Z
+
+=== piper
+  bs/s1_order: 4.0s audio
+  bs/s2_calc: 5.9s audio
+  bs/s3_clarify: 3.7s audio
+  bs/s4_no_advice: 5.5s audio
+  bs/s5_handover: 4.3s audio
+  be/s1_order: 4.1s audio
+  be/s2_calc: 6.2s audio
+  be/s3_clarify: 3.8s audio
+  be/s4_no_advice: 5.0s audio
+  be/s5_handover: 4.2s audio
+  vs/s1_order: 4.0s audio
+  vs/s2_calc: 7.5s audio
+  vs/s3_clarify: 3.5s audio
+  vs/s4_no_advice: 5.2s audio
+  vs/s5_handover: 4.3s audio
+  lu/s1_order: 3.1s audio
+  lu/s2_calc: 5.4s audio
+  lu/s3_clarify: 2.7s audio
+  lu/s4_no_advice: 4.3s audio
+  lu/s5_handover: 3.8s audio
+
+next: uv run python evaluate.py --run /Users/agharsallah/Desktop/git/css/research/testing-tts/runs/20261204T140511Z
+run folder: runs/20261204T140511Z
+
+=== piper-lex
+  bs/s1_order: 3.9s audio
+  bs/s2_calc: 5.9s audio
+  bs/s3_clarify: 3.6s audio
+  bs/s4_no_advice: 5.6s audio
+  bs/s5_handover: 4.4s audio
+  be/s1_order: 4.2s audio
+  be/s2_calc: 6.2s audio
+  be/s3_clarify: 3.8s audio
+  be/s4_no_advice: 5.1s audio
+  be/s5_handover: 4.3s audio
+  vs/s1_order: 4.3s audio
+  vs/s2_calc: 6.7s audio
+  vs/s3_clarify: 3.9s audio
+  vs/s4_no_advice: 5.3s audio
+  vs/s5_handover: 4.6s audio
+  lu/s1_order: 3.0s audio
+  lu/s2_calc: 5.1s audio
+  lu/s3_clarify: 2.7s audio
+  lu/s4_no_advice: 4.1s audio
+  lu/s5_handover: 3.6s audio
+
+next: uv run python evaluate.py --run runs/20261204T140511Z
+run folder: runs/20261204T140511Z
+
+=== elevenlabs-v2
+  bs/s1_order: 8.9s audio
+  bs/s2_calc: 8.1s audio
+  bs/s3_clarify: 6.7s audio
+  bs/s4_no_advice: 7.3s audio
+  bs/s5_handover: 5.1s audio
+  be/s1_order: 6.3s audio
+  be/s2_calc: 10.5s audio
+  be/s3_clarify: 5.3s audio
+  be/s4_no_advice: 9.9s audio
+  be/s5_handover: 7.8s audio
+  vs/s1_order: 6.5s audio
+  vs/s2_calc: 10.3s audio
+  vs/s3_clarify: 6.9s audio
+  vs/s4_no_advice: 9.4s audio
+  vs/s5_handover: 7.7s audio
+  lu/s1_order: 8.4s audio
+  lu/s2_calc: 9.4s audio
+  lu/s3_clarify: 6.3s audio
+  lu/s4_no_advice: 7.2s audio
+  lu/s5_handover: 6.5s audio
+
+next: uv run python evaluate.py --run runs/20261204T140511Z
+run folder: runs/20261204T140511Z
+
+=== elevenlabs-v3
+  bs/s1_order: 5.7s audio
+  bs/s2_calc: 8.2s audio
+  bs/s3_clarify: 4.7s audio
+  bs/s4_no_advice: 6.6s audio
+  bs/s5_handover: 6.3s audio
+  be/s1_order: 5.5s audio
+  be/s2_calc: 7.1s audio
+  be/s3_clarify: 4.2s audio
+  be/s4_no_advice: 7.0s audio
+  be/s5_handover: 7.8s audio
+  vs/s1_order: 5.8s audio
+  vs/s2_calc: 8.0s audio
+  vs/s3_clarify: 6.1s audio
+  vs/s4_no_advice: 6.7s audio
+  vs/s5_handover: 8.0s audio
+  lu/s1_order: 5.0s audio
+  lu/s2_calc: 9.2s audio
+  lu/s3_clarify: 4.6s audio
+  lu/s4_no_advice: 9.3s audio
+  lu/s5_handover: 6.2s audio
+
+next: uv run python evaluate.py --run runs/20261204T140511Z
+run folder: runs/20261204T140511Z
+
+=== elevenlabs-v4
+  bs/s1_order: 5.1s audio
+  bs/s2_calc: 7.8s audio
+  bs/s3_clarify: 5.0s audio
+  bs/s4_no_advice: 6.6s audio
+  bs/s5_handover: 5.0s audio
+  be/s1_order: 5.0s audio
+  be/s2_calc: 7.9s audio
+  be/s3_clarify: 4.6s audio
+  be/s4_no_advice: 6.5s audio
+  be/s5_handover: 5.5s audio
+  vs/s1_order: 5.3s audio
+  vs/s2_calc: 8.0s audio
+  vs/s3_clarify: 5.2s audio
+  vs/s4_no_advice: 6.8s audio
+  vs/s5_handover: 5.2s audio
+  lu/s1_order: 4.9s audio
+  lu/s2_calc: 7.4s audio
+  lu/s3_clarify: 4.7s audio
+  lu/s4_no_advice: 6.7s audio
+  lu/s5_handover: 5.0s audio
+
+next: uv run python evaluate.py --run runs/20261204T140511Z
