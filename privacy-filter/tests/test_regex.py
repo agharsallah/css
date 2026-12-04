@@ -33,6 +33,8 @@ def test_iban_checksum():
         ("Geburtsdatum: 3. März 1999", "3. März 1999", "BIRTHDATE"),
         ("Ich wohne an der Bahnhofstrasse 12 in Basel.", "Bahnhofstrasse 12", "ADDRESS"),
         ("j'habite 12 rue du Lac à Genève", "12 rue du Lac", "ADDRESS"),
+        ("an der Dorfstrasse 3, 6370 Stans, und", "Dorfstrasse 3, 6370 Stans", "ADDRESS"),
+        ("au chemin des Vignes 4, 1800 Vevey.", "chemin des Vignes 4, 1800 Vevey", "ADDRESS"),
         ("Die Nummer ist 1234 5678 90.", "1234 5678 90", "ID_NUMBER"),
     ],
 )
@@ -54,6 +56,7 @@ def test_spoken_digits_from_speech_to_text():
         "1’000 Franken. Wie viel müsste ich in diesem Beispiel selber bezahlen?",
         "Wenn ich eine Rechnung über 1’000 Franken habe und meine Franchise 300 Franken beträgt, was zahle zuerst ich?",
         "Ich war im Dezember beim Arzt und die Rechnung habe ich erst im Januar 2026 erhalten.",
+        "Die Rechnung vom 12.01.2026 ist über 380 Franken, die Behandlung war am 28.12.2025.",
         "Le plafond est de 700 francs par an, la quote-part de 10 pour cent.",
         "Une facture de 200 francs, un deux trois fois chez le médecin.",
         "Meine Franchise ist 2500, ich zahle CHF 12'345'678 nicht.",

@@ -84,12 +84,16 @@ _KEYWORD_ID = re.compile(
 _PHONE = re.compile(r"(?<![\w+])(?:\+41|0041|0)\s?(?:\(0\)\s?)?\d{2}[\s.]?\d{3}[\s.]?\d{2}[\s.]?\d{2}\b")
 _BIRTH_BEFORE = re.compile(_BIRTH_WORDS + r"(?:\s+(?:am|le|il|on))?\s*:?\s*(?P<v>" + _DATE + ")", re.IGNORECASE)
 _BIRTH_AFTER = re.compile(r"(?P<v>" + _DATE + r")\s+(?:\w+\s+)?" + _BIRTH_WORDS, re.IGNORECASE)
+_PLAIN_DATE = re.compile(r"\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}")
+# Postal code and town right after a street: "Dorfstrasse 3, 6370 Stans". A postal code alone is left to Apertus.
+_POSTCODE_TOWN = r"(?:,?\s(?:in\s|à\s|a\s)?[1-9]\d{3}\s[A-ZÄÖÜÉÈ][\wäöüéèà-]+(?:\s[A-Z]{2}\b)?)?"
 _STREET_DE = re.compile(
-    r"\b[A-ZÄÖÜ][\wäöüéèà-]*(?:strasse|straße|gasse|weg|platz|allee|ring|rain|matte)\s+\d+[a-z]?\b"
+    r"\b[A-ZÄÖÜ][\wäöüéèà-]*(?:strasse|straße|gasse|weg|platz|allee|ring|rain|matte)\s+\d+[a-z]?\b" + _POSTCODE_TOWN
 )
 _STREET_FR_IT = re.compile(
     r"(?:\b\d+[a-z]?,?\s)?\b(?:rue|chemin|ch\.|avenue|av\.|route|rte|place|via|viale|piazza)\s+"
     r"(?:de\s+la\s+|de\s+l['’]|du\s+|des\s+|de\s+|del\s+|della\s+)?[A-ZÉÈ][\w'’-]+(?:\s[A-ZÉÈ][\w-]+)?(?:,?\s\d+[a-z]?\b)?"
+    + _POSTCODE_TOWN
 )
 _SPOKEN = re.compile(rf"\b{_DIGIT_TOKEN}(?:{_SPOKEN_SEP}{_DIGIT_TOKEN}){{5,}}\b", re.IGNORECASE)
 _LONG_DIGITS = re.compile(r"(?<![\d'’])\d(?:[.\-/ ]?\d){7,}(?![\d'’])")
@@ -118,6 +122,8 @@ def _long_digits(text: str) -> Iterator[Span]:
     """8+ digits in a row (spaces, dots, dashes allowed): an identifier, not an amount."""
     for m in _LONG_DIGITS.finditer(text):
         if _CURRENCY_AFTER.match(text[m.end():]) or _CURRENCY_BEFORE.search(text[: m.start()]):
+            continue
+        if _PLAIN_DATE.fullmatch(m.group()):  # a bill or treatment date ("12.01.2026"): needed for the calendar year
             continue
         yield Span(m.start(), m.end(), "ID_NUMBER")
 
