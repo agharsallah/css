@@ -26,6 +26,8 @@ MODEL = os.environ.get("GUARDRAILS_MODEL") or MODEL_70B
 PROMPT_FILE = Path(os.environ.get("GUARDRAILS_PROMPT") or PROJECT_DIR / "prompt.toml")
 # Only the few-shot split may go into a prompt; Evals/eval.jsonl is never shown to the model (honest scores).
 FEWSHOT_FILE = Path(os.environ.get("GUARDRAILS_FEWSHOT") or REPO_DIR / "Evals" / "fewshot.jsonl")
+# At most this many worked examples per behaviour label (0 = all of them). Fewer examples = fewer tokens per call.
+FEWSHOT_PER_LABEL = int(os.environ.get("GUARDRAILS_FEWSHOT_PER_LABEL") or 0)
 TIMEOUT_SECONDS = float(os.environ.get("GUARDRAILS_TIMEOUT") or 20)
 # Fail closed by default: an unchecked message must never reach the Brain as PASS.
 FAIL_OPEN = os.environ.get("GUARDRAILS_FAIL_OPEN", "0").strip().lower() in ("1", "true", "yes")

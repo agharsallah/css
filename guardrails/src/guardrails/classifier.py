@@ -56,11 +56,16 @@ def emergency_kind_of(reference: str) -> str:
     return by_number.get(first.group(1), "medical") if first else "medical"
 
 
-def load_examples(path: Path = config.FEWSHOT_FILE) -> list[Example]:
-    """Every turn of the few-shot cases, with the earlier turns as history. [] if the file is missing."""
+def load_examples(path: Path = config.FEWSHOT_FILE, per_label: int | None = None) -> list[Example]:
+    """Every turn of the few-shot cases, with the earlier turns as history. [] if the file is missing.
+
+    per_label (default GUARDRAILS_FEWSHOT_PER_LABEL, 0 = all): keep at most that many turns per behaviour label
+    (ANSWER, CALCULATE, ..., REFUSE). The choice is a fixed rule, never tuned on scores: in file order, one
+    language at a time, so each label shows its range of languages before repeating one.
+    """
     if not path.is_file():
         return []
-    examples = []
+    labelled: list[tuple[str, Example]] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -72,9 +77,27 @@ def load_examples(path: Path = config.FEWSHOT_FILE) -> list[Example]:
             text = turn.get("std_de") or turn["user"]  # Swiss German: the Standard German that STT outputs
             verdict = verdict_of(turn["behaviour"])
             kind = emergency_kind_of(turn.get("reference", "")) if verdict == "EMERGENCY" else None
-            examples.append(Example(text, base_language(case["lang"]), list(earlier), verdict, kind))
+            labelled.append((turn["behaviour"], Example(text, base_language(case["lang"]), list(earlier), verdict,
+                                                        kind)))
             earlier.append(text)
-    return examples
+    limit = config.FEWSHOT_PER_LABEL if per_label is None else per_label
+    return [ex for _, ex in labelled] if limit <= 0 else _per_label(labelled, limit)
+
+
+def _per_label(labelled: list[tuple[str, Example]], limit: int) -> list[Example]:
+    """At most `limit` examples per label: first one per language (file order), then the rest in file order.
+    The kept examples stay in file order."""
+    chosen: set[int] = set()
+    for label in dict.fromkeys(lab for lab, _ in labelled):
+        idx = [i for i, (lab, _) in enumerate(labelled) if lab == label]
+        first_per_lang, seen_langs = [], set()
+        for i in idx:
+            if labelled[i][1].lang not in seen_langs:
+                seen_langs.add(labelled[i][1].lang)
+                first_per_lang.append(i)
+        picks = (first_per_lang + [i for i in idx if i not in first_per_lang])[:limit]
+        chosen.update(picks)
+    return [ex for i, (_, ex) in enumerate(labelled) if i in chosen]
 
 
 # ---------- the prompt ----------
