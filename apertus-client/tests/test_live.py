@@ -74,3 +74,10 @@ def test_wrong_key_is_a_gateway_error():
     with pytest.raises(GatewayError) as error:
         bad.ask("x")
     assert error.value.status in (401, 403)
+
+
+def test_list_models_and_request_id(client):
+    models = {m.id: m for m in client.list_models()}
+    assert {MODEL_8B, MODEL_70B, MODEL_8B_THINKING} <= set(models)
+    assert models[MODEL_8B].max_context_tokens
+    assert client.last_meta.request_id

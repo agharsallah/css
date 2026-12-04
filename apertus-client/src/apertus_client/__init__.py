@@ -13,12 +13,25 @@ from .conversation import Conversation
 from .errors import (
     ApertusError,
     ConfigError,
+    ContextLengthError,
     GatewayError,
+    QuotaError,
     ResponseError,
     ToolLoopError,
     UnavailableError,
 )
-from .messages import ChatResponse, Message, ToolCall, Usage, assistant, system, tool_result, user
+from .messages import (
+    ChatResponse,
+    GatewayMeta,
+    Message,
+    ModelInfo,
+    ToolCall,
+    Usage,
+    assistant,
+    system,
+    tool_result,
+    user,
+)
 from .parsing import extract_json
 from .settings import (
     MODEL_8B,
@@ -45,6 +58,8 @@ __all__ = [
     "ChatResponse",
     "ToolCall",
     "Usage",
+    "GatewayMeta",
+    "ModelInfo",
     # tools
     "tool",
     "Tool",
@@ -54,7 +69,9 @@ __all__ = [
     "ApertusError",
     "ConfigError",
     "GatewayError",
+    "ContextLengthError",
     "UnavailableError",
+    "QuotaError",
     "ResponseError",
     "ToolLoopError",
     # helpers and constants

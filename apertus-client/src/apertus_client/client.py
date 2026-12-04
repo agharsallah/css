@@ -10,6 +10,8 @@
     for piece in client.stream([user("...")]): print(piece, end="")
     client.run_tools([user("...")], tools=[split_bill]).content  # the model calls your Python functions
     chat = client.conversation(); chat.ask("..."); chat.ask("und wenn ...?")   # follow-ups with history
+    client.list_models()                                         # the models this key may use
+    client.last_meta.budget_remaining_chf                        # what the gateway said about the last request
 
 System prompt: give one to the client (default for every call), to a single call (`system=`), or put a
 system message first in `messages`. The most specific wins: call > messages > client.
@@ -24,7 +26,7 @@ import httpx
 
 from .conversation import Conversation
 from .errors import ApertusError, ToolLoopError
-from .messages import ChatResponse, Message, ToolCall, Usage
+from .messages import ChatResponse, GatewayMeta, Message, ModelInfo, ToolCall, Usage
 from .messages import system as system_message
 from .parsing import extract_json
 from .settings import ApertusSettings
@@ -76,6 +78,8 @@ class ApertusClient:
         self.temperature = temperature
         self.max_tokens = max_tokens
         self._transport = Transport(self.settings, http)
+        # The gateway's headers of the last answer: request id, rate limit, budget. Also on ChatResponse.meta.
+        self.last_meta = GatewayMeta()
 
     @property
     def configured(self) -> bool:
@@ -91,6 +95,13 @@ class ApertusClient:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
+    # ---------- the gateway ----------
+
+    def list_models(self) -> list[ModelInfo]:
+        """The models this key may use, with their context length and capabilities (GET /models)."""
+        data, self.last_meta = self._transport.get("/models")
+        return [ModelInfo.from_api(m) for m in data.get("data") or []]
+
     # ---------- one request ----------
 
     def complete(
@@ -104,6 +115,7 @@ class ApertusClient:
         tools: ToolsArg = None,
         tool_choice: str | dict[str, Any] | None = None,
         json_mode: bool = False,
+        session: str | None = None,
         **extra: Any,
     ) -> ChatResponse:
         """Send the messages, return the full answer.
@@ -113,11 +125,15 @@ class ApertusClient:
         tool_choice: "auto" (default when tools are given), "none", "required", or
                      {"type": "function", "function": {"name": "..."}} to force one tool.
         json_mode:   ask the gateway for a JSON answer (still say "answer in JSON" in the prompt).
+        session:     an id that groups requests of one conversation in the gateway's logs (X-Keera-Session).
+                     A Conversation sets its own.
         extra:       passed to the gateway as is (e.g. top_p, stop, seed).
         """
         payload = self._payload(messages, system, model, temperature, max_tokens, tools, tool_choice, json_mode, extra)
-        response = ChatResponse.from_api(self._transport.post("/chat/completions", payload))
-        log.debug("model=%s finish=%s tokens=%d", response.model, response.finish_reason, response.usage.total_tokens)
+        data, self.last_meta = self._transport.post("/chat/completions", payload, session)
+        response = ChatResponse.from_api(data, self.last_meta)
+        log.debug("model=%s finish=%s tokens=%d request=%s", response.model, response.finish_reason,
+                  response.usage.total_tokens, response.meta.request_id)
         if response.truncated:
             log.warning("answer cut off at max_tokens=%s: raise max_tokens or ask for a shorter answer",
                         payload["max_tokens"])
@@ -141,14 +157,15 @@ class ApertusClient:
     def stream(self, messages: list[Message], **kwargs: Any) -> Iterator[str]:
         """Yield the answer piece by piece as it is generated: the first words arrive after ~0.1 s, so the
         UI or the text-to-speech can start before the whole answer is ready. Same options as complete(),
-        except tools."""
+        except tools. client.last_meta is set once the first piece arrives."""
         if kwargs.get("tools"):
             raise ApertusError("stream() does not support tools: use run_tools() or complete()")
+        session = kwargs.pop("session", None)
         payload = self._payload(
             messages, kwargs.pop("system", None), kwargs.pop("model", None), kwargs.pop("temperature", None),
             kwargs.pop("max_tokens", None), None, None, kwargs.pop("json_mode", False), kwargs,
         )
-        for event in self._transport.stream("/chat/completions", payload):
+        for event in self._transport.stream("/chat/completions", payload, session, self._set_meta):
             for choice in event.get("choices") or []:
                 piece = (choice.get("delta") or {}).get("content")
                 if piece:
@@ -195,6 +212,9 @@ class ApertusClient:
         return Conversation(self, system=system or self.system, tools=tools, max_turns=max_turns, **defaults)
 
     # ---------- building the request ----------
+
+    def _set_meta(self, meta: GatewayMeta) -> None:
+        self.last_meta = meta
 
     def _payload(
         self, messages: list[Message], system: str | None, model: str | None, temperature: float | None,
