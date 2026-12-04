@@ -1,0 +1,89 @@
+# Voice catalog: the single source of truth for locales, voices, tones and routing.
+# Validated at startup (src/tts_api/catalog/schema.py). A broken catalog stops the service from starting.
+# Change process: see docs/GOVERNANCE.md (owner review, licence check, listening check per new voice).
+catalog_version: "2026-12-04"
+
+# ---------------------------------------------------------------------------------------------------
+# Locales. "gsw-XX" = Swiss German dialect (ISO 639-2 gsw + canton). Dialect locales expect DIALECT TEXT:
+# Swiss German has no standard spelling, so Standard German text read by a dialect voice is not dialect.
+# safe_fallback: locale used when the request sets safe_mode=true (safety-critical sentences).
+# providers: tried in order; the first one that is enabled and has a matching voice wins.
+# ---------------------------------------------------------------------------------------------------
+locales:
+  de-CH: {name: "Swiss Standard German (Hochdeutsch, Swiss accent)", language: de, kind: standard, providers: [elevenlabs]}
+  de-DE: {name: "Standard German (Germany)", language: de, kind: standard, providers: [elevenlabs]}
+  fr-CH: {name: "French (Switzerland)", language: fr, kind: standard, providers: [elevenlabs]}
+  it-CH: {name: "Italian (Switzerland)", language: it, kind: standard, providers: [elevenlabs]}
+  en:    {name: "English", language: en, kind: standard, providers: [elevenlabs]}
+  gsw-BS: {name: "Baseldytsch (Basel)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  gsw-BE: {name: "Bärndütsch (Bern)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  gsw-VS: {name: "Walliserdütsch (Wallis)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  gsw-LU: {name: "Lozärnerdütsch (Luzern / Innerschweiz)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  gsw-ZH: {name: "Züritüütsch (Zürich)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  gsw-AG: {name: "Aargauerdütsch (Aargau)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  gsw-GR: {name: "Bündnerdütsch (Graubünden)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  gsw-SG: {name: "Ostschwiizerdütsch (St. Gallen)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+
+# ---------------------------------------------------------------------------------------------------
+# Tones -> provider parameters. ElevenLabs: voice_settings (stability lower = more expressive).
+# Piper: length_scale (>1 slower), noise_scale (prosody variation), noise_w_scale (rhythm variation).
+# ---------------------------------------------------------------------------------------------------
+tones:
+  neutral:    {description: "Plain, informative", elevenlabs: {stability: 0.55, style: 0.0, speed: 1.0},  piper: {length_scale: 1.0,  noise_scale: 0.667, noise_w_scale: 0.8}}
+  warm:       {description: "Friendly and welcoming", elevenlabs: {stability: 0.45, style: 0.30, speed: 1.0}, piper: {length_scale: 1.02, noise_scale: 0.75, noise_w_scale: 0.85}}
+  calm:       {description: "Slow, reassuring", elevenlabs: {stability: 0.75, style: 0.10, speed: 0.92}, piper: {length_scale: 1.12, noise_scale: 0.55, noise_w_scale: 0.7}}
+  cheerful:   {description: "Upbeat, positive", elevenlabs: {stability: 0.35, style: 0.50, speed: 1.06}, piper: {length_scale: 0.95, noise_scale: 0.85, noise_w_scale: 0.9}}
+  empathetic: {description: "Understanding, for complaints or bad news", elevenlabs: {stability: 0.50, style: 0.35, speed: 0.95}, piper: {length_scale: 1.06, noise_scale: 0.7, noise_w_scale: 0.8}}
+  serious:    {description: "Formal, for legal or privacy notices", elevenlabs: {stability: 0.80, style: 0.05, speed: 0.97}, piper: {length_scale: 1.03, noise_scale: 0.5, noise_w_scale: 0.7}}
+
+# Professionalism adjusts the tone and picks voices tagged with that register.
+professionalism:
+  casual:       {description: "Relaxed, everyday", stability_delta: -0.10, style_delta: 0.10, speed_factor: 1.03}
+  standard:     {description: "Polite customer service", stability_delta: 0.0, style_delta: 0.0, speed_factor: 1.0}
+  professional: {description: "Formal, composed, broadcast-like", stability_delta: 0.15, style_delta: -0.10, speed_factor: 0.97}
+
+# ---------------------------------------------------------------------------------------------------
+# Voices. registers = professionalism levels the voice suits. commercial_use=false voices are only served
+# when TTS_ALLOW_NON_COMMERCIAL_VOICES=true. ElevenLabs voices are shared library voices (licence:
+# ElevenLabs terms of service). Dialect locales on ElevenLabs use Swiss-accented voices reading dialect
+# text; per-dialect native voices are a planned improvement (docs/ROADMAP.md).
+# ---------------------------------------------------------------------------------------------------
+voices:
+  # --- Swiss German: Swiss Standard German + all dialects (ElevenLabs) ---
+  - {id: el-mia-ch, provider: elevenlabs, provider_voice_id: rf6om1hG105SScFBBLVW, name: "Mia (Swiss)", gender: female, registers: [casual, standard], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true, notes: "Won the dialect round-trip test (eleven_v4)."}
+  - {id: el-heidi-ch, provider: elevenlabs, provider_voice_id: kMdYHZK2wkocJnpZxE08, name: "Heidi (Swiss, clear)", gender: female, registers: [standard, professional], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-thomas-ch, provider: elevenlabs, provider_voice_id: TkdZIL3wb66JqM3JPjal, name: "Thomas (Swiss business)", gender: male, registers: [standard, professional], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-simon-ch, provider: elevenlabs, provider_voice_id: IVOxk5cceHtyIS9ovqvK, name: "Simon (Swiss accent)", gender: male, registers: [casual, standard], locales: [de-CH, gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, gsw-AG, gsw-GR, gsw-SG], licence: elevenlabs-tos, commercial_use: true}
+
+  # --- Standard German (Germany) ---
+  - {id: el-leonie-de, provider: elevenlabs, provider_voice_id: uvysWDLbKpA4XvpD3GI6, name: "Leonie", gender: female, registers: [standard, professional], locales: [de-DE], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-ava-de, provider: elevenlabs, provider_voice_id: AnvlJBAqSLDzEevYr9Ap, name: "Ava", gender: female, registers: [casual], locales: [de-DE], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-leon-de, provider: elevenlabs, provider_voice_id: re2r5d74PqDzicySNW0I, name: "Leon Stern", gender: male, registers: [standard, professional], locales: [de-DE], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-otto-de, provider: elevenlabs, provider_voice_id: FTNCalFNG5bRnkkaP5Ug, name: "Otto", gender: male, registers: [casual, standard], locales: [de-DE], licence: elevenlabs-tos, commercial_use: true}
+
+  # --- French (Swiss accent) ---
+  - {id: el-nathalie-ch, provider: elevenlabs, provider_voice_id: liiuwXIkU9JRzMLLqlt9, name: "Nathalie (Swiss French)", gender: female, registers: [casual, standard, professional], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-peter-ch, provider: elevenlabs, provider_voice_id: GgV5QStPLpmkN7FOHJtY, name: "Peter (Swiss French)", gender: male, registers: [standard, professional], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-thierry-ch, provider: elevenlabs, provider_voice_id: 7APv1upCOoKr8fIMQr3L, name: "Thierry (Swiss French)", gender: male, registers: [casual], locales: [fr-CH], licence: elevenlabs-tos, commercial_use: true}
+
+  # --- Italian (no Swiss-Italian voices in the library yet: standard Italian) ---
+  - {id: el-tiziana-it, provider: elevenlabs, provider_voice_id: RXoaSpLaWTEckJgPUBG3, name: "Tiziana", gender: female, registers: [standard, professional], locales: [it-CH], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-violetta-it, provider: elevenlabs, provider_voice_id: gfKKsLN1k0oYYN9n2dXX, name: "Violetta", gender: female, registers: [casual], locales: [it-CH], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-carmelo-it, provider: elevenlabs, provider_voice_id: HuK8QKF35exsCh2e7fLT, name: "Carmelo", gender: male, registers: [standard, professional], locales: [it-CH], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-marco-it, provider: elevenlabs, provider_voice_id: W71zT1VwIFFx3mMGH2uZ, name: "MarcoTrox", gender: male, registers: [casual, standard], locales: [it-CH], licence: elevenlabs-tos, commercial_use: true}
+
+  # --- English ---
+  - {id: el-cassidy-en, provider: elevenlabs, provider_voice_id: 56AoDkrOh6qfVPDXZ7Pt, name: "Cassidy", gender: female, registers: [standard, professional], locales: [en], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-jessica-en, provider: elevenlabs, provider_voice_id: r1KmysJdVYZjJCm4mL3b, name: "Jessica", gender: female, registers: [casual], locales: [en], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-mark-en, provider: elevenlabs, provider_voice_id: UgBBYS2sOqTuMpoF3BR0, name: "Mark", gender: male, registers: [casual, standard], locales: [en], licence: elevenlabs-tos, commercial_use: true}
+  - {id: el-michael-en, provider: elevenlabs, provider_voice_id: uju3wxzG5OhpWcoi3SMy, name: "Michael", gender: male, registers: [professional], locales: [en], licence: elevenlabs-tos, commercial_use: true}
+
+  # --- Swiss German dialects, native speakers (Piper SwissDial, local). One speaker per dialect. ---
+  - {id: piper-bs, provider: piper, provider_voice_id: swissdial_bs, name: "SwissDial Basel", gender: female, registers: [casual, standard], locales: [gsw-BS], licence: CC-BY-NC-4.0, commercial_use: false}
+  - {id: piper-be, provider: piper, provider_voice_id: swissdial_be, name: "SwissDial Bern", gender: female, registers: [casual, standard], locales: [gsw-BE], licence: CC-BY-NC-4.0, commercial_use: false}
+  - {id: piper-vs, provider: piper, provider_voice_id: swissdial_vs, name: "SwissDial Wallis", gender: female, registers: [casual, standard], locales: [gsw-VS], licence: CC-BY-NC-4.0, commercial_use: false}
+  - {id: piper-lu, provider: piper, provider_voice_id: swissdial_lu, name: "SwissDial Luzern", gender: male, registers: [casual, standard], locales: [gsw-LU], licence: CC-BY-NC-4.0, commercial_use: false}
+  - {id: piper-zh, provider: piper, provider_voice_id: swissdial_zh, name: "SwissDial Zürich", gender: female, registers: [casual, standard], locales: [gsw-ZH], licence: CC-BY-NC-4.0, commercial_use: false}
+  - {id: piper-ag, provider: piper, provider_voice_id: swissdial_ag, name: "SwissDial Aargau", gender: female, registers: [casual, standard], locales: [gsw-AG], licence: CC-BY-NC-4.0, commercial_use: false}
+  - {id: piper-gr, provider: piper, provider_voice_id: swissdial_gr, name: "SwissDial Graubünden", gender: male, registers: [casual, standard], locales: [gsw-GR], licence: CC-BY-NC-4.0, commercial_use: false}
+  - {id: piper-sg, provider: piper, provider_voice_id: swissdial_sg, name: "SwissDial St. Gallen", gender: male, registers: [casual, standard], locales: [gsw-SG], licence: CC-BY-NC-4.0, commercial_use: false}

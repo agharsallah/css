@@ -5,3 +5,5 @@
 /Users/agharsallah/Desktop/git/css/scrapping-pipeline/src/bag_corpus/infrastructure/vectors.py:68: UserWarning: Api key is used with an insecure connection.
   self.client = QdrantClient(url=url, api_key=api_key, timeout=60, check_compatibility=False)
 2026-12-04T12:30:36.307316Z [info     ] qdrant.collection_created      collection=bag_corpus dimension=1024 model=intfloat/multilingual-e5-large
+2026-12-04T13:54:47.648101Z [info     ] step.done                      chunks=5431 indexed=60 points_total=5431 run_id=12 status=succeeded step=index to_index=60
+2026-12-04T13:54:47.663145Z [info     ] pipeline.done                  run_id=11 status=succeeded

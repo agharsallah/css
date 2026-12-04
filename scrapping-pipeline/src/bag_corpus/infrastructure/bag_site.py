@@ -114,7 +114,7 @@ class BagSite:
         api = f"{self.base}/api/collector/{locator.lang}/{locator.slug}.json"
         r = self.http.get(api, purpose="page")
         if r.ok:
-            return page_from_collector(r.json(), base_url=self.base, raw=r.content)
+            return _content(page_from_collector(r.json(), base_url=self.base, raw=r.content))
         if r.status not in (404, 410):
             raise RuntimeError(f"collector answered {r.status} for {api}")
         # not served by the collector: read the page's own payload
@@ -136,7 +136,8 @@ class BagSite:
         payload.setdefault("metadata", {}).setdefault("slug", locator.slug)
         if not payload.get("tenantDocumentId") and not payload.get("documentId"):
             payload["tenantDocumentId"] = f"url:{locator.lang}/{locator.slug}"
-        return page_from_collector(payload, base_url=self.base, raw=json.dumps(doc, ensure_ascii=False).encode())
+        return _content(page_from_collector(payload, base_url=self.base,
+                                            raw=json.dumps(doc, ensure_ascii=False).encode()))
 
     # ------------------------------------------------------------ press releases
     def press_releases(self, lang: Language, since: datetime | None) -> Iterator[PressReleaseHit]:
@@ -310,3 +311,12 @@ def onsb_snapshot(hit: PressReleaseHit, *, base_url: str) -> PageSnapshot:
 def _is_listing(slug: str) -> bool:
     """Overview and press-release listings are rendered from search APIs: no content of their own."""
     return slug.startswith(("overview", "newnsb", "nsb"))
+
+
+NOT_CONTENT_TYPES = {"error"}      # the CMS's own 404/500 pages: listed in the language map, never content
+
+
+def _content(snapshot: PageSnapshot) -> PageSnapshot:
+    if snapshot.content_type in NOT_CONTENT_TYPES:
+        raise NoContent(f"{snapshot.url} is a '{snapshot.content_type}' page")
+    return snapshot

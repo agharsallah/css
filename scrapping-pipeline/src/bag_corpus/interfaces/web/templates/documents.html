@@ -1,16 +1,38 @@
 {% extends "base.html" %}{% block title %}Documents{% endblock %}
 {% block body %}
 <h1>Documents</h1>
-<div class="grid2">
-<div><h2>Text extraction (current versions)</h2><table><tr><th>status</th><th class="num">documents</th></tr>
-{% for e in extraction %}<tr><td class="{{ 'ok' if e.status == 'ok' else 'warn' }}">{{ e.status }}</td><td class="num">{{ e.n }}</td></tr>{% else %}<tr><td colspan="2" class="muted">None yet.</td></tr>{% endfor %}</table></div>
-<div><h2>Not stored</h2><table><tr><th>reason</th><th class="num">assets</th></tr>
-{% for s in skips %}<tr><td>{{ s.reason }}</td><td class="num">{{ s.n }}</td></tr>{% else %}<tr><td colspan="2" class="muted">None.</td></tr>{% endfor %}</table></div>
+<div class="tiles">
+<div class="tile"><div class="n">{{ "{:,}".format(stats.documents) }}</div><div class="l">documents on the site</div><div class="s">{{ "{:,}".format(stats.versions) }} versions kept</div></div>
+<div class="tile"><div class="n">{{ stats.bytes | bytes }}</div><div class="l">stored</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(stats.pdf_pages) }}</div><div class="l">PDF pages read</div></div>
+<div class="tile"><div class="n">{{ (100 * stats.extracted / stats.documents) | round(0) | int if stats.documents else 0 }}%</div><div class="l">with text extracted</div><div class="s">{{ "{:,}".format(stats.extracted) }} documents</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(stats.pending) }}</div><div class="l">waiting to download</div><div class="s">run "PDFs &amp; documents"</div></div>
+<div class="tile"><div class="n">{{ "{:,}".format(stats.skipped) }}</div><div class="l">not stored</div><div class="s">see reasons below</div></div>
 </div>
-<h2>Latest stored</h2>
-<table><tr><th>fetched</th><th>v</th><th>lang</th><th>title</th><th class="num">size</th><th class="num">pages</th><th>text</th></tr>
-{% for r in rows %}<tr><td class="muted">{{ r.fetched_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ r.version_no }}</td><td>{{ r.lang or "" }}</td>
-<td><a href="{{ r.public_url }}" target="_blank" rel="noopener">{{ r.title or r.filename }}</a><br><span class="muted">{{ r.media_id }} · {{ r.filename }}</span></td>
-<td class="num">{{ r.size_bytes | bytes }}</td><td class="num">{{ r.page_count or "" }}</td><td class="{{ 'ok' if r.extraction_status == 'ok' else 'warn' }}">{{ r.extraction_status }}</td></tr>
-{% else %}<tr><td colspan="7" class="muted">None yet.</td></tr>{% endfor %}</table>
+<h2>Find a document</h2>
+<form class="filters" method="get">
+<label>language <select name="lang" onchange="this.form.submit()"><option value="">all</option>
+{% for v in facets.lang %}<option value="{{ v }}" {{ "selected" if f.lang == v }}>{{ v }}</option>{% endfor %}</select></label>
+<label>text <select name="status" onchange="this.form.submit()"><option value="">any</option>
+{% for v in facets.status %}<option value="{{ v }}" {{ "selected" if f.status == v }}>{{ v }}</option>{% endfor %}</select></label>
+<label>format <select name="mime" onchange="this.form.submit()"><option value="">any</option>
+{% for v in facets.mime %}<option value="{{ v }}" {{ "selected" if f.mime == v }}>{{ v.split("/")[-1] | truncate(20) }}</option>{% endfor %}</select></label>
+<input type="search" name="q" value="{{ f.q or '' }}" placeholder="title, file name or media id…">
+<button>Filter</button><span class="sp"></span><a href="/documents" class="muted">reset</a>
+</form>
+{% include "_pager.html" %}
+<table><tr><th>title</th><th>lang</th><th class="num">size</th><th class="num">pages</th><th>text</th><th class="num">characters</th><th class="num">chunks</th><th class="num">v</th><th>fetched</th></tr>
+{% for r in rows %}<tr><td><a href="{{ r.public_url }}" target="_blank" rel="noopener">{{ r.title or r.filename }}</a>{% if r.removed_at %} <span class="badge failed">removed</span>{% endif %}<br><span class="muted" style="font-size:12px">{{ r.filename }} · {{ r.media_id }}</span></td>
+<td>{{ r.lang or "" }}</td><td class="num">{{ r.size_bytes | bytes }}</td><td class="num">{{ r.page_count or "" }}</td>
+<td class="{{ 'ok' if r.extraction_status == 'ok' else 'warn' }}">{{ r.extraction_status }}</td>
+<td class="num">{{ "{:,}".format(r.text_chars or 0) }}</td><td class="num">{{ r.chunk_count if r.chunk_count is not none else "" }}</td>
+<td class="num">{{ r.version_no }}</td><td class="muted">{{ r.fetched_at | ago }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No documents match.</td></tr>{% endfor %}</table>
+{% include "_pager.html" %}
+<div class="grid2">
+<div><h2>Text extraction</h2><table><tr><th>result</th><th class="num">documents</th></tr>
+{% for e in extraction %}<tr><td><a href="/documents?status={{ e.status }}" class="{{ 'ok' if e.status == 'ok' else 'warn' }}">{{ e.status }}</a></td><td class="num">{{ "{:,}".format(e.n) }}</td></tr>{% else %}<tr><td colspan="2" class="muted">None yet.</td></tr>{% endfor %}</table></div>
+<div><h2>Not stored, by reason</h2><table><tr><th>reason</th><th class="num">files</th></tr>
+{% for s in skips %}<tr><td>{{ s.reason }}</td><td class="num">{{ "{:,}".format(s.n) }}</td></tr>{% else %}<tr><td colspan="2" class="muted">None.</td></tr>{% endfor %}</table></div>
+</div>
 {% endblock %}

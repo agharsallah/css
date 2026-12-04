@@ -1,0 +1,11 @@
+research/qa-sessions/raw/
+
+# secrets: the Apertus key lives in .env, never commit it
+.env
+.env.*
+!.env.example
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

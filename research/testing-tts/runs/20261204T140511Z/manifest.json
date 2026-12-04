@@ -1,0 +1,90 @@
+{
+  "run_id": "20261204T140511Z",
+  "started_utc": "2026-12-04T14:05:11+00:00",
+  "git": {
+    "commit": "d710bb79474c1fdc7e1e6f4c149d6246c50f4c18",
+    "dirty": true
+  },
+  "sentences": {
+    "file": "sentences.json",
+    "sha256": "77e9afb69e862c3657b0ef8091bb2ea88d7e43d5a5bbae356de0cf1e6614a7be"
+  },
+  "systems": {
+    "piper": {
+      "repo": "d41k4n/piper-swissdial",
+      "revision": "f0a391ebd951ec1b9dae73d1c04c7f0441e08a33",
+      "voices": {
+        "bs": {
+          "file": "de/de_CH/swissdial_bs/medium/de_CH-swissdial_bs-medium.onnx",
+          "sha256": "d4318b23a8c6800fef13c419d678b5169d33fac95cbfdf95e416c52972d5d9ff"
+        },
+        "be": {
+          "file": "de/de_CH/swissdial_be/medium/de_CH-swissdial_be-medium.onnx",
+          "sha256": "c3d6abd22a98830ee41a34d1fab60f629c59beaea3124a18281df8eb2f63b9f9"
+        },
+        "vs": {
+          "file": "de/de_CH/swissdial_vs/medium/de_CH-swissdial_vs-medium.onnx",
+          "sha256": "b967eb916ee2d20e467d937277542f0049f3f6fac31a892244ee26a84c63927d"
+        },
+        "lu": {
+          "file": "de/de_CH/swissdial_lu/medium/de_CH-swissdial_lu-medium.onnx",
+          "sha256": "b5b16bc0e633f1990c42182eb896273b914c78a9ec2e5831ab75b1e090ebeaf9"
+        }
+      },
+      "piper_tts": "1.9.0",
+      "licence": "CC-BY-NC-4.0"
+    },
+    "piper-lex": {
+      "repo": "d41k4n/piper-swissdial",
+      "revision": "f0a391ebd951ec1b9dae73d1c04c7f0441e08a33",
+      "voices": {
+        "bs": {
+          "file": "de/de_CH/swissdial_bs/medium/de_CH-swissdial_bs-medium.onnx",
+          "sha256": "d4318b23a8c6800fef13c419d678b5169d33fac95cbfdf95e416c52972d5d9ff"
+        },
+        "be": {
+          "file": "de/de_CH/swissdial_be/medium/de_CH-swissdial_be-medium.onnx",
+          "sha256": "c3d6abd22a98830ee41a34d1fab60f629c59beaea3124a18281df8eb2f63b9f9"
+        },
+        "vs": {
+          "file": "de/de_CH/swissdial_vs/medium/de_CH-swissdial_vs-medium.onnx",
+          "sha256": "b967eb916ee2d20e467d937277542f0049f3f6fac31a892244ee26a84c63927d"
+        },
+        "lu": {
+          "file": "de/de_CH/swissdial_lu/medium/de_CH-swissdial_lu-medium.onnx",
+          "sha256": "b5b16bc0e633f1990c42182eb896273b914c78a9ec2e5831ab75b1e090ebeaf9"
+        }
+      },
+      "lexicon": {
+        "Franchise": "Franschiise"
+      },
+      "piper_tts": "1.9.0",
+      "licence": "CC-BY-NC-4.0"
+    },
+    "elevenlabs-v2": {
+      "voice_id": "rf6om1hG105SScFBBLVW",
+      "model_id": "eleven_multilingual_v2",
+      "output_format": "pcm_22050",
+      "note": "same voice for every dialect; the dialect comes only from the text"
+    },
+    "elevenlabs-v3": {
+      "voice_id": "rf6om1hG105SScFBBLVW",
+      "model_id": "eleven_v3",
+      "output_format": "pcm_22050",
+      "note": "same voice for every dialect; the dialect comes only from the text"
+    },
+    "elevenlabs-v4": {
+      "voice_id": "rf6om1hG105SScFBBLVW",
+      "model_id": "eleven_v4",
+      "output_format": "pcm_22050",
+      "note": "same voice for every dialect; the dialect comes only from the text"
+    }
+  },
+  "commands": [
+    "synth.py --only piper",
+    "synth.py --only piper-lex --run runs/20261204T140511Z",
+    "synth.py --only elevenlabs-v2 --run runs/20261204T140511Z",
+    "synth.py --only elevenlabs-v3 --run runs/20261204T140511Z",
+    "synth.py --only elevenlabs-v4 --run runs/20261204T140511Z"
+  ]
+}

@@ -1,0 +1,6 @@
+<div class="pager">{{ "{:,}".format(pg.total) }} result{{ "s" if pg.total != 1 }}
+{% if pg.pages > 1 %} · page
+{% if pg.current > 1 %}<a href="{{ pg.link(pg.current - 1) }}">‹</a>{% endif %}
+{% for n in range(1, pg.pages + 1) %}{% if n == pg.current %}<b>{{ n }}</b>{% elif n <= 2 or n > pg.pages - 2 or (n - pg.current) | abs <= 2 %}<a href="{{ pg.link(n) }}">{{ n }}</a>{% elif n == 3 or n == pg.pages - 2 %}…{% endif %}{% endfor %}
+{% if pg.current < pg.pages %}<a href="{{ pg.link(pg.current + 1) }}">›</a>{% endif %}{% endif %}
+</div>

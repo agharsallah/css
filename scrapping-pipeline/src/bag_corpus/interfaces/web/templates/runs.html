@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Runs{% endblock %}
+{% block head %}{% if rows | selectattr("status", "equalto", "running") | list %}<meta http-equiv="refresh" content="20">{% endif %}{% endblock %}
+{% block body %}
+<h1>Runs</h1>
+<form class="filters" method="get">
+{% for name, label in [("kind","step"),("status","status"),("trigger","started by")] %}
+<label>{{ label }} <select name="{{ name }}" onchange="this.form.submit()"><option value="">all</option>
+{% for v in facets[name] %}<option value="{{ v }}" {{ "selected" if f[name] == v }}>{{ v }}</option>{% endfor %}</select></label>{% endfor %}
+<span class="sp"></span><a href="/runs" class="muted">reset</a>
+</form>
+{% include "_pager.html" %}
+{% set runs = rows %}{% include "_runs_table.html" %}
+{% include "_pager.html" %}
+{% endblock %}

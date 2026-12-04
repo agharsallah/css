@@ -1,0 +1,7 @@
+.venv
+.env
+voices
+audit
+tests
+docs
+__pycache__
