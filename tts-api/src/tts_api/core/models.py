@@ -114,6 +114,7 @@ class VoiceOut(BaseModel):
     locales: list[str]
     licence: str
     commercial_use: bool
+    gain_db: float = Field(0.0, description="Loudness correction applied to this voice (0 = not measured).")
     available: bool = Field(description="Enabled by configuration and licence policy right now.")
 
 

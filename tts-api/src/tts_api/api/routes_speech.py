@@ -43,7 +43,7 @@ def _audit(request: Request, plan: SynthesisPlan, mode: str, status: str, timer:
         text=plan.job.text,
         request_id=request.state.request_id, client=request.state.client_id, mode=mode, status=status,
         locale_requested=r.requested_locale, locale_spoken=r.spoken_locale, provider=plan.provider.name,
-        voice=r.voice.id, voice_licence=r.voice.licence, gender=plan.request.gender.value,
+        voice=r.voice.id, voice_licence=r.voice.licence, gain_db=plan.gain_db or None, gender=plan.request.gender.value,
         tone=plan.request.tone.value, professionalism=plan.request.professionalism.value,
         format=plan.request.format.value, chars=len(plan.job.text), bytes=nbytes, duration_ms=timer.ms,
         fallbacks=r.fallbacks or None, warnings=len(plan.warnings) or None, error=error,

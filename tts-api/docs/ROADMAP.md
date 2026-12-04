@@ -8,8 +8,10 @@ Based on `research/testing-tts/REPORT.md`, `research/testing-stt/REPORT.md` and 
 |---|---|---|
 | Dialect test text was drafted by an AI, not by native speakers | Benchmark scores may be off, most likely for Wallis. Wrong spelling hurts every system. | TTS report |
 | Round-trip WER measures intelligibility, not dialect authenticity | A voice closer to Standard German can score better while sounding less like the dialect. | TTS report, "The big caveat" |
-| ElevenLabs uses one Swiss-accented voice set for all eight dialects | Intelligible, but not native-sounding per dialect. | `config/catalog.yaml` |
-| Only Basel, Bern, Wallis and Luzern were measured | Zürich, Aargau, Graubünden and St. Gallen are served without benchmark or listening evidence. | TTS report, catalog |
+| ElevenLabs dialect voices are Swiss-accented library voices, not native speakers of each dialect | Basel, Bern, Wallis and Luzern now have voices chosen per dialect by measured intelligibility (research/synthetic-dialects). Intelligible is not the same as native-sounding. Zürich, Aargau, Graubünden and St. Gallen still use the general Swiss voices. | `config/catalog.yaml` |
+| Voice choice rests on 10 clips per voice and dialect, with AI-drafted dialect text | One clip changes a voice's WER by several points; a native listening test can overturn the ranking. | research/synthetic-dialects |
+| Only Basel, Bern, Wallis and Luzern were measured | Zürich, Aargau, Graubünden and St. Gallen are served without benchmark or listening evidence. research/synthetic-dialects/voices.json already lists candidate voices for them (Dominic, Andres, Aleks, Elias); generate and score clips before adding them to the catalog. | TTS report, catalog |
+| `gain_db` is unmeasured (0) for de-DE, it-CH, en and Piper voices, and for Peter (fr-CH) | Those voices are not loudness-matched to the rest. | catalog |
 | The API does not translate | Callers must send dialect text for `gsw-*` locales. Standard German text only gets a warning. | `services/text.py` |
 | Native dialect voices (Piper SwissDial) are CC-BY-NC | Not usable commercially. Piper also mispronounces "Franchise" half the time. | TTS report |
 | Rate limit is in memory, per instance | With N instances the effective limit is N times the setting. | `governance/ratelimit.py` |

@@ -15,8 +15,11 @@ from . import composers, recognizers, segment
 from .features import clip_features
 from .models import (
     Candidate,
+    ComposeRequest,
+    ComposeResponse,
     EvalResponse,
     RecognizedSign,
+    SampleDetail,
     SampleIn,
     SampleInfo,
     SignInRequest,
@@ -89,6 +92,18 @@ class SignService:
         self.refit()
         return info
 
+    def sample_detail(self, sample_id: str) -> SampleDetail | None:
+        s = self.store.get(sample_id)
+        if s is None:
+            return None
+        aspect = self._aspect(s.aspect)
+        feats = clip_features(s.frames, self.settings.features.left_handed, aspect)
+        spans = segment.whole(feats, self.settings.segmentation)
+        start, end = spans[0] if spans else (0, len(s.frames))
+        entry = self.vocabulary.get(s.info.gloss)
+        return SampleDetail(**s.info.model_dump(), text=entry.text if entry else None, aspect=aspect,
+                            start=start, end=end, clip=s.frames)
+
     def delete_sample(self, sample_id: str) -> bool:
         deleted = self.store.delete(sample_id)
         if deleted:
@@ -104,12 +119,17 @@ class SignService:
                                   total_samples=sum(counts.values()))
 
     # --- recognition -------------------------------------------------------------------------------------
-    def _allowed(self, mode: str) -> set[str] | None:
-        if mode != "spell":
-            return None
-        return {s.gloss for s in self.vocabulary if s.kind in SPELL_KINDS}
+    def _allowed(self, mode: str, glosses: list[str] | None = None) -> set[str] | None:
+        allowed = {s.gloss for s in self.vocabulary if s.kind in SPELL_KINDS} if mode == "spell" else None
+        if glosses is not None:
+            unknown = sorted(g for g in glosses if g not in self.vocabulary)
+            if unknown:
+                raise ValueError(f"not in the vocabulary: {', '.join(unknown)}")
+            allowed = set(glosses) if allowed is None else allowed & set(glosses)
+        return allowed
 
-    def _to_sign(self, candidates: list[Candidate], distance: float | None, start: float, end: float) -> RecognizedSign:
+    def _to_sign(self, candidates: list[Candidate], distance: float | None, start: float, end: float,
+                 top_n: int | None = None) -> RecognizedSign:
         cfg = self.settings.recognizer
         best = candidates[0] if candidates else None
         too_far = cfg.max_distance is not None and distance is not None and distance > cfg.max_distance
@@ -121,7 +141,7 @@ class SignService:
             kind=entry.kind if entry else None,
             confidence=best.confidence if best else 0.0,
             start_ms=round(start, 1), end_ms=round(end, 1),
-            alternatives=candidates[: cfg.top_n],
+            alternatives=candidates[: top_n or cfg.top_n],
         )
 
     def recognize(self, request: SignInRequest) -> SignInResponse:
@@ -135,7 +155,7 @@ class SignService:
         if not spans:
             warnings.append("no hands seen in the clip" if not np.any(feats[:, 10]) and not np.any(feats[:, 53])
                             else "no sign found: move, then hold still or lower the hands between signs")
-        allowed = self._allowed(request.mode)
+        allowed = self._allowed(request.mode, request.glosses)
         times = [f.t for f in request.frames]
         signs: list[RecognizedSign] = []
         with self._lock:
@@ -143,7 +163,7 @@ class SignService:
                 warnings.append("no training samples yet: record some in the Train tab or POST /v1/samples")
             for a, b in spans:
                 pred = self.recognizer.predict(feats[a:b], allowed)
-                signs.append(self._to_sign(pred.candidates, pred.distance, times[a], times[b - 1]))
+                signs.append(self._to_sign(pred.candidates, pred.distance, times[a], times[b - 1], request.top_n))
         text = ""
         if request.compose:
             text, more = self.composer.compose(signs, locales.get(locale).language)
@@ -154,6 +174,20 @@ class SignService:
             confidence=round(min(known), 4) if known and len(known) == len(signs) else 0.0,
             recognizer=self.recognizer.name, composer=self.composer.name, warnings=warnings,
         )
+
+    def compose(self, request: ComposeRequest) -> ComposeResponse:
+        """Write a sentence from glosses the user picked one by one (no recognition involved)."""
+        locale = resolve_sign_locale(request.locale, self.locale)
+        signs = []
+        for g in request.glosses:
+            entry = self.vocabulary.get(g)
+            if entry is None:
+                raise ValueError(f"gloss {g!r} is not in the vocabulary")
+            signs.append(RecognizedSign(gloss=g, text=entry.text, kind=entry.kind, confidence=1.0,
+                                        start_ms=0.0, end_ms=0.0))
+        text, warnings = self.composer.compose(signs, locales.get(locale).language)
+        return ComposeResponse(locale=locale, glosses=request.glosses, text_de=text,
+                               composer=self.composer.name, warnings=warnings)
 
     # --- evaluation --------------------------------------------------------------------------------------
     def evaluate(self) -> EvalResponse:

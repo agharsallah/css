@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     elevenlabs_base_url: str = "https://api.elevenlabs.io"
     elevenlabs_timeout_s: float = 60.0
     elevenlabs_send_language_code: bool = True
+    # Fixed seed: the same text, voice and settings give (nearly) the same audio. None = ElevenLabs picks one.
+    elevenlabs_seed: int | None = Field(None, ge=0, le=4294967295)
+
+    # --- audio ---
+    # Apply each voice's catalog gain_db, so all voices play at one speech level (about -20 dBFS).
+    loudness_normalization: bool = True
 
     # --- Piper (local) ---
     piper_enabled: bool = True

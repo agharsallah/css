@@ -97,6 +97,7 @@ before it sends the response.
 | `providers/piper.py` | Downloads SwissDial voices from a pinned Hugging Face revision on first use. Synthesis runs on a dedicated 2-thread executor with one lock per voice; yields per sentence; a cancel flag stops work when the client disconnects. |
 | `providers/registry.py` | The only place that lists provider classes. Reports enabled status. |
 | `audio/encoders.py` | PCM → MP3 (LAME, 64 kbps, mono) or WAV. Streaming mode and file mode. |
+| `audio/gain.py` | Per-voice loudness correction (catalog `gain_db`) on the PCM stream, clamped to int16. |
 | `catalog/schema.py` | Catalog models and cross-checks: every tone and level defined, no duplicate voice ids, voices reference real locales, dialects have a `safe_fallback`, every routed provider has a voice for the locale. |
 | `governance/audit.py` | Appends one JSON line per synthesis. Spoken text only if `TTS_AUDIT_LOG_TEXT=true`. |
 | `governance/ratelimit.py` | Sliding 60-second window per key, in memory. |
@@ -144,7 +145,10 @@ Restart the service to load them; an error in either stops startup with a clear 
   voice that lists the locale.
 - **ElevenLabs voice:** add an entry under `voices` with the ElevenLabs voice id as `provider_voice_id`,
   `gender`, `registers`, `locales`, `licence` and `commercial_use`. The voice must be usable with the
-  account's API key.
+  account's API key. List it only under the locales where it was measured or checked by ear, and place it in
+  the file by quality: the first voice that fits a request wins. Set `gain_db` from a measurement: generate a
+  few clips at `pcm_16000` with research/synthetic-dialects (`generate.py` brings each clip to -20 dBFS and
+  writes the gain to `gain_db` in its manifest) and take the mean. Leave it at 0 if you have not measured it.
 - **Piper voice:** only SwissDial voices work without code changes. The provider builds the download path
   as `de/de_CH/swissdial_<x>/medium/...` from `provider_voice_id: swissdial_<x>`.
 - Bump `catalog_version` and follow the change process in [GOVERNANCE.md](GOVERNANCE.md).

@@ -7,8 +7,28 @@ complete file. Voices, tones and locale routing live in one validated catalog (`
 locale codes themselves are shared repo-wide (`../config/locales.yaml`). Two
 providers sit behind one interface: ElevenLabs `eleven_v4` (recommended, all locales) and Piper SwissDial
 (local, offline, dialects only, non-commercial licence). The provider choice is based on the measurements in
-`../research/testing-tts/REPORT.md`. Every compromise the service makes, such as a different gender or a
-safer locale, is reported in `X-TTS-*` response headers.
+`../research/testing-tts/REPORT.md`; the per-dialect voice choice and the loudness correction come from
+the 200 clips of `../research/synthetic-dialects` (see the notes in `config/catalog.yaml`). Every compromise
+the service makes, such as a different gender or a safer locale, is reported in `X-TTS-*` response headers.
+
+### Voices per dialect (ElevenLabs)
+
+The first voice that fits a request wins. "WER" is the word error rate when the clip is transcribed back and
+rewritten to Standard German (lower = more intelligible), 10 clips per voice and dialect.
+
+| Locale | Female | Male |
+|---|---|---|
+| `gsw-BS` | Heidi K.I. (standard, professional; 14.8%), Lea (casual; 16.3%) | Amir (casual, standard; 17.4%), Joel (professional; 20.2%) |
+| `gsw-BE` | Mia (13.8%), Heidi clear (professional; 15.5%) | Simon (13.8%) |
+| `gsw-VS` | Seraina (15.8%) | Sims (6.8%) |
+| `gsw-LU` | Heidi K.I. (12.5%), Lea (casual; 13.7%) | Sims (10.0%), Joel (professional; 15.5%) |
+| `gsw-ZH`, `-AG`, `-GR`, `-SG` | Mia, Heidi clear (not measured) | Simon (not measured) |
+| `de-CH` | Mia, Heidi clear | Simon, Thomas (professional) |
+| `fr-CH` | Nathalie (1.7%) | Benoit (standard, professional; 1.3%), Thierry (casual; 0.7%) |
+
+With `gender: any` a dialect request gets the most intelligible measured voice (Sims for Wallis and Luzern).
+Thomas now speaks only `de-CH`: reading Bern dialect he had the highest WER (28.5%) and got a number wrong.
+Every voice's audio is loudness-matched with its measured `gain_db` (`TTS_LOUDNESS_NORMALIZATION`).
 
 ## Supported locales
 
@@ -164,6 +184,7 @@ tts-api/
 │   │   ├── piper.py                Piper SwissDial voices, local, pinned revision, 2 worker threads
 │   │   └── registry.py             the one place that lists provider classes
 │   ├── audio/encoders.py           PCM -> MP3 (LAME, 64 kbps) or WAV, streaming and file modes
+│   ├── audio/gain.py               per-voice loudness correction (catalog gain_db)
 │   ├── catalog/schema.py           catalog schema and startup cross-checks
 │   ├── governance/
 │   │   ├── audit.py                JSON-lines audit log (no spoken text by default)
