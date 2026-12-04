@@ -64,6 +64,9 @@ them from a dict (`Locales(data)`, `Glossary.from_dict(data)`) to test with othe
 - **New dialect or language:** add it to `locales.yaml` (code, label, name, language, kind, safe_fallback,
   aliases). Speech-in, Evals and privacy-filter pick it up. For speech output also add
   `<code>: {providers: [...]}` to `tts-api/config/catalog.yaml` and a voice that lists it.
+- **New sign language:** add it with `kind: sign` and `language` = the written language it is translated into
+  (no `safe_fallback`). Codes are ISO 639-3 (`sgg-CH` DSGS, `gsg-DE` DGS). Only `sign-language/` uses them;
+  sign locales are input-only, so never add them to the tts-api catalog.
 - **New domain word:** add it to `glossary.yaml` under the right key.
 - **Run the checks:** `cd config && uv run pytest`, then the tests of the modules you touched.
 - An alias may belong to one locale only; the loader refuses duplicates.

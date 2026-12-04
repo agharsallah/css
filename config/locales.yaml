@@ -7,7 +7,9 @@
 # label    short human name. id = "<label>-<code>", e.g. "Basel-gsw-BS", "French-fr-CH".
 # name     long name (TTS catalog, UIs).
 # language ISO 639-1 of the written/LLM language: whisper's language ID, Apertus prompts, TTS routing.
-# kind     standard | dialect. Dialects expect dialect text in TTS; Speech-in transcribes them to Standard German.
+# kind     standard | dialect | sign. Dialects expect dialect text in TTS; Speech-in transcribes them to Standard German.
+#          sign: a sign language (input only, via sign-language/); language = the written language it is
+#          translated into.
 # safe_fallback  standard locale used for safety-critical output (required for dialects).
 # aliases  other spellings mapped to this code (lower-case, no spaces or dashes): canton codes, region and
 #          city names as corpora write them, and the short tags Speech-in used before (BS, BE, VS, IS, ZH).
@@ -46,6 +48,13 @@ locales:
   gsw-SG: {label: Ostschweiz, name: "Ostschwiizerdütsch (St. Gallen)", language: de, kind: dialect,
            safe_fallback: de-CH,
            aliases: [sg, ost, ostschweiz, stgallen, tg, thurgau, ar, ai, appenzell]}
+
+  # Sign languages (input only: sign-language/ turns signing into written text in `language`).
+  # Codes are ISO 639-3: sgg = Swiss German Sign Language (DSGS), gsg = German Sign Language (DGS, Germany).
+  sgg-CH: {label: DSGS, name: "Deutschschweizer Gebärdensprache (Swiss German Sign Language)", language: de,
+           kind: sign, aliases: [sgg, dsgs, gebärdensprache, gebaerdensprache, swissgermansignlanguage]}
+  gsg-DE: {label: DGS, name: "Deutsche Gebärdensprache (German Sign Language, Germany)", language: de,
+           kind: sign, aliases: [gsg, dgs, germansignlanguage]}
 
 # Locale for a language when nothing more specific is known (Speech-in: whisper says "fr" -> fr-CH).
 # German speech from a Swiss caller defaults to Swiss German with the region unknown.

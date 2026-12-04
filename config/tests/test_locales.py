@@ -82,3 +82,13 @@ def test_config_dir_can_be_overridden(tmp_path, monkeypatch, data):
     (tmp_path / "locales.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     monkeypatch.setenv("CSS_CONFIG_DIR", str(tmp_path))
     assert Locales.from_file().codes() == ["en"]
+
+
+def test_sign_languages_are_input_locales_with_a_written_language():
+    assert locales.resolve("DSGS") == "sgg-CH"
+    assert locales.resolve("Gebärdensprache") == "sgg-CH"
+    assert locales.resolve("DGS") == "gsg-DE"
+    for code in ("sgg-CH", "gsg-DE"):
+        loc = locales.get(code)
+        assert loc.kind == "sign" and loc.language == "de" and not loc.is_dialect
+    assert "sgg-CH" not in locales.dialect_codes()
