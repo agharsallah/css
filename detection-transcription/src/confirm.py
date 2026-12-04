@@ -63,6 +63,8 @@ def flag_words(words: list[dict]) -> list[dict]:
 
 def parse_amount(token: str) -> float | None:
     t = token.rstrip("%").replace("'", "").replace("’", "")
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", t):  # "2.500": a thousands dot, as Scribe writes (CHF has 2 decimals)
+        t = t.replace(".", "")
     if re.fullmatch(r"\d+,\d{1,2}", t):
         t = t.replace(",", ".")
     t = t.replace(",", "")

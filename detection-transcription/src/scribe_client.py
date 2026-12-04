@@ -1,6 +1,7 @@
 """ElevenLabs Scribe as Speech-in's Swiss German engine, and its WER on the CSS clips.
 
-    STT_DE_BACKEND=scribe python src/server.py        # Speech-in uses Scribe for German (whisper for the rest)
+    python src/server.py                              # Speech-in uses Scribe for every language (the default)
+    STT_BACKEND=whisper python src/server.py          # ... or whisper-large-v3 (open weights, local)
     python src/scribe_client.py eval                  # WER of Scribe on data/*.wav -> results/scribe_css.json
 
 Key: ELEVENLABS_API_KEY (environment or detection-transcription/.env, which is gitignored). Model: SCRIBE_MODEL

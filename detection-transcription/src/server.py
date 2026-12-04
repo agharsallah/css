@@ -112,8 +112,12 @@ async def health(request: Request) -> JSONResponse:
     return JSONResponse({
         "status": "ok" if speech else "loading",
         "model": MODEL_NAME,
-        "swiss_german_model": ("Flurin17/nemotron-3.5-transcribe-swiss-german"
-                               if speech and speech.remote else MODEL_NAME),
+        "stt_backend": speech.backend if speech else None,  # STT_BACKEND: scribe / whisper / nemotron
+        # Which model writes the text, per language (whisper wherever the engine is off or not configured)
+        "transcription": {lang: (speech.remote_name if speech and speech.remote and lang in speech.remote_languages
+                                 else MODEL_NAME) for lang in sorted(SUPPORTED)},
+        "swiss_german_model": speech.remote_name if speech and speech.remote and "de" in speech.remote_languages
+                              else MODEL_NAME,
         "dialect_classifier": bool(speech and speech.dialects),
         "dialect_classifier_validated": bool(speech and speech.dialects and speech.dialects.validated),
         "dialect_tags": speech.dialects.tags if speech and speech.dialects else [],

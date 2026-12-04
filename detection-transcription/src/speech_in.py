@@ -78,6 +78,31 @@ STT_MIN_CONF = 0.5  # exp(mean avg_logprob); below this the UI should insist on 
 LOW_WORD_SHARE = 0.1  # >= 10% unsure words: only Basel clip 01 (the dropped "nicht") on the test set
 UNKNOWN_DIALECT = locales.unknown_dialect()  # "gsw": Swiss German, region not known
 
+# Which engine transcribes (results on the 10 CSS clips: technical_report.md, results/*_css.json):
+#   scribe    ElevenLabs Scribe, all languages. Closed model, the audio goes to ElevenLabs. Default for the
+#             hackathon: the audio is test data and black-box STT is allowed. Needs ELEVENLABS_API_KEY.
+#   whisper   openai/whisper-large-v3, open weights, runs here (Apache-2.0): the sovereign option.
+#   nemotron  Flurin17 Nemotron for Swiss German only (CC-BY-NC, an 80 GB GPU job); whisper for the rest.
+STT_BACKENDS = ("scribe", "whisper", "nemotron")
+DEFAULT_STT_BACKEND = "scribe"
+
+
+def stt_backend() -> str:
+    """STT_BACKEND from the environment or detection-transcription/.env (STT_DE_BACKEND, its old name, still works)."""
+    value = os.environ.get("STT_BACKEND") or os.environ.get("STT_DE_BACKEND")
+    env = Path(__file__).resolve().parent.parent / ".env"
+    if not value and env.exists():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            name, _, rest = line.strip().partition("=")
+            if name in ("STT_BACKEND", "STT_DE_BACKEND") and rest.strip():
+                value = rest.strip().strip("'\"")
+                break
+    value = (value or DEFAULT_STT_BACKEND).lower()
+    if value not in STT_BACKENDS:
+        log.warning("unknown STT_BACKEND=%s (choose %s); using %s", value, "/".join(STT_BACKENDS), DEFAULT_STT_BACKEND)
+        return DEFAULT_STT_BACKEND
+    return value
+
 
 @dataclass
 class Dialect:
@@ -164,34 +189,39 @@ class SpeechIn:
         if dialect_classifier is None or dialect_classifier is True:
             dialect_classifier = DialectClassifier.load()
         self.dialects: DialectClassifier | None = dialect_classifier or None
-        # Remote Swiss German model (src/nemotron_job.py serve). whisper keeps language ID,
-        # dialect ID and French, and takes over again if the endpoint fails.
-        self.remote = None
-        self.remote_name = ""
-        # Default: Nemotron for Swiss German (14.4% vs 18.3% WER on the CSS clips, results/nemotron_css.json).
-        # STT_DE_BACKEND=scribe uses ElevenLabs Scribe (src/scribe_client.py, results/scribe_css.json).
-        # STT_DE_BACKEND=whisper forces whisper-large-v3 for everything.
-        backend = os.environ.get("STT_DE_BACKEND", "nemotron").lower()
-        if backend == "nemotron":
-            from nemotron_client import NAME as NEMOTRON_NAME
-            from nemotron_client import NemotronClient, endpoint_url
-
-            url = endpoint_url()
-            if url:
-                self.remote, self.remote_name = NemotronClient(url), NEMOTRON_NAME
-                log.info("Swiss German transcription via Nemotron at %s", url)
-            else:
-                log.warning("no Nemotron endpoint (python src/nemotron_job.py serve); Swiss German uses whisper")
-        elif backend == "scribe":
+        # The transcription engine (STT_BACKEND, see stt_backend()). Whatever it is, whisper keeps language ID and
+        # dialect ID (one encoder pass), and transcribes itself when the engine is off, not configured or fails.
+        self.backend = stt_backend()
+        self.remote = None  # the engine's client, None = whisper transcribes
+        self.remote_name = ""  # reported as stt.model
+        self.remote_languages: set[str] = set()  # languages the engine transcribes; whisper does the others
+        if self.backend == "scribe":
             from scribe_client import NAME as SCRIBE_NAME
             from scribe_client import ScribeClient, api_key
 
             key = api_key()
             if key:
-                self.remote, self.remote_name = ScribeClient(key), SCRIBE_NAME
-                log.info("Swiss German transcription via ElevenLabs Scribe (audio leaves the server)")
+                self.remote, self.remote_name, self.remote_languages = ScribeClient(key), SCRIBE_NAME, set(SUPPORTED)
+                log.info("transcription via ElevenLabs Scribe for %s (audio leaves the server)", sorted(SUPPORTED))
             else:
-                log.warning("no ELEVENLABS_API_KEY; Swiss German uses whisper")
+                log.warning("STT_BACKEND=scribe but no ELEVENLABS_API_KEY (.env): whisper transcribes")
+        elif self.backend == "nemotron":
+            from nemotron_client import NAME as NEMOTRON_NAME
+            from nemotron_client import NemotronClient, endpoint_url
+
+            url = endpoint_url()
+            if url:
+                self.remote, self.remote_name, self.remote_languages = NemotronClient(url), NEMOTRON_NAME, {"de"}
+                log.info("Swiss German transcription via Nemotron at %s", url)
+            else:
+                log.warning("no Nemotron endpoint (python src/nemotron_job.py serve); Swiss German uses whisper")
+
+    def transcribe_remote(self, audio: np.ndarray, lang: str) -> tuple[str, float, list[dict]]:
+        """The configured engine, same answer shape as transcribe(). Scribe is told the language; Nemotron is
+        German-only and takes none."""
+        if self.backend == "scribe":
+            return self.remote.transcribe(audio, lang)
+        return self.remote.transcribe(audio)
 
     # -- one encoder pass: language ID + dialect embedding ------------------------------------
     def analyze(self, audio: np.ndarray) -> tuple[str, float, np.ndarray]:
@@ -269,9 +299,9 @@ class SpeechIn:
             lang, lid_conf = get(picked).language, 1.0
         dialect = self.detect_dialect(lang, emb, dialect_hint, classifier)
         model_used = MODEL_NAME
-        if lang == "de" and self.remote is not None:
+        if self.remote is not None and lang in self.remote_languages:
             try:
-                text, stt_conf, words = self.remote.transcribe(audio)
+                text, stt_conf, words = self.transcribe_remote(audio, lang)
                 model_used = self.remote_name
             except Exception as exc:  # endpoint down, job stopped or API error: keep answering with whisper
                 log.warning("%s failed (%s); using whisper", self.remote_name, exc)

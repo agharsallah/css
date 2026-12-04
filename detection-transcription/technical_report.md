@@ -106,7 +106,7 @@ On the 8 CSS Swiss German clips (`results/nemotron_css.json`) it scores **14.4% 
 
 It is a 30B mixture-of-experts speech LLM (about 4B active per token) that needs an 80 GB+ GPU with
 vLLM and the NeMo Speech plugin, so it runs as a Hugging Face Job (`eval` once, `serve` as a private
-endpoint). It is the default for Swiss German; `STT_DE_BACKEND=whisper` turns it off. It
+endpoint). `STT_BACKEND=nemotron` uses it for Swiss German (it was the default until Scribe). It
 translates French into German, so whisper-large-v3 keeps language ID, dialect ID and the other
 languages, and takes over automatically when the endpoint is down (the response's `stt.model`
 then says "Nemotron unavailable"). Word confidences come from its token log-probabilities, so
@@ -123,16 +123,31 @@ python src/nemotron_job.py stop                 # stop billing; Speech-in falls 
 production. It also breaks the on-premise and Swiss-cloud constraint unless it is hosted on
 Swiss GPUs.
 
-### ElevenLabs Scribe (`src/scribe_client.py`): tried, not the default
+### Choosing the transcription engine: `STT_BACKEND`
 
-`STT_DE_BACKEND=scribe` uses ElevenLabs Scribe (`scribe_v1`) for German instead of Nemotron; whisper keeps
+| `STT_BACKEND` | Transcribes | Model | Runs |
+|---|---|---|---|
+| `scribe` (default) | all languages | ElevenLabs Scribe, closed | ElevenLabs API (US): needs `ELEVENLABS_API_KEY` |
+| `whisper` | all languages | whisper-large-v3, open weights (Apache-2.0) | here, CPU or GPU: the sovereign option |
+| `nemotron` | Swiss German (whisper for the rest) | Nemotron, open weights (CC-BY-NC) | an 80 GB GPU job |
+
+Set it in the environment or in `detection-transcription/.env` (`STT_DE_BACKEND`, the old name, still works).
+Whatever the engine, whisper does language ID and dialect ID, and transcribes itself when the engine is not
+configured or fails; `stt.model` in the response and `/health` say which model wrote the text.
+
+**Why Scribe for the hackathon:** the audio is test data and black-box speech-to-text is allowed, so the team
+works with Scribe now and keeps whisper one setting away for a sovereign deployment (`STT_BACKEND=whisper`).
+
+### ElevenLabs Scribe (`src/scribe_client.py`)
+
+`STT_BACKEND=scribe` uses ElevenLabs Scribe (`scribe_v1`) for every language; whisper keeps
 language ID and dialect ID and takes over if Scribe fails. Scribe returns a log-probability and timestamps per
 word, so step-5 highlighting works as with whisper. `python src/scribe_client.py eval` scores it on the 10 CSS
 clips with the same references and normalisation as whisper and Nemotron (`results/scribe_css.json`):
 
 | Engine | CSS Swiss German WER | Basel | Bern | Wallis | Innerschweiz | CSS French WER |
 |---|---:|---:|---:|---:|---:|---:|
-| Nemotron (default) | **14.4%** | 12.5 | 17.0 | 14.7 | 13.2 | – |
+| Nemotron | **14.4%** | 12.5 | 17.0 | 14.7 | 13.2 | – |
 | whisper-large-v3 | 18.3% | 25.0 | 17.0 | 13.3 | 15.8 | 6.9% |
 | Scribe | 35.8% | 20.2 | 59.0 | 42.7 | 19.7 | **4.9%** |
 | Scribe + dialect rewrite (`research/synthetic-dialects/dialect.py`) | 26.8% | 20.2 | 37.0 | 29.3 | 19.7 | – |
@@ -141,11 +156,13 @@ Scribe writes Swiss German as it is spoken ("Mini Franchise han i ja scho ereckt
 German, which is what the bot and the references need; Bern and Wallis suffer most. Numbers come out right
 ("300 Franken", "1.000 Franken"). The rule-based dialect rewrite (tuned on synthetic clips only, so the CSS clips
 are unseen) closes part of the gap but not all of it. French is slightly better than whisper, on 2 clips only.
-So Nemotron stays the default. The WER normaliser now also reads "1.000" as a thousands separator, as Scribe
+On these clips Scribe is behind on Swiss German; it is still the hackathon default (see above). The WER
+normaliser now also reads "1.000" as a thousands separator, as Scribe
 writes it; the whisper and Nemotron scores are unchanged by this.
 
 **Data sent:** for this evaluation the 10 CSS recordings were uploaded to ElevenLabs (US). With
-`STT_DE_BACKEND=scribe`, every German user audio would be; use it with test or consented audio only.
+`STT_BACKEND=scribe` (the default), every user audio is; use it with test or consented audio only. The
+read-back parser (`src/confirm.py`) also reads Scribe's "2.500 Franken" as 2500, not 2.5.
 
 ### Fine-tuning whisper on SwissDial: tried, not used
 
