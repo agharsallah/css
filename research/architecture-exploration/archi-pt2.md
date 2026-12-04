@@ -18,18 +18,14 @@ How to read this doc: diagrams 1 and 2 are the big picture, 3 and 4 are the prod
 
 ## 1. System overview: who talks to whom
 
-The user only talks to the API gateway. Everything else sits behind it, and the only arrows leaving Switzerland are the dashed ones, which `SOVEREIGN_MODE` switches off.
+For the MVP everything runs in one service: the modules are Python modules called in order by one ask() function. The only arrows leaving Switzerland are the dashed ones, which `SOVEREIGN_MODE` switches off.
 
 ```mermaid
 flowchart LR
-  subgraph CLIENT["Client"]
-    UI["Web / myCSS chat widget<br/>push-to-talk + transcript + sources"]
-  end
+  UI["Web / myCSS chat widget<br/>push-to-talk + transcript + sources"]
 
   subgraph CH["Swiss / sovereign zone"]
-    GW["API gateway<br/>auth, rate limit, audio size limit"]
-    ORC["Orchestrator<br/>runs the pipeline, one trace ID"]
-    subgraph MOD["Modules (each behind an interface)"]
+    subgraph APP["One service: FastAPI, one container, ask() runs the steps"]
       SIN["Speech-in<br/>STT + dialect ID"]
       GIN["Safety-in<br/>PII filter + intent router"]
       BRAIN["Brain<br/>RAG + calculator + answer"]
@@ -46,17 +42,17 @@ flowchart LR
     HF["HF Inference Endpoints<br/>Whisper Swiss German"]
   end
 
-  UI --> GW --> ORC
-  ORC --> SIN --> GIN --> BRAIN --> GOUT --> SOUT
-  BRAIN --> LLM
+  UI -->|"POST /ask (API key)"| SIN
+  SIN --> GIN --> BRAIN --> GOUT --> SOUT
+  SOUT -->|"text + sources + audio"| UI
   GIN --> LLM
+  BRAIN --> LLM
   GOUT --> LLM
   BRAIN --> VDB
-  ORC --> LOG
+  APP --> LOG
   SIN -.-> EL
   SIN -.-> HF
   SOUT -.-> EL
-  SOUT --> ORC --> GW --> UI
 ```
 
 | Module | Input | Output | Why it is separate |
