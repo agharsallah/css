@@ -1,0 +1,102 @@
+# knowledge-api ranking configuration. Every key is optional (defaults in src/knowledge_api/settings.py).
+# Point KNOWLEDGE_CONFIG at another file to try other values; `knowledge-api eval` measures them.
+# Defaults were tuned on the Evals split=fewshot and reported on split=eval (see eval/REPORT.md).
+
+retrieval:
+  semantic_k: 40              # vector hits per query (chunks, all languages)
+  keyword_k: 40               # full-text hits on chunks
+  page_keyword_k: 25          # full-text hits on whole pages that have no chunks yet
+  exact_k: 20                 # substring / regex hits (amounts, article numbers)
+  rrf_k: 60                   # reciprocal-rank-fusion constant
+  weight_semantic: 1.0        # RRF weight of each list
+  weight_keyword: 1.0
+  weight_page_keyword: 1.0
+  weight_exact: 1.0
+  keyword_rank_function: ts_rank   # ts_rank | ts_rank_cd
+  keyword_rank_normalization: 1    # Postgres rank normalisation bit mask (1 = divide by 1 + log(length))
+  common_df: 0.1              # a term group found in more than 10 % of documents only ranks, it does not select
+  fused_pool: 60              # candidates kept after fusion
+  semantic_pivot_lang: de     # non-German query: interleave the best German vector hits first (e5 favours passages in
+                              # the query's language even off topic; most chunks are German). null = off
+  semantic_min_score: 0.0     # drop vector hits below this cosine
+  empty_below_semantic: 0.82  # off-topic guard: no insurance concept, no exact token and best cosine below this -> []
+  search_unchunked_pages: true
+  timeout_s: 8.0               # per retriever; a late one is skipped with a warning
+  exact_timeout_s: 1.5        # hybrid: the exact lookup is a bonus, never wait longer for it
+  max_exact_patterns: 3       # hybrid: amounts/articles looked up per query (bare numbers only in short queries)
+
+query:
+  expansion: true             # multilingual lexicon expansion (config/lexicon.yaml)
+  lexicon_file: lexicon.yaml  # relative to this file
+  chunk_langs_always: [de]    # most chunks are German: always search them by keyword too
+  max_terms_per_lang: 24
+  min_token_len: 2
+  exact_detection: true       # CHF amounts, "Art. 64a KVG", quoted phrases, numbers -> exact search
+
+ranking:
+  max_domain_boost: 2.0
+  min_domain_boost: 0.1
+  lang_match_boost: 1.05      # a passage in the answer language
+  recency_weight: 0.03        # tie-break only: up to +3 % for content updated today
+  recency_half_life_days: 730
+  # Insurance focus: each rule multiplies the score when all its conditions hold (keywords: any of them in the page's
+  # url, title or breadcrumb; unless_query: the rule is skipped when the question contains one of these words).
+  domain_rules:
+    - name: bag_health_insurance
+      factor: 1.35
+      sites: [bag.admin.ch]
+      keywords: &insurance_keywords
+        [krankenversicherung, krankenkasse, grundversicherung, kvg, praemie, franchise, kostenbeteiligung,
+         selbstbehalt, assurance-maladie, assurance maladie, lamal, primes, quote-part, assicurazione-malattie,
+         assicurazione malattie, franchigia, partecipazione ai costi, health-insurance, health insurance,
+         premium, deductible, co-payment, versicherungspflicht, praemienverbilligung, priminfo]
+    - name: css_insurance_and_service
+      factor: 1.25
+      sites: [css.ch]
+      content_types: [insurance, service]
+    - name: css_health_magazine
+      factor: 0.55
+      sites: [css.ch]
+      content_types: [health]
+      unless_query: [magazin, magazine, rivista, ratgeber, gesundheitstipp, tipps, conseils, consigli, tips]
+    - name: press_and_news
+      factor: 0.7
+      content_types: [news-page, nsb-complex-news-page]
+      unless_query: [medienmitteilung, communiqué, comunicato, press release, news, aktuell, actualité, attualità]
+    - name: press_release
+      factor: 0.8
+      kinds: [press_release]
+      unless_query: [medienmitteilung, communiqué, comunicato, press release]
+    - name: accessibility_variants
+      factor: 0.3
+      content_types: [sign-language-page, easy-language-page]
+      unless_query: [gebärdensprache, leichte sprache, langue des signes, langage simplifié, facile à lire,
+                     lingua dei segni, lingua facile, sign language, easy language, easy-to-read]
+    - name: error_pages
+      factor: 0.1
+      content_types: [error]
+  # "insurance-relevant" for the eval's domain precision (css.ch insurance/service counts too)
+  insurance_keywords: *insurance_keywords
+
+rerank:
+  enabled: false              # cross-encoder on CPU: see eval/REPORT.md for its cost and gain
+  model: jinaai/jina-reranker-v2-base-multilingual
+  top_n: 20
+  alpha: 0.7
+  max_chars: 1200
+
+diversify:
+  max_per_page: 2
+  max_per_group: 2            # translation group: the same page in another language
+  same_page_penalty: 0.85
+  near_duplicate_jaccard: 0.6
+
+context:
+  neighbour_min_chars: 500    # passages shorter than this get their neighbours (expand_context)
+  neighbour_max_add_chars: 1200
+  neighbour_window: 1
+  page_window_chars: 1400     # whole pages (not chunked) are cut into windows of about this size
+  page_candidates: 12
+
+packing:
+  min_passage_chars: 250      # rather drop the last passage than return one shorter than this

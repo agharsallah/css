@@ -1,0 +1,199 @@
+# Multilingual insurance lexicon for retrieval (knowledge-api only).
+#
+# Each group is ONE concept with its words in de / fr / it / en. When a query contains any term of a group (any
+# language), the keyword search also looks for the group's terms in every language it searches, so
+# "Comment changer de franchise ?" also matches German passages that say "Franchise wechseln" and
+# "Selbstbehalt" also finds "quote-part".
+#
+# Matching (lower-case, umlauts folded, so "praemie" = "prämie"):
+#   * a one-word term matches a query word that equals it, starts with it, or (German compounds) ends with it,
+#     when the term has at least 5 letters ("Franchisen", "Jahresfranchise")
+#   * a multi-word term matches as a phrase
+# The first term of each language is the canonical one (it is what the expanded query shows).
+# Add a concept: append a group. Add a word: append it to its language. No code change needed.
+# Shared words that more modules need (privacy-filter, Speech-in) live in ../../config/glossary.yaml instead.
+version: 1
+groups:
+  - id: deductible
+    de: [Franchise, Jahresfranchise, ordentliche Franchise, wählbare Franchise, Wahlfranchise]
+    fr: [franchise, franchise annuelle, franchise ordinaire, franchise à option]
+    it: [franchigia, franchigia annua, franchigia ordinaria, franchigia opzionale]
+    en: [deductible, franchise, optional deductible]
+  - id: copayment
+    de: [Selbstbehalt, Kostenbeteiligung, Höchstbetrag Selbstbehalt]
+    fr: [quote-part, participation aux coûts, participation aux frais]
+    it: [aliquota, partecipazione ai costi, aliquota percentuale]
+    en: [co-payment, copayment, cost sharing, cost-sharing, retention fee]
+  - id: hospital_contribution
+    de: [Spitalbeitrag, Beitrag an die Kosten des Spitalaufenthalts]
+    fr: [contribution aux frais de séjour hospitalier, contribution hospitalière]
+    it: [contributo ai costi di degenza, contributo ospedaliero]
+    en: [hospital contribution, contribution to hospital costs]
+  - id: basic_insurance
+    de: [Grundversicherung, obligatorische Krankenpflegeversicherung, OKP, KVG, Krankenversicherungsgesetz,
+         Krankenversicherung, Krankenkasse, Grundversicherer]
+    fr: [assurance de base, assurance obligatoire des soins, AOS, LAMal, assurance-maladie, assurance maladie,
+         caisse maladie, caisse-maladie]
+    it: [assicurazione di base, assicurazione obbligatoria delle cure medico-sanitarie, AOMS, LAMal,
+         assicurazione malattie, cassa malati, cassa malattia]
+    en: [basic insurance, compulsory health insurance, mandatory health insurance, health insurance, HIA,
+         health insurer]
+  - id: premium
+    de: [Prämie, Prämien, Monatsprämie, Krankenkassenprämie]
+    fr: [prime, primes, prime mensuelle]
+    it: [premio, premi, premio mensile]
+    en: [premium, premiums, monthly premium]
+  - id: premium_subsidy
+    de: [Prämienverbilligung, Prämienverbilligungen, individuelle Prämienverbilligung, IPV, Prämienreduktion]
+    fr: [réduction des primes, réduction de primes, subside, subsides]
+    it: [riduzione dei premi, riduzione premi, sussidio, sussidi]
+    en: [premium reduction, premium subsidy, premium subsidies, individual premium reduction]
+  - id: premium_region
+    de: [Prämienregion, Prämienregionen]
+    fr: [région de primes, régions de primes]
+    it: [regione di premio, regioni di premio]
+    en: [premium region, premium regions]
+  - id: premium_comparison
+    de: [Prämienvergleich, Prämienrechner, priminfo]
+    fr: [comparaison des primes, calculateur de primes, priminfo]
+    it: [confronto dei premi, calcolatore dei premi, priminfo]
+    en: [premium comparison, premium calculator, priminfo]
+  - id: supplementary
+    de: [Zusatzversicherung, Zusatzversicherungen, VVG, Spitalzusatzversicherung, Halbprivat, Privat]
+    fr: [assurance complémentaire, assurances complémentaires, LCA, demi-privée, privée]
+    it: [assicurazione complementare, assicurazioni complementari, LCA, semiprivata, privata]
+    en: [supplementary insurance, supplementary health insurance, semi-private, private ward]
+  - id: managed_care
+    de: [Hausarztmodell, Telmed, HMO, alternatives Versicherungsmodell, eingeschränkte Wahl, Ärztenetz,
+         Gesundheitsnetzwerk, Apothekenmodell]
+    fr: [modèle du médecin de famille, médecin de famille, Telmed, HMO, modèle alternatif, choix limité,
+         réseau de soins]
+    it: [modello del medico di famiglia, medico di famiglia, Telmed, HMO, modello alternativo, scelta limitata,
+         rete di cure]
+    en: [family doctor model, GP model, telemedicine model, HMO, alternative insurance model,
+         restricted choice of providers, managed care]
+  - id: benefits
+    de: [Leistungen, Leistung, Kostenübernahme, übernimmt, bezahlt, vergütet, Pflichtleistungen, Leistungskatalog]
+    fr: [prestations, prise en charge, rembourse, remboursement, prestations obligatoires]
+    it: [prestazioni, assunzione dei costi, rimborsa, rimborso, prestazioni obbligatorie]
+    en: [benefits, covered, coverage, reimburse, reimbursement, pays for]
+  - id: switch_insurer
+    de: [Kündigung, kündigen, Versicherer wechseln, Krankenkasse wechseln, Wechsel, Kündigungsfrist]
+    fr: [résiliation, résilier, changer d'assureur, changer de caisse, changement, délai de résiliation]
+    it: [disdetta, disdire, cambiare assicuratore, cambiare cassa, cambiamento, termine di disdetta]
+    en: [cancel, cancellation, change insurer, switch insurer, notice period]
+  - id: change_deductible
+    de: [Franchise wechseln, Franchise ändern, Franchisewechsel]
+    fr: [changer de franchise, modifier la franchise, changement de franchise]
+    it: [cambiare franchigia, modificare la franchigia, cambiamento di franchigia]
+    en: [change deductible, change of deductible, switch deductible]
+  - id: insurance_obligation
+    de: [Versicherungspflicht, obligatorisch versichert, Versicherungsobligatorium, Wohnsitz]
+    fr: [obligation d'assurance, obligation de s'assurer, domicile]
+    it: [obbligo assicurativo, obbligo d'assicurazione, domicilio]
+    en: [requirement to obtain insurance, compulsory insurance, mandatory insurance, residence]
+  - id: accident
+    de: [Unfall, Unfalldeckung, Unfallversicherung, UVG, Unfalleinschluss, Unfallsistierung]
+    fr: [accident, couverture accidents, assurance-accidents, LAA, suspension de la couverture accidents]
+    it: [infortunio, copertura infortuni, assicurazione contro gli infortuni, LAINF, sospensione infortuni]
+    en: [accident, accident cover, accident insurance, suspend accident cover]
+  - id: medicines
+    de: [Medikamente, Arzneimittel, Spezialitätenliste, Generika, Generikum, Originalpräparat]
+    fr: [médicaments, médicament, liste des spécialités, génériques, générique, préparation originale]
+    it: [medicamenti, medicinali, farmaci, elenco delle specialità, generici, generico, preparato originale]
+    en: [medicines, medicine, pharmaceuticals, list of pharmaceutical specialities, generics, generic]
+  - id: physiotherapy
+    de: [Physiotherapie, Physiotherapeut, Physio]
+    fr: [physiothérapie, physiothérapeute, physio]
+    it: [fisioterapia, fisioterapista]
+    en: [physiotherapy, physiotherapist, physio]
+  - id: psychotherapy
+    de: [Psychotherapie, psychologische Psychotherapie, Psychotherapeut]
+    fr: [psychothérapie, psychothérapeute]
+    it: [psicoterapia, psicoterapeuta]
+    en: [psychotherapy, psychotherapist]
+  - id: dental
+    de: [Zahnarzt, Zahnbehandlung, Zahnpflege, Zähne]
+    fr: [dentiste, soins dentaires, traitement dentaire]
+    it: [dentista, cure dentarie, trattamento dentario]
+    en: [dentist, dental care, dental treatment]
+  - id: glasses
+    de: [Brille, Kontaktlinsen, Sehhilfen]
+    fr: [lunettes, lentilles de contact, verres correcteurs]
+    it: [occhiali, lenti a contatto]
+    en: [glasses, spectacles, contact lenses]
+  - id: maternity
+    de: [Mutterschaft, Schwangerschaft, Geburt, Entbindung]
+    fr: [maternité, grossesse, accouchement]
+    it: [maternità, gravidanza, parto]
+    en: [maternity, pregnancy, childbirth]
+  - id: prevention
+    de: [Prävention, Vorsorge, Vorsorgeuntersuchung, Impfung, Impfungen]
+    fr: [prévention, examen de prévention, vaccination, vaccins]
+    it: [prevenzione, esame preventivo, vaccinazione, vaccini]
+    en: [prevention, preventive check-up, vaccination, vaccinations]
+  - id: hospital
+    de: [Spital, Spitalaufenthalt, stationär, Spitalbehandlung, Spitalliste]
+    fr: [hôpital, séjour hospitalier, stationnaire, traitement hospitalier, liste des hôpitaux]
+    it: [ospedale, degenza, stazionario, trattamento ospedaliero, elenco degli ospedali]
+    en: [hospital, hospital stay, inpatient, hospital treatment, hospital list]
+  - id: ambulance
+    de: [Krankentransport, Rettung, Ambulanz, Rettungskosten, Transportkosten]
+    fr: [transport, sauvetage, ambulance, frais de transport, frais de sauvetage]
+    it: [trasporto, salvataggio, ambulanza, spese di trasporto]
+    en: [transport, rescue, ambulance, transport costs, rescue costs]
+  - id: care
+    de: [Pflege, Spitex, Pflegeheim, Pflegeleistungen]
+    fr: [soins, soins à domicile, EMS, établissement médico-social, prestations de soins]
+    it: [cure, cure a domicilio, casa di cura, prestazioni di cura]
+    en: [care, home care, nursing home, care services]
+  - id: abroad
+    de: [Ausland, Auslandaufenthalt, Ferien, Notfall im Ausland, EU, EFTA, Europäische Krankenversicherungskarte]
+    fr: [étranger, séjour à l'étranger, vacances, urgence à l'étranger, carte européenne d'assurance maladie]
+    it: [estero, soggiorno all'estero, vacanze, urgenza all'estero, tessera europea d'assicurazione malattia]
+    en: [abroad, travel, holidays, emergency abroad, European Health Insurance Card, EHIC]
+  - id: cross_border
+    de: [Grenzgänger, Grenzgängerin]
+    fr: [frontalier, frontaliers, frontalière]
+    it: [frontaliero, frontalieri]
+    en: [cross-border commuter, cross-border commuters]
+  - id: students_abroad
+    de: [Studierende im Ausland, Studium im Ausland, Austauschstudium]
+    fr: [étudiants à l'étranger, études à l'étranger]
+    it: [studenti all'estero, studi all'estero]
+    en: [students abroad, studying abroad]
+  - id: insurance_card
+    de: [Versichertenkarte, Krankenversicherungskarte]
+    fr: [carte d'assuré, carte d'assurance-maladie]
+    it: [tessera d'assicurato, tessera d'assicurazione malattie]
+    en: [health insurance card, insurance card]
+  - id: daily_allowance
+    de: [Taggeld, Taggeldversicherung, Krankentaggeld]
+    fr: [indemnité journalière, assurance d'indemnités journalières]
+    it: [indennità giornaliera, assicurazione d'indennità giornaliera]
+    en: [daily allowance, daily allowance insurance, sickness benefit]
+  - id: unpaid_premiums
+    de: [Prämienausstände, nicht bezahlte Prämien, Betreibung, Verlustschein, Zahlungsrückstand, Leistungsaufschub]
+    fr: [primes impayées, poursuite, acte de défaut de biens, arriérés, suspension des prestations]
+    it: [premi non pagati, esecuzione, attestato di carenza beni, arretrati, sospensione delle prestazioni]
+    en: [unpaid premiums, debt collection, certificate of loss, arrears, suspension of benefits]
+  - id: children
+    de: [Kinder, Kind, Jugendliche, junge Erwachsene, Neugeborene]
+    fr: [enfants, enfant, jeunes, jeunes adultes, nouveau-né]
+    it: [bambini, bambino, giovani, giovani adulti, neonato]
+    en: [children, child, young people, young adults, newborn]
+  - id: military
+    de: [Militärversicherung, Militärdienst, Zivildienst]
+    fr: [assurance militaire, service militaire, service civil]
+    it: [assicurazione militare, servizio militare, servizio civile]
+    en: [military insurance, military service, civilian service]
+  - id: bill
+    de: [Rechnung, Arztrechnung, Leistungsabrechnung, Rückforderungsbeleg, Tiers garant, Tiers payant]
+    fr: [facture, décompte de prestations, justificatif de remboursement, tiers garant, tiers payant]
+    it: [fattura, conteggio delle prestazioni, giustificativo di rimborso, terzo garante, terzo pagante]
+    en: [bill, invoice, statement of benefits, tiers garant, tiers payant]
+  - id: complementary_medicine
+    de: [Komplementärmedizin, Alternativmedizin, Akupunktur, Homöopathie]
+    fr: [médecine complémentaire, médecine alternative, acupuncture, homéopathie]
+    it: [medicina complementare, medicina alternativa, agopuntura, omeopatia]
+    en: [complementary medicine, alternative medicine, acupuncture, homeopathy]
