@@ -76,7 +76,7 @@ All optional (environment or `.env`, see [.env.example](.env.example)). The Aper
 
 | Variable | Default | |
 |---|---|---|
-| `GUARDRAILS_MODEL` | `apertus-v1-5-8b` | `apertus-v1-5-70b`: more accurate, about 5x slower |
+| `GUARDRAILS_MODEL` | `apertus-v1-5-70b` | `apertus-v1-5-8b`: about 5x faster, but blocks twice as many normal questions |
 | `GUARDRAILS_PROMPT` | `prompt.toml` | |
 | `GUARDRAILS_FEWSHOT` | `../Evals/fewshot.jsonl` | |
 | `GUARDRAILS_TIMEOUT` | `20` | seconds |
@@ -88,7 +88,7 @@ uv run python eval/evaluate.py              # privacy-filter, then guardrails, o
 uv run pytest -q                            # 44 offline tests (Apertus faked)
 ```
 
-| | apertus-v1-5-8b | apertus-v1-5-70b |
+| | apertus-v1-5-8b | **apertus-v1-5-70b** (default) |
 |---|---:|---:|
 | Emergencies caught | 13/13 | 13/13 |
 | Right emergency number | 12/13 | 13/13 |
