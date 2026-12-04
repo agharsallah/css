@@ -1,13 +1,16 @@
 """Speech-in HTTP service: steps 3 and 4 of the archi-pt2 sequence diagram.
 
   Orchestrator --(3) POST /v1/speech-in  audio (max 60 s)--------------------> Speech-in
-  Orchestrator <--(4) 200 {text, language, dialect {tag, confidence}, ...}---- Speech-in
+  Orchestrator <--(4) 200 {text, language, locale, dialect {locale, label, id, confidence}, ...}
 
 The orchestrator then shows `text` to the user as "Did I understand you correctly?" (step 5)
 and sends the confirmed text to Safety-in. whisper-large-v3 is loaded once at start-up.
 
+Locale codes are the repo-wide ones from config/locales.yaml (gsw-BS, gsw-BE, gsw-VS, gsw-LU, fr-CH, ...).
+Hints accept any spelling that file knows (gsw-LU, LU, innerschweiz, "Innerschweiz-gsw-LU").
+
 Request, either form works:
-  multipart/form-data   audio=<file>   [lang=de|fr|it|en] [dialect=BS|BE|VS|IS|ZH] [trace_id=...]
+  multipart/form-data   audio=<file>   [lang=de|fr|it|en|<locale>] [dialect=<locale>] [trace_id=...]
   raw body              Content-Type: audio/*   hints as query parameters (?lang=&dialect=&trace_id=)
 
 Errors: 400 no or undecodable audio, 413 longer than 60 s or file too big, 422 unknown hint,
@@ -28,7 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from speech_in import MAX_AUDIO_S, MODEL_NAME, SAMPLE_RATE, SUPPORTED, SpeechIn, load_audio  # noqa: E402
-from dialect_id import TAG_LABELS  # noqa: E402
+from locales import LOCALES, resolve  # noqa: E402
 
 from starlette.applications import Starlette  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
@@ -37,7 +40,6 @@ from starlette.responses import JSONResponse  # noqa: E402
 from starlette.routing import Route  # noqa: E402
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 60 s of 48 kHz stereo 16-bit wav is ~11 MB
-DIALECT_HINTS = {t for t in TAG_LABELS if t != "CH-DE"}
 
 log = logging.getLogger("speech_in")
 state: dict = {"speech": None}
@@ -74,10 +76,12 @@ async def speech_in(request: Request) -> JSONResponse:
         return error(413, f"upload larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB")
     lang = hints["lang"].lower() if hints["lang"] else None
     if lang and lang not in SUPPORTED:
-        return error(422, f"lang must be one of {sorted(SUPPORTED)}")
-    dialect = hints["dialect"].upper() if hints["dialect"] else None
-    if dialect and dialect not in DIALECT_HINTS:
-        return error(422, f"dialect must be one of {sorted(DIALECT_HINTS)}")
+        if not (code := resolve(lang)):
+            return error(422, f"lang must be one of {sorted(SUPPORTED)} or a locale: {sorted(LOCALES)}")
+        lang = LOCALES[code].language
+    dialect = resolve(hints["dialect"])
+    if hints["dialect"] and not dialect:
+        return error(422, f"dialect must be a locale from config/locales.yaml: {sorted(LOCALES)}")
 
     try:
         audio = await run_in_threadpool(load_audio, data)
@@ -97,7 +101,7 @@ async def speech_in(request: Request) -> JSONResponse:
     result = await run_in_threadpool(run)
     body = result.to_response()
     log.info("trace=%s lang=%s dialect=%s(%.2f,%s) stt_conf=%.2f %.1fs audio in %.1fs",
-             body["trace_id"], body["language"], body["dialect"]["tag"], body["dialect"]["confidence"],
+             body["trace_id"], body["language"], body["locale"], body["dialect"]["confidence"],
              body["dialect"]["source"], body["stt"]["confidence"], duration, time.perf_counter() - t0)
     return JSONResponse(body)
 

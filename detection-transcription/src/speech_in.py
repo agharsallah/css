@@ -1,4 +1,4 @@
-"""Speech-in: audio -> Standard German / French / Italian text + language + dialect tag + confidence.
+"""Speech-in: audio -> Standard German / French / Italian text + language + locale (dialect) + confidence.
 
 One model only: openai/whisper-large-v3 (run locally through its CTranslate2 conversion,
 Systran/faster-whisper-large-v3, i.e. the same weights). The STT benchmark
@@ -9,13 +9,14 @@ Per request (archi-pt2 sequence diagram, steps 3 and 4):
 
   audio --> encoder (first 30 s, run once)
               |-> language ID       de (Swiss German, incl. lb/nl/af confusions) | fr | it | en
-              '-> dialect ID        pooled encoder output -> BS | BE | VS | IS | ... (dialect_id.py)
+              '-> dialect ID        pooled encoder output -> gsw-BS | gsw-BE | gsw-VS | gsw-LU | ... (dialect_id.py)
         --> transcribe            whisper-large-v3 with the detected language + domain terms
         --> SpeechInResult        .to_response() is the step-4 answer to the orchestrator, which shows
                                   the text to the user (step 5) before forwarding it to Safety-in
 
-The dialect tag only drives the dialect voice in Speech-out; the core pipeline always works on
-the transcript. If the UI dialect picker sent a hint it wins over the classifier (archi-pt2 §4:
+Locale codes (gsw-BS, fr-CH, ...) come from the repo-wide config/locales.yaml, the same codes the TTS
+catalog and the evals use. The locale only drives the dialect voice in Speech-out; the core pipeline
+always works on the transcript. If the UI dialect picker sent a hint it wins over the classifier (archi-pt2 §4:
 "ship the picker as the reliable default").
 
 Usage:
@@ -52,7 +53,8 @@ from faster_whisper import WhisperModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from confirm import LOW, flag_words, read_back
-from dialect_id import TAG_LABELS, DialectClassifier, pool, tag_from_filename
+from dialect_id import DialectClassifier, pool, tag_from_filename
+from locales import UNKNOWN_DIALECT, for_language, get, resolve
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("speech_in")
@@ -74,7 +76,6 @@ LID_MIN_CONF = 0.6
 DIALECT_MIN_CONF = 0.7  # archi-pt2 §4: dialect voice only if confidence > 0.7
 STT_MIN_CONF = 0.5  # exp(mean avg_logprob); below this the UI should insist on confirmation
 LOW_WORD_SHARE = 0.1  # >= 10% unsure words: only Basel clip 01 (the dropped "nicht") on the test set
-LANG_TAGS = {"fr": "FR", "it": "IT", "en": "EN"}
 TERMS = {
     "de": "Franchise, Selbstbehalt, Prämie, Krankenkasse, CSS, Leistungsabrechnung, Franken, Hausarzt",
     "fr": "franchise, quote-part, prime, caisse maladie, CSS, décompte de prestations, francs, médecin",
@@ -84,7 +85,7 @@ TERMS = {
 
 @dataclass
 class Dialect:
-    tag: str  # BS | BE | VS | IS | ZH | CH-DE (Swiss German, region unknown) | FR | IT | EN
+    locale: str  # config/locales.yaml code: gsw-BS | gsw-BE | gsw-VS | gsw-LU | ... | gsw (region unknown) | fr-CH | ...
     label: str
     confidence: float
     source: str  # "ui" (picker), "classifier", "language" (from language ID), "fallback"
@@ -122,12 +123,14 @@ class SpeechInResult:
             "trace_id": self.trace_id,
             "text": self.transcript,
             "language": self.language,
+            "locale": self.dialect.locale,
             "dialect": {
-                "tag": self.dialect.tag,
+                "locale": self.dialect.locale,
                 "label": self.dialect.label,
+                "id": get(self.dialect.locale).id,
                 "confidence": round(self.dialect.confidence, 3),
                 "source": self.dialect.source,
-                "use_for_voice": self.dialect.confidence > DIALECT_MIN_CONF and self.dialect.tag != "CH-DE",
+                "use_for_voice": self.dialect.confidence > DIALECT_MIN_CONF and self.dialect.locale != UNKNOWN_DIALECT,
             },
             "stt": {
                 "model": self.model,
@@ -203,17 +206,16 @@ class SpeechIn:
 
     def detect_dialect(self, lang: str, embedding: np.ndarray, hint: str | None = None,
                        classifier: DialectClassifier | None = None) -> Dialect:
-        if hint:
-            tag = hint.upper()
-            return Dialect(tag, TAG_LABELS.get(tag, tag), 1.0, "ui")
+        if hint and (code := resolve(hint)):
+            return Dialect(code, get(code).label, 1.0, "ui")
         if lang != "de":
-            tag = LANG_TAGS.get(lang, lang.upper())
-            return Dialect(tag, TAG_LABELS.get(tag, tag), 1.0, "language")
+            code = for_language(lang)
+            return Dialect(code, get(code).label, 1.0, "language")
         clf = classifier or self.dialects
         if clf is None:
-            return Dialect("CH-DE", TAG_LABELS["CH-DE"], 0.0, "fallback")
+            return Dialect(UNKNOWN_DIALECT, get(UNKNOWN_DIALECT).label, 0.0, "fallback")
         g = clf.predict(embedding)
-        return Dialect(g.tag, TAG_LABELS.get(g.tag, g.tag), g.confidence, "classifier", g.scores)
+        return Dialect(g.tag, get(g.tag).label, g.confidence, "classifier", g.scores)
 
     def transcribe(self, audio: np.ndarray, lang: str) -> tuple[str, float, list[dict]]:
         """Return (text, clip confidence, words). Each word carries whisper's probability `p`."""
@@ -245,8 +247,13 @@ class SpeechIn:
             audio = load_audio(audio)
         audio = audio[: MAX_AUDIO_S * SAMPLE_RATE]
         lang, lid_conf, emb = self.analyze(audio)
+        picked = resolve(dialect_hint)
+        if lang_hint and lang_hint not in SUPPORTED and (code := resolve(lang_hint)):
+            lang_hint = get(code).language  # "fr-CH" -> "fr"
         if lang_hint in SUPPORTED:
             lang, lid_conf = lang_hint, 1.0
+        elif picked:  # the UI picker chose a locale ("French-fr-CH", "gsw-BE"): that fixes the language too
+            lang, lid_conf = get(picked).language, 1.0
         dialect = self.detect_dialect(lang, emb, dialect_hint, classifier)
         model_used = MODEL_NAME
         if lang == "de" and self.remote is not None:
@@ -319,17 +326,17 @@ def evaluate(speech: SpeechIn) -> None:
         num = int(wav.name[:2])
         ref, ref_lang = refs[num]["ref"], refs[num]["lang"]
         m = jiwer.process_words(normalize(ref, ref_lang), normalize(text, ref_lang))
-        expected_tag = tag_from_filename(wav) or LANG_TAGS.get(ref_lang, "CH-DE")
+        expected_tag = tag_from_filename(wav) or for_language(ref_lang)
         rows.append({
             "file": wav.name, "lang": lang, "expected_lang": ref_lang, "lid_conf": lid,
-            "dialect": dialect.tag, "dialect_conf": dialect.confidence, "expected_dialect": expected_tag,
+            "dialect": dialect.locale, "dialect_conf": dialect.confidence, "expected_dialect": expected_tag,
             "dialect_scores": dialect.scores, "stt_confidence": stt_conf, "wer": m.wer,
             "errors": m.substitutions + m.deletions + m.insertions,
             "ref_words": m.hits + m.substitutions + m.deletions, "reference": ref, "hypothesis": text, "words": words,
         })
         r = rows[-1]
         mark = "ok" if r["dialect"] == expected_tag else f"✗ expected {expected_tag}"
-        print(f"{wav.name:28s} lang={lang} ({lid:.2f})  dialect={dialect.tag} ({dialect.confidence:.2f}) {mark}  "
+        print(f"{wav.name:28s} lang={lang} ({lid:.2f})  dialect={dialect.locale} ({dialect.confidence:.2f}) {mark}  "
               f"WER={m.wer:6.1%}  stt_conf={stt_conf:.2f}\n    {text}", flush=True)
 
     def wer(sel):
@@ -357,8 +364,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("wavs", nargs="*")
     ap.add_argument("--eval", action="store_true", help="score data/*.wav against data_description.md")
-    ap.add_argument("--lang", help="language hint from the UI (de/fr/it/en)")
-    ap.add_argument("--dialect", help="dialect hint from the UI picker (BS/BE/VS/IS/ZH)")
+    ap.add_argument("--lang", help="language hint from the UI (de/fr/it/en or a locale such as fr-CH)")
+    ap.add_argument("--dialect", help="locale from the UI picker (gsw-BS, gsw-BE, gsw-VS, gsw-LU, fr-CH, ...)")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 

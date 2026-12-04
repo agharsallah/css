@@ -1,4 +1,9 @@
-"""Schema of config/catalog.yaml. Cross-references are checked so a bad catalog fails at startup, not at runtime."""
+"""Schema of config/catalog.yaml. Cross-references are checked so a bad catalog fails at startup, not at runtime.
+
+Locale metadata (name, label, language, kind, safe_fallback) is not in catalog.yaml: it comes from the repo-wide
+config/locales.yaml, shared with Speech-in and the evals. catalog.yaml only says which of those locales this
+service serves and through which providers; load_catalog() merges the two.
+"""
 
 from pathlib import Path
 from typing import Literal
@@ -12,11 +17,16 @@ ProviderName = Literal["elevenlabs", "piper"]
 
 
 class LocaleSpec(BaseModel):
+    label: str
     name: str
     language: Literal["de", "fr", "it", "en"]
     kind: Literal["standard", "dialect"]
     providers: list[ProviderName] = Field(min_length=1)
     safe_fallback: str | None = None
+
+    def id(self, code: str) -> str:
+        """The "<label>-<code>" form used across the repo, e.g. "Basel-gsw-BS"."""
+        return f"{self.label}-{code}"
 
 
 class ElevenLabsStyle(BaseModel):
@@ -94,6 +104,29 @@ class Catalog(BaseModel):
         return next((v for v in self.voices if v.id == voice_id), None)
 
 
-def load_catalog(path: Path) -> Catalog:
+SHARED_LOCALE_FIELDS = ("label", "name", "language", "kind", "safe_fallback")
+
+
+def merge_shared_locales(catalog_data: dict, shared: dict) -> dict:
+    """Fill each catalog locale (routing only) with its metadata from config/locales.yaml."""
+    shared_locales = shared["locales"]
+    merged = {}
+    for code, routing in (catalog_data.get("locales") or {}).items():
+        if code not in shared_locales:
+            raise ValueError(f"catalog locale {code} is not in config/locales.yaml; add it there first")
+        repeated = set(routing or {}) - {"providers"}
+        if repeated:
+            raise ValueError(f"catalog locale {code}: {sorted(repeated)} belong in config/locales.yaml, "
+                             "catalog.yaml only holds providers")
+        meta = {k: v for k, v in shared_locales[code].items() if k in SHARED_LOCALE_FIELDS}
+        merged[code] = {**meta, **(routing or {})}
+    return {**catalog_data, "locales": merged}
+
+
+def read_yaml(path: Path) -> dict:
     with path.open(encoding="utf-8") as fh:
-        return Catalog.model_validate(yaml.safe_load(fh))
+        return yaml.safe_load(fh)
+
+
+def load_catalog(path: Path, locales_path: Path) -> Catalog:
+    return Catalog.model_validate(merge_shared_locales(read_yaml(path), read_yaml(locales_path)))

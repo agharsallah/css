@@ -13,8 +13,9 @@ def list_locales(c=Depends(container)):
     out = []
     for code, loc in c.catalog.locales.items():
         n = sum(1 for v in c.catalog.voices if code in v.locales and c.synthesis.resolver.available(v))
-        out.append(LocaleOut(code=code, name=loc.name, language=loc.language, kind=loc.kind,
-                             providers=loc.providers, safe_fallback=loc.safe_fallback, available_voices=n))
+        out.append(LocaleOut(code=code, label=loc.label, id=loc.id(code), name=loc.name, language=loc.language,
+                             kind=loc.kind, providers=loc.providers, safe_fallback=loc.safe_fallback,
+                             available_voices=n))
     return out
 
 

@@ -20,7 +20,8 @@ def test_locales_list_every_catalog_locale_with_available_voice_counts(make_clie
     by_code = {loc["code"]: loc for loc in r.json()}
     assert list(by_code) == list(catalog.locales)
     assert by_code["gsw-BE"] == {
-        "code": "gsw-BE", "name": "Bärndütsch (Bern)", "language": "de", "kind": "dialect",
+        "code": "gsw-BE", "label": "Bern", "id": "Bern-gsw-BE",
+        "name": "Bärndütsch (Bern)", "language": "de", "kind": "dialect",
         "providers": ["elevenlabs", "piper"], "safe_fallback": "de-CH", "available_voices": 4,
     }
 

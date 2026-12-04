@@ -578,7 +578,18 @@
         "properties": {
           "code": {
             "type": "string",
-            "title": "Code"
+            "title": "Code",
+            "description": "Repo-wide locale code from config/locales.yaml, e.g. `gsw-BS`."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Short name, e.g. `Basel`."
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "`<label>-<code>`, e.g. `Basel-gsw-BS`."
           },
           "name": {
             "type": "string",
@@ -619,6 +630,8 @@
         "type": "object",
         "required": [
           "code",
+          "label",
+          "id",
           "name",
           "language",
           "kind",

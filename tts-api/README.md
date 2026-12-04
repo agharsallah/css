@@ -3,7 +3,8 @@
 A FastAPI service that turns text into speech for the CSS voicebot. It speaks eight Swiss German dialects,
 Swiss Standard German, Standard German, Swiss French, Italian and English. Callers pick a locale, a voice
 gender, a tone and a professionalism level, and either stream the audio for live playback or download a
-complete file. Voices, locales and tones live in one validated catalog (`config/catalog.yaml`). Two
+complete file. Voices, tones and locale routing live in one validated catalog (`config/catalog.yaml`); the
+locale codes themselves are shared repo-wide (`../config/locales.yaml`). Two
 providers sit behind one interface: ElevenLabs `eleven_v4` (recommended, all locales) and Piper SwissDial
 (local, offline, dialects only, non-commercial licence). The provider choice is based on the measurements in
 `../research/testing-tts/REPORT.md`. Every compromise the service makes, such as a different gender or a
@@ -67,7 +68,7 @@ non-root user on port 8000, and has a healthcheck on `/healthz`. It sets `TTS_AP
 records to stdout (`TTS_AUDIT_LOG_PATH=` empty).
 
 ```bash
-docker build -t tts-api .
+docker build --build-context repo-config=../config -t tts-api .   # brings in the repo-wide locale codes
 docker run -p 8000:8000 \
   -e TTS_AUTH_ENABLED=true -e TTS_API_KEYS=key-for-voicebot \
   -e ELEVENLABS_API_KEY=... tts-api
@@ -142,7 +143,7 @@ The download endpoint also sends `Content-Disposition: attachment; filename="...
 
 ```
 tts-api/
-├── config/catalog.yaml             locales, tones, professionalism, voices: the single source of truth
+├── config/catalog.yaml             voices, tones, professionalism, locale routing (codes: ../config/locales.yaml)
 ├── src/tts_api/
 │   ├── main.py                     app factory: wires settings, catalog, providers, middleware and routes
 │   ├── api/

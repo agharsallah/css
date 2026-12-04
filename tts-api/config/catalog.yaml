@@ -1,28 +1,30 @@
-# Voice catalog: the single source of truth for locales, voices, tones and routing.
+# Voice catalog: the single source of truth for voices, tones and locale routing.
+# Locale codes and their metadata: ../config/locales.yaml (repo-wide).
 # Validated at startup (src/tts_api/catalog/schema.py). A broken catalog stops the service from starting.
 # Change process: see docs/GOVERNANCE.md (owner review, licence check, listening check per new voice).
 catalog_version: "2026-12-04"
 
 # ---------------------------------------------------------------------------------------------------
-# Locales. "gsw-XX" = Swiss German dialect (ISO 639-2 gsw + canton). Dialect locales expect DIALECT TEXT:
-# Swiss German has no standard spelling, so Standard German text read by a dialect voice is not dialect.
-# safe_fallback: locale used when the request sets safe_mode=true (safety-critical sentences).
-# providers: tried in order; the first one that is enabled and has a matching voice wins.
+# Locales this service speaks, and the providers that serve each one (tried in order; the first one that
+# is enabled and has a matching voice wins). ONLY routing lives here: codes, names, language, kind and
+# safe_fallback come from the repo-wide config/locales.yaml, shared with Speech-in and the evals. A code
+# that is not in that file, or a name/kind/fallback repeated here, stops the service at startup.
+# Dialect locales expect DIALECT TEXT (Swiss German has no standard spelling).
 # ---------------------------------------------------------------------------------------------------
 locales:
-  de-CH: {name: "Swiss Standard German (Hochdeutsch, Swiss accent)", language: de, kind: standard, providers: [elevenlabs]}
-  de-DE: {name: "Standard German (Germany)", language: de, kind: standard, providers: [elevenlabs]}
-  fr-CH: {name: "French (Switzerland)", language: fr, kind: standard, providers: [elevenlabs]}
-  it-CH: {name: "Italian (Switzerland)", language: it, kind: standard, providers: [elevenlabs]}
-  en:    {name: "English", language: en, kind: standard, providers: [elevenlabs]}
-  gsw-BS: {name: "Baseldytsch (Basel)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
-  gsw-BE: {name: "Bärndütsch (Bern)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
-  gsw-VS: {name: "Walliserdütsch (Wallis)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
-  gsw-LU: {name: "Lozärnerdütsch (Luzern / Innerschweiz)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
-  gsw-ZH: {name: "Züritüütsch (Zürich)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
-  gsw-AG: {name: "Aargauerdütsch (Aargau)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
-  gsw-GR: {name: "Bündnerdütsch (Graubünden)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
-  gsw-SG: {name: "Ostschwiizerdütsch (St. Gallen)", language: de, kind: dialect, safe_fallback: de-CH, providers: [elevenlabs, piper]}
+  de-CH:  {providers: [elevenlabs]}
+  de-DE:  {providers: [elevenlabs]}
+  fr-CH:  {providers: [elevenlabs]}
+  it-CH:  {providers: [elevenlabs]}
+  en:     {providers: [elevenlabs]}
+  gsw-BS: {providers: [elevenlabs, piper]}
+  gsw-BE: {providers: [elevenlabs, piper]}
+  gsw-VS: {providers: [elevenlabs, piper]}
+  gsw-LU: {providers: [elevenlabs, piper]}
+  gsw-ZH: {providers: [elevenlabs, piper]}
+  gsw-AG: {providers: [elevenlabs, piper]}
+  gsw-GR: {providers: [elevenlabs, piper]}
+  gsw-SG: {providers: [elevenlabs, piper]}
 
 # ---------------------------------------------------------------------------------------------------
 # Tones -> provider parameters. ElevenLabs: voice_settings (stability lower = more expressive).

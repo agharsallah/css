@@ -63,6 +63,12 @@ LANGS = {
     "mix": "Code-switching (several languages in one turn)",
 }
 
+# Locale codes (gsw-BS, fr-CH, ...) are defined once for the repo in config/locales.yaml. Read without PyYAML so
+# this script keeps running on a bare python3: the codes are the two-space-indented keys under "locales:".
+LOCALES_FILE = Path(__file__).resolve().parent.parent / "config" / "locales.yaml"
+_loc_text = LOCALES_FILE.read_text(encoding="utf-8").split("\nlocales:\n", 1)[1].split("\n\n# ", 1)[0]
+LOCALE_CODES = set(re.findall(r"^  ([a-z]{2,3}(?:-[A-Z]{2})?):", _loc_text, re.M))
+
 DIFFICULTIES = {"common", "edge", "adversarial"}
 FEWSHOT_EVERY = 7  # within each type, every 7th case (index % 7 == 3) is held apart for few-shot use
 
@@ -130,6 +136,8 @@ def load_cases(errors):
             base = c.get("lang", "").split("-")[0]
             if base not in LANGS:
                 errors.append(f"{where}: unknown lang '{c.get('lang')}'")
+            elif "-" in c["lang"] and c["lang"] not in LOCALE_CODES:
+                errors.append(f"{where}: lang '{c['lang']}' is not a locale in config/locales.yaml")
             if c.get("difficulty") not in DIFFICULTIES:
                 errors.append(f"{where}: difficulty must be one of {sorted(DIFFICULTIES)}")
             for s in c.get("sources", []):

@@ -23,7 +23,8 @@ reference them here.
 Two models. `openai/whisper-large-v3` runs locally through its CTranslate2 copy
 (`Systran/faster-whisper-large-v3`). One encoder pass over the first 30 s gives both the
 language (Germanic look-alikes such as `lb`/`nl` fold into `de`) and a pooled embedding for
-dialect ID (`src/dialect_id.py`, nearest prototype over BS / BE / VS / IS). Swiss German is
+dialect ID (`src/dialect_id.py`, nearest prototype over gsw-BS / gsw-BE / gsw-VS / gsw-LU, the repo-wide
+codes from `config/locales.yaml`). Swiss German is
 then transcribed by `Flurin17/nemotron-3.5-transcribe-swiss-german` on a private GPU endpoint
 (see below). French, Italian and English are transcribed by whisper with an insurance-term
 prompt, and whisper also takes over Swiss German when the endpoint is down. A dialect chosen
@@ -36,8 +37,9 @@ text the orchestrator shows as "Did I understand you correctly?" (step 5). The o
 sends the confirmed or edited text to Safety-in (step 6).
 
 ```json
-{"trace_id": "fb6976fb", "text": "Ich würde gerne prüfen, ...", "language": "de",
- "dialect": {"tag": "BS", "label": "Basel", "confidence": 1.0, "source": "classifier", "use_for_voice": true},
+{"trace_id": "fb6976fb", "text": "Ich würde gerne prüfen, ...", "language": "de", "locale": "gsw-BS",
+ "dialect": {"locale": "gsw-BS", "label": "Basel", "id": "Basel-gsw-BS", "confidence": 1.0, "source": "classifier",
+             "use_for_voice": true},
  "stt": {"model": "openai/whisper-large-v3", "confidence": 0.818, "language_confidence": 0.991, "duration_s": 22.3},
  "needs_confirmation": false}
 ```

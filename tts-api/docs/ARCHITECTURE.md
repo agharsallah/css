@@ -18,7 +18,7 @@
        │   │ elevenlabs, piper│            └─────────────────┘
        │   └──────────────────┘
        │
-   reads: catalog/ (config/catalog.yaml, validated at startup), core/ (settings, models, errors)
+   reads: catalog/ (config/catalog.yaml + ../config/locales.yaml, validated at startup), core/ (settings, models, errors)
    used by api/: governance/ (audit log, rate limiter)
 ```
 
@@ -134,13 +134,14 @@ before it sends the response.
 
 ## How to add a locale, dialect or voice
 
-These are catalog-only changes in `config/catalog.yaml`. Restart the service to load them; a catalog error
-stops startup with a clear message.
+Voices and routing live in `config/catalog.yaml`; locale codes live in the repo-wide `../config/locales.yaml`.
+Restart the service to load them; an error in either stops startup with a clear message.
 
-- **Locale or dialect:** add an entry under `locales` with `name`, `language` (one of `de`, `fr`, `it`,
-  `en`; another language needs a schema change), `kind`, `providers`, and for dialects a `safe_fallback`.
-  Dialect codes follow `gsw-<canton>`. Every provider in `providers` needs at least one voice that lists
-  the locale.
+- **Locale or dialect:** first define it in `../config/locales.yaml` (code, `label`, `name`, `language` (one
+  of `de`, `fr`, `it`, `en`; another language needs a schema change), `kind`, for dialects a `safe_fallback`,
+  and aliases). Dialect codes follow `gsw-<canton>`. Speech-in and the evals pick it up from there. Then add
+  `<code>: {providers: [...]}` under `locales` in `catalog.yaml`; every provider listed needs at least one
+  voice that lists the locale.
 - **ElevenLabs voice:** add an entry under `voices` with the ElevenLabs voice id as `provider_voice_id`,
   `gender`, `registers`, `locales`, `licence` and `commercial_use`. The voice must be usable with the
   account's API key.

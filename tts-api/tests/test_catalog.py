@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from tts_api.catalog.schema import Catalog
+from tts_api.catalog.schema import Catalog, merge_shared_locales
 from tts_api.core.models import Professionalism, Tone
 
 
@@ -65,3 +65,27 @@ def test_schema_rejects_locale_routed_to_provider_without_a_voice(catalog_data):
 
     with pytest.raises(ValidationError, match="locale de-CH routes to piper but no piper voice covers it"):
         Catalog.model_validate(catalog_data)
+
+
+def test_catalog_locales_carry_the_repo_wide_labels_and_ids(catalog):
+    assert catalog.locales["gsw-BS"].id("gsw-BS") == "Basel-gsw-BS"
+    assert catalog.locales["gsw-LU"].id("gsw-LU") == "Innerschweiz-gsw-LU"
+    assert catalog.locales["fr-CH"].id("fr-CH") == "French-fr-CH"
+
+
+def test_every_catalog_locale_is_defined_in_the_repo_wide_file(raw_catalog_data, shared_locales):
+    assert set(raw_catalog_data["locales"]) <= set(shared_locales["locales"])
+
+
+def test_merge_rejects_locale_missing_from_the_repo_wide_file(raw_catalog_data, shared_locales):
+    raw_catalog_data["locales"]["gsw-XX"] = {"providers": ["elevenlabs"]}
+
+    with pytest.raises(ValueError, match="catalog locale gsw-XX is not in config/locales.yaml"):
+        merge_shared_locales(raw_catalog_data, shared_locales)
+
+
+def test_merge_rejects_metadata_repeated_in_the_catalog(raw_catalog_data, shared_locales):
+    raw_catalog_data["locales"]["gsw-BE"]["name"] = "Bernese"
+
+    with pytest.raises(ValueError, match=r"catalog locale gsw-BE: \['name'\] belong in config/locales.yaml"):
+        merge_shared_locales(raw_catalog_data, shared_locales)

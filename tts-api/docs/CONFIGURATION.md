@@ -30,6 +30,7 @@ prefix `TTS_` (matching is case-insensitive). Start from `.env.example`.
 |---|---|---|
 | `TTS_MAX_TEXT_CHARS` | `2000` | Maximum text length after normalization. Allowed range 1 to 10000 (the request schema also rejects text over 10000 characters). |
 | `TTS_CATALOG_PATH` | `<project>/config/catalog.yaml` | Voice catalog. Validated at startup; an invalid catalog stops the service. |
+| `TTS_LOCALES_PATH` (or `CSS_LOCALES_PATH`) | `<project>/config/locales.yaml`, else `<repo>/config/locales.yaml` | Repo-wide language and dialect codes (shared with Speech-in and the evals). `catalog.yaml` only routes them to providers; a catalog locale missing from this file stops the service. |
 
 ### ElevenLabs
 

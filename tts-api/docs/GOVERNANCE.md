@@ -17,8 +17,9 @@ Assign a named person to each role and keep the list in the team's ownership reg
 
 ## Catalog change process
 
-`config/catalog.yaml` is the single source of truth for locales, voices, tones and routing. Every change
-goes through a pull request.
+`config/catalog.yaml` is the single source of truth for voices, tones and locale routing; the locale codes
+themselves are defined once for the whole repo in `../config/locales.yaml`. Every change to either goes
+through a pull request.
 
 1. **Open a pull request** with the change and the reason. Bump `catalog_version` (date format
    `YYYY-MM-DD`; add a suffix such as `-2` for a second change on one day).

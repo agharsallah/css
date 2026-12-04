@@ -118,7 +118,9 @@ class VoiceOut(BaseModel):
 
 
 class LocaleOut(BaseModel):
-    code: str
+    code: str = Field(description="Repo-wide locale code from config/locales.yaml, e.g. `gsw-BS`.")
+    label: str = Field(description="Short name, e.g. `Basel`.")
+    id: str = Field(description="`<label>-<code>`, e.g. `Basel-gsw-BS`.")
     name: str
     language: str
     kind: str = Field(description="`standard` or `dialect`.")

@@ -1,6 +1,6 @@
 """Build the training manifest: one JSONL line per clip, from any source, with a contamination guard.
 
-    {"audio": "<path to audio>", "text": "<Standard German>", "dialect": "BS", "speaker": "...", "source": "..."}
+    {"audio": "<path to audio>", "text": "<Standard German>", "dialect": "gsw-BS", "speaker": "...", "source": "..."}
 
 Sources (each command appends to the manifest given with --out):
   tsv          any corpus with a TSV/CSV index, e.g. STT4SG-350 or generated clips
@@ -37,22 +37,21 @@ DATA = ROOT / "data"
 WORK = ROOT / "work"
 TEXT_SIMILARITY_LIMIT = 0.85
 
-# Region names as corpora write them -> our dialect tags (dialect_id.py).
-DIALECT_ALIASES = {
-    "bs": "BS", "basel": "BS", "baselstadt": "BS", "basellandschaft": "BS", "bl": "BS", "nordwestschweiz": "BS",
-    "be": "BE", "bern": "BE", "fr": "BE",
-    "vs": "VS", "wallis": "VS", "valais": "VS",
-    "is": "IS", "innerschweiz": "IS", "zentralschweiz": "IS", "lu": "IS", "zg": "IS", "sz": "IS", "ur": "IS",
-    "ow": "IS", "nw": "IS",
-    "zh": "ZH", "zurich": "ZH", "zürich": "ZH",
-    "ag": "AG", "aargau": "AG", "sg": "OST", "ostschweiz": "OST", "tg": "OST", "ar": "OST", "ai": "OST",
-    "gr": "GR", "graubünden": "GR", "graubunden": "GR",
-}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from locales import LOCALES, UNKNOWN_DIALECT, resolve  # noqa: E402
+
+# Corpus quirk: a dialect column holding the canton "FR" means Fribourg German, which is Bernese. Every other
+# spelling (region, canton, city, old short tag) is resolved by config/locales.yaml.
+CORPUS_OVERRIDES = {"fr": "gsw-BE"}
 
 
 def dialect_tag(value: str | None) -> str:
-    v = (value or "").strip().lower().replace(" ", "").replace("-", "")
-    return DIALECT_ALIASES.get(v, v.upper() or "CH-DE")
+    """A corpus's dialect/region value -> Swiss German locale code (gsw-BS, ...); gsw when unknown."""
+    v = (value or "").strip().lower()
+    if v in CORPUS_OVERRIDES:
+        return CORPUS_OVERRIDES[v]
+    code = resolve(v)
+    return code if code and LOCALES[code].kind == "dialect" else UNKNOWN_DIALECT
 
 
 class Guard:
@@ -124,8 +123,8 @@ def from_tsv(args, guard: Guard) -> list[dict]:
             if not path.exists():
                 continue
             text = r[args.text_col].strip()
-            dialect = dialect_tag(r.get(args.dialect_col)) if args.dialect_col else "CH-DE"
-            if args.dialects and dialect not in args.dialects:
+            dialect = dialect_tag(r.get(args.dialect_col)) if args.dialect_col else UNKNOWN_DIALECT
+            if args.dialects and dialect not in {dialect_tag(d) for d in args.dialects}:
                 continue
             if text and guard.ok(path, text):
                 rows.append({"audio": str(path), "text": text, "dialect": dialect,
@@ -168,7 +167,7 @@ def from_spc(args, guard: Guard) -> list[dict]:
             path = out_dir / f"{len(rows):06d}.wav"
             with wave.open(str(path), "wb") as w:
                 w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000), w.writeframes(pcm)
-            rows.append({"audio": str(path), "text": r["sentence"], "dialect": "BE",
+            rows.append({"audio": str(path), "text": r["sentence"], "dialect": "gsw-BE",
                          "speaker": f"spc-{r['client_id']}", "source": "spc"})
             seconds += dur
             if seconds >= args.max_hours * 3600:
@@ -222,7 +221,7 @@ def main() -> None:
     sub.choices["tsv"].add_argument("--dialect-col")
     sub.choices["tsv"].add_argument("--speaker-col")
     sub.choices["tsv"].add_argument("--source", default="corpus")
-    sub.choices["tsv"].add_argument("--dialects", nargs="*", help="keep only these tags, e.g. BS VS")
+    sub.choices["tsv"].add_argument("--dialects", nargs="*", help="keep only these locales, e.g. gsw-BS gsw-VS (or basel wallis)")
     sub.choices["tsv"].add_argument("--limit", type=int)
     sub.choices["spc"].add_argument("--shards", type=int, default=1)
     sub.choices["spc"].add_argument("--max-hours", type=float, default=2.0)

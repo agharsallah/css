@@ -5,8 +5,10 @@ encoder output: mean+std pooled over the voiced frames gives one 2560-d vector p
 nearest-prototype classifier (cosine similarity to the mean vector of each dialect's enrollment
 clips) turns it into a dialect tag + confidence.
 
-Enrollment clips are labelled by file name: NN_<dialect>_*.wav (e.g. data/01_basel_frage01.wav).
-Only Swiss German dialects are enrolled; French / Italian come straight from language ID.
+Enrollment clips are labelled by file name: NN_<region>_*.wav (e.g. data/01_basel_frage01.wav). The region
+is any spelling config/locales.yaml knows (basel, bs, innerschweiz, ...); tags are the canonical locale codes
+(gsw-BS, gsw-BE, gsw-VS, gsw-LU, ...). Only Swiss German dialects are enrolled; French / Italian come straight
+from language ID.
 
 CAVEAT: the bundled test set has one speaker per dialect, so on it this classifier mostly learns
 the speaker. Enroll recordings from several speakers per region before trusting the tag; until
@@ -24,6 +26,8 @@ from pathlib import Path
 
 import numpy as np
 
+from locales import LOCALES, resolve
+
 ROOT = Path(__file__).resolve().parent.parent
 PROTOTYPES = ROOT / "models" / "dialect_prototypes.npz"  # for the base model
 
@@ -37,17 +41,15 @@ def prototypes_path() -> Path:
             return p / "dialect_prototypes.npz"
     return PROTOTYPES
 
-# File-name region -> tag used in the API contract (archi-pt2: "dialect": {"tag": "BS", ...}).
-REGION_TAGS = {"basel": "BS", "bern": "BE", "wallis": "VS", "innerschweiz": "IS", "zuerich": "ZH", "zurich": "ZH"}
-TAG_LABELS = {"BS": "Basel", "BE": "Bern", "VS": "Wallis", "IS": "Innerschweiz", "ZH": "Zürich",
-              "CH-DE": "Swiss German (region unknown)", "FR": "French", "IT": "Italian", "EN": "English"}
 # Softmax temperature over cosine similarities; similarities between clips are ~0.0-0.3.
 TEMPERATURE = 0.05
 
 
 def tag_from_filename(path: Path) -> str | None:
+    """NN_<region>_*.wav -> Swiss German locale code (gsw-BS, ...), None for other languages or no region."""
     parts = path.stem.split("_")
-    return REGION_TAGS.get(parts[1].lower()) if len(parts) > 1 else None
+    code = resolve(parts[1]) if len(parts) > 1 else None
+    return code if code and LOCALES[code].kind == "dialect" else None
 
 
 def pool(encoder_frames: np.ndarray) -> np.ndarray:
@@ -98,7 +100,10 @@ class DialectClassifier:
         if not path.exists():
             return None
         d = np.load(path)
-        return cls([str(t) for t in d["tags"]], d["centroids"], d["mu"], d["sigma"])
+        tags = [resolve(str(t)) for t in d["tags"]]  # files fitted before config/locales.yaml hold BS, IS, ...
+        if None in tags:
+            raise ValueError(f"{path}: tags {list(d['tags'])} not all in config/locales.yaml")
+        return cls(tags, d["centroids"], d["mu"], d["sigma"])
 
 
 def main(argv: list[str]) -> None:

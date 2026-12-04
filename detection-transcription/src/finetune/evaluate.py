@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import jiwer  # noqa: E402
 from dialect_id import tag_from_filename  # noqa: E402
+from locales import for_language  # noqa: E402
 from speech_in import DATA, MODEL_CT2, ROOT, SpeechIn, load_audio, load_references, normalize  # noqa: E402
 
 RESULTS = ROOT / "results"
@@ -66,7 +67,7 @@ def main() -> None:
         ref = refs[int(wav.name[:2])]
         res = speech.process(wav)
         lid_ok += res.language == ref["lang"]
-        tag = tag_from_filename(wav) or ref["lang"].upper()
+        tag = tag_from_filename(wav) or for_language(ref["lang"])
         css[tag].append(score(ref["ref"], res.transcript, ref["lang"]))
     result["css_wer"] = {d: corpus_wer(v) for d, v in sorted(css.items())}
     result["css_wer"]["DE"] = corpus_wer([x for d, v in css.items() if d != "FR" for x in v])

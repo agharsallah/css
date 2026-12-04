@@ -155,7 +155,7 @@ Swiss German has no standard written form, which is why Whisper-style models tra
 ```mermaid
 flowchart LR
   AUD["Audio"] --> STT["STT<br/>Swiss German to Standard German text"]
-  AUD --> DID["Dialect ID<br/>BS, BE, VS, ZH, Innerschweiz, FR, IT"]
+  AUD --> DID["Dialect ID<br/>gsw-BS, gsw-BE, gsw-VS, gsw-LU, gsw-ZH, fr-CH, it-CH"]
   STT --> CORE["Core pipeline<br/>Standard German / FR / IT"]
   DID --> TAG["dialect tag + confidence"]
   CORE --> TXT["Approved text answer<br/>shown on screen, with sources"]
@@ -277,13 +277,15 @@ src/
   eval/           run_eval.py, cases/*.yaml, report.py
 ```
 
-One API contract makes integration with the myCSS widget easy:
+One API contract makes integration with the myCSS widget easy. Locale codes everywhere are the ones in
+`config/locales.yaml` (repo root):
 
 ```json
 {
   "trace_id": "a1b2",
   "transcript": "Meine Franchise ist 300 Franken ...",
-  "dialect": {"tag": "BS", "confidence": 0.82},
+  "locale": "gsw-BS",
+  "dialect": {"locale": "gsw-BS", "label": "Basel", "id": "Basel-gsw-BS", "confidence": 0.82},
   "intent": "CALCULATION",
   "answer_text": "Sie zahlen zuerst die Franchise von CHF 300 ...",
   "citations": [{"id": "bag-03", "title": "...", "url": "..."}],
