@@ -12,7 +12,7 @@ model in its own folder.
 """
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # The models the Keera gateway offers (December 2026).
@@ -56,9 +56,9 @@ def _read_env_file(env_file: Path) -> None:
 class ApertusSettings:
     model: str
     base_url: str
-    api_key: str
-    timeout: float = 60.0  # seconds per request
-    max_retries: int = 2  # extra attempts after a timeout, a 429 or a 5xx
+    api_key: str = field(repr=False)  # never printed or logged
+    timeout: float = 60.0  # seconds per request (LLM_TIMEOUT)
+    max_retries: int = 2  # extra attempts after a timeout, a 429 or a 5xx (LLM_MAX_RETRIES)
 
     @classmethod
     def from_env(cls) -> "ApertusSettings":
@@ -67,7 +67,8 @@ class ApertusSettings:
             model=os.environ.get("LLM_NAME") or MODEL_8B,
             base_url=(os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/"),
             api_key=os.environ.get("LLM_API_KEY", ""),
-            timeout=float(os.environ.get("LLM_TIMEOUT", "60")),
+            timeout=float(os.environ.get("LLM_TIMEOUT") or 60),
+            max_retries=int(os.environ.get("LLM_MAX_RETRIES") or 2),
         )
 
     @property
