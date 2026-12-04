@@ -16,6 +16,10 @@
 <button>Filter</button><span class="sp"></span><a href="/browse" class="muted">reset</a>
 </form>
 {% include "_pager.html" %}
+{% if pg.total %}<div class="export"><div><b>Export {{ "all " if pg.total > 1 }}{{ "{:,}".format(pg.total) }}</b> <span class="muted">(full text, with these filters)</span>
+<a class="btn" href="/export/items?{{ export_qs }}&amp;format=zip" title="Markdown files with front matter, manifest.jsonl, README.md">ZIP of Markdown</a>
+<a class="btn" href="/export/items?{{ export_qs }}&amp;format=jsonl" title="one JSON object per item: metadata and full text">JSONL</a>
+<a class="btn" href="/export/items?{{ export_qs }}&amp;format=csv" title="metadata only, one row per item">CSV list</a></div></div>{% endif %}
 <table><tr><th>title</th><th>lang</th>{% if f.kind == "document" %}<th class="num">size</th><th class="num">pages</th><th>text</th>{% else %}<th>type</th>{% endif %}<th class="num">versions</th><th>last changed</th><th>first seen</th><th class="num">chunks</th><th>embedded</th></tr>
 {% for r in rows %}<tr>
 <td>{% if f.kind == "document" %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title or r.slug }}</a>{% else %}<a href="/pages/{{ r.id }}">{{ r.title }}</a>{% endif %}

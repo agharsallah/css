@@ -24,6 +24,7 @@ import yaml
 
 from bag_corpus import __version__
 from bag_corpus.application.context import Context, StepResult
+from bag_corpus.config import Settings
 from bag_corpus.domain.model import sha256_bytes
 from bag_corpus.domain.ports import ExportRepository
 
@@ -51,8 +52,7 @@ def relative_path(row: dict) -> Path:
     return Path(lang) / "pages" / f"{_safe(row['slug'].replace('/', '__'), 160)}.md"
 
 
-def frontmatter(row: dict, ctx: Context) -> dict:
-    s = ctx.settings
+def frontmatter(row: dict, s: Settings) -> dict:
     governance = {
         "publisher": s.publisher,
         "terms_url": s.terms_url,
@@ -108,8 +108,8 @@ def frontmatter(row: dict, ctx: Context) -> dict:
     return {k: v for k, v in fm.items() if v is not None}
 
 
-def render(row: dict, ctx: Context) -> str:
-    head = yaml.safe_dump(frontmatter(row, ctx), allow_unicode=True, sort_keys=False, width=200)
+def render(row: dict, s: Settings) -> str:
+    head = yaml.safe_dump(frontmatter(row, s), allow_unicode=True, sort_keys=False, width=200)
     body = row["markdown"].strip()
     return f"---\n{head}---\n\n{body}\n"
 
@@ -126,7 +126,7 @@ def export_markdown(ctx: Context, repo: ExportRepository, *, out_dir: Path | Non
         if rel in keep:                       # two pages normalising to one file name: keep both, disambiguated
             rel = rel.with_name(f"{rel.stem}_{_safe(str(row.get('external_id') or row.get('media_id')))}.md")
         keep.add(rel)
-        text = render(row, ctx)
+        text = render(row, ctx.settings)
         data = text.encode()
         path = out / rel
         if path.exists() and path.read_bytes() == data:
@@ -135,7 +135,7 @@ def export_markdown(ctx: Context, repo: ExportRepository, *, out_dir: Path | Non
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
             result.stats["written"] += 1
-        fm = frontmatter(row, ctx)
+        fm = frontmatter(row, ctx.settings)
         counts[(fm["kind"], fm.get("lang") or "und")] += 1
         manifest_lines.append(json.dumps({
             "path": rel.as_posix(), "id": fm["id"], "kind": fm["kind"], "lang": fm.get("lang"),

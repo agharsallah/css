@@ -15,9 +15,36 @@ from dataclasses import dataclass
 # Fixed namespace: chunk ids are stable across runs and machines (Qdrant point ids).
 CHUNK_NAMESPACE = uuid.UUID("6f1c2d0e-7a51-4c55-9a3e-2b8c0e4b9d11")
 # bump when chunk boundaries or text change: every owner is then re-chunked and re-embedded on the next run
-CHUNKER_VERSION = 2
+CHUNKER_VERSION = 3
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+# inline markup the PDF layout parser leaves around words (highlights, strike-through artefacts, emphasis)
+_MARKUP = re.compile(r"</?(?:mark|u|sup|sub|span|b|i|em|strong)\b[^>]*>|~~[^~\n]{0,12}~~")
+_EMPHASIS = re.compile(r"\*\*|__")
+_WORD = re.compile(r"^[^\W\d_]{2,}[.,;:!?)»”\"']*$")
+_NUMBER = re.compile(r"^[(«“\"']?[\d'’.,%:/+-]+[)»”\"'.,;:]*$")
+MIN_TEXT_QUALITY = 0.45     # share of tokens that are words or numbers; below: OCR / scanned-table garbage
+
+
+def clean_text(text: str) -> str:
+    """Drop the layout parser's inline artefacts; keep Markdown structure (tables, lists, links)."""
+    return re.sub(r"[ \t]{2,}", " ", _MARKUP.sub("", text)).strip()
+
+
+def clean_heading(title: str) -> str:
+    return " ".join(_EMPHASIS.sub("", clean_text(title)).split()).strip(" #*_-–—:")
+
+
+def text_quality(text: str) -> float:
+    """Share of tokens that read as words or numbers: real prose and number tables score high, the garbage
+    of scanned tables (``**Cl)**<br>**(/j**``) low."""
+    tokens = [t.strip("|*_()[]") for t in re.sub(r"<br\s*/?>", " ", _EMPHASIS.sub(" ", text)).split()]
+    tokens = [t for t in tokens if t]
+    if not tokens:
+        return 0.0
+    return sum(1 for t in tokens if _WORD.match(t) or _NUMBER.match(t)) / len(tokens)
+
+
 _SENTENCE = re.compile(r"(?<=[.!?;:])\s+(?=[A-ZÀ-ÖØ-Þ0-9«\"(])")
 
 
@@ -89,10 +116,15 @@ def _split_long(block: str, limit: int) -> list[str]:
             parts.append("\n".join(cur))
         out: list[str] = []
         for part in parts:
-            if len(part) > limit and "\n" not in part:   # one very long line: fall through to sentences
-                out.extend(_split_long(part, limit))
-            else:
+            if len(part) <= limit:
                 out.append(part)
+                continue
+            # one line longer than the limit (a huge table row): wrap the line, the header kept on each piece
+            body = part.split("\n")[len(header):] if header else [part]
+            room = max(limit - len("\n".join(header)) - 1, limit // 2)
+            for line in body:
+                for piece in _split_long(line, room) if "\n" not in line else [line]:
+                    out.append("\n".join([*header, piece]) if header else piece)
         return out
     sentences = _SENTENCE.split(block)
     parts, cur = [], ""
@@ -128,14 +160,16 @@ def chunk_markdown(markdown: str, *, max_chars: int = 1500, min_chars: int = 200
     def flush() -> None:
         nonlocal buf
         text = "\n\n".join(buf).strip()
-        if text:
+        if text and text_quality(text) >= MIN_TEXT_QUALITY:
             chunks.append(Chunk(len(chunks), buf_path, text, buf_start))
         buf = []
 
     for offset, block in split_blocks(markdown):
         m = _HEADING.match(block)
         if m:
-            level, title = len(m.group(1)), m.group(2).strip()
+            level, title = len(m.group(1)), clean_heading(m.group(2))
+            if not title:
+                continue
             # a new section starts a new chunk unless what we hold is too small to stand alone
             if buf and len("\n\n".join(buf)) >= min_chars:
                 flush()
@@ -146,6 +180,9 @@ def chunk_markdown(markdown: str, *, max_chars: int = 1500, min_chars: int = 200
                 buf_start, buf_path = offset, tuple(p for p in path if p)
             else:
                 buf.append(block)        # merged into the previous section: keep the title in the text
+            continue
+        block = clean_text(block)
+        if not block:
             continue
         for piece in _split_long(block, max_chars):
             if buf and len("\n\n".join(buf)) + 2 + len(piece) > max_chars:

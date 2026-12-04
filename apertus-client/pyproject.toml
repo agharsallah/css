@@ -24,3 +24,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# live tests call the real gateway (shared quota): run them with `pytest -m live`
+addopts = "-m 'not live'"
+markers = ["live: calls the real Apertus gateway (needs LLM_API_KEY)"]

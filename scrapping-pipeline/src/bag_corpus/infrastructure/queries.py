@@ -340,3 +340,84 @@ def document_stats(conn: psycopg.Connection) -> dict:
                   WHERE a.asset_key IS NULL AND k.asset_key IS NULL) AS pending
         FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id
         WHERE d.removed_at IS NULL""")
+
+
+def export_items(conn: psycopg.Connection, *, q: str | None = None, match: str = "keyword",
+                 owner_keys: list[str] | None = None, kind: str | None = None, lang: str | None = None,
+                 state: str = "live", since_days: int | None = None, limit: int = 5000,
+                 count_only: bool = False) -> list[dict] | int:
+    """Whole current versions (pages, press releases, documents) for a download, shaped like the Markdown export's
+    rows so ``export.render`` writes them. Selected by ``q`` (``match``: keyword = full text over the whole text,
+    exact = substring of text or title, title = title or URL contains) or-ed with ``owner_keys`` (semantic hits);
+    with neither, everything the filters keep. Best match first."""
+    out: list[dict] = []
+    total = 0
+    for row_kind in ("page", "document"):
+        if kind and (kind == "document") != (row_kind == "document"):
+            continue
+        alias, key = ("d", "'document:' || d.media_id") if row_kind == "document" else \
+                     ("p", "p.source || ':' || p.external_id")
+        text_col, url_col = "v.markdown", ("v.filename" if row_kind == "document" else "p.url")
+        where, params, rank, rank_params = [], [], "0", []
+        if row_kind == "page" and kind:
+            where.append("p.source = %s")
+            params.append(kind)
+        if lang:
+            where.append("v.lang = %s")
+            params.append(lang)
+        if state == "live":
+            where.append(f"{alias}.removed_at IS NULL")
+        elif state == "removed":
+            where.append(f"{alias}.removed_at IS NOT NULL")
+        if since_days:
+            where.append("v.fetched_at >= now() - make_interval(days => %s)")
+            params.append(since_days)
+        selectors, sparams = [], []
+        if q:
+            if match == "keyword":
+                tsq = "websearch_to_tsquery(corpus.ts_config(v.lang), %s)"
+                selectors.append(f"v.search @@ {tsq}")
+                sparams.append(q)
+                rank, rank_params = f"ts_rank_cd(v.search, {tsq})", [q]
+            elif match == "exact":
+                selectors.append(f"({text_col} ILIKE %s ESCAPE '\\' OR v.title ILIKE %s ESCAPE '\\')")
+                pattern = f"%{_like_literal(q)}%"
+                sparams += [pattern, pattern]
+            else:
+                selectors.append(f"(v.title ILIKE %s OR {url_col} ILIKE %s)")
+                sparams += [f"%{q}%", f"%{q}%"]
+        if owner_keys:
+            selectors.append(f"{key} = ANY(%s)")
+            sparams.append(list(owner_keys))
+        if selectors:
+            where.append("(" + " OR ".join(selectors) + ")")
+            params += sparams
+        cond = " WHERE " + " AND ".join(where) if where else ""
+        if row_kind == "document":
+            frm = "FROM corpus.document d JOIN corpus.document_version v ON v.id = d.current_version_id"
+            cols = """'document' AS row_kind, d.media_id, d.first_seen_at, d.removed_at, v.version_no, v.asset_key,
+                      v.title, v.lang, v.filename, v.mime_type, v.size_bytes, v.public_url, v.public_url AS url,
+                      v.document_date, v.source_updated_at, v.fetched_at, v.extraction_status, v.page_count,
+                      v.markdown, v.sha256,
+                      (SELECT jsonb_agg(DISTINCT cp.url) FROM corpus.current_page cp
+                       JOIN corpus.page_document pd ON pd.page_version_id = cp.version_id
+                       WHERE pd.media_id = d.media_id) AS linked_from"""
+        else:
+            frm = "FROM corpus.page p JOIN corpus.page_version v ON v.id = p.current_version_id"
+            cols = """'page' AS row_kind, p.id AS page_id, p.source, p.external_id, p.lang, p.slug, p.url,
+                      p.group_id, p.content_type, p.first_seen_at, p.removed_at, v.id AS version_id, v.version_no,
+                      v.title, v.description, v.markdown, v.metadata, v.translations, v.published_at,
+                      v.source_updated_at, v.fetched_at, v.fingerprint, v.run_id,
+                      (SELECT coalesce(jsonb_agg(jsonb_build_object('media_id', pd.media_id, 'title', pd.title,
+                               'url', pd.public_url, 'filename', pd.filename) ORDER BY pd.position), '[]')
+                       FROM corpus.page_document pd WHERE pd.page_version_id = v.id) AS documents"""
+        if count_only:
+            total += _one(conn, f"SELECT count(*) AS n {frm}{cond}", tuple(params))["n"]
+            continue
+        out += _all(conn, f"SELECT {cols}, {key} AS owner_key, {rank} AS rank {frm}{cond} "
+                          f"ORDER BY rank DESC, v.lang, v.title LIMIT %s",
+                    (*rank_params, *params, limit))
+    if count_only:
+        return total
+    out.sort(key=lambda r: -(r["rank"] or 0))           # stable: keeps the language and title order within a rank
+    return out[:limit]

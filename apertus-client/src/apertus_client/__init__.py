@@ -1,6 +1,25 @@
-"""Shared Apertus client for every module of the voicebot. See README.md."""
+"""Shared Apertus client for every module of the voicebot. See README.md.
 
-from .client import ApertusClient, ApertusError, Message, extract_json
+    from apertus_client import ApertusClient
+    client = ApertusClient()
+    client.ask("Was ist die Franchise?")
+
+Files: settings (configuration) · transport (HTTP, retries, streaming) · messages (message helpers, ChatResponse)
+· tools (@tool, Toolbox) · conversation (follow-ups with history) · client (ApertusClient) · errors · parsing.
+"""
+
+from .client import ApertusClient, ToolRun
+from .conversation import Conversation
+from .errors import (
+    ApertusError,
+    ConfigError,
+    GatewayError,
+    ResponseError,
+    ToolLoopError,
+    UnavailableError,
+)
+from .messages import ChatResponse, Message, ToolCall, Usage, assistant, system, tool_result, user
+from .parsing import extract_json
 from .settings import (
     MODEL_8B,
     MODEL_8B_THINKING,
@@ -9,12 +28,36 @@ from .settings import (
     ApertusSettings,
     load_dotenv,
 )
+from .tools import Tool, Toolbox, describe, tool
 
 __all__ = [
+    # the client
     "ApertusClient",
-    "ApertusError",
     "ApertusSettings",
+    "Conversation",
+    "ToolRun",
+    # messages and answers
     "Message",
+    "system",
+    "user",
+    "assistant",
+    "tool_result",
+    "ChatResponse",
+    "ToolCall",
+    "Usage",
+    # tools
+    "tool",
+    "Tool",
+    "Toolbox",
+    "describe",
+    # errors
+    "ApertusError",
+    "ConfigError",
+    "GatewayError",
+    "UnavailableError",
+    "ResponseError",
+    "ToolLoopError",
+    # helpers and constants
     "extract_json",
     "load_dotenv",
     "MODEL_8B",

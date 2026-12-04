@@ -87,7 +87,8 @@ class App:
         if self._embedder is None:
             from bag_corpus.infrastructure.vectors import FastEmbedder, QdrantIndex
 
-            self._embedder = FastEmbedder(s.embed_model, cache_dir=s.embed_cache_dir, batch_size=s.embed_batch_size)
+            self._embedder = FastEmbedder(s.embed_model, cache_dir=s.embed_cache_dir, batch_size=s.embed_batch_size,
+                                         threads=s.embed_threads)
             self._vectors = QdrantIndex(s.qdrant_url, api_key=s.qdrant_api_key, collection=s.qdrant_collection)
         return self._embedder, self._vectors
 

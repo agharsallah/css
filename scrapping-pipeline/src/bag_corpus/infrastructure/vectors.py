@@ -20,11 +20,13 @@ log = structlog.get_logger(__name__)
 
 
 class FastEmbedder:
-    def __init__(self, model_name: str, *, cache_dir: Path | None = None, batch_size: int = 32) -> None:
+    def __init__(self, model_name: str, *, cache_dir: Path | None = None, batch_size: int = 32,
+                 threads: int | None = None) -> None:
         from fastembed import TextEmbedding
 
         self.model_name = model_name
-        self._model = TextEmbedding(model_name=model_name, cache_dir=str(cache_dir) if cache_dir else None)
+        self._model = TextEmbedding(model_name=model_name, cache_dir=str(cache_dir) if cache_dir else None,
+                                    threads=threads)
         self._batch = batch_size
         self._e5 = "e5" in model_name.lower()
         self.dimension = len(next(iter(self._model.embed(["dimension probe"]))))

@@ -80,14 +80,33 @@ def test_a_long_table_is_split_between_rows_repeating_its_header() -> None:
     assert rows == table(30).split("\n")[2:]                                    # every row once, in order
 
 
-def test_a_table_row_longer_than_the_limit_is_kept_whole_with_its_header() -> None:
-    long_row = "| " + "a" * 300 + " | b |"
+def test_a_table_row_longer_than_the_limit_is_wrapped_with_its_header_on_each_piece() -> None:
+    long_row = "| " + " ".join(["Leistung"] * 40) + " | b |"
     md = f"| H1 | H2 |\n| --- | --- |\n{long_row}\n| short | row |\n"
 
     chunks = chunk_markdown(md, max_chars=200, min_chars=0)
 
-    assert chunks[0].text == f"| H1 | H2 |\n| --- | --- |\n{long_row}"          # unavoidable: over the limit
-    assert chunks[1].text == "| H1 | H2 |\n| --- | --- |\n| short | row |"
+    assert all(len(c.text) <= 200 for c in chunks)
+    assert all(c.text.startswith("| H1 | H2 |\n| --- | --- |\n") for c in chunks)
+    assert sum(c.text.count("Leistung") for c in chunks) == 40          # nothing lost
+    assert chunks[-1].text.endswith("| short | row |")
+
+
+def test_pdf_markup_is_removed_from_headings_and_text() -> None:
+    md = "# **4.2 <mark>Prämien</mark>**\n\nDie ~~<u>—</u>~~ <mark>Prämie</mark> wird jährlich festgelegt.\n"
+
+    [chunk] = chunk_markdown(md, min_chars=0)
+
+    assert chunk.heading_path == ("4.2 Prämien",)
+    assert chunk.text == "Die Prämie wird jährlich festgelegt."
+
+
+def test_garbage_from_scanned_tables_is_not_a_chunk_but_number_tables_are() -> None:
+    garbage = "|**Cl)**<br>**(/j**<br>**••**<br>**C)(/j**<br>**::::::i**<br>l:I<br>**.c**<br>**\"O**|"
+    tariffs = "| Franchise | Prämie |\n| --- | --- |\n| 300 | 412.50 |\n| 2500 | 289.10 |"
+
+    assert chunk_markdown(f"# A\n\n{garbage}\n", min_chars=0) == []
+    assert len(chunk_markdown(f"# B\n\n{tariffs}\n", min_chars=0)) == 1
 
 
 def test_small_sections_are_merged_into_one_chunk() -> None:

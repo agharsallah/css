@@ -4,6 +4,7 @@ between sessions, full-text search per language and the export over real rows.""
 from __future__ import annotations
 
 import os
+from importlib import resources
 
 import pytest
 
@@ -41,7 +42,8 @@ def test_migrate_applies_once_and_is_idempotent(pg_conn) -> None:  # noqa: ANN00
     first = postgres.migrate(pg_conn)
     second = postgres.migrate(pg_conn)
 
-    assert first == ["0001_corpus.sql"]
+    packaged = resources.files("bag_corpus.infrastructure.migrations").iterdir()
+    assert first == sorted(p.name for p in packaged if p.name.endswith(".sql"))     # every file, in order
     assert second == []
 
 
@@ -199,3 +201,28 @@ def test_export_markdown_over_postgres_rows(pg_corpus, settings, tmp_path) -> No
     assert sorted(p.relative_to(tmp_path / "export").as_posix() for p in (tmp_path / "export").rglob("*.md")) == [
         "README.md", "de/pages/humanforschung.md", "documents/de/CkcF_Bericht.md"]
     assert (first.stats["written"], second.stats["written"], second.stats["unchanged"]) == (2, 0, 2)
+
+
+# ---------------------------------------------------------------- dashboard downloads
+def test_export_items_selects_whole_pages_and_documents_by_topic(pg_corpus, pg_conn) -> None:  # noqa: ANN001
+    ref = make_ref("CkcF", filename="Bericht.pdf")
+    run = new_run(pg_corpus)
+    pg_corpus.save_snapshot(make_snapshot("ld_1", title="Prämien", markdown="# Prämien\n\nDie Krankenversicherungen.",
+                                          documents=[ref]), run_id=run)
+    pg_corpus.save_snapshot(make_snapshot("ld_2", title="Masern", markdown="# Masern\n\nImpfung."), run_id=run)
+    pg_corpus.save_snapshot(make_snapshot("ld_3", lang=Language.FR, title="Primes",
+                                          markdown="# Primes\n\nL'assurance maladie."), run_id=run)
+    pg_corpus.save_document(StoredDocument(ref=ref, sha256=sha256_bytes(b"pdf"), size_bytes=3, blob_path="d/x",
+                                           etag=None, last_modified=None, extraction_status="ok", extractor="t",
+                                           page_count=1, markdown="Bericht zur Krankenversicherung."),
+                            run_id=new_run(pg_corpus, "documents"))
+
+    keyword = queries.export_items(pg_conn, q="Krankenversicherung", match="keyword")
+    with_semantic = queries.export_items(pg_conn, q="Krankenversicherung", owner_keys=["page:ld_3"])
+
+    assert owners(keyword) == ["document:CkcF", "page:ld_1"]
+    assert keyword[0]["markdown"] and keyword[0]["rank"] > 0
+    assert owners(with_semantic) == ["document:CkcF", "page:ld_1", "page:ld_3"]
+    assert queries.export_items(pg_conn, q="Krankenversicherung", kind="page", count_only=True) == 1
+    assert owners(queries.export_items(pg_conn, q="prim", match="title", kind="page")) == ["page:ld_3"]
+    assert len(queries.export_items(pg_conn, kind="page", lang="de")) == 2
