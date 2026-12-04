@@ -1,0 +1,29 @@
+# Signsuisse (SGB-FSS) DSGS lexicon -> our glosses. Used by `sign-api import-signsuisse`.
+#
+# Rights: "Weiterverwendung von Bild und Text bedarf des schriftlichen Einverständnisses vom Schweizerischen
+# Gehörlosenbund" (https://www.sgb-fss.ch/signsuisse/impressum-und-datenschutz). Imported samples are for an
+# internal demo until SGB-FSS has agreed. Only landmarks are kept; videos are deleted after extraction.
+#
+# By default a gloss matches the Signsuisse headword equal to its vocabulary `text` in upper case (Prämie ->
+# PRÄMIE); every numbered regional variant (WECHSELN 1, WECHSELN 2, ...) becomes its own sample.
+# `names` overrides that; `skip` lists glosses Signsuisse does not have as single signs.
+source: https://signsuisse.sgb-fss.ch
+index_url: "https://signsuisse.sgb-fss.ch/index.php?eID=sitemap&lang=de&format=json"
+site_url: https://www.sgb-fss.ch
+request_delay_seconds: 1.0        # Signsuisse allows one connection at a time; be gentle
+max_variants: 4
+
+names:
+  KUENDIGEN: [KÜNDIGUNG]
+  "0": ["NULL"]
+  "1": [EINS]
+  "2": [ZWEI]
+  "3": [DREI]
+  "4": [VIER]
+  "5": [FÜNF]
+  "6": [SECHS]
+  "7": [SIEBEN]
+  "8": [ACHT]
+  "9": [NEUN]
+
+skip: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z]   # fingerspelling: record it
