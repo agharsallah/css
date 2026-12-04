@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 # Every kind of personal data the filter knows. The placeholder in the clean text is [TYPE_n].
 EntityType = Literal[
@@ -23,8 +23,18 @@ ENTITY_TYPES: tuple[str, ...] = EntityType.__args__  # type: ignore[attr-defined
 
 
 class FilterRequest(BaseModel):
-    text: str = Field(..., description="Transcript from speech-to-text, in Standard German, French or Italian.")
-    lang: str = Field("de", description="de, fr, it or en")
+    """What the filter accepts. The response of speech-to-text (detection-transcription) can be sent as is:
+    its "language" is read as the language, "trace_id" is passed on, and its other fields are ignored."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+
+    text: str = Field(..., description="The confirmed transcript (Standard German, French or Italian).")
+    lang: str = Field(
+        "de",
+        validation_alias=AliasChoices("lang", "language"),
+        description="de, fr, it or en. Sent as 'lang' or as 'language' (the name speech-to-text uses).",
+    )
+    trace_id: str | None = Field(None, description="Request id shared by all modules, passed on unchanged.")
 
 
 class Entity(BaseModel):
@@ -41,3 +51,5 @@ class FilterResult(BaseModel):
     categories: list[EntityType]  # distinct types found, in order of appearance
     entities: list[Entity]
     llm_checked: bool  # False when Apertus was not configured or failed: only the regex layer ran
+    language: str | None = None  # passed on from the request, for the next module
+    trace_id: str | None = None  # passed on from the request

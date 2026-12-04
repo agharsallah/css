@@ -16,10 +16,11 @@ import logging
 import re
 from collections import Counter
 from functools import lru_cache
+from typing import Any
 
 from .allowlist import is_protected
 from .llm_detector import ApertusDetector, Detector, Finding
-from .models import Entity, FilterResult
+from .models import Entity, FilterRequest, FilterResult
 from .regex_rules import find_spans
 
 log = logging.getLogger("privacy_filter")
@@ -66,6 +67,21 @@ def filter_text(text: str, lang: str = "de", *, use_llm: bool = True, detector: 
         entities=entities,
         llm_checked=llm_checked,
     )
+
+
+def filter_request(request: FilterRequest | dict[str, Any]) -> FilterResult:
+    """filter_text() for a whole request, e.g. the response of speech-to-text as it is.
+
+    Reads "text" and "lang" (or "language"), passes "language" and "trace_id" on to the result, and writes one
+    log line with the trace id and the types found: never the text.
+    """
+    if not isinstance(request, FilterRequest):
+        request = FilterRequest.model_validate(request)
+    result = filter_text(request.text, request.lang)
+    result = result.model_copy(update={"language": request.lang, "trace_id": request.trace_id})
+    log.info("trace_id=%s pii=%s categories=%s llm_checked=%s", request.trace_id, result.pii_found,
+             ",".join(result.categories) or "-", result.llm_checked)
+    return result
 
 
 @lru_cache(maxsize=1)

@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from .anonymize import default_detector, filter_text
+from .anonymize import default_detector, filter_request
 from .models import FilterRequest, FilterResult
 
 app = FastAPI(
@@ -14,7 +14,8 @@ app = FastAPI(
 
 @app.post("/anonymize", response_model=FilterResult)
 def anonymize(request: FilterRequest) -> FilterResult:
-    return filter_text(request.text, request.lang)
+    """Send {"text", "lang"}, or the speech-to-text response as it is ("language", "trace_id" are read)."""
+    return filter_request(request)
 
 
 @app.get("/health")

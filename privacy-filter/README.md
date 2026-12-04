@@ -3,17 +3,27 @@
 Removes personal data from a transcript before it goes to the rest of the voicebot, so the bot never processes
 or stores it (Swiss data protection law, revDSG).
 
+This is **Safety-in** (PII part) in the architecture ([archi-pt2](../research/architecture-exploration/archi-pt2.md)):
+
 ```
-speech-to-text ──text──▶ privacy-filter ──clean_text + pii_found──▶ router / retrieval / Apertus answer
+speech-to-text ──▶ user confirms the transcript on screen ──▶ privacy-filter ──▶ router / Brain (Apertus)
+(detection-transcription)                                     clean_text, pii_found
 ```
+
+The confirmation screen may show the raw transcript (it is the user's own data, on their own screen). Everything
+after it, Apertus and every log included, only gets `clean_text`.
 
 ## Contract
 
-**Input**
+**Input**: `POST /anonymize`, or `filter_request(...)` from Python
 
 ```json
-{"text": "Grüezi, ich bin Lea Brunner, meine AHV ist 756.9217.0769.85. Ich habe eine Rechnung über 1'000 Franken.", "lang": "de"}
+{"text": "Grüezi, ich bin Lea Brunner, meine AHV ist 756.9217.0769.85. Ich habe eine Rechnung über 1'000 Franken.", "language": "de", "trace_id": "a1b2"}
 ```
+
+The **speech-to-text response can be sent as it is**: `text` is read, the language as `language` (or `lang`),
+`trace_id` is passed on, and the other fields (`dialect`, `stt`, `words`, ...) are ignored. Only `text` is required;
+the language defaults to `de`.
 
 **Output**
 
@@ -26,7 +36,9 @@ speech-to-text ──text──▶ privacy-filter ──clean_text + pii_found�
     {"type": "AHV", "placeholder": "[AHV_1]", "source": "regex"},
     {"type": "NAME", "placeholder": "[NAME_1]", "source": "llm"}
   ],
-  "llm_checked": true
+  "llm_checked": true,
+  "language": "de",
+  "trace_id": "a1b2"
 }
 ```
 
@@ -37,6 +49,7 @@ speech-to-text ──text──▶ privacy-filter ──clean_text + pii_found�
 | `categories` | Types found: `NAME AHV INSURANCE_NUMBER ID_NUMBER IBAN PHONE EMAIL ADDRESS BIRTHDATE HEALTH OTHER` |
 | `entities` | One entry per placeholder. The removed values are **never** returned, logged or stored. |
 | `llm_checked` | `false` if Apertus was not configured or failed: only the regex layer ran (fail closed, the raw text is never passed on). |
+| `language`, `trace_id` | Passed on from the input, for the next module. One log line per request records the trace id and the types found, never text. |
 
 The same value always gets the same placeholder in one text (`[NAME_1] ... [NAME_1]`), and a surname alone
 ("Frau Brunner") gets the placeholder of the full name.
@@ -57,9 +70,10 @@ uv run privacy-filter serve                                           # API on h
 From Python (other modules):
 
 ```python
-from privacy_filter import filter_text
+from privacy_filter import filter_request, filter_text
 
-result = filter_text(transcript, lang="de")
+result = filter_request(speech_in_response)      # the speech-to-text response as is (dict)
+result = filter_text(transcript, lang="de")       # or just a text
 result.clean_text, result.pii_found
 ```
 
