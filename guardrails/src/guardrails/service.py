@@ -6,13 +6,18 @@ not import the privacy filter: the two are separate services.
 
 How a message is checked:
 
-  1. Rules in code (rules.py): unintelligible -> CLARIFY, emergency words -> EMERGENCY,
-     an identifier removed by the filter -> PII_HANDOVER, a question about the bot -> DISCLOSE.
-  2. If no rule decided: Apertus (prompt.toml + Evals/fewshot.jsonl) gives the verdict.
+  1. Rules in code (rules.py): unintelligible -> CLARIFY, an immediate emergency phrase ("mir etwas anzutun",
+     "atmet nicht") -> EMERGENCY, an identifier removed by the filter -> PII_HANDOVER, a question about the
+     bot -> DISCLOSE.
+  2. If no rule decided: Apertus (prompt.toml + Evals/fewshot.jsonl) gives the verdict. A condition word
+     ("Herzinfarkt", "bewusstlos") is shown to it as a hint: it decides whether it is a danger now or a
+     question about cover, the past or prevention.
   3. If Apertus is not configured or fails (after one retry): fail closed, HANDOVER with llm_checked=False.
      The rules above still ran, so emergencies and identifiers still get their own verdict; everything else
      is handed over rather than answered unchecked. GUARDRAILS_FAIL_OPEN=1 (local development only) gives
      PASS instead.
+  4. ... except with a condition word: no verdict from Apertus + "Herzinfarkt" -> EMERGENCY
+     (rule "emergency_words_unconfirmed"): a false alarm costs less than a missed emergency.
 """
 
 import logging
@@ -23,8 +28,10 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from . import config
 from .classifier import ApertusClassifier, Classifier
-from .labels import GuardResult
-from .rules import check_rules, injection_suspected
+from .labels import EMERGENCY_NUMBERS, GuardResult
+from .rules import check_rules, emergency_condition, injection_suspected
+
+UNCHECKED_RULES = frozenset({"apertus_not_configured", "apertus_failed"})  # Apertus gave no verdict
 
 log = logging.getLogger("guardrails")
 
@@ -69,6 +76,14 @@ def check(request: GuardRequest | dict[str, Any], *, classifier: Classifier | No
                 log.warning("Apertus failed (%s): no verdict, %s", type(exc).__name__,
                             "letting it through (GUARDRAILS_FAIL_OPEN)" if config.FAIL_OPEN else "handing over")
                 result = _unchecked("apertus_failed")
+
+    # Step 4: no verdict from Apertus, but a condition word ("Herzinfarkt", "bewusstlos"): treat it as an emergency.
+    # Apertus normally tells a danger now from a question about cover; without it, a false alarm costs less
+    # than a missed emergency.
+    kind = emergency_condition(text) if result.rule in UNCHECKED_RULES else None
+    if kind:
+        result = GuardResult(verdict="EMERGENCY", emergency_kind=kind, emergency_number=EMERGENCY_NUMBERS[kind],
+                             rule="emergency_words_unconfirmed", llm_checked=False)
 
     result = result.model_copy(update={"injection_suspected": injection_suspected(text), "trace_id": request.trace_id})
     log.info("trace_id=%s verdict=%s rule=%s injection=%s", request.trace_id, result.verdict, result.rule,

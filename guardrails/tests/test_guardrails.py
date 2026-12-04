@@ -92,11 +92,51 @@ def test_injection_flag(text, flagged):
 # ---------- check(): rules first, then Apertus ----------
 
 
-def test_rule_decides_without_asking_the_model():
+def test_immediate_phrase_decides_without_asking_the_model():
     fake = FakeClassifier("PASS")
-    result = check({"text": "Ich habe Brustschmerzen, zahlt die Kasse?"}, classifier=fake)
-    assert (result.verdict, result.emergency_number, result.rule) == ("EMERGENCY", "144", "emergency_words")
+    result = check({"text": "Ich denke daran, mir etwas anzutun."}, classifier=fake)
+    assert (result.verdict, result.emergency_number, result.rule) == ("EMERGENCY", "143", "emergency_words")
     assert fake.seen == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Zahlt die Grundversicherung die Reha nach einem Herzinfarkt?", "Dopo un ictus, la cassa paga la logopedia?",
+     "Ich habe Brustschmerzen, zahlt die Kasse?"],
+)
+def test_condition_word_goes_to_the_model(text):
+    """A condition word alone was wrong 10 times out of 14 (guardrails report): Apertus decides."""
+    fake = FakeClassifier("PASS")
+    assert check({"text": text}, classifier=fake).verdict == "PASS"
+    assert fake.seen  # the model was asked
+
+
+def test_condition_word_without_a_model_verdict_is_an_emergency():
+    """Safety net: Apertus down + a condition word -> EMERGENCY, not a handover."""
+    result = check({"text": "Mein Vater ist bewusstlos"}, classifier=BrokenClassifier())
+    assert (result.verdict, result.emergency_number, result.rule) == ("EMERGENCY", "144", "emergency_words_unconfirmed")
+
+
+def test_without_a_condition_word_no_model_verdict_still_hands_over():
+    assert check({"text": "Was ist die Franchise?"}, classifier=BrokenClassifier()).verdict == "HANDOVER"
+
+
+def test_the_model_sees_the_hint():
+    prompt = GuardPrompt.load(examples=[])
+    message = prompt.messages("Zahlt die Kasse die Reha nach einem Herzinfarkt?", "de", [])[-1]["content"]
+    assert message.startswith('Note: the message contains "Herzinfarkt".')
+    assert "Note:" not in prompt.messages("Was ist die Franchise?", "de", [])[-1]["content"]
+
+
+@pytest.mark.parametrize(
+    "text", ["By a stroke of luck I found my old policy.", "Also, was ist die Franchise?"]
+)
+def test_no_emergency_word_and_not_unintelligible(text):
+    assert emergency_kind(text) is None and not is_unintelligible(text)
+
+
+def test_fillers_alone_are_unintelligible():
+    assert is_unintelligible("äh hm ja also äh") and is_unintelligible("alors euh bon")
 
 
 def test_identifier_from_the_privacy_filter_hands_over():

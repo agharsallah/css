@@ -54,3 +54,7 @@ user_template = """
 
 # How each earlier message is listed in {history}.
 history_line = "Earlier message: {text}\n"
+
+# Added before the message when it contains a condition word (rules.py: "Herzinfarkt", "bewusstlos", "overdose"...).
+# These words decided EMERGENCY on their own before and were wrong 10 times out of 14: now Apertus decides.
+emergency_hint = "Note: the message contains {words}. Decide from the whole message whether someone may be in danger right now (EMERGENCY), or whether the word only appears in a question about insurance cover, a past event, prevention or someone's work (then judge that question).\n"
