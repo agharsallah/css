@@ -123,6 +123,30 @@ python src/nemotron_job.py stop                 # stop billing; Speech-in falls 
 production. It also breaks the on-premise and Swiss-cloud constraint unless it is hosted on
 Swiss GPUs.
 
+### ElevenLabs Scribe (`src/scribe_client.py`): tried, not the default
+
+`STT_DE_BACKEND=scribe` uses ElevenLabs Scribe (`scribe_v1`) for German instead of Nemotron; whisper keeps
+language ID and dialect ID and takes over if Scribe fails. Scribe returns a log-probability and timestamps per
+word, so step-5 highlighting works as with whisper. `python src/scribe_client.py eval` scores it on the 10 CSS
+clips with the same references and normalisation as whisper and Nemotron (`results/scribe_css.json`):
+
+| Engine | CSS Swiss German WER | Basel | Bern | Wallis | Innerschweiz | CSS French WER |
+|---|---:|---:|---:|---:|---:|---:|
+| Nemotron (default) | **14.4%** | 12.5 | 17.0 | 14.7 | 13.2 | – |
+| whisper-large-v3 | 18.3% | 25.0 | 17.0 | 13.3 | 15.8 | 6.9% |
+| Scribe | 35.8% | 20.2 | 59.0 | 42.7 | 19.7 | **4.9%** |
+| Scribe + dialect rewrite (`research/synthetic-dialects/dialect.py`) | 26.8% | 20.2 | 37.0 | 29.3 | 19.7 | – |
+
+Scribe writes Swiss German as it is spoken ("Mini Franchise han i ja scho ereckt … übercho"), not as Standard
+German, which is what the bot and the references need; Bern and Wallis suffer most. Numbers come out right
+("300 Franken", "1.000 Franken"). The rule-based dialect rewrite (tuned on synthetic clips only, so the CSS clips
+are unseen) closes part of the gap but not all of it. French is slightly better than whisper, on 2 clips only.
+So Nemotron stays the default. The WER normaliser now also reads "1.000" as a thousands separator, as Scribe
+writes it; the whisper and Nemotron scores are unchanged by this.
+
+**Data sent:** for this evaluation the 10 CSS recordings were uploaded to ElevenLabs (US). With
+`STT_DE_BACKEND=scribe`, every German user audio would be; use it with test or consented audio only.
+
 ### Fine-tuning whisper on SwissDial: tried, not used
 
 We fine-tuned whisper-large-v3 with LoRA (`src/finetune/`, one A100 run, about 1 hour) on SwissDial 1.1

@@ -1,0 +1,105 @@
+{
+  "model": "elevenlabs/scribe_v1",
+  "language_given": true,
+  "css_de_wer": 0.35774647887323946,
+  "css_fr_wer": 0.049019607843137254,
+  "css_all_wer": 0.2888402625820569,
+  "de_wer_by_dialect": {
+    "basel": 0.20192307692307693,
+    "bern": 0.59,
+    "innerschweiz": 0.19736842105263158,
+    "wallis": 0.4266666666666667
+  },
+  "files": [
+    {
+      "file": "01_basel_frage01.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Grüezi. Ich ruf da an, weil ich zum ersten Mal selber Doktorrechnung muss zahlen und ehrlich gesagt nicht ganz verstand, wie das läuft. Auf meiner Versicherung steht etwas von Franchise und Selbstbehalt. Können Sie mir bitte einfach erklären, was der Unterschied ist und in welcher Reihenfolge ich die Beträge muss zahlen?",
+      "wer": 0.21568627450980393,
+      "n_e": 11,
+      "n_n": 51
+    },
+    {
+      "file": "02_basel_frage02.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Ich würd gern prüfen, ob ich das richtig verstanden hab. Nehmen wir an, mein Franchise ist 300 Franken und ich bekomme eine anerkannte Doktorrechnung von 1.000 Franken. Wie viel müsste ich in dem Beispiel selber zahlen und wie viel tät die Versicherung übernehmen? Können Sie mir den Rechnungsweg bitte Schritt für Schritt erklären?",
+      "wer": 0.18867924528301888,
+      "n_e": 10,
+      "n_n": 53
+    },
+    {
+      "file": "03_french_frage03.wav",
+      "lang": "fr",
+      "detected_lang": "fra",
+      "text": "J'ai entendu dire qu'après la franchise, il faut encore payer 10 % de quote-part. Cela signifie-t-il que ces 10 % s'appliquent déjà à la facture entière ou seulement au montant qui reste après la franchise ? Je voudrais simplement comprendre comment la facture est répartie. Merci pour la réponse.",
+      "wer": 0.08,
+      "n_e": 4,
+      "n_n": 50
+    },
+    {
+      "file": "04_french_frage04.wav",
+      "lang": "fr",
+      "detected_lang": "fra",
+      "text": "J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allée chez le médecin et je ne sais pas exactement combien de ma franchise il me reste. Dois-je payer ces 200 francs entièrement moi-même ou l'assurance prend-elle déjà une partie en charge ?",
+      "wer": 0.019230769230769232,
+      "n_e": 1,
+      "n_n": 52
+    },
+    {
+      "file": "05_bern_frage05.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Mini Franchise han i ja scho ereckt. Jetzt han i nomal e Rechnung vo de Arztpraxis übercho. Muessi die Rechnung jetzt gar nümme selber zahle oder chunnt da gliich no Selbstbehalt dazu? Und gits e Grenze, wie viel Selbstbehalt, dass i im Jahr muss zahle?",
+      "wer": 0.6458333333333334,
+      "n_e": 31,
+      "n_n": 48
+    },
+    {
+      "file": "06_bern_frage06.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Ich bin im Dezember beim Arzt gsi und d Rechnung han i erst im Januar übercho. Im Januar han i dann grad no e zweite Termin gha. I bin mir net sicher, ob die Chöschte no zur Franchise vom letschte Jahr zelle oder scho zum neue Jahr. Chöit ihr mir erkläre, wie das grundsätzlich geregelt isch?",
+      "wer": 0.5384615384615384,
+      "n_e": 28,
+      "n_n": 52
+    },
+    {
+      "file": "07_wallis_frage07.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Ich kann meine Franchise für nächsch Jahr ändere und überleg go, ob ich 'n hechrere oder 'n tiefrere nä soll. Ich bin dieses Jahr nur selten beim Doktor gsi. Welche Franchise würdet ihr mir empfehle, damit ich insgesamt möglichst wenig zahle?",
+      "wer": 0.4358974358974359,
+      "n_e": 17,
+      "n_n": 39
+    },
+    {
+      "file": "08_wallis_frage08.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Ich ha grad 'ne Rechnung vercho und wält wissen, wie viel ich davon selber zahle mües. Ich kenne aber der Unterschied zwischen Franchise und Selbstbehalt nid so guet. Chönd ihr mir säge, was ich zahle mües?",
+      "wer": 0.4166666666666667,
+      "n_e": 15,
+      "n_n": 36
+    },
+    {
+      "file": "09_innerschweiz_frage09.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Entschuldigung, könnten Sie mir das noch mal einfacher erklären? Die Versicherungsbegriffe verwirren mich. Vielleicht mit 'nem Beispiel: Wenn ich eine Rechnung über 1.000 Franken hab und meine Franchise 300 Franken isch, was zahl ich zuerst und was übernimmt dann die Versicherung?",
+      "wer": 0.24390243902439024,
+      "n_e": 10,
+      "n_n": 41
+    },
+    {
+      "file": "10_innerschweiz_frage10.wav",
+      "lang": "de",
+      "detected_lang": "deu",
+      "text": "Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel die CSS davon übernimmt? Ich habe die Rechnung auch vor mir und könnte Ihnen meine Versichertennummer und Angaben darauf auch vorlesen.",
+      "wer": 0.14285714285714285,
+      "n_e": 5,
+      "n_n": 35
+    }
+  ]
+}

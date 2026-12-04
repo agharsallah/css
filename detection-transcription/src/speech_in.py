@@ -167,17 +167,31 @@ class SpeechIn:
         # Remote Swiss German model (src/nemotron_job.py serve). whisper keeps language ID,
         # dialect ID and French, and takes over again if the endpoint fails.
         self.remote = None
+        self.remote_name = ""
         # Default: Nemotron for Swiss German (14.4% vs 18.3% WER on the CSS clips, results/nemotron_css.json).
+        # STT_DE_BACKEND=scribe uses ElevenLabs Scribe (src/scribe_client.py, results/scribe_css.json).
         # STT_DE_BACKEND=whisper forces whisper-large-v3 for everything.
-        if os.environ.get("STT_DE_BACKEND", "nemotron").lower() == "nemotron":
+        backend = os.environ.get("STT_DE_BACKEND", "nemotron").lower()
+        if backend == "nemotron":
+            from nemotron_client import NAME as NEMOTRON_NAME
             from nemotron_client import NemotronClient, endpoint_url
 
             url = endpoint_url()
             if url:
-                self.remote = NemotronClient(url)
+                self.remote, self.remote_name = NemotronClient(url), NEMOTRON_NAME
                 log.info("Swiss German transcription via Nemotron at %s", url)
             else:
                 log.warning("no Nemotron endpoint (python src/nemotron_job.py serve); Swiss German uses whisper")
+        elif backend == "scribe":
+            from scribe_client import NAME as SCRIBE_NAME
+            from scribe_client import ScribeClient, api_key
+
+            key = api_key()
+            if key:
+                self.remote, self.remote_name = ScribeClient(key), SCRIBE_NAME
+                log.info("Swiss German transcription via ElevenLabs Scribe (audio leaves the server)")
+            else:
+                log.warning("no ELEVENLABS_API_KEY; Swiss German uses whisper")
 
     # -- one encoder pass: language ID + dialect embedding ------------------------------------
     def analyze(self, audio: np.ndarray) -> tuple[str, float, np.ndarray]:
@@ -258,11 +272,11 @@ class SpeechIn:
         if lang == "de" and self.remote is not None:
             try:
                 text, stt_conf, words = self.remote.transcribe(audio)
-                model_used = "Flurin17/nemotron-3.5-transcribe-swiss-german"
-            except Exception as exc:  # endpoint down or job stopped: keep answering with whisper
-                log.warning("Nemotron endpoint failed (%s); using whisper", exc)
+                model_used = self.remote_name
+            except Exception as exc:  # endpoint down, job stopped or API error: keep answering with whisper
+                log.warning("%s failed (%s); using whisper", self.remote_name, exc)
                 text, stt_conf, words = self.transcribe(audio, lang)
-                model_used = f"{MODEL_NAME} (Nemotron unavailable)"
+                model_used = f"{MODEL_NAME} ({self.remote_name} unavailable)"
         else:
             text, stt_conf, words = self.transcribe(audio, lang)
         return SpeechInResult(trace_id or uuid.uuid4().hex[:8], text, lang, lid_conf, dialect, stt_conf,
@@ -291,7 +305,7 @@ def normalize(s: str, lang: str = "de") -> str:
     from text_to_num import alpha2digit
 
     s = s.lower().replace("’", "").replace("'", " ").replace("ß", "ss")
-    s = re.sub(r"(\d)[’' ](\d{3})", r"\1\2", s)  # 1’000 -> 1000
+    s = re.sub(r"(\d)[’' .](\d{3})(?!\d)", r"\1\2", s)  # 1’000, 1'000, 1 000, 1.000 (Scribe) -> 1000; 12.50 stays
     s = re.sub(r"pour cent|prozent|%", " PCT ", s)
     s = alpha2digit(s, lang).replace("PCT", "prozent")
     s = s.translate(str.maketrans({c: " " for c in string.punctuation + "„“«»–—…"}))
