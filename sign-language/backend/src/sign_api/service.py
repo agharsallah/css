@@ -17,6 +17,7 @@ from .models import (
     Candidate,
     EvalResponse,
     RecognizedSign,
+    SampleDetail,
     SampleIn,
     SampleInfo,
     SignInRequest,
@@ -88,6 +89,18 @@ class SignService:
         info = self.store.add(sample)
         self.refit()
         return info
+
+    def sample_detail(self, sample_id: str) -> SampleDetail | None:
+        s = self.store.get(sample_id)
+        if s is None:
+            return None
+        aspect = self._aspect(s.aspect)
+        feats = clip_features(s.frames, self.settings.features.left_handed, aspect)
+        spans = segment.whole(feats, self.settings.segmentation)
+        start, end = spans[0] if spans else (0, len(s.frames))
+        entry = self.vocabulary.get(s.info.gloss)
+        return SampleDetail(**s.info.model_dump(), text=entry.text if entry else None, aspect=aspect,
+                            start=start, end=end, clip=s.frames)
 
     def delete_sample(self, sample_id: str) -> bool:
         deleted = self.store.delete(sample_id)

@@ -93,6 +93,18 @@ class SampleInfo(BaseModel):
     frames: int
     signer: str | None = None
     created: str
+    source: str | None = Field(None, description="where it came from: signsuisse:<id>, video:<file>, web-mediapipe-…")
+    reference_url: str | None = Field(None, description="page with the original video (Signsuisse samples)")
+
+
+class SampleDetail(SampleInfo):
+    """One sample with its landmarks, for replaying it."""
+
+    text: str | None = None
+    aspect: float
+    start: int = Field(..., description="first frame of the sign itself (hands moving), for the player")
+    end: int = Field(..., description="frame after the sign, exclusive")
+    clip: list[Frame]
 
 
 class VocabularyEntry(BaseModel):

@@ -1,6 +1,6 @@
 /** Typed client for sign-api. Reusable on its own: new SignApi("http://host:8050"). */
 
-import type { EvalResponse, Frame, Mode, SampleInfo, SignInResponse, VocabularyResponse } from "./types";
+import type { EvalResponse, Frame, Mode, SampleDetail, SampleInfo, SignInResponse, VocabularyResponse } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -55,6 +55,10 @@ export class SignApi {
       method: "POST",
       body: JSON.stringify({ gloss, frames, aspect, signer: signer || null, source: `web-mediapipe-${__MEDIAPIPE_VERSION__}` }),
     });
+  }
+
+  sample(id: string) {
+    return this.request<SampleDetail>(`/v1/samples/${encodeURIComponent(id)}`);
   }
 
   deleteSample(id: string) {

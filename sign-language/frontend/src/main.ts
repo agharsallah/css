@@ -47,7 +47,7 @@ camToggle.addEventListener("click", async () => {
 
 document.querySelector("#app")!.append(
   h("header", {}, h("h1", {}, "Gebärden-Eingabe"), tabs, health),
-  h("main", {}, h("div", { class: "stage-wrap" }, stage.root, camToggle, answer.root), side),
+  h("main", {}, h("div", { class: "stage-wrap" }, stage.root, stage.slot, camToggle, answer.root), side),
   h("footer", {}, "Bild bleibt im Browser · nur Körper- und Handpunkte werden gesendet · Ergebnis immer bestätigen"),
 );
 show("translate");

@@ -60,6 +60,16 @@ export interface SampleInfo {
   frames: number;
   signer: string | null;
   created: string;
+  source: string | null;
+  reference_url: string | null;
+}
+
+export interface SampleDetail extends SampleInfo {
+  text: string | null;
+  aspect: number;
+  start: number;
+  end: number;
+  clip: Frame[];
 }
 
 export interface EvalResponse {

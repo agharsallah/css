@@ -82,3 +82,18 @@ def test_vocabulary_samples_delete_and_eval(client):
 def test_health(client):
     body = client.get("/health").json()
     assert body["status"] == "ok" and body["locale"] == "sgg-CH"
+
+
+def test_sample_detail_replays_a_saved_sign(client):
+    frames = rest_frames(6) + sign_frames("CIRCLE", seed=3) + rest_frames(6)
+    sid = client.post("/v1/samples", json={"gloss": "FRANCHISE", "frames": to_json(frames), "aspect": 1.5,
+                                            "source": "signsuisse:125129"}).json()["id"]
+    listed = client.get("/v1/samples").json()[0]
+    assert listed["source"] == "signsuisse:125129"
+    assert listed["reference_url"] == "https://signsuisse.sgb-fss.ch/lexikon/125129"
+    d = client.get(f"/v1/samples/{sid}").json()
+    assert d["gloss"] == "FRANCHISE" and d["text"] == "Franchise" and d["aspect"] == 1.5
+    assert len(d["clip"]) == len(frames)
+    assert 6 <= d["start"] < d["end"] <= 6 + 20  # the sign, not the rest around it
+    assert client.get("/v1/samples/000000000000").status_code == 404
+    assert client.get("/v1/samples/../etc").status_code == 404

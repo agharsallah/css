@@ -1,8 +1,14 @@
-/** "Demo": insurance scenarios replayed from landmark clips (built by `sign-api demo-clips`), recognised by the
- * API, confirmed, and answered by answer-engine. Works without a live signer or a camera. */
+/** "Demo": insurance scenarios as landmark clips (built by `sign-api demo-clips`).
+ *
+ * 1. Watch: a clear avatar with slow motion, frame steps, movement paths and zoomed hand shapes (SignPlayer).
+ * 2. Recognise + answer: the clip goes through sign-api; the confirmed sentence goes to answer-engine.
+ * 3. Practise: "Jetzt du" loops one sign slowly in the corner while the camera records you, and says whether
+ *    sign-api recognised your sign. Works without a live signer or camera for steps 1 and 2. */
 
 import { SignApi } from "../api";
-import { errorText, h, pct } from "../dom";
+import { errorText, fill, h, pct } from "../dom";
+import { SignPlayer, type Segment } from "../player/player";
+import { Recorder, type RecorderState } from "../recorder";
 import type { Stage } from "../stage";
 import type { Frame, SignInResponse } from "../types";
 import type { SignConfirmedDetail } from "./translate";
@@ -21,33 +27,60 @@ interface ScenarioInfo {
 interface ScenarioClip extends ScenarioInfo {
   aspect: number;
   clip: Frame[];
+  segments?: Segment[];
 }
 
 export class DemoView {
   readonly root: HTMLElement;
+  private player = new SignPlayer();
   private list = h("div", { class: "scenarios" });
   private result = h("div", { class: "result" });
+  private practiceBox = h("div", { class: "practice" });
   private status = h("p", { class: "status", "aria-live": "polite" });
-  private busy = false;
+  private current?: ScenarioClip;
+  private recognized = false;
+  private practicing: number | null = null;
+  private recorder: Recorder;
+  private unsubscribe?: () => void;
+  private onKey = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (this.current && this.player.key(e)) e.preventDefault();
+  };
 
   constructor(private stage: Stage, private api: SignApi) {
     this.root = h(
       "section",
       { class: "panel" },
       h("h2", {}, "Demo: Fragen an die Krankenkasse"),
-      h("p", { class: "hint" }, "Gespeicherte Gebärden-Sätze (Referenzgebärden aus Signsuisse/SGB-FSS) werden abgespielt, erkannt und beantwortet. Zeigt die ganze Kette, ist aber kein Genauigkeitstest: live gebärden im Tab „Übersetzen“."),
+      h("p", { class: "hint" }, "Szenario wählen: die Gebärden laufen als Figur ab (Referenz: Signsuisse/SGB-FSS). Langsam abspielen, Bild für Bild ansehen, eine Gebärde wiederholen, dann selbst nachmachen. Tasten: Leertaste, ← →, ↑ ↓ Tempo, [ ] Gebärde."),
       this.list,
       this.status,
       this.result,
+      this.practiceBox,
+    );
+    this.practiceBox.hidden = true;
+    this.player.onEnded = () => {
+      if (!this.recognized) void this.recognize();
+    };
+    this.recorder = new Recorder(
+      { auto: true, stopAfterMs: 700, maxMs: 8000, preRollFrames: 6 },
+      (frames) => void this.checkAttempt(frames),
+      (s) => this.onRecorder(s),
     );
   }
 
   async activate() {
+    window.addEventListener("keydown", this.onKey);
+    this.stage.slot.replaceChildren(this.player.controls);
+    if (this.current) this.stage.showPlayer(this.player.canvas, this.practicing !== null);
+    if (this.list.childElementCount) return;
     try {
       const res = await fetch("/demo/index.json");
       if (!res.ok) throw new Error("keine Demo-Clips");
       const index = (await res.json()) as ScenarioInfo[];
-      this.list.replaceChildren(
+      fill(
+        this.list,
         ...index.map((s) => {
           const ok = !s.missing.length && s.frames > 0;
           const b = h("button", { type: "button", class: `scenario ${s.level === "easy" ? "easy" : ""}` },
@@ -57,37 +90,59 @@ export class DemoView {
             b.setAttribute("disabled", "");
             b.title = `Fehlende Gebärden: ${s.missing.join(", ")}`;
           }
-          b.addEventListener("click", () => void this.run(s));
+          b.addEventListener("click", () => void this.open(s, b));
           return b;
         }),
       );
     } catch {
-      this.list.replaceChildren(h("p", { class: "warning" }, "Keine Demo-Clips gefunden. Erzeugen mit: cd sign-language/backend && uv run sign-api demo-clips"));
+      fill(this.list, h("p", { class: "warning" }, "Keine Demo-Clips gefunden. Erzeugen mit: cd sign-language/backend && uv run sign-api demo-clips"));
     }
   }
 
-  deactivate() {}
+  deactivate() {
+    window.removeEventListener("keydown", this.onKey);
+    this.stopPractice();
+    this.player.pause();
+    this.stage.hidePlayer();
+    this.stage.slot.replaceChildren();
+  }
 
-  private async run(s: ScenarioInfo) {
-    if (this.busy) return;
-    this.busy = true;
-    this.result.replaceChildren();
+  private async open(s: ScenarioInfo, button: HTMLElement) {
+    this.stopPractice();
+    this.list.querySelectorAll(".scenario").forEach((b) => b.classList.toggle("selected", b === button));
+    fill(this.result);
+    this.status.textContent = "Lade …";
     try {
       const clip = (await (await fetch(`/demo/${s.file}`)).json()) as ScenarioClip;
-      this.status.textContent = `Gebärden: ${s.glosses.join(" · ")}`;
-      await this.stage.play(clip.clip, clip.aspect, s.title);
-      this.status.textContent = "Erkenne …";
-      const r = await this.api.signIn(clip.clip, { mode: "sentence", aspect: clip.aspect });
-      this.status.textContent = "";
-      this.render(s, r);
+      this.current = clip;
+      this.recognized = false;
+      const segments = (clip.segments ?? []).map((seg, i) => ({ ...seg, url: s.signs[i]?.url ?? null }));
+      this.player.load({ frames: clip.clip, aspect: clip.aspect, segments });
+      this.stage.showPlayer(this.player.canvas);
+      this.status.textContent = segments.length ? "" : "Clip ohne Gebärden-Grenzen: `sign-api demo-clips` neu ausführen.";
+      this.renderPractice(segments);
+      this.player.play();
     } catch (e) {
       this.status.textContent = `Fehler: ${errorText(e)}`;
-    } finally {
-      this.busy = false;
     }
   }
 
-  private render(s: ScenarioInfo, r: SignInResponse) {
+  // --- recognise + answer ----------------------------------------------------------------------------------
+  private async recognize() {
+    const c = this.current;
+    if (!c) return;
+    this.recognized = true;
+    this.status.textContent = "Erkenne …";
+    try {
+      const r = await this.api.signIn(c.clip, { mode: "sentence", aspect: c.aspect });
+      this.status.textContent = "";
+      this.renderResult(c, r);
+    } catch (e) {
+      this.status.textContent = `Fehler: ${errorText(e)}`;
+    }
+  }
+
+  private renderResult(s: ScenarioInfo, r: SignInResponse) {
     const chips = h("div", { class: "chips" },
       ...r.signs.map((x, i) => h("span", { class: `chip ${x.gloss === "?" ? "unknown" : x.gloss !== s.glosses[i] ? "unsure" : ""}`, title: x.alternatives.map((a) => `${a.gloss} ${pct(a.confidence)}`).join(" · ") },
         h("b", {}, x.gloss), h("small", {}, pct(x.confidence)))));
@@ -101,22 +156,104 @@ export class DemoView {
       const detail: SignConfirmedDetail = { text: text.value.trim(), glosses: r.glosses, locale: r.locale, edited: text.value.trim() !== r.text_de };
       if (detail.text) window.dispatchEvent(new CustomEvent("sign-confirmed", { detail }));
     });
-    this.result.replaceChildren(
+    fill(
+      this.result,
+      h("h3", {}, "Erkannt"),
       chips,
       h("p", { class: right ? "muted small" : "warning" }, right ? `Alle ${s.glosses.length} Gebärden erkannt.` : `Erwartet: ${s.glosses.join(" ")}`),
-      h("label", { class: "field" }, "Erkannter Satz (wörtlich; mit composer=apertus als fertiger Satz)", text),
+      h("label", { class: "field" }, "Satz (Apertus aus den Gebärden; korrigierbar)", text),
       h("div", { class: "row" }, confirm, useGerman),
       ...r.warnings.map((w) => h("p", { class: "warning" }, w)),
-      this.learn(s),
     );
   }
 
-  /** Links to the reference video of each sign, so the presenter can sign the same variant live. */
-  private learn(s: ScenarioInfo): HTMLElement {
-    const links = s.signs.filter((x) => x.url);
-    if (!links.length) return h("span");
-    return h("p", { class: "learn" }, "Selbst gebärden (gleiche Variante, Hände dazwischen senken): ",
-      ...links.flatMap((x, i) => [i ? " · " : "", h("a", { href: x.url!, target: "_blank", rel: "noopener" }, x.gloss)]),
-      h("small", {}, " — Videos: Signsuisse, SGB-FSS"));
+  // --- practise ----------------------------------------------------------------------------------------------
+  private renderPractice(segments: Segment[]) {
+    this.practiceBox.hidden = !segments.length;
+    const buttons = segments.map((seg, i) => {
+      const b = h("button", { type: "button" }, `Jetzt du: ${seg.gloss}`);
+      b.addEventListener("click", () => void this.startPractice(i));
+      return b;
+    });
+    const links = segments.filter((s) => s.url);
+    fill(
+      this.practiceBox,
+      h("h3", {}, "Selbst gebärden"),
+      h("p", { class: "muted small" }, "Die Gebärde läuft langsam oben rechts in Schleife. Hände heben, gebärden, Hände senken: die Erkennung sagt, ob es passt."),
+      h("div", { class: "row" }, ...buttons),
+      links.length
+        ? h("p", { class: "learn" }, "Original-Videos: ", ...links.flatMap((x, i) => [i ? " · " : "", h("a", { href: x.url!, target: "_blank", rel: "noopener" }, x.gloss)]), h("small", {}, " (Signsuisse, SGB-FSS)"))
+        : null,
+      h("div", { class: "practice-out" }),
+    );
+  }
+
+  private get practiceOut() {
+    return this.practiceBox.querySelector(".practice-out") as HTMLElement;
+  }
+
+  private async startPractice(i: number) {
+    const seg = this.segmentList()[i];
+    if (!seg) return;
+    this.practicing = i;
+    try {
+      await this.stage.start();
+    } catch (e) {
+      fill(this.practiceOut, h("p", { class: "warning" }, `Kamera: ${errorText(e)}`));
+      return;
+    }
+    this.stage.showPlayer(this.player.canvas, true);
+    this.player.playSign(i, true, 0.5);
+    this.unsubscribe?.();
+    this.unsubscribe = this.stage.subscribe((f, now) => this.recorder.push(f, now));
+    const stop = h("button", { type: "button" }, "Üben beenden");
+    stop.addEventListener("click", () => this.stopPractice());
+    fill(this.practiceOut, h("p", { class: "verdict" }, `${seg.gloss}: Hände heben und los.`), stop);
+    this.recorder.start();
+  }
+
+  private stopPractice() {
+    if (this.practicing === null) return;
+    this.practicing = null;
+    this.recorder.cancel();
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    if (this.current) this.stage.showPlayer(this.player.canvas, false);
+    fill(this.practiceOut);
+  }
+
+  private segmentList(): Segment[] {
+    return (this.current?.segments ?? []).map((s, i) => ({ ...s, url: this.current?.signs[i]?.url ?? null }));
+  }
+
+  private onRecorder(s: RecorderState) {
+    this.stage.recording = s === "recording";
+    if (this.practicing === null) return;
+    this.stage.setBadge(s === "recording" ? "Aufnahme" : s === "armed" ? "Hände heben …" : "Bereit", s === "recording" ? "rec" : "armed");
+  }
+
+  private async checkAttempt(frames: Frame[]) {
+    const i = this.practicing;
+    if (i === null) return;
+    const seg = this.segmentList()[i];
+    try {
+      const r = await this.api.signIn(frames, { mode: "single", aspect: this.stage.aspect, compose: false });
+      const got = r.signs[0];
+      const ok = got?.gloss === seg.gloss;
+      const rank = got?.alternatives.findIndex((a) => a.gloss === seg.gloss) ?? -1;
+      const stop = h("button", { type: "button" }, "Üben beenden");
+      stop.addEventListener("click", () => this.stopPractice());
+      fill(
+        this.practiceOut,
+        h("p", { class: `verdict ${ok ? "ok" : "no"}` },
+          ok ? `✓ ${seg.gloss} erkannt (${pct(got.confidence)})` : `✗ erkannt: ${got?.gloss ?? "nichts"}${rank > 0 ? ` · ${seg.gloss} war Platz ${rank + 1}` : ""}`),
+        h("p", { class: "muted small" }, ok ? "Noch einmal, oder nächste Gebärde wählen." : "Langsam ansehen (Handform oben rechts), dann nochmal. Tipp: grössere, deutliche Bewegung, Hände danach ganz senken."),
+        ...r.warnings.map((w) => h("p", { class: "warning" }, w)),
+        stop,
+      );
+    } catch (e) {
+      fill(this.practiceOut, h("p", { class: "warning" }, `Fehler: ${errorText(e)}`));
+    }
+    if (this.practicing !== null) this.recorder.start(); // ready for the next attempt
   }
 }
