@@ -14,6 +14,7 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `answer-engine/` | The Brain: grounded answers (screen + speech, dialect-checked), calculator, session memory (`POST /v1/answer`, port 8040). uv. |
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |
 | `knowledge-api/` | Retrieval tool for the answering LLM: hybrid search over the BAG + css.ch corpus (`POST /v1/search`, port 8030). uv. See [knowledge-api/README.md](knowledge-api/README.md). |
+| `sign-language/` | Sign language in: `backend/` = **sign-api** (`POST /v1/sign-in`, port 8050; MediaPipe landmarks → signs → German, uv), `frontend/` = front-camera web app (pnpm, Vite). DSGS first. See [sign-language/README.md](sign-language/README.md). |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
 | `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
 
@@ -39,7 +40,7 @@ Codes are BCP-47 style. Swiss German dialects are `gsw-<canton>`:
 | `fr-CH` | `French-fr-CH` |
 
 Also `de-CH`, `de-DE`, `it-CH`, `en`, `gsw-ZH`, `gsw-AG`, `gsw-GR`, `gsw-SG`, and `gsw` (Swiss German,
-region unknown: Speech-in only).
+region unknown: Speech-in only). Sign languages are `kind: sign`, input only: `sgg-CH` (DSGS) and `gsg-DE` (DGS).
 
 ```python
 from css_config import locales
@@ -68,6 +69,8 @@ cd knowledge-api && uv run knowledge-api serve                        # :8030; `
 cd answer-engine && uv run pytest -q && uv run ruff check src tests
 python3 Evals/build.py --check
 cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
+cd sign-language/backend && uv run pytest -q && uv run ruff check src tests   # `uv run sign-api serve` = :8050
+cd sign-language/frontend && pnpm install && pnpm build                 # `pnpm dev` = :5173, proxies to :8050
 cd detection-transcription && pip install -r requirements.txt   # installs ../config too
 ```
 
