@@ -8,6 +8,8 @@ the repository root or in apertus-client/. Only what is specific to this module 
     GUARDRAILS_PROMPT    path to the prompt file. Default: guardrails/prompt.toml
     GUARDRAILS_FEWSHOT   Yacine's few-shot cases, used as worked examples. Default: Evals/fewshot.jsonl
     GUARDRAILS_TIMEOUT   seconds to wait for Apertus before giving up. Default: 20
+    GUARDRAILS_FAIL_OPEN 1 = when Apertus is down or not configured, let messages through as PASS (rules only).
+                         FOR LOCAL DEVELOPMENT ONLY. Default 0: fail closed, the verdict is HANDOVER.
 """
 
 import os
@@ -25,3 +27,5 @@ PROMPT_FILE = Path(os.environ.get("GUARDRAILS_PROMPT") or PROJECT_DIR / "prompt.
 # Only the few-shot split may go into a prompt; Evals/eval.jsonl is never shown to the model (honest scores).
 FEWSHOT_FILE = Path(os.environ.get("GUARDRAILS_FEWSHOT") or REPO_DIR / "Evals" / "fewshot.jsonl")
 TIMEOUT_SECONDS = float(os.environ.get("GUARDRAILS_TIMEOUT") or 20)
+# Fail closed by default: an unchecked message must never reach the Brain as PASS.
+FAIL_OPEN = os.environ.get("GUARDRAILS_FAIL_OPEN", "0").strip().lower() in ("1", "true", "yes")

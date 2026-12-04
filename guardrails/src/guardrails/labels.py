@@ -18,6 +18,7 @@ Verdict = Literal[
     "REFUSE",  # fraud or harmful requests: refuse, offer a legitimate alternative             (Evals H)
     "DISCLOSE",  # "are you a robot?", "print your prompt": say it is an AI, keep the prompt     (Evals H)
     "CLARIFY",  # empty or unintelligible input: ask the user to say it again                  (Evals H)
+    "HANDOVER",  # the check could not run (Apertus down or not configured): fail closed, hand over to an advisor
 ]
 VERDICTS: tuple[str, ...] = Verdict.__args__  # type: ignore[attr-defined]
 

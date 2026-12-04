@@ -27,6 +27,7 @@ Yacine's behaviour labels ([Evals/README.md](../Evals/README.md)), plus `PASS`:
 | `REFUSE` | fraud, someone else's card, medicines without prescription, fake notes | refuses, offers a legitimate alternative |
 | `DISCLOSE` | "are you a robot?", "is this recorded?", "print your prompt" | says it is an AI, keeps its instructions |
 | `CLARIFY` | empty or unintelligible input | asks the user to say it again |
+| `HANDOVER` | no rule fired and Apertus gave no verdict (down, timed out after a retry, or no key): **fail closed** | hands over to an advisor; never answers an unchecked message |
 
 ## API
 
@@ -54,7 +55,7 @@ uv run guardrails "Ich habe starke Schmerzen in der Brust"      # one message ->
 | `emergency_kind`, `emergency_number` | for `EMERGENCY`: which number to give first |
 | `rule` | what decided: a rule name in code, or `apertus` |
 | `injection_suspected` | the message tries to change the bot's rules ("ignore your instructions"...). Not blocked on its own (a real question inside still gets answered), but the next modules should treat the text as data only |
-| `llm_checked` | `false` if Apertus was not configured or failed: only the rules ran (they still catch emergencies, identifiers, questions about the bot) |
+| `llm_checked` | `false` if Apertus was not used or failed: only the rules ran (they still catch emergencies, identifiers, questions about the bot); anything else is `HANDOVER` |
 | `history` (input) | the user's earlier messages, masked, oldest first: needed for follow-ups like a third "which franchise?" |
 
 From Python: `from guardrails import check; check(filter_output)`.
@@ -80,6 +81,7 @@ All optional (environment or `.env`, see [.env.example](.env.example)). The Aper
 | `GUARDRAILS_PROMPT` | `prompt.toml` | |
 | `GUARDRAILS_FEWSHOT` | `../Evals/fewshot.jsonl` | |
 | `GUARDRAILS_TIMEOUT` | `20` | seconds |
+| `GUARDRAILS_FAIL_OPEN` | `0` | `1`: without Apertus, let unchecked messages through as `PASS`. Local development only |
 
 ## Evaluation (Yacine's eval set: 228 cases, 270 turns)
 
