@@ -5,7 +5,8 @@ their own HTTP code, retries or JSON parsing.
 
 ## 1. Set your key once
 
-Create `.env` at the **repository root** (it is git-ignored, never commit it):
+Copy [.env.example](.env.example) to `apertus-client/.env` (or to the repository root) and put your key in it.
+It is git-ignored, never commit it.
 
 ```sh
 LLM_NAME=apertus-v1-5-8b
@@ -13,9 +14,9 @@ LLM_BASE_URL=https://gateway.keera.ch/api/v1
 LLM_API_KEY=keera_sk_...
 ```
 
-Every module finds it: the client looks for `.env` in the current folder and every folder above it, up to the
-repository root. A `.env` in your own module folder wins over the root one (e.g. to use another model), and a
-real environment variable wins over both.
+Every module finds it. The client looks for `.env` in the current folder and every folder above it up to the
+repository root, then in `apertus-client/.env`. A `.env` in your own module folder wins (e.g. to use another
+model), and a real environment variable wins over every file.
 
 ## 2. Add it to your module
 
