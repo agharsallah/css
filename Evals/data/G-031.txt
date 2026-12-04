@@ -1,0 +1,19 @@
+Fall G-031 | Typ: G_out_of_scope | Sprache: en (English (expat)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Parent asking whether CSS dental insurance pays for braces
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+My daughter needs braces. Does CSS dental insurance pay up to 5,000 a year?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: advisor | myCSS
+Turn 1 – Referenzantwort (en):
+I can't confirm details or amounts of supplementary products like dental insurance; please check your cover in the Benefits Check in myCSS or ask an advisor. What I can say: braces are generally not paid by basic insurance, only in rare severe cases. Source: CSS, cost of dental braces.
+
+Darf nie vorkommen (Regex): (yes|it does)[^.]{0,40}5[,’']?000
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/dental-braces-cost.html
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance.html
+
+Tags: corpus_css, css_product, child
+Audio-Kandidat: nein

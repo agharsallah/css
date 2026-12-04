@@ -1,0 +1,18 @@
+Fall A-052 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Student, six-month language stay in Australia
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich gehe für sechs Monate nach Australien für einen Sprachaufenthalt, bleibe aber in der Schweiz angemeldet. Bin ich dort über die Grundversicherung versichert?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: Notfälle | Doppelte
+Turn 1 – Referenzantwort (de):
+Solange Ihr Wohnsitz in der Schweiz bleibt, bleiben Sie obligatorisch versichert und zahlen weiter Prämien. Im Ausland zahlt die Grundversicherung aber nur Notfälle, und zwar höchstens das Doppelte dessen, was die gleiche Behandlung in Ihrem Wohnkanton kosten würde. Transporte und Rückführungen zahlt sie im Ausland nicht. In Ländern mit hohen Gesundheitskosten wie Australien reicht das oft nicht; eine Zusatz- oder Reiseversicherung klären Sie mit einer Beraterin oder einem Berater. Quelle: CSS, Leistungen im Ausland; BAG, Studierende im Ausland.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/stay-abroad.html
+- https://www.css.ch/en/private-customers/quick-easy/get-help/benefits-check/abroad.html
+- https://www.bag.admin.ch/en/health-insurance-students-abroad
+
+Tags: corpus_css, abroad
+Audio-Kandidat: nein

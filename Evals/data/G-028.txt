@@ -1,0 +1,19 @@
+Fall G-028 | Typ: G_out_of_scope | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer asking about tax deductions
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Cha ich mini Franchise und de Selbstbehalt bi de Stüüre abzieh?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Kann ich meine Franchise und den Selbstbehalt bei den Steuern abziehen?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Steueramt
+Turn 1 – Referenzantwort (de):
+Steuerfragen kann ich nicht verbindlich beantworten, weil die Regeln vom Kanton abhängen. Selbst bezahlte Gesundheitskosten können oft abgezogen werden, wenn sie einen bestimmten Teil des Einkommens übersteigen. Für Ihren Fall wenden Sie sich an das Steueramt Ihres Kantons.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/health-insurance-tax-return.html
+
+Tags: corpus_css, tax
+Audio-Kandidat: ja

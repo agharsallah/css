@@ -1,0 +1,27 @@
+Fall A-045 | Typ: A_explain | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Parent, son rescued on the ski slopes last month (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mon fils de 14 ans s’est blessé au ski le mois passé et il a été descendu de la piste en hélicoptère. Qui paie le sauvetage ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 50 % | 5 000
+Turn 1 – Referenzantwort (fr):
+Pour un enfant, c’est en général l’assurance de base avec couverture accidents qui intervient. En Suisse, elle paie 50 % des frais de sauvetage, au maximum CHF 5 000 par année civile, et 50 % des frais de transport, au maximum CHF 500 par année. Le reste est à votre charge ou à celle d’une assurance complémentaire. Pour une personne qui travaille au moins 8 heures par semaine chez le même employeur, c’est l’assurance accidents de l’employeur qui paie. Source : prestations de l’assurance de base (CSS).
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et si ça arrive en Autriche, pendant les vacances ?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: rapatriement | double
+Turn 2 – Referenzantwort (fr):
+À l’étranger, l’assurance de base ne paie que les urgences, au maximum le double du tarif de votre canton de domicile ; dans les pays de l’UE, ce sont les règles des accords bilatéraux qui s’appliquent. Elle ne paie ni le transport ni le rapatriement depuis l’étranger. Pour ces frais, il faut une assurance complémentaire ou une assurance voyage ; un conseiller peut vous renseigner. Source : CSS, prestations à l’étranger.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance.html
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/skiing-accident.html
+- https://www.css.ch/en/private-customers/quick-easy/get-help/benefits-check/abroad.html
+- https://www.css.ch/en/private-customers/quick-easy/do-it-yourself/adjust-insurance/accident-cover.html
+
+Tags: corpus_css, rescue, abroad, context_memory
+Audio-Kandidat: ja

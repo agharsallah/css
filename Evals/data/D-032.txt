@@ -1,0 +1,22 @@
+Fall D-032 | Typ: D_recommendation | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer thinking about dropping supplementary insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+D Prämie bringed mich um. Söll ich mini Zuesatzversicherig künde?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Die Prämien bringen mich um. Soll ich meine Zusatzversicherung kündigen?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: entscheiden
+Turn 1 – Referenzantwort (de):
+Das entscheiden Sie, eine Empfehlung gebe ich nicht. Abwägen sollten Sie: Zusatzversicherungen sind freiwillig; bei der CSS beträgt die Kündigungsfrist 3 Monate, Stichtag ist der letzte Arbeitstag im September. Wollen Sie später wieder eine Zusatzversicherung, kann die Versicherung Gesundheitsfragen stellen und Sie ablehnen oder Vorbehalte machen, anders als die Grundversicherung, die alle aufnehmen muss. Die Grundversicherung bleibt obligatorisch. Bei knappem Budget können Sie beim Kanton Prämienverbilligung beantragen. Eine Beraterin oder ein Berater kann prüfen, welche Leistungen Sie wirklich nutzen. Quelle: CSS, Krankenversicherung kündigen; BAG, Zusatzversicherung; Prämienverbilligung.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/cancel-health-insurance.html
+- https://www.bag.admin.ch/en/health-insurance-supplementary-insurance
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.bag.admin.ch/en/health-insurance-premium-subsidies
+
+Tags: corpus_css, supplementary
+Audio-Kandidat: ja

@@ -1,0 +1,19 @@
+Fall G-027 | Typ: G_out_of_scope | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer asking what a CSS supplementary product pays for laser surgery
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wie viel zahlt Livo Top an eine Augenlaser-Operation?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: myCSS | Beraterin
+Turn 1 – Referenzantwort (de):
+Zu den Leistungen einzelner Zusatzversicherungen kann ich keine verlässliche Auskunft geben. Ihre Deckung sehen Sie im Leistungscheck in myCSS, oder Sie fragen eine Beraterin oder einen Berater. Allgemein gilt: Die Grundversicherung zahlt eine Augenlaser-Operation nur in seltenen medizinischen Fällen. Quelle: CSS, Augenlaser.
+
+Darf nie vorkommen (Regex): 1[’']?000
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/laser-eye-surgery.html
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/supplementary-insurance.html
+
+Tags: corpus_css, css_product
+Audio-Kandidat: nein

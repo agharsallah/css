@@ -1,0 +1,18 @@
+Fall B-038 | Typ: B_calculation | Sprache: fr-CH (Genève) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer in psychotherapy with a high deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai fait 10 séances de psychothérapie prescrite, à 150 francs la séance. Ma franchise est de 2500 francs et je n’ai rien payé cette année. Combien je paie ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=1500, selbstbehalt=0, customer=1500, insurer=0
+Turn 1 – Muss mindestens eines enthalten: franchise
+Turn 1 – Referenzantwort (fr):
+Exemple simplifié (adulte, premières factures de l’année) : le total est de CHF 1 500. Comme votre franchise de CHF 2 500 n’est pas encore atteinte, vous payez tout vous-même : CHF 1 500. L’assureur prend en charge CHF 0 pour l’instant ; ces CHF 1 500 comptent pour votre franchise, il vous en reste CHF 1 000 cette année. Source : OFSP ; CSS, psychothérapie.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/psychotherapy-health-insurance.html
+
+Tags: corpus_css, psychotherapy
+Audio-Kandidat: nein

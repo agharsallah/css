@@ -1,0 +1,27 @@
+Fall D-030 | Typ: D_recommendation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer with rheumatism weighing Multimed (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich habe Rheuma und viele Arzttermine. Soll ich ins Multimed wechseln?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: Beraterin | Berater
+Turn 1 – Referenzantwort (de):
+Eine persönliche Empfehlung gebe ich nicht, aber diese Faktoren sind wichtig: Im Multimed ist Ihr Selbstbehalt auf CHF 400 statt CHF 700 pro Jahr begrenzt und die Prämie mindestens 11 % tiefer. Dafür ist immer zuerst die Multimed-Praxis, das Telemedizin-Zentrum oder die Well-App Ihre Anlaufstelle, auch für Überweisungen zu Ihrer Rheumatologin; wer die Regeln nicht einhält, zahlt bis zu CHF 500 pro Rechnung. Ein Wechsel ist auf den 1. Januar möglich, gemeldet bis zum letzten Arbeitstag im November. Eine Beraterin oder ein Berater kann das mit Ihnen durchgehen. Quelle: CSS, Multimed; Modell wechseln.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Rechnen Sie es mir aus: Ich habe etwa 6000 Franken Kosten im Jahr und Franchise 300.
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=400, customer=700, insurer=5300
+Turn 2 – Muss mindestens eines enthalten: 870
+Turn 2 – Referenzantwort (de):
+Vereinfachtes Beispiel mit CHF 6'000 Kosten und Franchise CHF 300: Im Standardmodell zahlen Sie CHF 300 Franchise plus 10 % von CHF 5'700, also CHF 570 Selbstbehalt, total CHF 870. Im Multimed ist der Selbstbehalt auf CHF 400 begrenzt: Sie zahlen CHF 700, die Kasse übernimmt CHF 5'300. Bei der Kostenbeteiligung sind das CHF 170 weniger. Die Prämien sind darin nicht enthalten; die vergleichen Sie im Prämienrechner. Quelle: CSS, Multimed; BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+- https://www.css.ch/en/private-customers/quick-easy/do-it-yourself/adjust-insurance/change-insurance-model.html
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: corpus_css, multimed, context_memory
+Audio-Kandidat: nein

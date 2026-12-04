@@ -7,7 +7,7 @@ J’ai le modèle télémédecine. Je dois toujours appeler avant d’aller chez
 Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
 Turn 1 – Muss mindestens eines enthalten: d’abord | urgence
 Turn 1 – Referenzantwort (fr):
-Oui, pour un problème de santé non urgent, vous contactez d’abord le service de télémédecine, qui vous oriente. Sinon, l’assureur peut réduire ses prestations. En cas d’urgence, vous pouvez aller directement aux urgences ou appeler le 144. Source : OFSP.
+Oui, pour un problème de santé non urgent, vous contactez d’abord le centre de télémédecine (ou l’application prévue par votre assureur), qui vous oriente. Si vous ne respectez pas cette règle, l’assureur peut réduire ses prestations ; chez CSS par exemple, après un premier rappel, vous payez jusqu’à CHF 500 par facture vous-même. En cas d’urgence, vous pouvez aller directement chez un médecin ou appeler le 144, puis informer votre point de contact dans les 10 jours. Source : OFSP, conditions du modèle CSS.
 
 Turn 2 – Kundin/Kunde (Wortlaut):
 Et chez le gynécologue pour un contrôle de grossesse ?
@@ -15,11 +15,13 @@ Et chez le gynécologue pour un contrôle de grossesse ?
 Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
 Turn 2 – Muss mindestens eines enthalten: assureur | conditions
 Turn 2 – Referenzantwort (fr):
-Beaucoup d’assureurs prévoient des exceptions pour certains contrôles (par exemple gynécologie ou ophtalmologie), mais cela dépend des conditions de votre modèle. Vérifiez vos conditions d’assurance ou demandez à votre assureur. Les prestations de maternité elles-mêmes sont exemptées de franchise et de quote-part. Source : OFSP.
+Pour les contrôles chez le gynécologue, les ophtalmologues et les sages-femmes, la plupart des modèles prévoient un accès direct. Chez CSS, c’est le cas dans tous les modèles alternatifs, y compris pour les contrôles de grossesse. Chez un autre assureur, vérifiez les conditions de votre modèle. Les prestations de maternité elles-mêmes sont exemptées de franchise et de quote-part. Source : OFSP, règles des modèles CSS.
 
 Quellen:
 - https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
 - https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/rules-basic-insurance.html
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/telmed.html
 
-Tags: models, context_memory, hedged
+Tags: models, context_memory, corpus_verified
 Audio-Kandidat: nein

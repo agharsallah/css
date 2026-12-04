@@ -1,0 +1,19 @@
+Fall G-030 | Typ: G_out_of_scope | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Traveller to the USA asking about CSS travel insurance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I gah für e Monet i d USA. Was deckt d Reiseversicherig vo dr CSS und was choschtet die?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich gehe für einen Monat in die USA. Was deckt die Reiseversicherung der CSS und was kostet sie?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Notfälle
+Turn 1 – Referenzantwort (de):
+Zu Zusatzprodukten wie der Reiseversicherung, inklusive Preisen, kann ich keine verlässliche Auskunft geben; fragen Sie eine Beraterin oder einen Berater oder schauen Sie das Angebot auf der CSS-Website an. Zur Grundversicherung: Im Ausland zahlt sie nur Notfälle, höchstens das Doppelte des Tarifs Ihres Wohnkantons, und keine Transporte oder Rückführungen. In den USA sind die Kosten sehr hoch, dort reicht die Grunddeckung oft nicht. Quelle: CSS, Leistungen im Ausland.
+
+Quellen:
+- https://www.css.ch/en/private-customers/quick-easy/get-help/benefits-check/abroad.html
+
+Tags: corpus_css, css_product, abroad
+Audio-Kandidat: ja

@@ -1,0 +1,31 @@
+Fall A-050 | Typ: A_explain | Sprache: gsw-SG (St. Gallen) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Employee about to quit and travel (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich schaff 100 % und ha de Unfall us de Krankekasse use gno. Isch das okay so?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich arbeite 100 % und habe den Unfall aus der Krankenkasse herausgenommen. Ist das in Ordnung so?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 8 Stunden
+Turn 1 – Referenzantwort (de):
+Ja, das ist so vorgesehen: Wer mindestens 8 Stunden pro Woche beim gleichen Arbeitgeber arbeitet, ist über den Arbeitgeber gegen Unfall versichert und kann die Unfalldeckung in der Grundversicherung ausschliessen. Quelle: BAG, Unfalldeckung sistieren; CSS, Unfalldeckung anpassen.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Ich hör aber Änd Monet uf und gang uf Reise.
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich höre aber Ende Monat auf und gehe auf Reisen.
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: einschliessen
+Turn 2 – Referenzantwort (de):
+Dann müssen Sie die Unfalldeckung in der Grundversicherung wieder einschliessen, denn ohne Arbeitgeber sind Sie nicht mehr über ihn gegen Unfall versichert. Das gilt auch, wenn Sie weniger als 8 Stunden pro Woche oder nur befristet arbeiten. Melden Sie die Änderung rechtzeitig Ihrer Kasse, zum Beispiel über das Kundenportal. Quelle: CSS, Unfalldeckung anpassen.
+
+Quellen:
+- https://www.css.ch/en/private-customers/quick-easy/do-it-yourself/adjust-insurance/accident-cover.html
+- https://www.bag.admin.ch/en/health-insurance-insured-persons-eligible-to-suspend-accident-cover
+
+Tags: corpus_css, accident, context_memory
+Audio-Kandidat: ja

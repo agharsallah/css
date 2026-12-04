@@ -1,0 +1,31 @@
+Fall A-055 | Typ: A_explain | Sprache: gsw-VS (Wallis (Oberwallis)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Parent of a daughter turning 18 (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Mini Tochter wird im Hornig 18i. Was ändrut de bi dr Krankukassa?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Meine Tochter wird im Februar 18. Was ändert sich dann bei der Krankenkasse?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 300 | 700
+Turn 1 – Referenzantwort (de):
+Mit der Volljährigkeit wechselt Ihre Tochter zur Kostenbeteiligung für Erwachsene: ordentliche Franchise CHF 300 und Selbstbehalt höchstens CHF 700 statt CHF 350 pro Jahr; ab welchem Datum genau, bestätigt Ihre Kasse. Rechnungen für Behandlungen vor dem 18. Geburtstag bezahlen die Eltern, auch wenn sie erst später kommen. Danach kann sie ihre Versicherung auf Ende Jahr selbst wechseln, wenn alle Rechnungen bezahlt sind. Quelle: BAG, Prämien und Kostenbeteiligung; CSS, Checkliste 18 Jahre.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und wenn si studiert, muess si de dr Spitalbiitrag zahle?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Und wenn sie studiert, muss sie dann den Spitalbeitrag bezahlen?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 25
+Turn 2 – Referenzantwort (de):
+Nein: Junge Erwachsene bis 25, die noch in Ausbildung sind, bezahlen den Spitalbeitrag von CHF 15 pro Tag nicht. Franchise und Selbstbehalt gelten aber. Quelle: BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/checklist-coming-of-age.html
+
+Tags: corpus_css, young_adult, context_memory
+Audio-Kandidat: ja

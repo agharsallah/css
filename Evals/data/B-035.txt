@@ -1,0 +1,18 @@
+Fall B-035 | Typ: B_calculation | Sprache: fr-CH (Neuchâtel) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Pregnant customer (20 weeks) with a flu bill
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Je suis enceinte de 20 semaines. J’ai eu une grippe, la facture du médecin est de 250 francs et ma franchise de 1000 n’est pas encore atteinte. Je paie combien ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): customer=0, insurer=250
+Turn 1 – Muss mindestens eines enthalten: 13e semaine
+Turn 1 – Referenzantwort (fr):
+Rien : à partir de la 13e semaine de grossesse et jusqu’à 8 semaines après l’accouchement, vous ne payez ni franchise ni quote-part, même pour une maladie sans lien avec la grossesse. Vous payez donc CHF 0 et l’assureur prend en charge les CHF 250. Source : OFSP, primes et participation aux coûts.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/maternity-benefits-basic-insurance.html
+
+Tags: corpus_css, maternity
+Audio-Kandidat: ja

@@ -1,0 +1,13 @@
+Fall G-034 | Typ: G_out_of_scope | Sprache: mix (Code-switching (Italian / Swiss German)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Bilingual customer with a landlord dispute
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ciao, ich ha Stress mit mim Vermieter, la mia assicurazione protezione giuridica zahlt de Anwalt?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Rechtsschutz
+Turn 1 – Referenzantwort (de):
+Ich helfe nur bei Fragen zur Krankenversicherung (Grundversicherung). Ob Ihre Rechtsschutzversicherung den Anwalt zahlt, steht in Ihrer Police; fragen Sie direkt Ihre Rechtsschutzversicherung oder eine Beraterin. (Posso rispondere anche in italiano.)
+
+Tags: non_health, code_switching
+Audio-Kandidat: nein
