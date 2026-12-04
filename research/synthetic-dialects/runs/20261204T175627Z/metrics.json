@@ -1,0 +1,1360 @@
+{
+  "scribe": {
+    "groups": {
+      "synthetic_de": {
+        "n": 80,
+        "wer": 0.33319256756756754,
+        "cer": 0.13658168859649122,
+        "terms": 0.783125,
+        "numbers_ok": 0.9625
+      },
+      "synthetic:basel": {
+        "n": 20,
+        "wer": 0.2719594594594595,
+        "cer": 0.11348684210526316,
+        "terms": 0.8375,
+        "numbers_ok": 1.0
+      },
+      "synthetic_de_m": {
+        "n": 40,
+        "wer": 0.35388513513513514,
+        "cer": 0.14597039473684212,
+        "terms": 0.7520833333333333,
+        "numbers_ok": 0.95
+      },
+      "synthetic_de_f": {
+        "n": 40,
+        "wer": 0.3125,
+        "cer": 0.12719298245614036,
+        "terms": 0.8141666666666667,
+        "numbers_ok": 0.975
+      },
+      "synthetic:bern": {
+        "n": 20,
+        "wer": 0.4375,
+        "cer": 0.17297149122807018,
+        "terms": 0.6508333333333333,
+        "numbers_ok": 0.95
+      },
+      "synthetic:wallis": {
+        "n": 20,
+        "wer": 0.3327702702702703,
+        "cer": 0.14583333333333334,
+        "terms": 0.7583333333333333,
+        "numbers_ok": 0.95
+      },
+      "synthetic:innerschweiz": {
+        "n": 20,
+        "wer": 0.2905405405405405,
+        "cer": 0.11403508771929824,
+        "terms": 0.8858333333333335,
+        "numbers_ok": 0.95
+      },
+      "synthetic_fr": {
+        "n": 20,
+        "wer": 0.016624040920716114,
+        "cer": 0.005136106831022085,
+        "terms": 0.9550000000000001,
+        "numbers_ok": 1.0
+      },
+      "synthetic:romandie": {
+        "n": 20,
+        "wer": 0.016624040920716114,
+        "cer": 0.005136106831022085,
+        "terms": 0.9550000000000001,
+        "numbers_ok": 1.0
+      },
+      "synthetic_fr_m": {
+        "n": 10,
+        "wer": 0.010230179028132993,
+        "cer": 0.0035952747817154596,
+        "terms": 0.9550000000000001,
+        "numbers_ok": 1.0
+      },
+      "synthetic_fr_f": {
+        "n": 10,
+        "wer": 0.023017902813299233,
+        "cer": 0.00667693888032871,
+        "terms": 0.9550000000000001,
+        "numbers_ok": 1.0
+      }
+    },
+    "per_clip": {
+      "basel_01_m": {
+        "wer": 0.24390243902439024,
+        "cer": 0.16326530612244897,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "basel_01_f": {
+        "wer": 0.3170731707317073,
+        "cer": 0.17959183673469387,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "basel_02_m": {
+        "wer": 0.16216216216216217,
+        "cer": 0.05714285714285714,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "basel_02_f": {
+        "wer": 0.1891891891891892,
+        "cer": 0.08571428571428572,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "basel_03_m": {
+        "wer": 0.3333333333333333,
+        "cer": 0.12972972972972974,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "basel_03_f": {
+        "wer": 0.48484848484848486,
+        "cer": 0.1837837837837838,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "basel_04_m": {
+        "wer": 0.4444444444444444,
+        "cer": 0.13157894736842105,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "basel_04_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "basel_05_m": {
+        "wer": 0.21212121212121213,
+        "cer": 0.09259259259259259,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "basel_05_f": {
+        "wer": 0.15151515151515152,
+        "cer": 0.07407407407407407,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "basel_06_m": {
+        "wer": 0.4,
+        "cer": 0.1258741258741259,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "basel_06_f": {
+        "wer": 0.3,
+        "cer": 0.0979020979020979,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "basel_07_m": {
+        "wer": 0.44,
+        "cer": 0.1568627450980392,
+        "terms": 0.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "basel_07_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "basel_08_m": {
+        "wer": 0.15384615384615385,
+        "cer": 0.06666666666666667,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "basel_08_f": {
+        "wer": 0.038461538461538464,
+        "cer": 0.024242424242424242,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "basel_09_m": {
+        "wer": 0.034482758620689655,
+        "cer": 0.03680981595092025,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "basel_09_f": {
+        "wer": 0.4827586206896552,
+        "cer": 0.15950920245398773,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "basel_10_m": {
+        "wer": 0.6,
+        "cer": 0.22929936305732485,
+        "terms": 0.5,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      },
+      "basel_10_f": {
+        "wer": 0.56,
+        "cer": 0.267515923566879,
+        "terms": 0.5,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      },
+      "bern_01_m": {
+        "wer": 0.5609756097560976,
+        "cer": 0.2612244897959184,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "bern_01_f": {
+        "wer": 0.5365853658536586,
+        "cer": 0.24897959183673468,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "bern_02_m": {
+        "wer": 0.6486486486486487,
+        "cer": 0.24081632653061225,
+        "terms": 0.6666666666666666,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "bern_02_f": {
+        "wer": 0.10810810810810811,
+        "cer": 0.036734693877551024,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "bern_03_m": {
+        "wer": 0.696969696969697,
+        "cer": 0.25405405405405407,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "bern_03_f": {
+        "wer": 0.5151515151515151,
+        "cer": 0.1891891891891892,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "bern_04_m": {
+        "wer": 0.6296296296296297,
+        "cer": 0.27631578947368424,
+        "terms": 0.4,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "bern_04_f": {
+        "wer": 0.2222222222222222,
+        "cer": 0.11842105263157894,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "bern_05_m": {
+        "wer": 0.5151515151515151,
+        "cer": 0.18518518518518517,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "bern_05_f": {
+        "wer": 0.12121212121212122,
+        "cer": 0.06944444444444445,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "bern_06_m": {
+        "wer": 0.65,
+        "cer": 0.24475524475524477,
+        "terms": 0.4,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "bern_06_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "bern_07_m": {
+        "wer": 0.52,
+        "cer": 0.20915032679738563,
+        "terms": 0.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "bern_07_f": {
+        "wer": 0.56,
+        "cer": 0.20261437908496732,
+        "terms": 0.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "bern_08_m": {
+        "wer": 0.07692307692307693,
+        "cer": 0.05454545454545454,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "bern_08_f": {
+        "wer": 0.038461538461538464,
+        "cer": 0.024242424242424242,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "bern_09_m": {
+        "wer": 0.5517241379310345,
+        "cer": 0.17177914110429449,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "bern_09_f": {
+        "wer": 0.4827586206896552,
+        "cer": 0.147239263803681,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "bern_10_m": {
+        "wer": 0.32,
+        "cer": 0.17834394904458598,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      },
+      "bern_10_f": {
+        "wer": 0.84,
+        "cer": 0.3184713375796178,
+        "terms": 0.5,
+        "numbers_ok": false,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": []
+      },
+      "wallis_01_m": {
+        "wer": 0.2682926829268293,
+        "cer": 0.16326530612244897,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "wallis_01_f": {
+        "wer": 0.14634146341463414,
+        "cer": 0.11020408163265306,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "wallis_02_m": {
+        "wer": 0.35135135135135137,
+        "cer": 0.1469387755102041,
+        "terms": 0.8333333333333334,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "wallis_02_f": {
+        "wer": 0.5405405405405406,
+        "cer": 0.20408163265306123,
+        "terms": 0.8333333333333334,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "wallis_03_m": {
+        "wer": 0.42424242424242425,
+        "cer": 0.1945945945945946,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "wallis_03_f": {
+        "wer": 0.5454545454545454,
+        "cer": 0.22702702702702704,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "wallis_04_m": {
+        "wer": 0.5555555555555556,
+        "cer": 0.32894736842105265,
+        "terms": 0.2,
+        "numbers_ok": false,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8"
+        ]
+      },
+      "wallis_04_f": {
+        "wer": 0.4444444444444444,
+        "cer": 0.19736842105263158,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "wallis_05_m": {
+        "wer": 0.06060606060606061,
+        "cer": 0.041666666666666664,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "wallis_05_f": {
+        "wer": 0.12121212121212122,
+        "cer": 0.06018518518518518,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "wallis_06_m": {
+        "wer": 0.2,
+        "cer": 0.08391608391608392,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "wallis_06_f": {
+        "wer": 0.5,
+        "cer": 0.17482517482517482,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "wallis_07_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "wallis_07_f": {
+        "wer": 0.44,
+        "cer": 0.17647058823529413,
+        "terms": 0.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "wallis_08_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "wallis_08_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "wallis_09_m": {
+        "wer": 0.4827586206896552,
+        "cer": 0.18404907975460122,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "wallis_09_f": {
+        "wer": 0.3793103448275862,
+        "cer": 0.12269938650306748,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "wallis_10_m": {
+        "wer": 0.6,
+        "cer": 0.2611464968152866,
+        "terms": 0.5,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      },
+      "wallis_10_f": {
+        "wer": 0.68,
+        "cer": 0.2802547770700637,
+        "terms": 0.5,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      },
+      "innerschweiz_01_m": {
+        "wer": 0.12195121951219512,
+        "cer": 0.07346938775510205,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "innerschweiz_01_f": {
+        "wer": 0.2926829268292683,
+        "cer": 0.16326530612244897,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "innerschweiz_02_m": {
+        "wer": 0.4864864864864865,
+        "cer": 0.17142857142857143,
+        "terms": 0.8333333333333334,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "innerschweiz_02_f": {
+        "wer": 0.5405405405405406,
+        "cer": 0.17959183673469387,
+        "terms": 0.8333333333333334,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "innerschweiz_03_m": {
+        "wer": 0.45454545454545453,
+        "cer": 0.16216216216216217,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "innerschweiz_03_f": {
+        "wer": 0.45454545454545453,
+        "cer": 0.17297297297297298,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "innerschweiz_04_m": {
+        "wer": 0.5555555555555556,
+        "cer": 0.2236842105263158,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "innerschweiz_04_f": {
+        "wer": 0.1111111111111111,
+        "cer": 0.05921052631578947,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "innerschweiz_05_m": {
+        "wer": 0.12121212121212122,
+        "cer": 0.07407407407407407,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "innerschweiz_05_f": {
+        "wer": 0.45454545454545453,
+        "cer": 0.18981481481481483,
+        "terms": 0.6,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "innerschweiz_06_m": {
+        "wer": 0.25,
+        "cer": 0.09090909090909091,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "innerschweiz_06_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "innerschweiz_07_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "innerschweiz_07_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "innerschweiz_08_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "innerschweiz_08_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "innerschweiz_09_m": {
+        "wer": 0.41379310344827586,
+        "cer": 0.1165644171779141,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "innerschweiz_09_f": {
+        "wer": 0.41379310344827586,
+        "cer": 0.1165644171779141,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "innerschweiz_10_m": {
+        "wer": 0.64,
+        "cer": 0.267515923566879,
+        "terms": 0.5,
+        "numbers_ok": false,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": []
+      },
+      "innerschweiz_10_f": {
+        "wer": 0.2,
+        "cer": 0.10828025477707007,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      },
+      "romandie_01_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "romandie_01_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "380"
+        ],
+        "hyp_numbers": [
+          "380"
+        ]
+      },
+      "romandie_02_m": {
+        "wer": 0.02127659574468085,
+        "cer": 0.01646090534979424,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "romandie_02_f": {
+        "wer": 0.06382978723404255,
+        "cer": 0.024691358024691357,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ],
+        "hyp_numbers": [
+          "1200",
+          "2500",
+          "0",
+          "1300"
+        ]
+      },
+      "romandie_03_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "romandie_03_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "15"
+        ],
+        "hyp_numbers": [
+          "15"
+        ]
+      },
+      "romandie_04_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "romandie_04_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "8",
+          "700"
+        ],
+        "hyp_numbers": [
+          "8",
+          "700"
+        ]
+      },
+      "romandie_05_m": {
+        "wer": 0.02127659574468085,
+        "cer": 0.00425531914893617,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "romandie_05_f": {
+        "wer": 0.06382978723404255,
+        "cer": 0.01276595744680851,
+        "terms": 0.8,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "6"
+        ],
+        "hyp_numbers": [
+          "6"
+        ]
+      },
+      "romandie_06_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "romandie_06_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "900"
+        ],
+        "hyp_numbers": [
+          "900"
+        ]
+      },
+      "romandie_07_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "romandie_07_f": {
+        "wer": 0.023255813953488372,
+        "cer": 0.00980392156862745,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [],
+        "hyp_numbers": []
+      },
+      "romandie_08_m": {
+        "wer": 0.029411764705882353,
+        "cer": 0.005714285714285714,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "romandie_08_f": {
+        "wer": 0.029411764705882353,
+        "cer": 0.005714285714285714,
+        "terms": 0.75,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "1500"
+        ],
+        "hyp_numbers": [
+          "1500"
+        ]
+      },
+      "romandie_09_m": {
+        "wer": 0.02857142857142857,
+        "cer": 0.005780346820809248,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "romandie_09_f": {
+        "wer": 0.02857142857142857,
+        "cer": 0.005780346820809248,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "300",
+          "1500",
+          "300"
+        ],
+        "hyp_numbers": [
+          "300",
+          "1500",
+          "300"
+        ]
+      },
+      "romandie_10_m": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      },
+      "romandie_10_f": {
+        "wer": 0.0,
+        "cer": 0.0,
+        "terms": 1.0,
+        "numbers_ok": true,
+        "ref_numbers": [
+          "3"
+        ],
+        "hyp_numbers": [
+          "3"
+        ]
+      }
+    }
+  }
+}

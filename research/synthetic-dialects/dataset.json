@@ -1,0 +1,146 @@
+{
+  "_note": "10 specialist questions a customer would put to the insurer's customer service. The same 10 questions are asked in all 5 varieties (Basel, Bern, Wallis, Innerschweiz, Romandie/French), each once with a male and once with a female voice: 100 clips. None overlaps the 10 official test questions in data_description.md. Topics come from challenge_description.md (basic insurance, insurance models, premium reductions, hospital) and the synthetic Leistungsabrechnung. 'reference' is what a good transcript says (Standard German for the 4 Swiss German dialects, French for Romandie) and is what we score against. 'tts' is what ElevenLabs reads: dialect spelling with regional words where they fit, numbers as words. The dialect texts were drafted by Claude and are not checked by a native speaker yet.",
+  "dialects": {"basel": "de", "bern": "de", "wallis": "de", "innerschweiz": "de", "romandie": "fr"},
+  "questions": {
+    "01": {
+      "theme": "Bill sent home: pay first or does the doctor bill the insurer? Deadline to submit",
+      "de": {"reference": "Ich habe vom Arzt eine Rechnung über 380 Franken direkt nach Hause bekommen. Muss ich die zuerst selber bezahlen und dann der Krankenkasse schicken, oder rechnet der Arzt direkt mit der Versicherung ab? Und bis wann muss ich die Rechnung einreichen?",
+             "key_terms": ["rechnung", "380", "krankenkasse", "versicherung", "einreichen"]},
+      "fr": {"reference": "J'ai reçu chez moi une facture du médecin de 380 francs. Est-ce que je dois d'abord la payer moi-même et l'envoyer ensuite à la caisse maladie, ou est-ce que le médecin facture directement à l'assurance ? Et jusqu'à quand dois-je envoyer la facture ?",
+             "key_terms": ["facture", "380", "caisse maladie", "assurance"]},
+      "tts": {
+        "basel": "Ich ha vom Dokter e Rächnig vo drüühundertachzig Franke diräkt haim iberchoo. Muess ich die zerscht sälber zahle und denn dr Krankekasse schigge, oder rächnet dr Dokter diräkt mit dr Versicherig ab? Und bis wenn muess ich d Rächnig yyreiche?",
+        "bern": "I ha vom Dokter e Rächnig vo drühundertachzg Franke diräkt hei übercho. Mues i die zersch säuber zale u när dr Chrankekasse schicke, oder rächnet dr Dokter diräkt mit dr Versicherig ab? U bis wenn mues i d Rächnig ireiche?",
+        "wallis": "Ich hä vam Dokter äs Rächnig va drühundertachzg Franku diräkt hei übercho. Müess ich die zeerscht sälber zalu und de dr Chrankuchassa schickju, old rächnut dr Dokter diräkt mit dr Versicherig ab? Und bis wenn müess ich d Rächnig iireichu?",
+        "innerschweiz": "Ich ha vom Dokter e Rächnig vo drüühondertachzg Franke diräkt hei öbercho. Mues ich die zerscht sälber zahle ond denn de Chrankechasse schecke, oder rächnet de Dokter diräkt met de Versicherig ab? Ond bes wenn mues ich d Rächnig iireiche?",
+        "romandie": "J'ai reçu chez moi une facture du médecin de trois cent quatre-vingts francs. Est-ce que je dois d'abord la payer moi-même et l'envoyer ensuite à la caisse maladie, ou est-ce que le médecin facture directement à l'assurance ? Et jusqu'à quand dois-je envoyer la facture ?"
+      }
+    },
+    "02": {
+      "theme": "Reading the Leistungsabrechnung: Franchise 1'200 of 2'500 used, reimbursement 0, 1'300 open",
+      "de": {"reference": "Ich habe eine Leistungsabrechnung bekommen. Dort steht, dass von meiner Franchise 1'200 von 2'500 Franken ausgeschöpft sind und die Vergütung null Franken ist. Heisst das, die Versicherung bezahlt diesmal gar nichts? Und was bedeutet 1'300 Franken offen?",
+             "key_terms": ["leistungsabrechnung", "franchise", "1200", "2500", "vergütung", "1300"]},
+      "fr": {"reference": "J'ai reçu un décompte de prestations. Il indique que 1'200 francs sur 2'500 de ma franchise sont épuisés et que le remboursement est de zéro franc. Est-ce que ça veut dire que l'assurance ne paie rien cette fois ? Et que signifie 1'300 francs ouverts ?",
+             "key_terms": ["décompte", "franchise", "1200", "2500", "remboursement", "1300"]},
+      "tts": {
+        "basel": "Ich ha e Laischtigsabrächnig iberchoo. Dört stoht, dass vo mynere Franchise dausigzwaihundert vo zwaidausigfimfhundert Franke usgschöpft sind und d Vergüetig null Franke isch. Haisst das, d Versicherig zahlt das Mol gar nyt? Und was bedüttet dausigdreihundert Franke offe?",
+        "bern": "I ha ne Leischtigsabrächnig übercho. Dert steit, dass vo mire Franchise tuusigzwöihundert vo zwöituusigfüfhundert Franke usgschöpft si u d Vergüetig null Franke isch. Heisst das, d Versicherig zaut das Mau gar nüt? U was bedütet tuusigdrühundert Franke offe?",
+        "wallis": "Ich hä äs Leischtigsabrächnig übercho. Dert steit, dass va mier Franchise tüüsigzweihundert va zweitüüsigfüfhundert Franku üsgschöpft sind und d Vergüetig null Franku ischt. Heisst das, d Versicherig zalt das Mal gar nüt? Und was bedittet tüüsigdrühundert Franku offu?",
+        "innerschweiz": "Ich ha e Leischtigsabrächnig öbercho. Det stoht, dass vo minere Franchise tusigzwöihondert vo zwöitusigfüfhondert Franke usgschöpft send ond d Vergüetig null Franke isch. Heisst das, d Versicherig zahlt das Mol gar nüt? Ond was bedütet tusigdrüühondert Franke offe?",
+        "romandie": "J'ai reçu un décompte de prestations. Il indique que mille deux cents francs sur deux mille cinq cents de ma franchise sont épuisés et que le remboursement est de zéro franc. Est-ce que ça veut dire que l'assurance ne paie rien cette fois ? Et que signifie mille trois cents francs ouverts ?"
+      }
+    },
+    "03": {
+      "theme": "Hospital stay: daily contribution on top of Franchise and Selbstbehalt",
+      "de": {"reference": "Mein Vater muss nächsten Monat für eine Woche ins Spital. Muss er neben der Franchise und dem Selbstbehalt noch etwas pro Tag selber bezahlen? Ich habe etwas von 15 Franken pro Tag gehört.",
+             "key_terms": ["vater", "spital", "franchise", "selbstbehalt", "15"]},
+      "fr": {"reference": "Mon père doit aller une semaine à l'hôpital le mois prochain. En plus de la franchise et de la quote-part, doit-il encore payer quelque chose par jour ? J'ai entendu parler de 15 francs par jour.",
+             "key_terms": ["hôpital", "franchise", "quote-part", "15"]},
+      "tts": {
+        "basel": "My Vatter muess negschte Monet fir e Wuche ins Spital. Muess är näbe dr Franchise und em Sälbschtbhalt no öppis pro Dag sälber zahle? Ich ha öppis vo fuffzäh Franke pro Dag ghört.",
+        "bern": "Mi Ätti mues nächschte Monet für ne Wuche i ds Spitau. Mues är näbe dr Franchise u em Säubschtbhaut no öppis pro Tag säuber zale? I ha öppis vo füfzäh Franke pro Tag ghört.",
+        "wallis": "Mii Vater müess nächschtu Monat fer äs Wuche ins Spital. Müess är näbu dr Franchise und dum Sälbschtbhalt no äppis pro Tag sälber zalu? Ich hä äppis va füfzä Franku pro Tag ghört.",
+        "innerschweiz": "Min Vatter mues nächscht Monet för e Wuche is Spital. Mues er näbe de Franchise ond em Sälbstbehalt no öppis pro Tag sälber zahle? Ich ha öppis vo füfzäh Franke pro Tag ghört.",
+        "romandie": "Mon père doit aller une semaine à l'hôpital le mois prochain. En plus de la franchise et de la quote-part, doit-il encore payer quelque chose par jour ? J'ai entendu parler de quinze francs par jour."
+      }
+    },
+    "04": {
+      "theme": "Children: own Franchise? Same Selbstbehalt cap as adults?",
+      "de": {"reference": "Unsere Tochter ist acht Jahre alt. Hat sie auch eine Franchise, und gilt für Kinder der gleiche Selbstbehalt von höchstens 700 Franken im Jahr wie bei mir?",
+             "key_terms": ["tochter", "franchise", "kinder", "selbstbehalt", "700"]},
+      "fr": {"reference": "Notre fille a huit ans. A-t-elle aussi une franchise, et est-ce que la même quote-part maximale de 700 francs par année s'applique aux enfants comme pour moi ?",
+             "key_terms": ["fille", "franchise", "enfants", "quote-part", "700"]},
+      "tts": {
+        "basel": "Unseri Dochter isch acht Johr alt. Het sii au e Franchise, und gilt fir Kinder dr glyych Sälbschtbhalt vo hegschtens sibehundert Franke im Johr wie bi mir?",
+        "bern": "Üses Meitschi isch acht Jahr aut. Het äs o ne Franchise, u giut für Ching dr glich Säubschtbhaut vo höchschtens sibehundert Franke im Jahr wie bi mir?",
+        "wallis": "Ischers Meitji ischt acht Jahr alt. Het äs öi äs Franchise, und gilt fer Chinder dr glich Sälbschtbhalt va heechschtens sibuhundert Franku im Jahr wiä bi mier?",
+        "innerschweiz": "Öises Meitli isch acht Johr alt. Het es au e Franchise, ond gilt för Chind de gliich Sälbstbehalt vo höchstens sibehondert Franke im Johr wie bi mer?",
+        "romandie": "Notre fille a huit ans. A-t-elle aussi une franchise, et est-ce que la même quote-part maximale de sept cents francs par année s'applique aux enfants comme pour moi ?"
+      }
+    },
+    "05": {
+      "theme": "Ski accident, part-time job: health insurance or employer's accident insurance? Franchise?",
+      "de": {"reference": "Ich habe mir beim Skifahren das Knie verletzt. Ich arbeite Teilzeit, ungefähr sechs Stunden pro Woche. Zahlt das die Krankenkasse oder die Unfallversicherung vom Arbeitgeber? Und muss ich dann auch die Franchise bezahlen?",
+             "key_terms": ["skifahren", "knie", "krankenkasse", "unfallversicherung", "franchise"]},
+      "fr": {"reference": "Je me suis blessé au genou en faisant du ski. Je travaille à temps partiel, environ six heures par semaine. Est-ce que c'est la caisse maladie ou l'assurance accidents de l'employeur qui paie ? Et est-ce que je dois aussi payer la franchise ?",
+             "key_terms": ["ski", "genou", "caisse maladie", "assurance accidents", "franchise"]},
+      "tts": {
+        "basel": "Ich ha mr bim Skifahre s Knie verletzt. Ich schaff Teilzyt, ungfähr sechs Stund in dr Wuche. Zahlt das d Krankekasse oder d Unfallversicherig vom Arbetgeber? Und muess ich denn au d Franchise zahle?",
+        "bern": "I ha mir bim Schifahre ds Chnöi verletzt. I schaffe Teiuzyt, öppe sächs Stund ir Wuche. Zaut das d Chrankekasse oder d Unfauversicherig vom Arbeitgäber? U mues i de o d Franchise zale?",
+        "wallis": "Ich hä mier bim Schiifaru ds Chnii verletzt. Ich schaffu Teilzit, öppa sächs Stunde pro Wuche. Zalt das d Chrankuchassa old d Unfallversicherig vam Arbeitgäber? Und müess ich de öi d Franchise zalu?",
+        "innerschweiz": "Ich ha mer bim Schiifahre s Chnü verletzt. Ich schaffe Teilziit, öppe sächs Stond pro Wuche. Zahlt das d Chrankechasse oder d Onfallversicherig vom Arbeitgäber? Ond mues ich denn au d Franchise zahle?",
+        "romandie": "Je me suis blessé au genou en faisant du ski. Je travaille à temps partiel, environ six heures par semaine. Est-ce que c'est la caisse maladie ou l'assurance accidents de l'employeur qui paie ? Et est-ce que je dois aussi payer la franchise ?"
+      }
+    },
+    "06": {
+      "theme": "Dentist: basic insurance or supplementary insurance?",
+      "de": {"reference": "Ich muss zum Zahnarzt, die Behandlung kostet etwa 900 Franken. Übernimmt die Grundversicherung das, oder brauche ich dafür eine Zusatzversicherung?",
+             "key_terms": ["zahnarzt", "behandlung", "900", "grundversicherung", "zusatzversicherung"]},
+      "fr": {"reference": "Je dois aller chez le dentiste, le traitement coûte environ 900 francs. Est-ce que l'assurance de base le prend en charge, ou est-ce qu'il me faut une assurance complémentaire ?",
+             "key_terms": ["dentiste", "traitement", "900", "assurance de base", "complémentaire"]},
+      "tts": {
+        "basel": "Ich muess zum Zahnarzt, d Behandlig koschtet öppe nünhundert Franke. Iberninnt d Grundversicherig das, oder bruuch ich derfir e Zuesatzversicherig?",
+        "bern": "I mues zum Zahnarzt, d Behandlig choschtet öppe nünhundert Franke. Übernimmt d Grundversicherig das, oder bruche i derfür e Zuesatzversicherig?",
+        "wallis": "Ich müess zum Zandokter, d Behandlig chostet öppa nünhundert Franku. Übernimmt d Grundversicherig das, old brüüch ich derfür äs Zuesatzversicherig?",
+        "innerschweiz": "Ich mues zom Zahnarzt, d Behandlig choschtet öppe nüühondert Franke. Öbernimmt d Grondversicherig das, oder bruuch ich defür e Zuesatzversicherig?",
+        "romandie": "Je dois aller chez le dentiste, le traitement coûte environ neuf cents francs. Est-ce que l'assurance de base le prend en charge, ou est-ce qu'il me faut une assurance complémentaire ?"
+      }
+    },
+    "07": {
+      "theme": "Family doctor model: may I go straight to a specialist? What if I go without a referral?",
+      "de": {"reference": "Ich bin im Hausarztmodell versichert. Darf ich direkt zum Hautarzt gehen, oder muss ich zuerst zum Hausarzt? Und was passiert, wenn ich ohne Überweisung gehe?",
+             "key_terms": ["hausarztmodell", "hautarzt", "hausarzt", "überweisung"]},
+      "fr": {"reference": "J'ai le modèle du médecin de famille. Est-ce que je peux aller directement chez le dermatologue, ou dois-je d'abord passer chez mon médecin de famille ? Et que se passe-t-il si j'y vais sans bon de délégation ?",
+             "key_terms": ["médecin de famille", "dermatologue", "délégation"]},
+      "tts": {
+        "basel": "Ich bi im Huusarztmodell versicheret. Derf ich diräkt zum Hutarzt goh, oder muess ich zerscht zum Huusarzt? Und was passiert, wenn ich ohni Iberwyysig gang?",
+        "bern": "I bi im Huusarztmodäu versicheret. Darf i diräkt zum Hutarzt, oder mues i zersch zum Huusarzt? U was passiert, we n i ohni Überwiisig gange?",
+        "wallis": "Ich bin im Hüsarztmodell versichrut. Teerf ich diräkt zum Hüttarzt gaa, old müess ich zeerscht zum Hüsarzt? Und was passiert, wenn ich ohni Überwiisig gaa?",
+        "innerschweiz": "Ich be im Huusarztmodell versicheret. Darf ich diräkt zom Hutarzt goh, oder mues ich zerscht zom Huusarzt? Ond was passiert, wenn ich ohni Öberwiisig gange?",
+        "romandie": "J'ai le modèle du médecin de famille. Est-ce que je peux aller directement chez le dermatologue, ou dois-je d'abord passer chez mon médecin de famille ? Et que se passe-t-il si j'y vais sans bon de délégation ?"
+      }
+    },
+    "08": {
+      "theme": "Student with low income: premium reduction, apply at the insurer or the canton?",
+      "de": {"reference": "Ich studiere und verdiene nur etwa 1'500 Franken im Monat. Kann ich eine Prämienverbilligung bekommen, und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+             "key_terms": ["prämienverbilligung", "1500", "krankenkasse", "kanton"]},
+      "fr": {"reference": "Je suis étudiant et je gagne seulement environ 1'500 francs par mois. Est-ce que je peux recevoir une réduction de primes, et dois-je la demander à la caisse maladie ou au canton ?",
+             "key_terms": ["réduction de primes", "1500", "caisse maladie", "canton"]},
+      "tts": {
+        "basel": "Ich studier und verdien nur öppe dausigfimfhundert Franke im Monet. Kaa ich e Prämieverbilligung iberchoo, und muess ich die bi dr Krankekasse oder bim Kanton beaatrage?",
+        "bern": "I studiere u verdiene nume öppe tuusigfüfhundert Franke im Monet. Chan i e Prämieverbiuigung übercho, u mues i die bi dr Chrankekasse oder bim Kanton beaatrage?",
+        "wallis": "Ich studieru und verdienu nummu öppa tüüsigfüfhundert Franku im Monat. Chan ich äs Prämieverbilligung überchu, und müess ich die bi dr Chrankuchassa old bim Kanton beaatragu?",
+        "innerschweiz": "Ich studiere ond verdiene nor öppe tusigfüfhondert Franke im Monet. Chan ich e Prämieverbilligong öbercho, ond mues ich die bi de Chrankechasse oder bim Kanton beaatrage?",
+        "romandie": "Je suis étudiant et je gagne seulement environ mille cinq cents francs par mois. Est-ce que je peux recevoir une réduction de primes, et dois-je la demander à la caisse maladie ou au canton ?"
+      }
+    },
+    "09": {
+      "theme": "Changing the Franchise: deadline, and can I switch back later?",
+      "de": {"reference": "Ich möchte meine Franchise fürs nächste Jahr von 300 auf 1'500 Franken wechseln. Bis wann muss ich Ihnen das melden, und kann ich später wieder auf 300 Franken zurück?",
+             "key_terms": ["franchise", "300", "1500", "melden"]},
+      "fr": {"reference": "Je voudrais passer d'une franchise de 300 à 1'500 francs l'année prochaine. Jusqu'à quelle date dois-je vous l'annoncer, et est-ce que je pourrai revenir à 300 francs plus tard ?",
+             "key_terms": ["franchise", "300", "1500", "date"]},
+      "tts": {
+        "basel": "Ich wott myni Franchise fir s negschte Johr vo drüühundert uf dausigfimfhundert Franke wächsle. Bis wenn muess ich Ihne das mälde, und kaa ich spöter wider uf drüühundert Franke zrugg?",
+        "bern": "I möcht mini Franchise für ds nächschte Jahr vo drühundert uf tuusigfüfhundert Franke wächsle. Bis wenn mues i Öich das mäude, u chan i spöter wider uf drühundert Franke zrügg?",
+        "wallis": "Ich wellti mini Franchise fers nächschta Jahr va drühundert uf tüüsigfüfhundert Franku wägslu. Bis wenn müess ich Ew das meldu, und chan ich speeter wider uf drühundert Franku zrugg?",
+        "innerschweiz": "Ich möcht mini Franchise förs nächscht Johr vo drüühondert uf tusigfüfhondert Franke wächsle. Bes wenn mues ich Ihne das mälde, ond chan ich spöter wider uf drüühondert Franke zrogg?",
+        "romandie": "Je voudrais passer d'une franchise de trois cents à mille cinq cents francs l'année prochaine. Jusqu'à quelle date dois-je vous l'annoncer, et est-ce que je pourrai revenir à trois cents francs plus tard ?"
+      }
+    },
+    "10": {
+      "theme": "Emergency abroad: does basic insurance pay, which documents to keep?",
+      "de": {"reference": "Ich gehe drei Wochen nach Portugal. Wenn ich dort in den Notfall muss, bezahlt dann die Grundversicherung die Kosten, und welche Unterlagen muss ich aufbewahren?",
+             "key_terms": ["portugal", "notfall", "grundversicherung", "unterlagen"]},
+      "fr": {"reference": "Je pars trois semaines au Portugal. Si je dois aller aux urgences là-bas, est-ce que l'assurance de base rembourse les frais, et quels documents dois-je garder ?",
+             "key_terms": ["portugal", "urgences", "assurance", "rembourse", "documents"]},
+      "tts": {
+        "basel": "Ich gang drei Wuche uf Portugal. Wenn ich dört in Notfall muess, zahlt denn d Grundversicherig d Koschte, und weli Unterlage muess ich ufbhalte?",
+        "bern": "I gange drü Wuche uf Portugau. We n i dert i Notfau mues, zaut de d Grundversicherig d Choschte, u weli Ungerlage mues i ufbhaute?",
+        "wallis": "Ich gaa drii Wuche uf Portugal. Wenn ich dert in Notfall müess, zalt de d Grundversicherig d Chostu, und weli Unterlage müess ich üfbhaltu?",
+        "innerschweiz": "Ich gohne drüü Wuche uf Portugal. Wenn ich det in Notfall mues, zahlt denn d Grondversicherig d Chöschte, ond weli Onderlage mues ich ufbhalte?",
+        "romandie": "Je pars trois semaines au Portugal. Si je dois aller aux urgences là-bas, est-ce que l'assurance de base rembourse les frais, et quels documents dois-je garder ?"
+      }
+    }
+  }
+}

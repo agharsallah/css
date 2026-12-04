@@ -1,0 +1,29 @@
+{
+  "_note": "Every question is generated twice: once with a male voice (<id>_m.wav) and once with a female voice (<id>_f.wav). Within a dialect, question i uses voices[gender][i % len], so each gender rotates through its voices. eleven_v4 won the pilot against eleven_multilingual_v2 (2026-12-04, by ear).",
+  "_voices": {
+    "CiJIsNSMBuMD4zyU5ZtP": "Amir Bajwa - Swiss German (m)",
+    "uYCPzx1CVH5qosGkvHCm": "Joel - Deep German Narrator, Swiss background (m)",
+    "IVOxk5cceHtyIS9ovqvK": "Simon Sqittorq - Swiss Accent (m)",
+    "TkdZIL3wb66JqM3JPjal": "Thomas - Credible Swiss Business Narrator (m)",
+    "NuD3WFc14qaQBT3L5MXC": "Sims - Swiss Accent (m)",
+    "ogdlaxy0T9rCSVdH0VJM": "Heidi - Authentic and Natural, Swiss German (f)",
+    "pBoQR9uUVgHGJvDl41wX": "Lea - Young Swiss female (f)",
+    "rf6om1hG105SScFBBLVW": "Mia Swiss (f)",
+    "kMdYHZK2wkocJnpZxE08": "Heidi - Unique and Clear, slight Swiss accent (f)",
+    "4yZGYlR0JpmqiCxBgPi5": "Seraina - Warm Swiss Storyteller (f)",
+    "7APv1upCOoKr8fIMQr3L": "Thierry - Swiss French (m)",
+    "UrmXiS7SMCsG30833AQb": "Benoit - Swiss Finance, Swiss French (m)",
+    "liiuwXIkU9JRzMLLqlt9": "Nathalie - Swiss French (f)"
+  },
+  "model_id": "eleven_v4",
+  "output_format": "pcm_16000",
+  "seed": 42,
+  "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true},
+  "voices": {
+    "basel": {"m": ["CiJIsNSMBuMD4zyU5ZtP", "uYCPzx1CVH5qosGkvHCm"], "f": ["ogdlaxy0T9rCSVdH0VJM", "pBoQR9uUVgHGJvDl41wX"]},
+    "bern": {"m": ["IVOxk5cceHtyIS9ovqvK", "TkdZIL3wb66JqM3JPjal"], "f": ["rf6om1hG105SScFBBLVW", "kMdYHZK2wkocJnpZxE08"]},
+    "wallis": {"m": ["NuD3WFc14qaQBT3L5MXC", "CiJIsNSMBuMD4zyU5ZtP"], "f": ["4yZGYlR0JpmqiCxBgPi5", "rf6om1hG105SScFBBLVW"]},
+    "innerschweiz": {"m": ["NuD3WFc14qaQBT3L5MXC", "uYCPzx1CVH5qosGkvHCm"], "f": ["pBoQR9uUVgHGJvDl41wX", "ogdlaxy0T9rCSVdH0VJM"]},
+    "romandie": {"m": ["7APv1upCOoKr8fIMQr3L", "UrmXiS7SMCsG30833AQb"], "f": ["liiuwXIkU9JRzMLLqlt9"]}
+  }
+}

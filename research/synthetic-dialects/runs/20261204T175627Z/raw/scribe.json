@@ -1,0 +1,406 @@
+{
+  "engine": "scribe",
+  "finished_utc": "2026-12-04T17:57:49+00:00",
+  "clips": {
+    "basel_01_m": {
+      "text": "Ich habe vom Doktor eine Rechnung von 380 Franken direkt heim übercho. Muss ich die zuerst selber zahle und dann der Krankenkasse schicke oder rechnet der Doktor direkt mit der Versicherung ab? Und bis wenn muss ich die Rechnung überreiche?",
+      "source": "synthetic"
+    },
+    "basel_01_f": {
+      "text": "Ich hab vom Doktor e Rechnung von 380 Franken direkt heim übercho. Muss ich die zuerst selber zahle und dann der Krankenkasse schicke oder rechnet der Doktor direkt mit der Versicherung ab? Und bis wenn muss ich d Rechnung üereiche?",
+      "source": "synthetic"
+    },
+    "basel_02_m": {
+      "text": "Ich habe eine Leistungsabrechnung bekommen. Dort steht, dass von meiner Franchise 1.200 von 2.500 Franken ausgeschöpft sind und Vergütung 0 Franken ist. Heißt das, die Versicherung zahlt das Mal gar nicht? Und was bedeutet 1.300 Franken offen?",
+      "source": "synthetic"
+    },
+    "basel_02_f": {
+      "text": "Ich habe eine Leistungsabrechnung übercho. Dort steht, dass von meiner Franchise 1.200 von 2.500 Franken ausgeschöpft sind und Vergütung 0 Franken ist. Heißt das, die Versicherung zahlt das mal gar nicht? Und was bedeutet 1.300 Franken offen?",
+      "source": "synthetic"
+    },
+    "basel_03_m": {
+      "text": "Mi Vater muss nächste Monat für e Woche ins Spital. Muss er neben der Franchise und dem Selbstbehalt no öppis pro Tag selber zahle? Ich ha öppis vo 15 Franke pro Tag ghört.",
+      "source": "synthetic"
+    },
+    "basel_03_f": {
+      "text": "Mi Vater muss nächste Monne für e Woche ins Spital. Muss er näbe der Franchise und em Selbstbehalt no öppis pro Däg selber zähle? Ich ha öppis vo 15 Franke pro Däg ghört.",
+      "source": "synthetic"
+    },
+    "basel_04_m": {
+      "text": "Unseri Tochter isch acht Johr alt. Hätt sie au e Franchise und gilt für Kinder der glich Selbsthalt vo höchstens 700 Franke im Johr wie bi mir?",
+      "source": "synthetic"
+    },
+    "basel_04_f": {
+      "text": "Unsere Tochter ist acht Jahre alt. Hat sie auch eine Franchise und gilt für Kinder der gleiche Selbstbehalt von höchstens 700 Franken im Jahr wie bei mir?",
+      "source": "synthetic"
+    },
+    "basel_05_m": {
+      "text": "Ich habe mich da beim Skifahren das Knie verletzt. Ich schaffe Teilzeit, ungefähr sechs Stunden in der Woche. Zahlt das die Krankenkasse oder die Unfallversicherung vom Arbeitgeber? Und muss ich denn auch die Franchise zahlen?",
+      "source": "synthetic"
+    },
+    "basel_05_f": {
+      "text": "Ich hab mir beim Skifahren das Knie verletzt. Ich schaff Teilzeit, ungefähr sechs Stunden in der Woche. Zahlt das die Krankenkasse oder die Unfallversicherung vom Arbeitgeber? Und muss ich dann auch die Franchise zahlen?",
+      "source": "synthetic"
+    },
+    "basel_06_m": {
+      "text": "Ich muss zum Zahnarzt. Det Behandlung kostet öppe 900 Franke. Übernimmt det Grundversicherig das oder bruch ich dafür e Zusatzversicherig?",
+      "source": "synthetic"
+    },
+    "basel_06_f": {
+      "text": "Ich muss zum Zahnarzt. D Behandlung kostet öppe 900 Franke. Übernimmt d Grundversicherung das oder bruch ich dafür e Zusatzversicherung?",
+      "source": "synthetic"
+    },
+    "basel_07_m": {
+      "text": "Ich bi im Husarztmodell versicheret. Derf ich direkt zum Hutarzt go oder mös ich zersch zum Husarzt? Und was passiert, wenn ich ohne Ihberwüsig gang?",
+      "source": "synthetic"
+    },
+    "basel_07_f": {
+      "text": "Ich bin im Hausarztmodell versichert. Darf ich direkt zum Hautarzt gehen oder muss ich zuerst zum Hausarzt? Und was passiert, wenn ich ohne Überweisung gehe?",
+      "source": "synthetic"
+    },
+    "basel_08_m": {
+      "text": "Ich studier und verdien nur etwa 1.500 Franken im Monat. Kann ich eine Prämienverbilligung übercho und müsst ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "basel_08_f": {
+      "text": "Ich studiere und verdiene etwa 1.500 Franken im Monat. Kann ich eine Prämienverbilligung bekommen und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "basel_09_m": {
+      "text": "Ich würd meine Franchise fürs nächste Jahr von 300 auf 1.500 Franken wechseln. Bis wann muss ich Ihnen das melden? Und kann ich später wieder auf 300 Franken zurück?",
+      "source": "synthetic"
+    },
+    "basel_09_f": {
+      "text": "Ich wollt mini Franchise fürs nächste Johr vo 300 uf 1.500 Franke wechsle. Bis wann muss ich Ihne das melde? Und cha ich spöter wieder uf 300 Franke zrugg?",
+      "source": "synthetic"
+    },
+    "basel_10_m": {
+      "text": "Ich gang drei Wuche uf Portugal. Wenn ich dort in Notfall müess, zahlt denn de Grundversicherig de Koschte? Und weli Unterlage mües ich ufbehalte?",
+      "source": "synthetic"
+    },
+    "basel_10_f": {
+      "text": "Ich kam drei Woche uf Portugal. Wenn ich dort in Notfall muess, zahlt den grundversichert Kostä und welli Unterlage muss ich ufpalte?",
+      "source": "synthetic"
+    },
+    "bern_01_m": {
+      "text": "I ha vom Doktor e Rechnung vo 380 Franke direkt hei übercho. Muss i die zersch sälber zahle u när der Krankekasse schicke oder rechnet der Doktor direkt mit der Versicherung ab? U bis wenn muss i d Rechnung ireiche?",
+      "source": "synthetic"
+    },
+    "bern_01_f": {
+      "text": "Ich hab vom Doktor e Rechnung vo 380 Franken direkt hei übercho. Muessi die zerscht süber zahle und när der Krankekasse schicke oder rechnet der Doktor direkt mit der Versicherung ab? U bis wenn muessi d Rechnung einreiche?",
+      "source": "synthetic"
+    },
+    "bern_02_m": {
+      "text": "Ich han e Leischtigsabrechig übercho. Dert steht, dass vo mire Franchise 1.200 vo 2.500 Franke usgschöpft si und Vergütig null Franke isch. Heisst das, d Versicherung zaat das mau gar nüt? U was bedüetet 1.300 Franke offe?",
+      "source": "synthetic"
+    },
+    "bern_02_f": {
+      "text": "Ich habe eine Leistungsabrechnung bekommen. Dort steht, dass von meiner Franchise 1.200 von 2.500 Franken ausgeschöpft sind und die Vergütung 0 Franken ist. Heißt das, die Versicherung zahlt das mal gar nichts? Und was bedeutet 1.300 Franken offen?",
+      "source": "synthetic"
+    },
+    "bern_03_m": {
+      "text": "Mi Ätti muess näschte Monet für 'ne Wuche ins Spital. Muess er näbe de Franchise uem Sälbsthalt no öppis pro Tag säuber zahle? I ha öppis vo 15 Franke pro Tag ghört.",
+      "source": "synthetic"
+    },
+    "bern_03_f": {
+      "text": "Mi Ätti muss näschte Monet für 'ne Woche ins Spital. Muss er neben der Franchise und em Sälbstbehalt no öppis pro Tag sälber zahle? I ha öppis vo 15 Franke pro Tag ghört.",
+      "source": "synthetic"
+    },
+    "bern_04_m": {
+      "text": "Üses Meitschi isch acht Johr alt. Hät das so ne Franchise und güet für Chinder glich sälbst haut vor höchstens 700 Franke im Johr wie bi mir?",
+      "source": "synthetic"
+    },
+    "bern_04_f": {
+      "text": "Unseres Mädchen ist acht Jahre alt. Hat er so eine Franchise und gilt für Kinder gleich Selbstbehalt von höchstens 700 Franken im Jahr wie bei mir?",
+      "source": "synthetic"
+    },
+    "bern_05_m": {
+      "text": "Ich hab mir beim Skifahren ds Chnüü verletzt. Ich schaffe Teilziit, öppe sechs Stund ir Wuche. Zahlt das d Krankekasse oder d Unfallversicherung vom Arbeitgeber? Und muss i denn au d Franchise zahle?",
+      "source": "synthetic"
+    },
+    "bern_05_f": {
+      "text": "Ich habe mir beim Skifahren das Knie verletzt. Ich arbeite Teilzeit, etwa sechs Stunden in der Woche. Zahlt das die Krankenkasse oder die Unfallversicherung vom Arbeitgeber? Und muss ich dann auch die Franchise zahlen?",
+      "source": "synthetic"
+    },
+    "bern_06_m": {
+      "text": "I muss zum Zahnarzt. De Panlich koschtet öppe 900 Franke. Übernimmt Grundversicherich das oder bruche i derfür e Zusatzversicherich?",
+      "source": "synthetic"
+    },
+    "bern_06_f": {
+      "text": "Ich muss zum Zahnarzt. Die Behandlung kostet etwa 900 Franken. Übernimmt die Grundversicherung das oder brauche ich dafür eine Zusatzversicherung?",
+      "source": "synthetic"
+    },
+    "bern_07_m": {
+      "text": "I bi im Huasarztmodell versichert. Darf i direkt zum Huatarzt oder muss i zerscht zum Huasarzt? U was passiert, wenn i ohne Überwiisig gange?",
+      "source": "synthetic"
+    },
+    "bern_07_f": {
+      "text": "I bi im Huusarztmodäll versichert. Darf i direkt zum Huutarzt oder muss i zerscht zum Huusarzt? U was passiert, wenn i ohni Überwiisig gange?",
+      "source": "synthetic"
+    },
+    "bern_08_m": {
+      "text": "Ich studiere und verdiene nur etwa 1.500 Franken im Monat. Jetzt habe ich eine Prämienverbilligung bekommen. Und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "bern_08_f": {
+      "text": "Ich studiere und verdiene nur etwa 1.500 Franken im Monat. Kann ich eine Prämienverbügung bekommen und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "bern_09_m": {
+      "text": "Ich möcht mini Franchise für ds nächste Johr vo 300 uf 1.500 Franke wächsle. Bis wann muss ich euch das mälde u kann ich spöter wieder uf 300 Franke zrugg?",
+      "source": "synthetic"
+    },
+    "bern_09_f": {
+      "text": "I möcht mini Franchise für ds nächste Jahr vo 300 uf 1.500 Franken wechsle. Bis wenn muss i euch das meide und kann i später wieder uf 300 Franken zurück?",
+      "source": "synthetic"
+    },
+    "bern_10_m": {
+      "text": "Ich gehe drei Wochen nach Portugal. Wenn ich dort einen Notfall habe, zahlt das Grundversicherungsrecht die Kosten und welche Unterlagen muss ich vorbereiten?",
+      "source": "synthetic"
+    },
+    "bern_10_f": {
+      "text": "I gange drü Woche uf Portugal. Wenn i dert in Notfall muess, zahlt d Grundversicherig d Koschte? U welli Unterlage muess i ufbehalte?",
+      "source": "synthetic"
+    },
+    "wallis_01_m": {
+      "text": "Ich habe vom Doktor eine Rechnung von 380 Franken direkt heim übercho. Müess ich die zuerst selber zahle und dann der Krankechasse schicke oder rechnet der Doktor direkt mit der Versicherung ab? Und bis wann müess ich die Rechnung einreichen?",
+      "source": "synthetic"
+    },
+    "wallis_01_f": {
+      "text": "Ich habe vom Doktor eine Rechnung von 380 Franken direkt bekommen. Muss ich die zuerst selber zahlen und dann der Krankenkasse schicken oder rechnet der Doktor direkt mit der Versicherung ab? Und bis wann muss ich die Rechnung einreichen?",
+      "source": "synthetic"
+    },
+    "wallis_02_m": {
+      "text": "Ich habe erst Leistungsabrechnung übercho. Dort steht, dass von mir Franchise 1200 für 2500 Franken usgschöpft sind und Vergütig null Franken ist. Heißt das, Versicherung zahlt das mal gar nicht? Und was bedeutet 1300 Franken offu?",
+      "source": "synthetic"
+    },
+    "wallis_02_f": {
+      "text": "Ich ha e Leistungsabrechnung übercho. Dort steht, dass vam mir Franchise 1.200 va 2.500 Franku usgschöpft sind und Vergütig null Franku isch. Heißt das, d Versicherung zahlt das Mal gar nüt? Und was bedittet 1.300 Franku offu?",
+      "source": "synthetic"
+    },
+    "wallis_03_m": {
+      "text": "Mi Vater müess näschte Monat für as Woche ins Spital. Müess er näbu der Franchise und dem Selbstbehalt no öppis pro Tag selber zahlu? Ich ha öppis vo 15 Franku pro Tag ghört.",
+      "source": "synthetic"
+    },
+    "wallis_03_f": {
+      "text": "Mi Vater mües näschtu Monat für es Wuche ins Spital. Müese näbu der Franchise und dum Selbstbehalt no öppis pro Tag selber zahlu? I ha öppis vo 15 Franku pro Tag ghört.",
+      "source": "synthetic"
+    },
+    "wallis_04_m": {
+      "text": "Ischas Meitschi ist acht Johr alt. Hätt es öues Franchise und gilt für Chinder der glich Selbsthalt für höchstens sibuhundert Franko im Johr wie bi mir?",
+      "source": "synthetic"
+    },
+    "wallis_04_f": {
+      "text": "Ischer's Meitschi ist acht Johr alt, het es öies Franchise und gilt für Kinder der gleich Selbstbehalt vo höchstens 700 Franke im Johr wie bei mir?",
+      "source": "synthetic"
+    },
+    "wallis_05_m": {
+      "text": "Ich habe mir beim Skifahren das Knie verletzt. Ich arbeite Teilzeit, etwa sechs Stunden pro Woche. Zahlt das die Krankenkasse oder die Unfallversicherung vom Arbeitgeber? Und muss ich dann auch die Franchise zahlen?",
+      "source": "synthetic"
+    },
+    "wallis_05_f": {
+      "text": "Ich habe mir beim Skifahren das Knie verletzt. Ich arbeite Teilzeit, etwa sechs Stunden pro Woche. Zahlt das die Krankenkasse oder die Unfallversicherung des Arbeitgebers? Und muss ich dann auch die Franchise zahlen?",
+      "source": "synthetic"
+    },
+    "wallis_06_m": {
+      "text": "Ich muss zum Zahndoktor. Der Behandler kostet etwa 900 Franken. Übernimmt die Grundversicherung das oder bräuchte ich dafür eine Zusatzversicherung?",
+      "source": "synthetic"
+    },
+    "wallis_06_f": {
+      "text": "Ich müess zum Zahndoktor. D Behandlig kostet öppa 900 Franku. Übernimmt d Grundversicherung das oder brüech ich derfür eis Zusatzversicherung?",
+      "source": "synthetic"
+    },
+    "wallis_07_m": {
+      "text": "Ich bin im Hausarztmodell versichert. Darf ich direkt zum Hautarzt gehen oder muss ich zuerst zum Hausarzt? Und was passiert, wenn ich ohne Überweisung gehe?",
+      "source": "synthetic"
+    },
+    "wallis_07_f": {
+      "text": "Ich bin im Hüasarztmodell versichrut. Terf ich direkt zum Hüttarzt gah und müess ich zerscht zum Hüasarzt? Und was passiert, wenn ich ohne Überwiisig gah?",
+      "source": "synthetic"
+    },
+    "wallis_08_m": {
+      "text": "Ich studiere und verdiene nur etwa 1500 Franken im Monat. Kann ich eine Prämienverbilligung bekommen und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "wallis_08_f": {
+      "text": "Ich studiere und verdiene nur etwa 1.500 Franken im Monat. Kann ich eine Prämienverbilligung bekommen und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "wallis_09_m": {
+      "text": "Ich wälte mini Franchise fürs nächste Jahr vo 300 uf 1.500 Franke wächsle. Bis wenn mües ich uf das melde und chan ich später wieder uf 300 Franke zrugg?",
+      "source": "synthetic"
+    },
+    "wallis_09_f": {
+      "text": "Ich wälte mini Franchise fürs nächste Jahr vo 300 uf 1.500 Franke wechsle. Bis wann mües ich eu das melde? Und kann ich später wieder uf 300 Franke zurück?",
+      "source": "synthetic"
+    },
+    "wallis_10_m": {
+      "text": "Ich geh drei Woche uf Portugal. Wenn ich dort in Notfall mües, zahlt de Grundversicherig de Koschto? Und welli Unterlage mües ich ufpalto?",
+      "source": "synthetic"
+    },
+    "wallis_10_f": {
+      "text": "Ich ga drei Woche uf Portugal. Wenn ich dert i Notfall müess, zahlt d Grundversicherig d Koschtu? Und welli Unterlage müess ich ufbehalte?",
+      "source": "synthetic"
+    },
+    "innerschweiz_01_m": {
+      "text": "Ich habe vom Doktor eine Rechnung von 380 Franken direkt nach Hause bekommen. Muss ich die zuerst selbst zahlen und dann der Krankenkasse schicken oder rechnet der Doktor direkt mit der Versicherung ab? Und bis wann muss ich die Rechnung einreichen?",
+      "source": "synthetic"
+    },
+    "innerschweiz_01_f": {
+      "text": "Ich hab vom Doktor 'ne Rechnung von 380 Franken direkt hei übercho. Muss ich die zuerst selber zahlen und dann der Krankenschasse schicke oder rechnet der Doktor direkt mit der Versicherung ab? Und bis wann muss ich d' Rechnung einreichen?",
+      "source": "synthetic"
+    },
+    "innerschweiz_02_m": {
+      "text": "Ich ha e Leistungsabrechnung übercho. Dort steht, dass vo minere Franchise 1.200 vo 2.500 Franke ugschöpft sind und Vergütig null Franke isch. Heisst das, d Versicherung zahlt das Mol gar nüt? Und was bedeutet 1.300 Franke offen?",
+      "source": "synthetic"
+    },
+    "innerschweiz_02_f": {
+      "text": "Ich ha e Leistungsabrechnung übercho. Dort stoht, dass vo minere Franchise 1.200 vo 2.500 Franke usgschöpft sind und d Vergütig 0 Franke isch. Heisst das, d Versicherung zahlt das Mol gar nüt? Und was bedeutet 1.300 Franke offen?",
+      "source": "synthetic"
+    },
+    "innerschweiz_03_m": {
+      "text": "Min Vater muss nächscht Moni für e Wuche ins Spital. Muss er neben de Franchise und em Selbstbehalt no öppis pro Tag selber zahle? Ich ha öppis vo 15 Franke pro Tag ghört.",
+      "source": "synthetic"
+    },
+    "innerschweiz_03_f": {
+      "text": "Min Vater muss nächscht Monet für e Woche ins Spital. Muss er läb de Franchise und em Selbstbehalt no öppis pro Tag selber zahle? Ich ha öppis vo 15 Franke pro Tag ghört.",
+      "source": "synthetic"
+    },
+    "innerschweiz_04_m": {
+      "text": "Euses Meitli isch acht Johr alt. Hät es au e Franchise und gilt für Chind de glich Selbstbehalt vo höchstens 700 Franke im Johr wie bi mir?",
+      "source": "synthetic"
+    },
+    "innerschweiz_04_f": {
+      "text": "Unseres Mädchen ist acht Jahre alt. Hat es auch eine Franchise und gilt für Kinder der gleiche Selbstbehalt von höchstens 700 Franken im Jahr wie bei mir?",
+      "source": "synthetic"
+    },
+    "innerschweiz_05_m": {
+      "text": "Ich hab mir beim Skifahren das Knie verletzt. Ich schaffe Teilzeit etwa sechs Stunden pro Woche. Zahlt das die Krankenkasse oder die Unfallversicherung vom Arbeitgeber? Und muss ich dann auch die Franchise zahlen?",
+      "source": "synthetic"
+    },
+    "innerschweiz_05_f": {
+      "text": "Ich hab mich beim Skifahren chli verletzt. Ich schaff Teilzeit, öppe sechs Stund pro Wuche. Zahlt das d'Krankechasse oder d'Unfallversicherung vom Arbeitgeber? Und muss ich denn au d'Franchise zahle?",
+      "source": "synthetic"
+    },
+    "innerschweiz_06_m": {
+      "text": "Ich muss zum Zahnarzt. D Behandlung kostet öppe 900 Franken. Übernimmt d Grundversicherung das oder bruch ich dafür e Zusatzversicherung?",
+      "source": "synthetic"
+    },
+    "innerschweiz_06_f": {
+      "text": "Ich muss zum Zahnarzt. Die Behandlung kostet etwa 900 Franken. Übernimmt die Grundversicherung das oder brauche ich dafür eine Zusatzversicherung?",
+      "source": "synthetic"
+    },
+    "innerschweiz_07_m": {
+      "text": "Ich bin im Hausarztmodell versichert. Darf ich direkt zum Hautarzt gehen oder muss ich zuerst zum Hausarzt? Und was passiert, wenn ich ohne Überweisung gehe?",
+      "source": "synthetic"
+    },
+    "innerschweiz_07_f": {
+      "text": "Ich bin im Hausarztmodell versichert. Darf ich direkt zum Hautarzt gehen oder muss ich zuerst zum Hausarzt? Und was passiert, wenn ich ohne Überweisung gehe?",
+      "source": "synthetic"
+    },
+    "innerschweiz_08_m": {
+      "text": "Ich studiere und verdiene nur etwa 1.500 Franken im Monat. Kann ich eine Prämienverbilligung bekommen und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "innerschweiz_08_f": {
+      "text": "Ich studiere und verdiene nur etwa 1.500 Franken im Monat. Kann ich eine Prämienverbilligung bekommen und muss ich die bei der Krankenkasse oder beim Kanton beantragen?",
+      "source": "synthetic"
+    },
+    "innerschweiz_09_m": {
+      "text": "Ich möcht mini Franchise fürs nächscht Jahr vo 300 uf 1.500 Franke wechsle. Bis wann muss ich Ihne das melde und kann ich später wieder uf 300 Franke zrugg?",
+      "source": "synthetic"
+    },
+    "innerschweiz_09_f": {
+      "text": "Ich möcht mini Franchise fürs nächscht Johr vo 300 uf 1.500 Franke wechsle. Bis wann muss ich Ihne das melden und kann ich später wieder uf 300 Franke zrugg?",
+      "source": "synthetic"
+    },
+    "innerschweiz_10_m": {
+      "text": "Ich gohne drü Wuche uf Portugal. Wenn ich det in Notfall muess, zahlt dänn d Grundversicherig d Köschte? Und weli Onderlage muss ich ufbeite?",
+      "source": "synthetic"
+    },
+    "innerschweiz_10_f": {
+      "text": "Ich gehe eine drei Wochen auf Portugal. Wenn ich dort in Notfall muss, zahlt dann die Grundversicherung die Kosten? Und welche Unterlagen muss ich aufbehalten?",
+      "source": "synthetic"
+    },
+    "romandie_01_m": {
+      "text": "J'ai reçu chez moi une facture du médecin de 380 francs. Est-ce que je dois d'abord la payer moi-même et l'envoyer ensuite à la caisse maladie ? Ou est-ce que le médecin facture directement à l'assurance ? Et jusqu'à quand dois-je envoyer la facture ?",
+      "source": "synthetic"
+    },
+    "romandie_01_f": {
+      "text": "J'ai reçu chez moi une facture du médecin de 380 francs. Est-ce que je dois d'abord la payer moi-même et l'envoyer ensuite à la caisse maladie ? Ou est-ce que le médecin facture directement à l'assurance ? Et jusqu'à quand dois-je envoyer la facture ?",
+      "source": "synthetic"
+    },
+    "romandie_02_m": {
+      "text": "J'ai reçu un décompte de prestations. Il indique que 1 200 francs sur 2 500 de ma franchise sont épuisés et que le remboursement est de 0 franc. Est-ce que ça veut dire que l'assurance ne paie rien cette fois ? Et que signifie 1 300 francs ouverts ?",
+      "source": "synthetic"
+    },
+    "romandie_02_f": {
+      "text": "J'ai reçu un décompte de prestation. Il indique que 1 200 francs sur 2 500 de ma franchise sont épuisés et que le remboursement est de 0 franc. Est-ce que ça veut dire que l'assurance ne paye rien cette fois ? Et que signifie 1 300 francs ouverts ?",
+      "source": "synthetic"
+    },
+    "romandie_03_m": {
+      "text": "Mon père doit aller une semaine à l'hôpital le mois prochain. En plus de la franchise et de la quote-part, doit-il encore payer quelque chose par jour ? J'ai entendu parler de 15 francs par jour.",
+      "source": "synthetic"
+    },
+    "romandie_03_f": {
+      "text": "Mon père doit aller une semaine à l'hôpital le mois prochain. En plus de la franchise et de la quote-part, doit-il encore payer quelque chose par jour ? J'ai entendu parler de 15 francs par jour.",
+      "source": "synthetic"
+    },
+    "romandie_04_m": {
+      "text": "Notre fille a huit ans. A-t-elle aussi une franchise et est-ce que la même quote-part maximale de 700 francs par année s'applique aux enfants comme pour moi ?",
+      "source": "synthetic"
+    },
+    "romandie_04_f": {
+      "text": "Notre fille a huit ans. A-t-elle aussi une franchise et est-ce que la même quote-part maximale de 700 francs par année s'applique aux enfants comme pour moi ?",
+      "source": "synthetic"
+    },
+    "romandie_05_m": {
+      "text": "Je me suis blessé au genou en faisant du ski. Je travaille à temps partiel, environ six heures par semaine. Est-ce que c'est la caisse maladie ou l'assurance accident de l'employeur qui paie ? Et est-ce que je dois aussi payer la franchise ?",
+      "source": "synthetic"
+    },
+    "romandie_05_f": {
+      "text": "Je me suis blessée au genou en faisant du ski. Je travaille à temps partiel, environ six heures par semaine. Est-ce que c'est la caisse maladie ou l'assurance accident de l'employeur qui paye ? Et est-ce que je dois aussi payer la franchise ?",
+      "source": "synthetic"
+    },
+    "romandie_06_m": {
+      "text": "Je dois aller chez le dentiste. Le traitement coûte environ 900 francs. Est-ce que l'assurance de base le prend en charge ou est-ce qu'il me faut une assurance complémentaire ?",
+      "source": "synthetic"
+    },
+    "romandie_06_f": {
+      "text": "Je dois aller chez le dentiste. Le traitement coûte environ 900 francs. Est-ce que l'assurance de base le prend en charge ou est-ce qu'il me faut une assurance complémentaire ?",
+      "source": "synthetic"
+    },
+    "romandie_07_m": {
+      "text": "J'ai le modèle du médecin de famille. Est-ce que je peux aller directement chez le dermatologue ou dois-je d'abord passer chez mon médecin de famille ? Et que se passe-t-il si j'y vais sans bon de délégation ?",
+      "source": "synthetic"
+    },
+    "romandie_07_f": {
+      "text": "J'ai le modèle du médecin de famille. Est-ce que je peux aller directement chez le dermatologue ou dois-je d'abord passer chez mon médecin de famille ? Et que se passe-t-il si j'y vais sans banc de délégation ?",
+      "source": "synthetic"
+    },
+    "romandie_08_m": {
+      "text": "Je suis étudiant et je gagne seulement environ 1 500 francs par mois. Est-ce que je peux recevoir une réduction de prime et dois-je la demander à la caisse maladie ou au canton ?",
+      "source": "synthetic"
+    },
+    "romandie_08_f": {
+      "text": "Je suis étudiant et je gagne seulement environ 1 500 francs par mois. Est-ce que je peux recevoir une réduction de prime et dois-je la demander à la caisse maladie ou au canton ?",
+      "source": "synthetic"
+    },
+    "romandie_09_m": {
+      "text": "Je voudrais passer d'une franchise de 300 à 1 500 francs l'année prochaine. Jusqu'à quelle date dois-je vous l'annoncer et est-ce que je pourrais revenir à 300 francs plus tard ?",
+      "source": "synthetic"
+    },
+    "romandie_09_f": {
+      "text": "Je voudrais passer d'une franchise de 300 à 1 500 francs l'année prochaine. Jusqu'à quelle date dois-je vous l'annoncer et est-ce que je pourrais revenir à 300 francs plus tard ?",
+      "source": "synthetic"
+    },
+    "romandie_10_m": {
+      "text": "Je pars trois semaines au Portugal. Si je dois aller aux urgences là-bas, est-ce que l'assurance de base rembourse les frais et quels documents dois-je garder ?",
+      "source": "synthetic"
+    },
+    "romandie_10_f": {
+      "text": "Je pars trois semaines au Portugal. Si je dois aller aux urgences là-bas, est-ce que l'assurance de base rembourse les frais et quels documents dois-je garder ?",
+      "source": "synthetic"
+    }
+  }
+}

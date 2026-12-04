@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.env
+# Generated audio is large (about 0.5 MB per clip). audio/manifest.json is kept so anyone can regenerate it.
+#Paudio/**/*.wav
+mcp-output/

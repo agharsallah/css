@@ -1,0 +1,10 @@
+[project]
+name = "synthetic-dialects"
+version = "0.1.0"
+description = "Synthetic Swiss dialect clips (ElevenLabs) to measure and improve STT accuracy for the CSS voicebot"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "huggingface-hub>=0.30",
+    "jiwer>=4.0.0",
+]
