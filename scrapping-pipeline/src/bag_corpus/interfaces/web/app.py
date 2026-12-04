@@ -91,7 +91,7 @@ class SemanticSearch:
             try:
                 from bag_corpus.infrastructure.vectors import FastEmbedder, QdrantIndex
 
-                self.embedder = FastEmbedder(s.embed_model, cache_dir=s.embed_cache_dir, batch_size=4)
+                self.embedder = FastEmbedder(s.embed_model, cache_dir=s.embed_cache_dir, batch_size=4, threads=2)
                 self.index = QdrantIndex(s.qdrant_url, api_key=s.qdrant_api_key, collection=s.qdrant_collection)
                 self.error = None
             except Exception as exc:  # noqa: BLE001 - shown on the search page

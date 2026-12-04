@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from bag_corpus.application.indexing import build_index
-from bag_corpus.domain.chunking import chunk_id
+from bag_corpus.domain.chunking import CHUNKER_VERSION, chunk_id
 from bag_corpus.domain.model import SourceKind
 from bag_corpus.infrastructure.vectors import HashEmbedder
 
@@ -109,7 +109,7 @@ def test_changing_the_embedding_model_reindexes_everything(corpus, settings, vec
 
     result = index(corpus, settings, HashEmbedder(32), FakeVectorIndex())
 
-    assert (result.stats["to_index"], result.stats["model"]) == (2, "hash-32/chunker-v2")
+    assert (result.stats["to_index"], result.stats["model"]) == (2, f"hash-32/chunker-v{CHUNKER_VERSION}")
 
 
 def test_without_vectors_only_chunks_are_kept(corpus, settings) -> None:  # noqa: ANN001
@@ -117,7 +117,8 @@ def test_without_vectors_only_chunks_are_kept(corpus, settings) -> None:  # noqa
 
     result = index(corpus, settings, None, None)
 
-    assert (result.status, result.stats["model"], result.stats["indexed"]) == ("succeeded", "chunks-only/chunker-v2", 1)
+    expected = ("succeeded", f"chunks-only/chunker-v{CHUNKER_VERSION}", 1)
+    assert (result.status, result.stats["model"], result.stats["indexed"]) == expected
     assert [cid for cid, _ in corpus.chunks[OWNER]] == [chunk_id(OWNER, 0)]
 
 

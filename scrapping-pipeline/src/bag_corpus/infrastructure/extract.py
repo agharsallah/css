@@ -63,7 +63,8 @@ def _docx_text(data: bytes) -> str:
         xml = zf.read("word/document.xml").decode("utf-8", errors="replace")
     out = []
     for p in re.findall(r"<w:p[ >].*?</w:p>", xml, re.S):
-        text = "".join(re.findall(r"<w:t[^>]*>(.*?)</w:t>", p, re.S))
+        # <w:t> or <w:t xml:space=…> only: a bare <w:t[^>]*> also matches <w:tc>, <w:tr>, <w:tbl…> and leaks XML
+        text = "".join(re.findall(r"<w:t(?:\s[^>]*)?>(.*?)</w:t>", p, re.S))
         if text.strip():
             out.append(text.strip())
     return "\n\n".join(out) + ("\n" if out else "")

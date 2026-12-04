@@ -4,6 +4,7 @@ between sessions, full-text search per language and the export over real rows.""
 from __future__ import annotations
 
 import os
+from importlib import resources
 
 import pytest
 
@@ -41,7 +42,8 @@ def test_migrate_applies_once_and_is_idempotent(pg_conn) -> None:  # noqa: ANN00
     first = postgres.migrate(pg_conn)
     second = postgres.migrate(pg_conn)
 
-    assert first == ["0001_corpus.sql"]
+    packaged = resources.files("bag_corpus.infrastructure.migrations").iterdir()
+    assert first == sorted(p.name for p in packaged if p.name.endswith(".sql"))     # every file, in order
     assert second == []
 
 
