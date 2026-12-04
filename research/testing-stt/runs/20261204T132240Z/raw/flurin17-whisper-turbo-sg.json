@@ -1,0 +1,57 @@
+{
+  "model_id": "Flurin17/whisper-large-v3-turbo-swiss-german",
+  "backend": "ENDPOINT_FLURIN17_WHISPER",
+  "clips": {
+    "01_basel_frage01": {
+      "text": "Guten Tag, ich rufe an, weil ich zum ersten Mal selber Doktorrechnung bezahlen muss, und er hat gesagt, ich habe ganz verstanden, wie das läuft. Auf meiner Versicherung steht etwas von Franchise und Selbstbehalt. Können Sie mir dann einfach erklären, was der Unterschied ist und in welcher Reihe folgt ich diese Beträge bezahlen muss?",
+      "seconds": 2.51,
+      "language_forced": true
+    },
+    "02_basel_frage02": {
+      "text": "Ich würde gerne berufen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise ist 3,5 Franken und ich bekomme eine anerkannte Doktorrechnung von 1 000 Franken. Wie viel müsste ich ihm dann beispielsweise selber bezahlen und wie viel Geldversicherung übernehmen? Können Sie mir den Rechnungsweg bitte Schritt für Schritt erklären?",
+      "seconds": 1.77,
+      "language_forced": true
+    },
+    "03_french_frage03": {
+      "text": "J'ai entendu dire qu'après la franchise, il faut encore payer 10% de quote-part. Cela signifie-t-il que ces 10% s'appliquent déjà à la facture entière ou seulement au montant qui reste après la franchise? Je voudrais simplement comprendre comment la facture est répartie. Merci pour la réponse.",
+      "seconds": 1.7,
+      "language_forced": true
+    },
+    "04_french_frage04": {
+      "text": "«J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allée chez le médecin et je ne sais pas exactement combien de ma franchise il me reste. Dois-je payer ces 200 francs entièrement, moi-même, ou l'assurance prend d'elle déjà une partie en charge? »",
+      "seconds": 1.74,
+      "language_forced": true
+    },
+    "05_bern_frage05": {
+      "text": "Meine Franchise habe ich ja schon recht, jetzt habe ich noch einmal eine Rechnung der Arztpraxis erhalten. Muss ich diese Rechnung jetzt gar nicht mehr selber bezahlen, oder kommt dann doch noch Selbstbehalt dazu? Und gibt es eine Grenze, wie viel Selbstbehalt ich im Jahr bezahlen muss?",
+      "seconds": 1.46,
+      "language_forced": true
+    },
+    "06_bern_frage06": {
+      "text": "Ich war im Dezember beim Arzt und die Rechnung habe ich erst im Januar erhalten. Im Januar hatte ich dann gerade noch einen zweiten Termin. Ich bin mir nicht sicher, ob die Kosten noch zur Franchise des letzten Jahres zählen oder schon zum neuen Jahr. Können Sie mir erklären, wie das grundsätzlich geregelt ist?",
+      "seconds": 1.6,
+      "language_forced": true
+    },
+    "07_wallis_frage07": {
+      "text": "Ich kann meine Franchise für den nächsten Jahr ändern und überlegen, ob ich eine höheren oder tieferen nehmen soll. Ich war dieses Jahr nur selten beim Doktor gewesen. Welche Franchise würdet ihr mir empfehlen, damit ich insgesamt möglichst wenig bezahlen?",
+      "seconds": 1.48,
+      "language_forced": true
+    },
+    "08_wallis_frage08": {
+      "text": "Ich habe gerade eine Rechnung erhalten und wollte wissen, wie viel ich davon selber bezahlen müsste. Ich kenne aber den Unterschied zwischen Franchise und Selbstbehalt nicht so gut. Könnt ihr mir sagen, was ich bezahlen müsste?",
+      "seconds": 1.5,
+      "language_forced": true
+    },
+    "09_innerschweiz_frage09": {
+      "text": "Entschuldigung, könnten Sie mir das noch einmal einfacher erklären? Die Versicherungsbegriffe verwirren mich. Vielleicht mit einem Beispiel, wenn ich eine Rechnung über 1000 Franken habe und meine Franchise 300 Franken ist, was zahle ich zuerst und was aber nimmt dann die Versicherung?",
+      "seconds": 1.39,
+      "language_forced": true
+    },
+    "10_innerschweiz_frage10": {
+      "text": "Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel das CSF davon übernimmt? Ich habe die Rechnung auch vor mir und könnte Ihnen meine Versicherternummer und Angaben darauf auch vorlesen.",
+      "seconds": 1.4,
+      "language_forced": true
+    }
+  },
+  "finished_utc": "2026-12-04T13:43:26+00:00"
+}

@@ -25,7 +25,7 @@ The CC-BY-NC-4.0 models are fine for this benchmark but not for commercial use. 
 ## Run it
 
 ```bash
-hf auth login                                  # or: export HF_TOKEN=...
+# put your token in .env as HF_API_KEY=... (or run: hf auth login)
 uv run python run.py --only whisper-large-v3   # serverless baselines, no endpoint needed
 
 uv run python endpoints.py deploy              # fine-tunes: costs money, scale-to-zero after 15 min

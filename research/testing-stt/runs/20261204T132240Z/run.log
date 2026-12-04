@@ -23,3 +23,67 @@ run folder: runs/20261204T132240Z
   01_basel_frage01:   3.0s  Guten Tag. Ich rufe an, weil ich zum ersten Mal eine Saira-Doktorrechnung zahlen muss und Alex sagt mir ganz v
   02_basel_frage02:   4.1s  Ich würde gerne prüfen, ob ich das richtig verstanden habe. Nehmen wir an, mein Franchise ist 300 Franken und 
   03_french_frage03:   0.6s  J'ai entendu dire qu'après la franchise, il faut encore payer 10% de quote-part. Cela signifie-t-il que ces 10
+  04_french_frage04:   3.0s  j'ai reçu une facture de médecin de 200 francs cette année je suis à peine allé chez le médecin et je ne sais 
+  05_bern_frage05:   3.6s  Meine Franchise habe ich ja schon recht. Jetzt habe ich nochmals eine Rechnung von Arztpraxis bekommen. Muss i
+  06_bern_frage06:   3.6s  Ich war im Dezember beim Arzt und die Rechnung bekam ich erst im Januar. Im Januar hatte ich dann noch einen z
+  07_wallis_frage07:   3.5s  Ich kann meine Franchise für nächstes Jahr ändern und überlegen, ob ich eine höhere oder eine tiefere nehmen s
+  08_wallis_frage08:   3.4s  Ich habe gerade eine Rechnung bekommen und wollte wissen, wie viel ich davon selber bezahlen muss. Ich kenne a
+  09_innerschweiz_frage09:   3.3s  Entschuldigung, könnten Sie mir das noch einmal einfacher erklären? Diese Versicherungsbegriffe verwirren mich
+  10_innerschweiz_frage10:   2.8s  Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel die CSS davon überni
+
+=== whisper-large-v3-turbo (openai/whisper-large-v3-turbo) via serverless
+  01_basel_frage01:   1.6s  Guten Tag, ich rufe an, weil ich zum ersten Mal Sarah Doktorrechnung zahlen muss und er hat gesagt, dass ich g
+  02_basel_frage02:   1.3s  Ich würde gerne berufen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise ist 3,5 Franken un
+  03_french_frage03:   1.4s  J'ai entendu dire qu'après la franchise, il faut encore payer 10% de quote-part. Cela signifie-t-il que ces 10
+  04_french_frage04:   1.3s  J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allée chez le médecin et je ne sa
+  05_bern_frage05:   1.2s  Meine Franchise habe ich ja schon recht. Jetzt habe ich noch mal eine Rechnung von Arztpraxis bekommen. Muss i
+  06_bern_frage06:   1.3s  Ich war im Dezember beim Arzt und die Rechnung bekam ich erst im Januar. Im Januar hatte ich dann noch einen z
+  07_wallis_frage07:   1.2s  Ich kann meine Franchise für next year ändern und überlegen, ob ich eine höhere oder tieferen nehmen soll. Ich
+  08_wallis_frage08:   1.2s  Ich habe gerade eine Rechnung bekommen und wollte wissen, wie viel ich davon selber zahlen müsse. Ich kenne ab
+  09_innerschweiz_frage09:   1.2s  Entschuldigung, könnte Sie mir das noch mal einfacher erklären? Die Versicherungsbegriffe verwirren mich. Viel
+  10_innerschweiz_frage10:   1.2s  Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung kostet hat und wie viel das CSS davon übernimm
+
+next: uv run python evaluate.py --run runs/20261204T132240Z
+run folder: runs/20261204T132240Z
+
+=== flurin17-whisper-turbo-sg (Flurin17/whisper-large-v3-turbo-swiss-german) via endpoint
+  01_basel_frage01:   2.5s  Guten Tag, ich rufe an, weil ich zum ersten Mal selber Doktorrechnung bezahlen muss, und er hat gesagt, ich ha
+  02_basel_frage02:   1.8s  Ich würde gerne berufen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise ist 3,5 Franken un
+  03_french_frage03:   1.7s  J'ai entendu dire qu'après la franchise, il faut encore payer 10% de quote-part. Cela signifie-t-il que ces 10
+  04_french_frage04:   1.7s  «J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allée chez le médecin et je ne s
+  05_bern_frage05:   1.5s  Meine Franchise habe ich ja schon recht, jetzt habe ich noch einmal eine Rechnung der Arztpraxis erhalten. Mus
+  06_bern_frage06:   1.6s  Ich war im Dezember beim Arzt und die Rechnung habe ich erst im Januar erhalten. Im Januar hatte ich dann gera
+  07_wallis_frage07:   1.5s  Ich kann meine Franchise für den nächsten Jahr ändern und überlegen, ob ich eine höheren oder tieferen nehmen 
+  08_wallis_frage08:   1.5s  Ich habe gerade eine Rechnung erhalten und wollte wissen, wie viel ich davon selber bezahlen müsste. Ich kenne
+  09_innerschweiz_frage09:   1.4s  Entschuldigung, könnten Sie mir das noch einmal einfacher erklären? Die Versicherungsbegriffe verwirren mich. 
+  10_innerschweiz_frage10:   1.4s  Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel das CSF davon überni
+
+=== flix-swissgerman-full (Flix-AI/flix-swissgerman-full) via endpoint
+  FAILED flix-swissgerman-full: BadRequestError: (Request ID: 6vi8zz)
+
+Bad request:
+Bad Request: Your endpoint is in error, check its status on endpoints.huggingface.co
+
+=== matildecs-whisper-large-stt4sg (matildecs/whisper-large-stt4sg) via endpoint
+  01_basel_frage01:   4.7s  Guten Tag, ich rufe an, weil ich zum ersten Mal das Aarau-Doktorrechnung muss zahlen und Ihren gesegneten Ganz
+  02_basel_frage02:   3.4s  Ich würde gerne prüfen, ob ich das richtig verstanden habe. Namorag, meine Fondscheisse ist 300 Franken und ic
+  03_french_frage03:   3.3s  J'ai entendu dire qu'après la franchise, il faut encore payer 10 % de quote-barre. Cela signifie-t-il que ces 
+  04_french_frage04:   3.3s  J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allé chez le médecin et je ne sai
+  05_bern_frage05:   3.2s  Meine Franchise habe ich ja schon erreicht, jetzt habe ich nochmals eine Rechnung von Arztpraxis erhalten, mus
+  06_bern_frage06:   3.3s  Ich war im Dezember beim Arzt und die Rechnung bekam ich erst im Januar.Im Januar hatte ich dann gerade noch e
+  07_wallis_frage07:   2.7s  Ich kann meine Franchise für nächstes Jahr ändern und überlegen, ob ich eine höhere oder eine tiefere nehmen s
+  08_wallis_frage08:   2.4s  Ich habe gerade eine Rechnung erhalten und möchte wissen, wie viel ich davon selber bezahlen muss. Ich kenne a
+  09_innerschweiz_frage09:   3.1s  Entschuldigung, könnten Sie mir das nochmals einfacher erklären?Die Versicherungsbegriffe verwirren mich.Viell
+  10_innerschweiz_frage10:   2.6s  Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung kostete und wie viel die CSS davon übernimmt? 
+
+=== flurin17-cohere-transcribe-sg (Flurin17/cohere-transcribe-swiss-german) via endpoint
+  FAILED flurin17-cohere-transcribe-sg: BadRequestError: (Request ID: iEri5y)
+
+Bad request:
+Bad Request: Your endpoint is in error, check its status on endpoints.huggingface.co
+
+next: uv run python evaluate.py --run runs/20261204T132240Z
+run folder: runs/20261204T132240Z
+skip matildecs-whisper-large-stt4sg (already in this run)
+
+next: uv run python evaluate.py --run runs/20261204T132240Z

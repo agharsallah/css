@@ -1,0 +1,57 @@
+{
+  "model_id": "openai/whisper-large-v3-turbo",
+  "backend": "serverless",
+  "clips": {
+    "01_basel_frage01": {
+      "text": "Guten Tag, ich rufe an, weil ich zum ersten Mal Sarah Doktorrechnung zahlen muss und er hat gesagt, dass ich ganz verstanden habe, wie das läuft. Auf meiner Versicherung steht etwas für Franchise und Selbstbehalt. Können Sie mir bitte einfach erklären, was der Unterschied ist und in welcher Reihe folgt ich diese Beträge zahlen muss?",
+      "seconds": 1.61,
+      "language_forced": true
+    },
+    "02_basel_frage02": {
+      "text": "Ich würde gerne berufen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise ist 3,5 Franken und ich bekomme eine anerkannte Doktorrechnung von 1'000 Franken. Wie viel müsste ich in den Beispiel selber zahlen und wie viel die Tätversicherung übernehme? Können Sie mir den Rechnungswerk bitte Schritt für Schritt erklären?",
+      "seconds": 1.34,
+      "language_forced": true
+    },
+    "03_french_frage03": {
+      "text": "J'ai entendu dire qu'après la franchise, il faut encore payer 10% de quote-part. Cela signifie-t-il que ces 10% s'appliquent déjà à la facture entière ou seulement au montant qui reste après la franchise? Je voudrais simplement comprendre comment la facture est répartie. Merci pour la réponse.",
+      "seconds": 1.37,
+      "language_forced": true
+    },
+    "04_french_frage04": {
+      "text": "J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allée chez le médecin et je ne sais pas exactement combien de ma franchise il me reste. Dois-je payer ces 200 francs entièrement, moi-même, ou l'assurance prend d'elle déjà une partie en charge?",
+      "seconds": 1.29,
+      "language_forced": true
+    },
+    "05_bern_frage05": {
+      "text": "Meine Franchise habe ich ja schon recht. Jetzt habe ich noch mal eine Rechnung von Arztpraxis bekommen. Muss ich die Rechnung jetzt gar nicht mehr selber zahlen oder kommt da doch noch Selbstbehalt dazu? Und gibt es eine Grenze, wie viel Selbstbehalt ich im Jahr zahlen muss?",
+      "seconds": 1.23,
+      "language_forced": true
+    },
+    "06_bern_frage06": {
+      "text": "Ich war im Dezember beim Arzt und die Rechnung bekam ich erst im Januar. Im Januar hatte ich dann noch einen zweiten Termin. Ich bin mir nicht sicher, ob die Kosten noch zur Franchise des letzten Jahres zählen oder schon zum neuen Jahr. Könnt ihr mir erklären, wie das grundsätzlich geregelt ist?",
+      "seconds": 1.33,
+      "language_forced": true
+    },
+    "07_wallis_frage07": {
+      "text": "Ich kann meine Franchise für next year ändern und überlegen, ob ich eine höhere oder tieferen nehmen soll. Ich war dieses Jahr nur selten beim Doktor. Welche Franchise würdet ihr mir empfehlen, damit ich insgesamt möglichst wenig zahlen würde?",
+      "seconds": 1.16,
+      "language_forced": true
+    },
+    "08_wallis_frage08": {
+      "text": "Ich habe gerade eine Rechnung bekommen und wollte wissen, wie viel ich davon selber zahlen müsse. Ich kenne aber den Unterschied zwischen Franchise und Selbstbehalt nicht so gut. Könnt ihr mir sagen, was ich zahlen müsse?",
+      "seconds": 1.24,
+      "language_forced": true
+    },
+    "09_innerschweiz_frage09": {
+      "text": "Entschuldigung, könnte Sie mir das noch mal einfacher erklären? Die Versicherungsbegriffe verwirren mich. Vielleicht mit einem Beispiel, wenn ich eine Rechnung über 1000 Franken habe und meine Franchise 300 Franken ist, was zahle ich zuerst und was nimmt dann die Versicherung?",
+      "seconds": 1.25,
+      "language_forced": true
+    },
+    "10_innerschweiz_frage10": {
+      "text": "Könnten Sie bitte nachschauen, wie viel meine letzte Behandlung kostet hat und wie viel das CSS davon übernimmt. Ich habe die Rechnung auch vor mir und könnte Ihnen meine Versicherternummer und Angaben darauf auch vorlesen.",
+      "seconds": 1.17,
+      "language_forced": true
+    }
+  },
+  "finished_utc": "2026-12-04T13:24:05+00:00"
+}

@@ -102,6 +102,56 @@
           "endpoint_url": null
         }
       }
+    },
+    {
+      "started_utc": "2026-12-04T13:43:10+00:00",
+      "command": "run.py --run runs/20261204T132240Z --only sg",
+      "git": {
+        "commit": "52123ab480a84dedc762327f683441a23dfc63e9",
+        "dirty": true
+      },
+      "models": {
+        "flurin17-whisper-turbo-sg": {
+          "model_id": "Flurin17/whisper-large-v3-turbo-swiss-german",
+          "revision": "0db9aefb5ab93151cdfdd90b885f1d8b9a8bb5fc",
+          "backend": "ENDPOINT_FLURIN17_WHISPER",
+          "endpoint_url": "https://6b12c1882d43308236a5814f.endpoints.huggingface.cloud"
+        },
+        "flix-swissgerman-full": {
+          "model_id": "Flix-AI/flix-swissgerman-full",
+          "revision": "a9c347a904af5d31b28c537ac732e0618aed6136",
+          "backend": "ENDPOINT_FLIX",
+          "endpoint_url": "https://6b12c1885538291573f74519.endpoints.huggingface.cloud"
+        },
+        "matildecs-whisper-large-stt4sg": {
+          "model_id": "matildecs/whisper-large-stt4sg",
+          "revision": "58b6d5d99a368ab14ad7b303cdd416da8d771655",
+          "backend": "ENDPOINT_MATILDECS",
+          "endpoint_url": "https://6b12c1895538291573f7451b.endpoints.huggingface.cloud"
+        },
+        "flurin17-cohere-transcribe-sg": {
+          "model_id": "Flurin17/cohere-transcribe-swiss-german",
+          "revision": "2d6dd76cbe60af86ca893d2244404c4b305c76da",
+          "backend": "ENDPOINT_FLURIN17_COHERE",
+          "endpoint_url": "https://6b12c1892d43308236a58151.endpoints.huggingface.cloud"
+        }
+      }
+    },
+    {
+      "started_utc": "2026-12-04T13:44:00+00:00",
+      "command": "run.py --run runs/20261204T132240Z --only matildecs",
+      "git": {
+        "commit": "52123ab480a84dedc762327f683441a23dfc63e9",
+        "dirty": true
+      },
+      "models": {
+        "matildecs-whisper-large-stt4sg": {
+          "model_id": "matildecs/whisper-large-stt4sg",
+          "revision": "58b6d5d99a368ab14ad7b303cdd416da8d771655",
+          "backend": "ENDPOINT_MATILDECS",
+          "endpoint_url": "https://6b12c1895538291573f7451b.endpoints.huggingface.cloud"
+        }
+      }
     }
   ]
 }

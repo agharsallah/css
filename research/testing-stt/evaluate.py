@@ -153,9 +153,9 @@ def main():
     best = summary[0]
     entry = (f"| [{run_dir.name}]({run_dir.name}/report.md) | `{(manifest['git']['commit'] or '?')[:7]}` | "
              f"{len(summary)} | {best[0]} {pct(best[2] and best[2]['wer'])} |\n")
-    if f"[{run_dir.name}]" not in index.read_text():
-        with index.open("a") as fh:
-            fh.write(entry)
+    # One line per run: re-evaluating a run (e.g. after adding models) replaces its line.
+    kept = [l for l in index.read_text().splitlines(keepends=True) if f"[{run_dir.name}]" not in l]
+    index.write_text("".join(kept) + entry)
     print("\n".join(lines[:10 + len(summary)]))
     print(f"\nreport: {run_dir / 'report.md'}")
 

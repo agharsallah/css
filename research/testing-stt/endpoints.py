@@ -19,6 +19,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import env  # noqa: F401  (loads .env before huggingface_hub reads HF_TOKEN)
 from huggingface_hub import create_inference_endpoint, get_inference_endpoint, model_info
 
 ROOT = Path(__file__).parent
@@ -53,7 +54,7 @@ def deploy(only):
         try:
             ep = create_inference_endpoint(
                 name, repository=model_id, revision=rev, framework="pytorch", task="automatic-speech-recognition",
-                min_replica=0, max_replica=1, scale_to_zero_timeout=15, type="protected", **HARDWARE,
+                min_replica=0, max_replica=1, scale_to_zero_timeout=15, type="authenticated", **HARDWARE,
             )
             log("deploy", name, model_id=model_id, revision=rev, hardware=HARDWARE, state=ep.status)
         except Exception as e:

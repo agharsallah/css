@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 
+import env  # noqa: F401  (loads .env before huggingface_hub reads HF_TOKEN)
 from huggingface_hub import InferenceClient, model_info
 from huggingface_hub.errors import HfHubHTTPError
 
