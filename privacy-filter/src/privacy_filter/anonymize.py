@@ -50,7 +50,7 @@ def filter_text(text: str, lang: str = "de", *, use_llm: bool = True, detector: 
     if use_llm:
         detector = detector or default_detector()
         if detector is None:
-            log.warning("Apertus not configured (LLM_API_KEY missing): regex rules only")
+            _warn_once("Apertus not configured (LLM_API_KEY missing): regex rules only")
         else:
             try:
                 findings = detector.detect(clean, lang)
@@ -82,6 +82,16 @@ def filter_request(request: FilterRequest | dict[str, Any]) -> FilterResult:
     log.info("trace_id=%s pii=%s categories=%s llm_checked=%s", request.trace_id, result.pii_found,
              ",".join(result.categories) or "-", result.llm_checked)
     return result
+
+
+_warned: set[str] = set()
+
+
+def _warn_once(message: str) -> None:
+    """A configuration warning is worth one line, not one per request."""
+    if message not in _warned:
+        _warned.add(message)
+        log.warning(message)
 
 
 @lru_cache(maxsize=1)

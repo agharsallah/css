@@ -105,6 +105,25 @@ nothing got worse. Keep example names different from the ones in `eval/cases.jso
 
 8B still misses some diagnoses and employers (e.g. "Lungenentzündung", "Bäckerei Huber").
 
+### With real speech-to-text output (the 10 challenge recordings)
+
+[eval/speech_chain.py](eval/speech_chain.py) runs the transcripts that speech-to-text actually produced
+(whisper-large-v3, the model detection-transcription uses, and Nemotron for the 8 Swiss German clips; read from the
+files those modules saved, no audio is processed) through the filter:
+
+| Check | Regex only | **apertus-v1-5-8b** |
+|---|---:|---:|
+| A. The 18 transcripts as they are (no personal data): left untouched, every amount and term kept | 18/18 | **18/18** |
+| B. Same + one synthetic sentence of personal data (names, address, spelled-out number, phone, birth date, illness): removed | 19/35 (54 %) | **35/35 (100 %)** |
+| B. The question still intact (amounts, Franchise, months...) | 18/18 | **18/18** |
+
+Speech-to-text mistakes are not taken for names (Whisper wrote "Saira-Doktorrechnung" and "Alex sagt" for clip 01:
+left alone). Numbers read digit by digit ("sieben fünf sechs eins zwei ...") are caught by the regex rules.
+
+```sh
+uv run python eval/speech_chain.py           # or --no-llm
+```
+
 ## How it works
 
 | Step | What | Why |
