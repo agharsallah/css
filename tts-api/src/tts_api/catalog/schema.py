@@ -1,0 +1,99 @@
+"""Schema of config/catalog.yaml. Cross-references are checked so a bad catalog fails at startup, not at runtime."""
+
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, Field, model_validator
+
+from tts_api.core.models import Professionalism, Tone
+
+ProviderName = Literal["elevenlabs", "piper"]
+
+
+class LocaleSpec(BaseModel):
+    name: str
+    language: Literal["de", "fr", "it", "en"]
+    kind: Literal["standard", "dialect"]
+    providers: list[ProviderName] = Field(min_length=1)
+    safe_fallback: str | None = None
+
+
+class ElevenLabsStyle(BaseModel):
+    stability: float = Field(ge=0, le=1)
+    style: float = Field(ge=0, le=1)
+    speed: float = Field(ge=0.7, le=1.2)
+
+
+class PiperStyle(BaseModel):
+    length_scale: float = Field(gt=0.5, lt=2)
+    noise_scale: float = Field(ge=0, le=1.5)
+    noise_w_scale: float = Field(ge=0, le=1.5)
+
+
+class ToneSpec(BaseModel):
+    description: str
+    elevenlabs: ElevenLabsStyle
+    piper: PiperStyle
+
+
+class ProfessionalismSpec(BaseModel):
+    description: str
+    stability_delta: float = Field(ge=-0.5, le=0.5)
+    style_delta: float = Field(ge=-0.5, le=0.5)
+    speed_factor: float = Field(ge=0.8, le=1.2)
+
+
+class VoiceSpec(BaseModel):
+    id: str = Field(pattern=r"^[a-z0-9-]+$")
+    provider: ProviderName
+    provider_voice_id: str
+    name: str
+    gender: Literal["female", "male"]
+    registers: list[Professionalism] = Field(min_length=1)
+    locales: list[str] = Field(min_length=1)
+    licence: str
+    commercial_use: bool
+    notes: str | None = None
+
+
+class Catalog(BaseModel):
+    catalog_version: str
+    locales: dict[str, LocaleSpec]
+    tones: dict[Tone, ToneSpec]
+    professionalism: dict[Professionalism, ProfessionalismSpec]
+    voices: list[VoiceSpec]
+
+    @model_validator(mode="after")
+    def _cross_check(self):
+        missing_tones = set(Tone) - set(self.tones)
+        if missing_tones:
+            raise ValueError(f"tones missing from catalog: {sorted(missing_tones)}")
+        missing_prof = set(Professionalism) - set(self.professionalism)
+        if missing_prof:
+            raise ValueError(f"professionalism levels missing from catalog: {sorted(missing_prof)}")
+        ids = [v.id for v in self.voices]
+        dupes = {i for i in ids if ids.count(i) > 1}
+        if dupes:
+            raise ValueError(f"duplicate voice ids: {sorted(dupes)}")
+        for v in self.voices:
+            unknown = set(v.locales) - set(self.locales)
+            if unknown:
+                raise ValueError(f"voice {v.id} references unknown locales {sorted(unknown)}")
+        for code, loc in self.locales.items():
+            if loc.safe_fallback and loc.safe_fallback not in self.locales:
+                raise ValueError(f"locale {code}: safe_fallback {loc.safe_fallback} is not a locale")
+            if loc.kind == "dialect" and not loc.safe_fallback:
+                raise ValueError(f"dialect locale {code} needs a safe_fallback")
+            for p in loc.providers:
+                if not any(v.provider == p and code in v.locales for v in self.voices):
+                    raise ValueError(f"locale {code} routes to {p} but no {p} voice covers it")
+        return self
+
+    def voice(self, voice_id: str) -> VoiceSpec | None:
+        return next((v for v in self.voices if v.id == voice_id), None)
+
+
+def load_catalog(path: Path) -> Catalog:
+    with path.open(encoding="utf-8") as fh:
+        return Catalog.model_validate(yaml.safe_load(fh))
