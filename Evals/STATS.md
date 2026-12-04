@@ -52,12 +52,11 @@ Target: roughly the share of main languages in the Swiss population (BFS): Germa
 | gsw-SG | 12 | 4% |
 | gsw-AG | 11 | 3% |
 | gsw-VS | 10 | 3% |
+| rm | 3 | 1% |
 | pt | 3 | 1% |
 | mix | 3 | 1% |
 | gsw-GR | 3 | 1% |
-| rm | 2 | 1% |
 | es | 2 | 1% |
-| rm-GR | 1 | 0% |
 | sq | 1 | 0% |
 | uk | 1 | 0% |
 | tr | 1 | 0% |

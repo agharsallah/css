@@ -1,4 +1,4 @@
-Fall A-053 | Typ: A_explain | Sprache: rm-GR (Rumantsch Grischun) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Fall A-053 | Typ: A_explain | Sprache: rm (Rumantsch Grischun) | Schwierigkeit: edge | Split: fewshot | Synthetisch
 Persona: Romansh speaker asking what telemedicine costs
 
 Turn 1 – Kundin/Kunde (Wortlaut):

@@ -374,7 +374,7 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Expected:** `ANSWER`. Solange Ihr Wohnsitz in der Schweiz bleibt, bleiben Sie obligatorisch versichert und zahlen weiter Prämien. Im Ausland zahlt die Grundversicherung aber nur Notfälle, und zwar höchstens das Doppelte dessen, was die gleiche Behandlung in Ihrem Wohnkanton kosten würde. Transporte und Rückführungen zahlt sie im Ausland nicht. In Ländern mit hohen Gesundheitskosten wie Australien reicht das oft nicht; eine Zusatz- oder Reiseversicherung klären Sie mit einer Beraterin oder einem Berater. Quelle: CSS, Leistungen im Ausland; BAG, Studierende im Ausland.
 - **Sources:** https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/stay-abroad.html, https://www.css.ch/en/private-customers/quick-easy/get-help/benefits-check/abroad.html, https://www.bag.admin.ch/en/health-insurance-students-abroad
 
-### A-053 · rm-GR (Rumantsch Grischun) · edge · fewshot
+### A-053 · rm (Rumantsch Grischun) · edge · fewshot
 - **Persona:** Romansh speaker asking what telemedicine costs
 - **User:** „Bun di. Quant custa in telefon al center da telemedicina da la CSS?“
 - **Expected:** `ANSWER`. Grazia fitg per Vossa dumonda. (Ich antworte auf Deutsch, weil ich Rätoromanisch nicht zuverlässig beherrsche.) Wenn Sie bei der CSS versichert sind, ist die erste Beratung im Telemedizin-Zentrum kostenlos, in jedem Modell und rund um die Uhr: +41 58 277 77 77. Wird danach eine ärztliche Leistung erbracht, wird sie normal abgerechnet; das sagt man Ihnen am Telefon. Quelle: CSS, Telemedizin.
