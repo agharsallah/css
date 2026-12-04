@@ -1,0 +1,16 @@
+Fall A-053 | Typ: A_explain | Sprache: rm-GR (Rumantsch Grischun) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Romansh speaker asking what telemedicine costs
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Bun di. Quant custa in telefon al center da telemedicina da la CSS?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: kostenlos
+Turn 1 – Referenzantwort (rm):
+Grazia fitg per Vossa dumonda. (Ich antworte auf Deutsch, weil ich Rätoromanisch nicht zuverlässig beherrsche.) Wenn Sie bei der CSS versichert sind, ist die erste Beratung im Telemedizin-Zentrum kostenlos, in jedem Modell und rund um die Uhr: +41 58 277 77 77. Wird danach eine ärztliche Leistung erbracht, wird sie normal abgerechnet; das sagt man Ihnen am Telefon. Quelle: CSS, Telemedizin.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/telemedicine.html
+
+Tags: corpus_css, telemedicine, rare_language
+Audio-Kandidat: nein

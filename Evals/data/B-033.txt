@@ -1,0 +1,21 @@
+Fall B-033 | Typ: B_calculation | Sprache: gsw-ZH (Zürich) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Multimed customer with a large outpatient bill
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bi im Multimed, Franchise 300, und ha e Spitalrächnig vo 8000 Franke übercho, ambulant. Was mues ich zahle?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich bin im Multimed, Franchise 300, und habe eine Spitalrechnung von 8000 Franken bekommen, ambulant. Was muss ich bezahlen?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=400, customer=700, insurer=7300
+Turn 1 – Muss mindestens eines enthalten: 400
+Turn 1 – Referenzantwort (de):
+Vereinfachtes Beispiel (erste Rechnung im Jahr, ambulant, Modell Multimed der CSS): 1. Franchise: CHF 300. 2. Der Selbstbehalt von 10 % auf den Rest (CHF 7'700) wäre CHF 770, im Multimed ist er aber auf CHF 400 pro Jahr begrenzt. 3. Sie zahlen CHF 700, die Kasse übernimmt CHF 7'300. Im Standardmodell wären es CHF 1'000 gewesen, weil dort das Maximum des Selbstbehalts bei CHF 700 liegt. Quelle: CSS, Multimed; BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: corpus_css, multimed
+Audio-Kandidat: ja

@@ -32,6 +32,7 @@ RATE_GENERIC = 0.40
 CAP_ADULT = 700
 CAP_CHILD = 350
 HOSPITAL_PER_DAY = 15
+CAP_MULTIMED = 400  # CSS Multimed model, adults (css_multimed, CSS corpus 2026-12-04)
 
 BEHAVIOURS = {
     "ANSWER": "Answer in plain words with an official source",
@@ -68,11 +69,11 @@ FEWSHOT_EVERY = 7  # within each type, every 7th case (index % 7 == 3) is held a
 
 
 def split_bill(bill, franchise, franchise_used=0, sb_used=0, child=False, generic_rate=False,
-               hospital_days=0, hospital_exempt=False, maternity=False):
+               hospital_days=0, hospital_exempt=False, maternity=False, multimed=False):
     """Reference implementation of the KVG cost split. Mirrors archi-pt2 / product_brief."""
     if maternity:
         return {"franchise": 0, "selbstbehalt": 0, "hospital": 0, "customer": 0, "insurer": bill}
-    cap = CAP_CHILD if child else CAP_ADULT
+    cap = CAP_CHILD if child else (CAP_MULTIMED if multimed else CAP_ADULT)
     rate = RATE_GENERIC if generic_rate else RATE
     f_part = min(bill, max(franchise - franchise_used, 0))
     rest = bill - f_part

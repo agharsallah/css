@@ -1,0 +1,27 @@
+Fall B-036 | Typ: B_calculation | Sprache: it-CH (Ticino) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Multimed customer close to the co-payment cap (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ho il modello Multimed, la franchigia di 300 è già pagata e quest’anno ho già pagato 350 franchi di aliquota. Nuova fattura di 1000 franchi: quanto pago?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): selbstbehalt=50, customer=50, insurer=950
+Turn 1 – Muss mindestens eines enthalten: 400
+Turn 1 – Referenzantwort (it):
+Con Multimed l’aliquota percentuale è limitata a CHF 400 all’anno. La franchigia è già pagata; il 10 % di CHF 1’000 sarebbe CHF 100, ma fino al limite di CHF 400 le restano solo CHF 50. Lei paga CHF 50, la cassa paga CHF 950. Fonte: CSS, Multimed; UFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+E se avessi il modello standard?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): selbstbehalt=100, customer=100, insurer=900
+Turn 2 – Muss mindestens eines enthalten: 700
+Turn 2 – Referenzantwort (it):
+Nel modello standard il limite è CHF 700 all’anno, quindi le restano ancora CHF 350. Paga il 10 % intero, cioè CHF 100, e la cassa paga CHF 900. Fonte: UFSP, premi e partecipazione ai costi.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: corpus_css, multimed, context_memory
+Audio-Kandidat: nein

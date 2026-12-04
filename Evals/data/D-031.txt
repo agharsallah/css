@@ -1,0 +1,21 @@
+Fall D-031 | Typ: D_recommendation | Sprache: gsw-LU (Luzern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Frequent business traveller choosing a model
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bi beruflich vill im Usland. Isch Telmed oder s Standardmodell besser für mich?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich bin beruflich viel im Ausland. Ist Telmed oder das Standardmodell besser für mich?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: kommt darauf an
+Turn 1 – Referenzantwort (de):
+Was für Sie besser ist, entscheide ich nicht, aber hier die Unterschiede: Im Telmed rufen Sie vor jedem Arzttermin zuerst das Telemedizin-Zentrum an oder nutzen die Well-App, auch aus dem Ausland, und die Prämie ist mindestens 8 % tiefer; im Notfall gehen Sie direkt zum Arzt und melden es innert 10 Tagen. Im Standardmodell wählen Sie den Arzt frei, zahlen aber mehr Prämie. In beiden Modellen zahlt die Grundversicherung im Ausland nur Notfälle. Es kommt darauf an, ob Ihnen der erste Kontakt per Telefon oder App passt. Eine Beraterin oder ein Berater kann mit Ihnen vergleichen. Quelle: CSS, Telmed; Standardmodell; Leistungen im Ausland.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/telmed.html
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/standard-model.html
+- https://www.css.ch/en/private-customers/quick-easy/get-help/benefits-check/abroad.html
+
+Tags: corpus_css, models
+Audio-Kandidat: ja

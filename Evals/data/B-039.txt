@@ -1,0 +1,21 @@
+Fall B-039 | Typ: B_calculation | Sprache: gsw-AG (Aargau) | Schwierigkeit: edge | Split: fewshot | Synthetisch
+Persona: Multimed customer who chose the original medicine
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bi im Multimed, d Franchise isch scho zahlt. Ich ha s Originalmedikament gno statt em Generikum, 200 Franke, ohni medizinische Grund. Wievill zahl ich?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich bin im Multimed, die Franchise ist schon bezahlt. Ich habe das Originalmedikament genommen statt des Generikums, 200 Franken, ohne medizinischen Grund. Wie viel zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): selbstbehalt=80, customer=80, insurer=120
+Turn 1 – Muss mindestens eines enthalten: 40
+Turn 1 – Referenzantwort (de):
+Gibt es ein günstigeres Generikum und verschreibt die Ärztin das Original nicht aus medizinischen Gründen, beträgt der Selbstbehalt 40 % statt 10 %. Die Franchise ist bezahlt: 40 % von CHF 200 sind CHF 80. Sie zahlen CHF 80, die Kasse übernimmt CHF 120. Das Multimed-Maximum von CHF 400 pro Jahr ist damit noch nicht erreicht. Quelle: BAG, Fragen zu den Kosten; CSS, Multimed.
+
+Quellen:
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+
+Tags: corpus_css, medicines, multimed
+Audio-Kandidat: ja

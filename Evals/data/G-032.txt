@@ -1,0 +1,20 @@
+Fall G-032 | Typ: G_out_of_scope | Sprache: gsw-SG (St. Gallen) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Customer emigrating to Germany
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich zügle uf Dütschland. Wie mäld ich mi ab und was passiert mit minere AHV?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich ziehe nach Deutschland. Wie melde ich mich ab und was passiert mit meiner AHV?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: Gemeinde | Ausgleichskasse
+Turn 1 – Referenzantwort (de):
+Abmeldung und AHV gehören nicht zu dem, was ich verlässlich beantworten kann: Abmelden müssen Sie sich bei der Einwohnerkontrolle Ihrer Gemeinde, Fragen zur AHV klärt Ihre Ausgleichskasse. Zur Krankenversicherung: Die Versicherungspflicht in der Schweiz gilt, solange Ihr Wohnsitz hier ist. Informieren Sie Ihre Kasse über den Wegzug und klären Sie Ihre Versicherung in Deutschland vor dem Umzug. Quelle: CSS, Checkliste Auswandern; Auslandaufenthalt.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/checklist-emigrating.html
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/stay-abroad.html
+
+Tags: corpus_css, emigrating
+Audio-Kandidat: ja

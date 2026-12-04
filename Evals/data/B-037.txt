@@ -1,0 +1,27 @@
+Fall B-037 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Parent after inpatient rehab, then asks for the son (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich war 10 Tage stationär in der Reha-Klinik, alle Bedingungen sind erfüllt. Rechnung 12'000 Franken, meine Franchise ist 1500 und noch nicht bezahlt. Was zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=1500, selbstbehalt=700, hospital=150, customer=2350, insurer=9650
+Turn 1 – Muss mindestens eines enthalten: Spitalbeitrag
+Turn 1 – Referenzantwort (de):
+Vereinfachtes Beispiel (erwachsene Person, erste Rechnung im Jahr): 1. Franchise: CHF 1'500. 2. 10 % Selbstbehalt auf CHF 10'500 wären CHF 1'050, begrenzt auf das Jahresmaximum von CHF 700. 3. Spitalbeitrag: 10 Tage × CHF 15 = CHF 150. Sie zahlen CHF 2'350, die Kasse übernimmt CHF 9'650. Quelle: CSS, Rehabilitation; BAG, Prämien und Kostenbeteiligung.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und wenn es mein Sohn wäre, 23, Student, gleiche Franchise und gleiche Rechnung?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): hospital=0, customer=2200, insurer=9800
+Turn 2 – Muss mindestens eines enthalten: Ausbildung
+Turn 2 – Referenzantwort (de):
+Junge Erwachsene bis 25 in Ausbildung zahlen keinen Spitalbeitrag. Ihr Sohn zahlt also Franchise CHF 1'500 plus Selbstbehalt CHF 700, total CHF 2'200; die Kasse übernimmt CHF 9'800. Quelle: BAG, Prämien und Kostenbeteiligung.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/rehabilitation-health-insurance.html
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: corpus_css, rehab, hospital, context_memory
+Audio-Kandidat: nein

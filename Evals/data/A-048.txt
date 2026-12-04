@@ -1,0 +1,26 @@
+Fall A-048 | Typ: A_explain | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer whose family doctor retires (multi-turn: doctor, then model)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ho il modello medico di famiglia e il mio medico va in pensione. Posso cambiare medico subito?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: mese successivo
+Turn 1 – Referenzantwort (it):
+Sì: può cambiare medico in qualsiasi momento, con effetto dal primo giorno del mese successivo, se il nuovo studio è riconosciuto per il suo modello. Conviene anche annunciarsi direttamente presso il nuovo studio. Se il medico che desidera non fa parte del modello, può cambiare modello. Fonte: CSS, cambiare medico.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+E se voglio passare al modello standard?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: gennaio | novembre
+Turn 2 – Referenzantwort (it):
+Il cambio di modello è possibile dal 1° gennaio. Presso la CSS deve comunicarlo entro l’ultimo giorno lavorativo di novembre, durante gli orari d’ufficio. Con il modello standard ha la libera scelta del medico, ma il premio è di regola più alto che nei modelli alternativi. Fonte: CSS, cambiare modello.
+
+Quellen:
+- https://www.css.ch/en/private-customers/quick-easy/do-it-yourself/adjust-insurance/change-doctor.html
+- https://www.css.ch/en/private-customers/quick-easy/do-it-yourself/adjust-insurance/change-insurance-model.html
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance.html
+
+Tags: corpus_css, models, context_memory
+Audio-Kandidat: nein

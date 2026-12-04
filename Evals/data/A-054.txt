@@ -1,0 +1,17 @@
+Fall A-054 | Typ: A_explain | Sprache: pt (Portuguese (resident)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Daughter of a stroke patient asking about rehab
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Boa tarde. A minha mãe teve um AVC e o médico fala de reabilitação numa clínica. O seguro básico paga?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 4 condições | garantia
+Turn 1 – Referenzantwort (pt):
+Boa tarde, lamento o que aconteceu à sua mãe. O seguro básico paga a reabilitação numa clínica se estiverem reunidas 4 condições: é necessário um internamento, o médico prescreve a reabilitação, a seguradora dá antes uma garantia de cobertura (é o médico que a pede) e a clínica consta da lista hospitalar do cantão. Aplicam-se a franquia, a participação de 10 % e a contribuição hospitalar de CHF 15 por dia. Fonte: CSS, reabilitação; OFSP.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/rehabilitation-health-insurance.html
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: corpus_css, rehab, rare_language
+Audio-Kandidat: nein

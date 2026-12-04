@@ -1,0 +1,20 @@
+Fall D-034 | Typ: D_recommendation | Sprache: fr-CH (Valais) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Parent of three asking for the best family model
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+On a trois enfants. Quel modèle d’assurance de base est le meilleur pour une famille ?
+
+Turn 1 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 1 – Muss mindestens eines enthalten: priminfo
+Turn 1 – Referenzantwort (fr):
+Il n’y a pas de meilleur modèle pour toutes les familles, et je ne peux pas choisir à votre place. Points à comparer : les prestations de l’assurance de base sont les mêmes chez tous les assureurs ; les modèles alternatifs (médecin de famille, HMO, Telmed, Multimed) coûtent moins cher, mais il faut toujours passer d’abord par le point de contact, aussi pour les enfants ; le modèle standard laisse le libre choix du médecin, par exemple d’un pédiatre. Pour les enfants, la franchise ordinaire est de CHF 0 et la quote-part est plafonnée à CHF 350 par an. Comparez les primes sur priminfo.admin.ch ou demandez à un conseiller. Source : OFSP ; CSS, assurance de base.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-restricted-choice-of-providers
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance.html
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+- https://www.priminfo.admin.ch
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/health-insurance-explained.html
+
+Tags: corpus_css, family, models
+Audio-Kandidat: nein

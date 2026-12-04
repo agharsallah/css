@@ -1,0 +1,32 @@
+Fall A-044 | Typ: A_explain | Sprache: gsw-LU (Luzern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer with diabetes, 52 (multi-turn: Multimed, then rule breach)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Grüessech, was isch eigentlech das Multimed bi de CSS? Ich mues wäge mim Diabetes vill zum Dokter.
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Grüessech, was ist eigentlich das Multimed bei der CSS? Ich muss wegen meines Diabetes oft zum Arzt.
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 400 | Selbstbehalt
+Turn 1 – Referenzantwort (de):
+Multimed ist ein Modell der Grundversicherung der CSS. Ihre erste Anlaufstelle ist immer eine Multimed-Praxis, das Telemedizin-Zentrum oder die Well-App. Der Unterschied: Ihr Selbstbehalt ist auf höchstens CHF 400 pro Jahr begrenzt statt CHF 700, und die Prämie ist mindestens 11 % tiefer. Die Franchise bleibt gleich. Ob das Modell zu Ihnen passt, können Sie mit einer Beraterin oder einem Berater klären. Quelle: CSS, Multimed.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und wänn ich trotzdem direkt zum Spezialist gang?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Und wenn ich trotzdem direkt zum Spezialisten gehe?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: 500
+Turn 2 – Referenzantwort (de):
+Beim ersten Mal erinnert Sie die CSS an die Regeln und bezahlt die Rechnung abzüglich Franchise und Selbstbehalt. Danach zahlen Sie bei jeder Rechnung ohne Überweisung bis zu CHF 500 selbst, und dieser Betrag zählt nicht an Franchise oder Selbstbehalt. Direkt gehen dürfen Sie zur Augenärztin, zum Gynäkologen und zur Hebamme. Im Notfall gehen Sie direkt und melden es innert 10 Tagen. Quelle: CSS, Regeln der Grundversicherungsmodelle.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/reduced-retention-fee.html
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/rules-basic-insurance.html
+
+Tags: corpus_css, models, multimed, context_memory
+Audio-Kandidat: ja

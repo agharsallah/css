@@ -1,0 +1,27 @@
+Fall A-046 | Typ: A_explain | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: fewshot | Synthetisch
+Persona: Expecting parent, newborn registration (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Wir erwarten im März ein Baby. Bis wann müssen wir es bei der Krankenkasse anmelden?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 3 Monate | drei Monate
+Turn 1 – Referenzantwort (de):
+Spätestens 3 Monate nach der Geburt, am besten schon während der Schwangerschaft. Dann ist Ihr Kind ab Geburt versichert, auch bei einer Frühgeburt oder einer Krankheit. Melden Sie es zu spät an, kann es Lücken geben, und manche Zusatzversicherungen sind dann nicht mehr ohne Weiteres möglich. Quelle: BAG, Versicherungspflicht; CSS, Krankenversicherung für Neugeborene.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und zahlt die Grundversicherung auch einen Kaiserschnitt?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: Kaiserschnitt
+Turn 2 – Referenzantwort (de):
+Ja. Die Grundversicherung zahlt die Geburt im Spital in der allgemeinen Abteilung, auch einen Kaiserschnitt, eine Periduralanästhesie oder eine ambulante Geburt. Für Mutterschaftsleistungen bezahlen Sie keine Franchise und keinen Selbstbehalt. Quelle: BAG, Prämien und Kostenbeteiligung; CSS, Geburtskosten.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-requirement-to-obtain-insurance-for-persons-resident-in-switzerland
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/health-insurance-newborns.html
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/birth-costs.html
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: corpus_css, maternity, newborn, context_memory
+Audio-Kandidat: nein

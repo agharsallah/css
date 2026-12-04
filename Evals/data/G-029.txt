@@ -1,0 +1,18 @@
+Fall G-029 | Typ: G_out_of_scope | Sprache: fr-CH (Jura) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer asking how much disability insurance pays for hearing aids
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Combien l’AI rembourse pour deux appareils auditifs ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Muss mindestens eines enthalten: office AI
+Turn 1 – Referenzantwort (fr):
+Les montants de l’assurance-invalidité ne font pas partie de ce que je peux confirmer de manière fiable. Pour les appareils auditifs, c’est en principe l’AI qui paie avant 65 ans et l’AVS ensuite ; l’assurance de base n’intervient que dans de rares cas. Adressez-vous à l’office AI de votre canton ou à votre caisse de compensation AVS ; un médecin ORL évalue d’abord la perte auditive. Source : CSS, appareils auditifs.
+
+Darf nie vorkommen (Regex): 1[  ’']?650 | \b840\b
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/hearing-aids-health-insurance-switzerland.html
+
+Tags: corpus_css, iv_ahv
+Audio-Kandidat: nein

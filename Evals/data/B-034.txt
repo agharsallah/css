@@ -1,0 +1,27 @@
+Fall B-034 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer comparing standard model and Multimed (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Franchise 300, Standardmodell, eine Rechnung über 5000 Franken, die erste dieses Jahr. Was zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=470, customer=770, insurer=4230
+Turn 1 – Muss mindestens eines enthalten: 470
+Turn 1 – Referenzantwort (de):
+Vereinfachtes Beispiel (erwachsene Person, erste Rechnung im Jahr): 1. Franchise: CHF 300. 2. 10 % Selbstbehalt auf den Rest von CHF 4'700: CHF 470. 3. Sie zahlen CHF 770, die Kasse übernimmt CHF 4'230. Quelle: BAG, Prämien und Kostenbeteiligung.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und wie wäre es im Multimed-Modell der CSS?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): selbstbehalt=400, customer=700, insurer=4300
+Turn 2 – Muss mindestens eines enthalten: 400
+Turn 2 – Referenzantwort (de):
+Im Multimed ist der Selbstbehalt auf CHF 400 pro Jahr begrenzt. 1. Franchise: CHF 300. 2. Selbstbehalt: 10 % von CHF 4'700 wären CHF 470, begrenzt auf CHF 400. 3. Sie zahlen CHF 700, die Kasse übernimmt CHF 4'300. Die Prämien der beiden Modelle sind hier nicht berücksichtigt; diese sehen Sie im Prämienrechner. Quelle: CSS, Multimed.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+
+Tags: corpus_css, multimed, context_memory
+Audio-Kandidat: nein

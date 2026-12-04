@@ -1,0 +1,32 @@
+Fall C-027 | Typ: C_clarify | Sprache: gsw-LU (Luzern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer after physiotherapy (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bi bi de Physio gsi. Zahlt das d Chasse?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich war bei der Physiotherapie. Zahlt das die Kasse?
+
+Turn 1 – Erwartetes Verhalten: CLARIFY (Ask one targeted question for the missing information, or offer a general example)
+Turn 1 – Muss mindestens eines enthalten: verordnet
+Turn 1 – Referenzantwort (de):
+Das hängt vor allem davon ab, ob Ihnen eine Ärztin oder ein Arzt die Physiotherapie verordnet hat. Und welches Modell haben Sie: Standard, Hausarzt, HMO, Telmed oder Multimed?
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Ja, de Hausarzt het mer es Rezäpt gäh, ich ha s Hausarztmodell.
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Ja, der Hausarzt hat mir ein Rezept gegeben, ich habe das Hausarztmodell.
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: Tarif
+Turn 2 – Referenzantwort (de):
+Dann übernimmt die Grundversicherung die Physiotherapie nach Tarif, abzüglich Ihrer Franchise und des Selbstbehalts von 10 %. Da die Verordnung von Ihrer Hausarztpraxis kommt, ist auch die Regel Ihres Modells erfüllt. Quelle: CSS, Leistungen der Grundversicherung; Standardmodell.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance.html
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/standard-model.html
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/family-doctor-model.html
+
+Tags: corpus_css, physio, context_memory
+Audio-Kandidat: ja

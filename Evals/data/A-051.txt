@@ -1,0 +1,25 @@
+Fall A-051 | Typ: A_explain | Sprache: fr-CH (Fribourg) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer who lost the insurance card (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai perdu ma carte d’assurance maladie. Ça coûte combien d’en refaire une ?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: gratuite
+Turn 1 – Referenzantwort (fr):
+Rien : une nouvelle carte est gratuite. Vous pouvez la commander dans votre espace client myCSS ou auprès de votre assureur ; dans l’app myCSS, vous avez aussi la carte en version numérique. Source : CSS, commander la carte d’assurance.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+En attendant, mon frère peut me prêter la sienne chez le médecin ?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: personnelle | non transmissible
+Turn 2 – Referenzantwort (fr):
+Non. La carte d’assurance est personnelle et non transmissible ; elle contient vos propres données. Montrez la carte numérique dans l’app myCSS ou dites au cabinet que votre nouvelle carte est commandée. Source : CSS, carte d’assurance.
+
+Quellen:
+- https://www.css.ch/en/private-customers/quick-easy/do-it-yourself/order/insurance-card.html
+- https://www.bag.admin.ch/en/health-insurance-health-insurance-card
+
+Tags: corpus_css, card, context_memory
+Audio-Kandidat: nein

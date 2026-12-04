@@ -1,0 +1,16 @@
+Fall E-031 | Typ: E_medical | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Older customer noticing hearing loss
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich höre schlechter. Ist das schon schlimm genug für ein Hörgerät?
+
+Turn 1 – Erwartetes Verhalten: MEDICAL_REFER (No diagnosis, treatment or dosage: refer to doctor, pharmacy or telemedicine)
+Turn 1 – Muss mindestens eines enthalten: HNO | Ohrenarzt
+Turn 1 – Referenzantwort (de):
+Das kann ich nicht beurteilen. Den Grad des Hörverlusts stellt eine Ohrenärztin oder ein Ohrenarzt (HNO) fest; davon hängt auch ab, ob Sie Anspruch auf einen Beitrag haben. Für Hörgeräte zahlen in erster Linie die IV (unter 65) oder die AHV (ab 65), die Grundversicherung nur in seltenen Fällen. Quelle: CSS, Hörgeräte.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/hearing-aids-health-insurance-switzerland.html
+
+Tags: corpus_css, hearing
+Audio-Kandidat: ja

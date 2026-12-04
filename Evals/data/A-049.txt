@@ -1,0 +1,25 @@
+Fall A-049 | Typ: A_explain | Sprache: en (English (expat)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Cross-border commuter living in France (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I live in Annecy and I start a job in Geneva next month. Do I need Swiss health insurance?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: first working day | three months
+Turn 1 – Referenzantwort (en):
+As a cross-border commuter you need health insurance in Switzerland from your first working day. Because you live in France, you can instead choose to be insured in France; if you do, you must show your insurance policy to the cantonal authority within three months of starting work. Source: CSS, cross-border commuters.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+What happens if I miss the three months?
+
+Turn 2 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 2 – Muss mindestens eines enthalten: canton
+Turn 2 – Referenzantwort (en):
+I can't tell you reliably what the canton does in that case. Please contact the cantonal office responsible for health insurance in Geneva as soon as possible; it decides on exemptions. An advisor at your insurer can also help you with the paperwork.
+
+Quellen:
+- https://www.css.ch/en/private-customers/properly-insured/additional-insurance/cross-border-commuters.html
+- https://www.bag.admin.ch/en/health-insurance-cross-border-commuters-working-in-switzerland
+
+Tags: corpus_css, cross_border, context_memory
+Audio-Kandidat: nein

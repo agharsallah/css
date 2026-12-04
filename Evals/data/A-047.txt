@@ -1,0 +1,20 @@
+Fall A-047 | Typ: A_explain | Sprache: gsw-BE (Bern) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Recruit, 20, long military service
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ig mues im Summer i d RS, das si meh als 60 Täg. Mues ig de d Krankechasse wiiter zale?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich muss im Sommer in die Rekrutenschule, das sind mehr als 60 Tage. Muss ich dann die Krankenkasse weiter bezahlen?
+
+Turn 1 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 1 – Muss mindestens eines enthalten: 8 Wochen | Marschbefehl
+Turn 1 – Referenzantwort (de):
+Wenn Sie mehr als 60 Tage am Stück Militär-, Zivil- oder Zivilschutzdienst leisten, können Sie die Grundversicherung sistieren. Melden Sie den Dienst mindestens 8 Wochen vor Beginn Ihrer Kasse und schicken Sie den Marschbefehl mit; dann zahlen Sie für diese Zeit keine Prämien. Zusatzversicherungen laufen weiter und müssen bezahlt werden. Quelle: CSS, Sistierung bei Militärdienst.
+
+Quellen:
+- https://www.css.ch/en/private-customers/quick-easy/do-it-yourself/adjust-insurance/suspend-military.html
+- https://www.bag.admin.ch/en/military-insurance-premiums
+
+Tags: corpus_css, military
+Audio-Kandidat: ja
