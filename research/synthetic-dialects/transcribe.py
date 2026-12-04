@@ -24,16 +24,16 @@ from pathlib import Path
 
 import httpx
 
-from common import (ELEVEN_API, ROOT, RUNS, audio_path, git, load_clips, load_real, need, read_json,
-                    sha256_file, write_json)
+from common import (DATASETS, ELEVEN_API, RUNS, audio_path, dataset_file, git, load_clips, load_real, need,
+                    read_json, sha256_file, write_json)
 
 ENGINES = ("whisper-large-v3", "scribe")
 
 
-def items_for(which: str) -> list[dict]:
+def items_for(which: str, data: str = "questions") -> list[dict]:
     synth = []
-    for c in load_clips():
-        p = audio_path(c["id"])
+    for c in load_clips(data):
+        p = audio_path(c["id"], data)
         if p.exists():
             synth.append({**c, "audio": p, "source": "synthetic"})
     if which == "synthetic":
@@ -85,21 +85,26 @@ def main():
     ap.add_argument("--set", default="synthetic", choices=["synthetic", "real", "all"])
     ap.add_argument("--run", help="existing run folder to add engines to")
     ap.add_argument("--scribe-model", default="scribe_v1")
+    ap.add_argument("--data", choices=DATASETS, help="questions (default) or evals50; an existing run keeps its own")
     ap.add_argument("--real-to-elevenlabs", action="store_true",
                     help="allow sending the real recordings to ElevenLabs (check the speakers' consent first)")
     args = ap.parse_args()
 
-    items = items_for(args.set)
+    run_dir = Path(args.run) if args.run else RUNS / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    mpath = run_dir / "manifest.json"
+    old = read_json(mpath) if mpath.exists() else None
+    data = (old or {}).get("data", "questions") if args.data is None else args.data
+    if old and old.get("data", "questions") != data:
+        sys.exit(f"{run_dir} is a {old.get('data', 'questions')} run; start a new run for {data}.")
+    items = items_for(args.set, data)
     if not items:
         sys.exit("No clips. Run generate.py first (or use --set real).")
-    run_dir = Path(args.run) if args.run else RUNS / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     (run_dir / "raw").mkdir(parents=True, exist_ok=True)
 
-    mpath = run_dir / "manifest.json"
-    manifest = read_json(mpath) if mpath.exists() else {
+    manifest = old or {
         "run_id": run_dir.name, "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "git": {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain", "--", "."))},
-        "set": args.set, "dataset_sha256": sha256_file(ROOT / "dataset.json"),
+        "set": args.set, "data": data, "dataset_sha256": sha256_file(dataset_file(data)),
         "audio": {i["id"]: sha256_file(i["audio"]) for i in items}, "engines": {},
     }
     for engine in args.engine:

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import httpx
 
-from common import need, read_json, write_json
+from common import load_clips, load_real, need, read_json, write_json
 
 GLOSSARY = [
     "Franchise", "Selbstbehalt", "Prämie", "Grundversicherung", "Zusatzversicherung", "Arztrechnung",
@@ -43,8 +43,10 @@ SYSTEM = {
 }
 
 
-def lang_of(item_id: str) -> str:
-    return "fr" if ("romandie" in item_id or "french" in item_id) else "de"
+def languages(run_dir: Path) -> dict:
+    mpath = run_dir / "manifest.json"
+    data = read_json(mpath).get("data", "questions") if mpath.exists() else "questions"
+    return {c["id"]: c["lang"] for c in load_clips(data)} | {r["id"]: r["lang"] for r in load_real()}
 
 
 def main():
@@ -57,6 +59,7 @@ def main():
     run_dir = Path(args.run)
     base = need("LLM_BASE_URL").rstrip("/")
     client = httpx.Client(headers={"Authorization": f"Bearer {need('LLM_API_KEY')}"}, timeout=120)
+    lang = languages(run_dir)
     files = [f for f in sorted((run_dir / "raw").glob("*.json")) if "+llm" not in f.stem]
     if args.engine:
         files = [f for f in files if f.stem in args.engine]
@@ -69,9 +72,12 @@ def main():
         print(f"\n=== {f.stem} -> {out.name}")
         rows = {}
         for cid, row in res["clips"].items():
+            if lang.get(cid) not in SYSTEM:  # Italian and English have no prompt yet: keep them as they are
+                rows[cid] = row
+                continue
             r = client.post(f"{base}/chat/completions", json={
                 "model": args.model, "temperature": 0,
-                "messages": [{"role": "system", "content": SYSTEM[lang_of(cid)]},
+                "messages": [{"role": "system", "content": SYSTEM[lang[cid]]},
                              {"role": "user", "content": row["text"]}],
             })
             r.raise_for_status()
