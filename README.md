@@ -72,8 +72,11 @@ flowchart LR
 
   subgraph OUT["🔊 Output"]
     direction TB
-    SCREEN["Screen text<br/>+ numbered sources"]
+    RESP(["Response<br/>display text + speech text"])
+    SCREEN["🖥️ Screen<br/>text + numbered sources"]
     TTS["<b>tts-api</b> :8000<br/>speech in the dialect"]
+    RESP --> SCREEN
+    RESP --> TTS
   end
 
   V --> STT --> CONF
@@ -85,10 +88,8 @@ flowchart LR
   AE <--> LLM
   GR <-.-> LLM
   PF <-.-> LLM
-  AE --> SCREEN
-  AE --> TTS
-  SAFE --> SCREEN
-  SAFE --> TTS
+  AE --> RESP
+  SAFE --> RESP
 ```
 
 ### One question, step by step
@@ -131,27 +132,24 @@ sequenceDiagram
 The answer-engine never lets the model invent a fact or a number. Each step is either code or a small, checked model call:
 
 ```mermaid
-flowchart TD
-  IN["masked text · locale · session · verdict"] --> G{"verdict PASS?"}
-  G -- no --> TPL["Localized template<br/>(reviewed text, 4 languages)"]
-  G -- yes --> U["Understand · 8B<br/>question, behaviour, slots, search queries"]
-  U --> CALC{"CALCULATE with<br/>bill + franchise?"}
-  CALC -- yes --> PY["🧮 Python calculator"]
-  CALC -- "missing data" --> CL["CLARIFY"]
-  CALC -- other --> RET
-  PY --> RET["Retrieve · knowledge-api<br/>(always, in code)"]
+flowchart LR
+  IN(["masked text<br/>locale · session<br/>verdict"]) --> G{"PASS?"}
+  G -- no --> TPL["📝 Localized template<br/>reviewed text, 4 languages"]
+  G -- yes --> U["Understand · 8B<br/>behaviour, slots,<br/>search queries"]
+  U -- "CALCULATE" --> PY["🧮 Python<br/>calculator"]
+  U -- "data missing" --> CL["❓ CLARIFY"]
+  U -- other --> RET
+  PY --> RET["🔎 Retrieve<br/>knowledge-api<br/>always, in code"]
   CL --> RET
-  RET --> COMP["Compose · 70B<br/>sources [1]..[n] as data"]
-  COMP --> CHK{"Checks in code<br/>schema · citations · numbers ·<br/>forbidden · parity · length"}
-  CHK -- fail --> REP["Repair once"] --> CHK2{"checks"}
-  CHK2 -- "still failing" --> FC["🚪 Fail closed:<br/>advisor handover"]
-  CHK -- pass --> DIA{"Swiss German<br/>locale?"}
-  CHK2 -- pass --> DIA
-  DIA -- yes --> DR["Render dialect · 70B<br/>verify numbers, terms, negations"]
-  DIA -- no --> OUT
-  DR -- "verified" --> OUT["✅ display text + speech text<br/>citations · numbers · next step"]
-  DR -- "mismatch twice" --> STD["speak Standard German"] --> OUT
+  RET --> COMP["✍️ Compose · 70B<br/>sources [1]..[n]<br/>as data"]
+  COMP --> CHK{"Checks in code<br/>citations · numbers ·<br/>forbidden · length"}
+  CHK -- "fail → repair once" --> COMP
+  CHK -- "still failing" --> FC["🚪 Fail closed<br/>advisor handover"]
+  CHK -- pass --> DR["🗣️ Dialect · 70B<br/>only for gsw-*,<br/>numbers re-verified"]
+  DR --> OUT(["✅ display + speech text<br/>citations · next step"])
 ```
+
+If the dialect version changes a number, a term or a negation twice, the bot speaks Standard German instead: a wrong CHF amount in perfect dialect is worse than correct Hochdeutsch.
 
 ### The knowledge base
 
