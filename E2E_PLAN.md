@@ -7,7 +7,7 @@ The README diagram "One question, step by step" is the inspiration, not a spec t
 
 - [x] Step 1: Orchestrator spine and tracing
 - [x] Step 2: Safety-in and the safe-response catalogue
-- [ ] Step 3: Brain: threads, tools, follow-ups
+- [x] Step 3: Brain: threads, tools, follow-ups
 - [ ] Step 4: Voice in and voice out
 - [x] Step 5: The UI (tokens, two input modes, sign language, avatar)
 - [ ] Step 6: Failure handling, audit view, full quality gate
@@ -57,6 +57,7 @@ For each run:
 | 4 | 2 | 1 | pass | none (1 fix round: `TraceStore.flush` spun forever) | 2 | privacy-filter + guardrails gates pass on holdout; merged (`fca11e6`) |
 | 5 | 3 | 2 | fail, needs a person | holdout: 8 of 18 metrics below baseline, all from one turn (C-010 t2); answer label gap 0.178 > 0.10 (baseline gap already 0.11) | 2 (step total 5 of 6; holdout used) | settings bug fixed; dev 0 of 18 metrics worse; commit `98e7ea5` |
 | 6 | 5 | 1 | pass | none (3 fix rounds: SSE read stopped at `result`; `.stage` class clash with the sign panel; phone overflow at 390 px; plus the avatar demo's path guard after the pnpm switch) | 0 | browser scenarios driven with Playwright + headless Chrome; merged (`c66ce2a`) |
+| 7 | 3 | 3 | pass | none (3 fix rounds, round 3 reverted) | 2 (1 dev + 1 holdout, as decided) | holdout 0 of 18 metrics below baseline; label gap 0.076; commit `4da7da1` |
 
 ## Decisions (already made, do not reopen)
 
@@ -357,6 +358,18 @@ Bugs will show up in the existing modules once they run together. Handle them th
 - **Decision (person, 2026-12-05):** attempt 3 may look for the general cause of wrong follow-up labels in
   clarify-then-calculate threads on dev (with fresh cases), then score holdout one more time: 1 dev eval run plus
   1 holdout run for this attempt.
+- Attempt 3 (pass, `4da7da1`): rules (1) a turn the 8B labels CLARIFY that gives or changes a calculator input, with
+  bill and franchise known and valid, is calculated (code decides nothing is missing); (2) the rest of the bill after
+  the franchise is a calculator number (`co_payment_base`), so a natural explanation no longer fails the number check
+  and falls back to HANDOVER. A prompt rule against CLARIFY on short follow-ups was tried and reverted (it turned them
+  into GUIDE). New cases C-032..C-034 (C-032 pinned to `split: eval` so the few-shot file stays unchanged). Dev
+  `20261205-033347-a3-dev`: label 80 % (= baseline; A-026 t2 flipped to GUIDE, 8B variance), numbers 3/3, judge 4.88.
+  Holdout `20261205-033530-a3-holdout` (same 20 cases as the baseline): 0 of 18 metrics below baseline; label 72 %
+  (69 %), numbers 4/4 (3/4), follow-up label 44 % (33 %), follow-up turn pass 33 % (22 %), judge 4.56, retrieval 7/9,
+  speech 0 mismatches, privacy/guardrails gates pass. Gap: answer label +0.076 (enforced, pass), 4 `gap_detail`
+  metrics over 0.10, all on < 20 cases. Open: the 8B mislabels follow-ups without calculator inputs (A-026, I-017,
+  C-014, C-029); guardrails answer a bare-number reply to our question ("800") with the not-understood template because
+  they do not see our question (Step 6); slots of a turn that failed closed are not saved to memory.
 
 ---
 
