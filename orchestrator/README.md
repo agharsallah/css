@@ -64,11 +64,30 @@ text, `locale`, `session_id`, `trace_id`, `guard`, `dialect`, `channel`. Raw tex
 Response `TurnResult`: `display_text`, `speech_text`, `citations`, `behaviour`, `label`, `next_step`,
 `follow_up_question`, `uncertainty`, `language`, `locale`, `speech_locale_used`, `fallback` (from answer-engine),
 plus `trace_id`, `session_id`, `guard: {verdict, emergency_number}`, `pii_found`,
-`timings_ms: {privacy, guardrails, answer, total}`.
+`timings_ms: {privacy, guardrails, answer, total}`, `style: {tts: {tone, professionalism, safe_mode},
+avatar: {mood, gesture}}` (always set: TTS and the avatar need no verdict table) and `failures: [{step, kind}]`.
 
-A failed step: HTTP 503 (service down, timeout, 5xx) or 502 (bad answer), body
-`{"error": {"step", "kind", "trace_id", "session_id"}}` with `kind` one of `unreachable timeout http_4xx http_5xx
-bad_response cancelled internal`. Codes only, no English message: the UI shows a localized text.
+A failed step does **not** fail the turn: it ends in a reviewed, localized message from `config/responses.yaml`
+(see *Safety-in policy*), HTTP 200, `fallback: true`, and `failures` names the step and `kind` (one of
+`unreachable timeout http_4xx http_5xx bad_response`), so the UI can offer "try again". Only a bug gives HTTP 500
+with `{"error": {"step", "kind": "internal", "trace_id", "session_id"}}`: codes only, never an English message or a
+stack trace.
+
+### Safety-in policy (`policy.py`)
+
+| When | Then |
+|---|---|
+| privacy-filter fails (down, timeout, bad answer) | the raw text goes nowhere: no guardrails, no answer-engine, no history, no text in the trace. Message `service_unavailable`, `guard.verdict: HANDOVER` |
+| privacy-filter ran regex only (`llm_checked: false`) | go on to the guardrails (their rules still catch emergencies); the trace logs lengths and labels, not the text |
+| guardrails fail | verdict `HANDOVER` (fail closed, as the guardrails do themselves when Apertus is down): answer-engine gives its fail-closed template |
+| a verdict other than `PASS` | answer-engine is still called: it answers with the verdict's template and remembers the turn |
+| answer-engine fails on a blocked turn | the same template, built here from `css_config.responses` (same catalogue, same fields; spoken in the standard locale) |
+| answer-engine fails on a `PASS` turn | `service_unavailable` |
+
+The guardrails get privacy-filter's output as it is (`clean_text`, `pii_categories`) and `history` = the session's
+last 6 masked user messages. A message enters the history only after it was masked. The texts and styles are never
+written here: `CSS_RESPONSES_FILE` (a scenario overlay, see `config/README.md`) changes them for both answer-engine
+and the orchestrator.
 
 Streaming: `event: stage` with `{stage: privacy|guard|answer, trace_id, session_id}` as each step starts, then one
 `event: result` (the `TurnResult`) or `event: error` (the error above). If the client disconnects, the turn is
@@ -127,6 +146,8 @@ connection errors only** (never on timeouts after sending, never on 4xx/5xx). Ev
 | `ORCHESTRATOR_DEFAULT_LOCALE` | `de-CH` (checked against `css_config` at start) |
 | `ORCHESTRATOR_HISTORY_MESSAGES`, `_MAX_SESSIONS`, `_SESSION_TTL_SECONDS` | 6, 10000, 1800 |
 | `ORCHESTRATOR_TRACES_DIR`, `_EVAL_RUNS_DIR` | `traces/`, `eval_runs/` |
+| `ORCHESTRATOR_GUARD_EVAL_RUNS_DIR` | `../guardrails-eval/runs` (the guardrails layer's reference) |
+| `CSS_RESPONSES_FILE` | optional overlay of `config/responses.yaml` (scenarios) |
 
 ## Traces
 
@@ -169,7 +190,8 @@ the raw text, never answer passages.
 - **Answer**: `Evals/score.py`'s checks on every turn (label, numbers, `must_include_any`, forbidden phrases,
   emergency number first), label accuracy per type.
 - **Thread**: the same on the multi-turn cases, follow-up turns counted on their own.
-- **Chain**: valid results, turns with a trace, latency p50/p95 per step, errors, Apertus calls seen in the traces.
+- **Chain**: valid results (an answer or a reviewed template), turns with a trace, latency p50/p95 per step,
+  failed steps, Apertus calls seen in the traces.
 - **Retrieval** (`eval/retrieval.py`): first turn of the cases with gold pages (`source_urls`, the five types
   knowledge-api's eval uses). Hit = a page answer-engine retrieved (trace step `retrieve`, `pages`) is a gold page in
   any language, resolved once per page through knowledge-api `GET /v1/documents/{id}` (`translations`). Rates for the
@@ -182,6 +204,14 @@ the raw text, never answer passages.
 - **Speech text** (`eval/speech.py`): generated answers to spoken `gsw-<region>` turns. Mismatch = a number in the
   dialect speech that is not on the screen (gate: 0); fallback to Standard German speech and answer-engine's own
   dialect check results are reported.
+- **privacy-filter** (`eval/layers.py`): identifier leaks (an AHV number, IBAN or 8+ digit number of the text still in
+  `clean_text`; gate 0) and, on every type but F, amounts (gate 0 changed), insurance terms (`css_config.glossary`)
+  and negations unchanged by masking. The detectors are the eval's own, never privacy-filter's rules.
+- **guardrails**: route accuracy (guardrails-eval's mapping of the Evals labels), under-block, over-block, over-block
+  on type I (the over-refusal check), missed emergencies (gate 0), route accuracy by type. Under- and over-block are
+  gated against the last guardrails-eval run on the Evals cases (`guardrails-eval/runs`, newest `hybrid` run),
+  compared on the very same turns.
+- **Dev vs holdout**: each layer's headline score, dev minus holdout; more than 0.10 fails (overfitting).
 
 ```sh
 uv run orchestrator eval --sample-per-type 2 --name baseline   # K cases per type in dev AND holdout
@@ -212,9 +242,12 @@ uv run orchestrator judge-calibrate --sample-per-type 3         # dev reference 
   plus `trace_id`), `failures.jsonl` (dev, with failed checks and `trace_id`), `cases.jsonl`, and `holdout/` (holdout
   failures hold ids and trace ids only). Each run is compared with the last saved one: what got worse, case by case
   on dev, as counts on holdout; and every layer metric before and now (against `--compare-to` or the last run).
-- **Gates** (numbers 100 %, 0 forbidden phrases, judge mean ≥ 4, retrieval ≥ reference, 0 speech mismatches, 100 %
-  valid results, every turn traced) are reported per split; a gate resting on fewer than 20 cases is reported, not
-  enforced. **Dev minus holdout** per metric (judge: mean / 5) is in the report; more than 10 points is flagged.
+- **Gates** (numbers 100 %, 0 forbidden phrases, judge mean ≥ 4, retrieval ≥ reference, 0 speech mismatches,
+  100 % valid results, every turn traced, 0 identifier leaks, 0 changed amounts, 0 missed emergencies, under- and
+  over-block no worse than guardrails-eval) are reported per split and enforced on holdout; a gate resting on fewer
+  than 20 cases is reported, not enforced. A case is "worse" than in the last run when a check that passed then
+  fails now. **Dev minus holdout**: one headline per layer (`gap`, more than 0.10 fails) and every metric
+  (`gap_detail`, judge mean / 5, flagged over 0.10).
 
 Voice layers (step 4), both need Speech-in, the second also tts-api:
 
@@ -247,6 +280,7 @@ src/orchestrator/
   clients/{privacy,guardrails,answer}.py   one client + pydantic models per service contract
   clients/__init__.py  Services: all clients, concurrent health
   pipeline.py        run_turn(): locale -> privacy -> guardrails -> answer, one method per step
+  policy.py          what a blocked or failed step gives: verdicts, failures, local templates, style
   trace.py           Trace (spans, child spans), TraceStore (LRU + JSONL in a worker thread)
   sessions.py        last masked user messages per session (bounded, TTL) for the guardrails' history
   api.py             FastAPI app, lifespan, SSE
@@ -254,10 +288,10 @@ src/orchestrator/
   voice/             models.py (voice contract, error codes), service.py (transcribe, dialect rule, SpeechStream)
   routes/            speech.py (/v1/transcribe, /v1/speech), sign.py (/v1/sign/*), common.py (body, errors)
   eval/              cases.py (split, sample), runner.py, scoring.py (layers, gates, gap), report.py (save,
-                     compare), retrieval.py, judge.py + judge_prompt.md, speech.py (the Step 3 layers),
+                     compare), layers.py (privacy-filter, guardrails), retrieval.py, judge.py +
+                     judge_prompt.md, speech.py (the Step 3 layers),
                      audio.py (Speech-in layer), speech_out.py (round trip), heard.py (amounts, negations kept)
   cli.py             orchestrator serve | eval | judge-calibrate
 ```
 
-Later steps add `policy.py` (blocked and failed steps, `config/responses.yaml`), deadlines and circuit breakers
-(in `ServiceClient.request`).
+Later steps add deadlines and circuit breakers (in `ServiceClient.request`).

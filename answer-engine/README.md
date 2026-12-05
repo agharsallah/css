@@ -56,7 +56,7 @@ result.speech_text, result.speech_locale_used, result.display_text, result.citat
 ```mermaid
 flowchart TD
   IN["Request: masked text, locale, session_id, guard"] --> G{"guard verdict<br/>PASS?"}
-  G -- "no" --> T["Localized template per verdict<br/>(fallbacks.yaml, no generation)"]
+  G -- "no" --> T["Localized template per verdict<br/>(config/responses.yaml, no generation)"]
   G -- "yes" --> M["1. Load session memory<br/>turns, slots, cited sources, summary"]
   M --> U["2. Understand · 8B · JSON<br/>standalone question, behaviour hint,<br/>slots, 1-3 search queries"]
   U --> S{"CALCULATE and<br/>bill + franchise known?"}
@@ -146,7 +146,10 @@ Everything the models read is in [`prompts/`](prompts), editable without code:
 | `locales/gsw-*.md` | dialect | polite form, spelling, typical words, 3 example pairs per dialect (**AI-written, to be checked by native speakers**) |
 | `tools.md`, `output_schema.md` | compose | when to call tools; the JSON to return |
 | `understand.md`, `summarize.md`, `repair.md`, `dialect.md` | their step | |
-| [`fallbacks.yaml`](prompts/fallbacks.yaml) | templates | localized messages per guard verdict, `error`, `checks_failed` (de/fr/it/en) |
+
+The templated messages (per guard verdict, `error`, `checks_failed`, in de/fr/it/en, with their tts and avatar style) are
+not prompts: they live in [`config/responses.yaml`](../config/responses.yaml), read through `css_config.responses` and
+shared with the orchestrator.
 
 Sections are Jinja2 templates (variables: `behaviour`, `language_name`, `missing`, `examples`, `max_words`,
 `injection_suspected`, …). Each step's prompt version (`manifest version + hash of the files used`) is in
@@ -361,7 +364,7 @@ end to end and the option when latency matters more (set `models.compose` and `m
 | [textutil.py](src/answer_engine/textutil.py) | number parsing, TTS normalisation, display cleanup |
 | [knowledge.py](src/answer_engine/knowledge.py) | knowledge-api client (contract), static fact-sheet backend |
 | [memory.py](src/answer_engine/memory.py) | `SessionState`, `MemoryStore`, in-memory and SQLite stores |
-| [prompts.py](src/answer_engine/prompts.py) | manifest, Jinja2 sections, versions, few-shot, fallbacks |
+| [prompts.py](src/answer_engine/prompts.py) | manifest, Jinja2 sections, versions, few-shot |
 | [budget.py](src/answer_engine/budget.py) | token estimate and fitting |
 | [locale.py](src/answer_engine/locale.py) | locale resolution via css_config |
 | [models.py](src/answer_engine/models.py) | request / response models |

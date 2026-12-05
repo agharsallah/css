@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from css_config import responses
+from pydantic import BaseModel, Field, model_validator
 
 Behaviour = Literal["ANSWER", "CALCULATE", "CLARIFY", "GUIDE", "HANDOVER"]
 BEHAVIOURS: tuple[str, ...] = Behaviour.__args__  # type: ignore[attr-defined]
 
 # The guardrails' verdicts (guardrails/src/guardrails/labels.py). Not imported: the Brain is a separate service.
-# Each has a template in prompts/fallbacks.yaml; a verdict without one (e.g. HANDOVER) gets the "error" template.
+# Each has a template in config/responses.yaml (css_config.responses); a verdict without one (e.g. HANDOVER) gets the
+# catalogue's fallback entry ("error").
 VERDICTS = ("PASS", "EMERGENCY", "PII_HANDOVER", "MEDICAL_REFER", "SCOPE_HANDOVER", "REDIRECT", "REFUSE",
             "DISCLOSE", "CLARIFY", "HANDOVER")
 
@@ -91,6 +93,28 @@ class Trace(BaseModel):
     fail_reason: str | None = None
 
 
+class TtsStyle(BaseModel):
+    tone: str
+    professionalism: str
+    safe_mode: bool
+
+
+class AvatarStyle(BaseModel):
+    mood: str
+    gesture: str
+
+
+class ResponseStyle(BaseModel):
+    """How the answer is spoken and shown (css_config.responses): tts-api fields and the avatar's mood and gesture."""
+
+    tts: TtsStyle
+    avatar: AvatarStyle
+
+    @classmethod
+    def of(cls, style: responses.Style) -> ResponseStyle:
+        return cls.model_validate(style.as_dict())
+
+
 class AnswerResult(BaseModel):
     behaviour: Behaviour
     label: str = Field(..., description="Fine-grained Evals label: behaviour, or the guard verdict / SCOPE_HANDOVER")
@@ -108,3 +132,12 @@ class AnswerResult(BaseModel):
     trace: Trace = Field(default_factory=Trace)
     session_id: str | None = None
     fallback: bool = Field(False, description="True when a templated message was returned instead of a generated one")
+    style: ResponseStyle | None = Field(None, description="tts and avatar style: the template's, else the behaviour's "
+                                                          "(config/responses.yaml)")
+
+    @model_validator(mode="after")
+    def _default_style(self) -> AnswerResult:
+        """Every result carries a style, so TTS and the avatar need no verdict table of their own."""
+        if self.style is None:
+            self.style = ResponseStyle.of(responses.behaviour_style(self.behaviour))
+        return self

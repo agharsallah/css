@@ -24,7 +24,6 @@ from typing import Any
 import httpx
 
 from ..clients import Services
-from ..pipeline import Pipeline
 from ..sessions import SessionHistory
 from ..settings import ROOT, Settings
 from ..trace import TraceStore
@@ -35,8 +34,9 @@ from . import retrieval, speech
 from . import speech_out as speech_out_layer
 from .cases import counts, load_cases, select
 from .heard import Checker
+from .layers import load_guard_reference
 from .report import compare, compare_metrics, previous_run, save_run, write_jsonl
-from .runner import CALLS_PER_TURN_MAX, CALLS_PER_TURN_TYPICAL, run_cases
+from .runner import CALLS_PER_TURN_MAX, CALLS_PER_TURN_TYPICAL, RecordingPipeline, run_cases
 from .scoring import load_check_turn, score_run
 
 DEFAULT_DATA = ROOT.parent / "Evals" / "eval.jsonl"
@@ -114,7 +114,7 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
 
     services = Services.open(settings, transports)
     store = TraceStore(settings.traces_dir, settings.trace_cache_size)
-    pipeline = Pipeline(services, store, SessionHistory(settings.history_messages, settings.max_sessions,
+    pipeline = RecordingPipeline(services, store, SessionHistory(settings.history_messages, settings.max_sessions,
                                                         settings.session_ttl_seconds), settings)
     voice = VoiceService(services, store, settings, pipeline)
     clip_outcomes: list[audio_layer.ClipOutcome] = []
@@ -142,7 +142,8 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
     calibrated = bool(layers["judge"]["ran"] and calibration and calibration["frozen"] and calibration["passed"])
     layers["judge"]["calibration"] = calibration
     reference = retrieval.reference(KNOWLEDGE_RESULTS)
-    scores, scored = score_run(outcomes, check_turn, retrieval_reference=reference, judge_calibrated=calibrated)
+    scores, scored = score_run(outcomes, check_turn, retrieval_reference=reference, judge_calibrated=calibrated,
+                               guard_reference=load_guard_reference(settings.guard_eval_runs_dir))
     if clips is not None:
         audio_layer.add_scores(scores, clip_outcomes)
     if speech_out_k:

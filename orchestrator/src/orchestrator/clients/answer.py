@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from css_config import responses
 from pydantic import BaseModel, ConfigDict, Field
 
 from .base import ServiceClient, StepError
@@ -87,6 +88,28 @@ class AnswerTrace(BaseModel):
     fail_reason: str | None = None
 
 
+class TtsStyle(BaseModel):
+    tone: str
+    professionalism: str
+    safe_mode: bool
+
+
+class AvatarStyle(BaseModel):
+    mood: str
+    gesture: str
+
+
+class ResponseStyle(BaseModel):
+    """How an answer is spoken and shown (css_config.responses): tts-api fields, the avatar's mood and gesture."""
+
+    tts: TtsStyle
+    avatar: AvatarStyle
+
+    @classmethod
+    def of(cls, style: responses.Style) -> ResponseStyle:
+        return cls.model_validate(style.as_dict())
+
+
 class AnswerResult(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -106,6 +129,7 @@ class AnswerResult(BaseModel):
     trace: AnswerTrace = AnswerTrace()
     session_id: str | None = None
     fallback: bool = False
+    style: ResponseStyle | None = None  # optional: an answer-engine without it gets the behaviour's style (policy)
 
 
 class AnswerClient(ServiceClient):

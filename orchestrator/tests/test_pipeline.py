@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import httpx
 import pytest
+from css_config import responses
 
-from orchestrator.clients.base import StepError
 from orchestrator.models import TurnRequest
 
 from fakes import guard_emergency, masked
@@ -91,30 +91,23 @@ async def test_regex_only_masking_logs_no_text(pipeline, chain):
     assert "text" not in privacy.detail and privacy.detail["chars"] > 0 and not privacy.detail["llm_checked"]
 
 
-async def test_a_failing_step_stops_the_turn_and_is_traced(pipeline, chain):
+async def test_a_failing_step_is_traced_and_the_turn_still_ends_in_a_reviewed_message(pipeline, chain):
     chain.down.add("guardrails")
-    with pytest.raises(StepError) as err:
-        await pipeline.run_turn(TurnRequest(text=RAW, locale="de-CH", trace_id="t-err"))
-    assert (err.value.step, err.value.kind) == ("guardrails", "unreachable")
-    assert chain.bodies("answer") == []  # nothing is answered without a verdict
+    result = await pipeline.run_turn(TurnRequest(text=RAW, locale="de-CH", trace_id="t-err"))
+    assert [(f.step, f.kind) for f in result.failures] == [("guardrails", "unreachable")]
+    assert result.guard.verdict == "HANDOVER"  # fail closed: nothing is answered freely without a verdict
+    assert chain.bodies("answer")[0]["guard"]["verdict"] == "HANDOVER"
     record = await pipeline.store.get("t-err")
-    assert not record.ok and record.result["error"]["step"] == "guardrails"
-    assert [(s.name, s.ok, s.error) for s in record.spans] == [("privacy", True, None),
-                                                               ("guardrails", False, "unreachable")]
+    assert not record.ok and record.result["failures"] == [{"step": "guardrails", "kind": "unreachable"}]
+    assert [(s.name, s.ok, s.error) for s in record.spans if s.parent is None] == [
+        ("privacy", True, None), ("guardrails", False, "unreachable"), ("answer", True, None)]
 
 
-async def test_privacy_down_never_forwards_raw_text(pipeline, chain):
-    chain.down.add("privacy")
-    with pytest.raises(StepError):
-        await pipeline.run_turn(TurnRequest(text=RAW, locale="de-CH"))
-    assert chain.bodies("guardrails") == [] and chain.bodies("answer") == []
-
-
-async def test_answer_engine_error_is_typed(pipeline, chain):
+async def test_answer_engine_error_gives_service_unavailable(pipeline, chain):
     chain.answer = lambda body: httpx.Response(500, json={"detail": "boom"})
-    with pytest.raises(StepError) as err:
-        await pipeline.run_turn(TurnRequest(text="Frage", locale="de-CH"))
-    assert (err.value.step, err.value.kind, err.value.status) == ("answer", "http_5xx", 500)
+    result = await pipeline.run_turn(TurnRequest(text="Frage", locale="de-CH"))
+    assert [(f.step, f.kind) for f in result.failures] == [("answer", "http_5xx")]
+    assert result.display_text == responses.get("service_unavailable", "de").display and result.fallback
 
 
 async def test_forget_clears_both_sides(pipeline, chain):

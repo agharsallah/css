@@ -2,8 +2,9 @@
 
 import httpx
 from conftest import FakeGateway, FakeKnowledge, completion, composed, tool_call, understood
+from css_config import responses
 
-from answer_engine.models import AnswerRequest, GuardInfo
+from answer_engine.models import AnswerRequest, GuardInfo, ResponseStyle
 
 CALC_DISPLAY = ("Sie zahlen CHF 370, die Krankenkasse übernimmt CHF 630 [1]. Zuerst die Franchise von CHF 300, "
                 "dann 10 % Selbstbehalt auf CHF 700, also CHF 70 [1].")
@@ -177,6 +178,19 @@ def test_every_verdict_has_a_localized_template(make_engine):
 def test_unknown_verdict_fails_closed(make_engine):
     result = ask(make_engine(FakeGateway()), guard=GuardInfo(verdict="HANDOVER"))
     assert result.fallback and result.behaviour == "HANDOVER" and "Berater" in result.display_text
+
+
+def test_a_template_carries_its_style_from_the_catalogue(make_engine):
+    result = ask(make_engine(FakeGateway()), guard=GuardInfo(verdict="EMERGENCY", emergency_number="144"))
+    assert result.style.tts.tone == "serious" and result.style.tts.safe_mode
+    assert (result.style.avatar.mood, result.style.avatar.gesture) == ("neutral", "handup")
+    assert result.display_text == responses.get("EMERGENCY", "de").display  # the catalogue text, unchanged
+
+
+def test_a_generated_answer_carries_the_style_of_its_behaviour(make_engine):
+    gw = FakeGateway(understand=understood(), compose=composed("Die Franchise ist CHF 300 [1].", "300 Franken."))
+    result = ask(make_engine(gw))
+    assert not result.fallback and result.style == ResponseStyle.of(responses.behaviour_style(result.behaviour))
 
 
 def test_injection_suspected_adds_the_caution_policy(make_engine):

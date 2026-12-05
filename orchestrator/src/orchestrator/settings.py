@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     traces_dir: Path = ROOT / "traces"
     trace_cache_size: int = Field(1000, ge=0, description="recent traces kept in memory for GET /v1/traces/{id}")
     eval_runs_dir: Path = ROOT / "eval_runs"
+    guard_eval_runs_dir: Path = Field(ROOT.parent / "guardrails-eval" / "runs",
+                                      description="the guardrails layer's reference: the last guardrails-eval run")
 
     @field_validator("default_locale")
     @classmethod
@@ -71,7 +73,7 @@ class Settings(BaseSettings):
             raise ValueError(f"default_locale {value!r} is not a css_config locale")
         return code
 
-    @field_validator("traces_dir", "eval_runs_dir")
+    @field_validator("traces_dir", "eval_runs_dir", "guard_eval_runs_dir")
     @classmethod
     def _relative_to_module(cls, value: Path) -> Path:
         return value if value.is_absolute() else ROOT / value

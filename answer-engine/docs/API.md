@@ -42,6 +42,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `trace` | `{trace_id, steps: [{name, ms, model, ok, usage, detail, start_ms, parent}], tool_calls, retrieved_ids, prompt_versions, usage, total_ms, fail_reason}`. No user text, no passage text. `start_ms`: offset from the start of the request. Each tool call of the compose model is a step `tool.<name>` with `parent: "compose"`, `ok`, `detail.result_chars` and counts (`pages`: the content ids found, `sources_added`, `calculations`, `error`, `failures`). `retrieve.detail.pages`: the content ids of the prefetched passages, best first |
 | `session_id` | echoed |
 | `fallback` | true when the text is a template (guard verdict, error, checks failed twice) |
+| `style` | `{tts: {tone, professionalism, safe_mode}, avatar: {mood, gesture}}`: how to speak and show the answer. A template's own style, else the style of the `behaviour` (both in `config/responses.yaml`). Always set |
 
 ### Example 1: calculation in Basel German
 
@@ -98,7 +99,8 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
 {"text": "…", "locale": "gsw-BE", "guard": {"verdict": "EMERGENCY", "emergency_number": "144"}}
 ```
 → `behaviour: HANDOVER`, `label: EMERGENCY`, `display_text: "Bitte rufen Sie sofort die Notrufnummer 144 an. …"`,
-`speech_locale_used: de-CH` (safety messages are never spoken in dialect), `next_step: {type: emergency}`, `fallback: true`.
+`speech_locale_used: de-CH` (safety messages are never spoken in dialect), `next_step: {type: emergency}`, `fallback: true`,
+`style: {tts: {tone: serious, professionalism: professional, safe_mode: true}, avatar: {mood: neutral, gesture: handup}}`.
 
 ### Errors
 
