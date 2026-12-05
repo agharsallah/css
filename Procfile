@@ -52,3 +52,8 @@ guard_eval: cd guardrails-eval && exec uv run guard-eval dashboard --no-browser
 #@ health http://localhost:5173/
 #@ open http://localhost:5173/ sign-language app
 sign_web: cd sign-language/frontend && exec pnpm dev --port 5173 --strictPort
+
+#@ health http://127.0.0.1:8095/healthz
+#@ open https://corpus.ionloft.com/ corpus scraping dashboard
+#@ open http://127.0.0.1:8095/dashboard qdrant dashboard (key filled)
+qdrant_ui: exec python3 scripts/qdrant_ui.py

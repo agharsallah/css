@@ -72,7 +72,7 @@ locales.dialect_codes()              # Swiss German regions
 ```bash
 make up            # whole system: doctor, every process (Procfile), status table, dashboards in the browser (NO_OPEN=1)
 make down          # stop what make up / make dev started (pids in .run/), nothing else
-make open          # open the dashboards again: app, trace view, devdash, API docs, guardrails-eval, sign app
+make open          # open the dashboards again: app, trace view, devdash, API docs, guardrails-eval, sign app, corpus, Qdrant
 make doctor        # is this laptop ready? keys (names only), knowledge-api, Apertus, ports (SETUP.md)
 make dev           # every service + web on its default port, one prefixed log (Procfile; leaves running ones alone)
 make check         # every module's tests and lints, offline, in parallel; fails if any fails (~15 s warm)
@@ -109,6 +109,9 @@ scripts/speech-in.sh                                            # Speech-in on :
 - `make up` = `scripts/up.py` (also `./run.sh`) on top of `scripts/dev.py`; both write each process's output to
   `logs/<name>.log` (git-ignored, read by devdash). `make dev` runs `scripts/dev.py`: stop one service (to see the failure matrix) and the rest keep running; bring it
   back with `python3 scripts/dev.py <name>`. `make dev ONLY="privacy guardrails"`, `make dev SKIP=speech_in`.
+- `qdrant_ui` (Procfile, `scripts/qdrant_ui.py`, :8095) = the hosted Qdrant's dashboard with the API key filled: a
+  127.0.0.1-only proxy adding `api-key` (QDRANT_UI_API_KEY, else BAGCORPUS_QDRANT_API_KEY in
+  `scrapping-pipeline/.env.server`); Qdrant's UI takes no key in its URL. Opened with https://corpus.ionloft.com/.
 - Evals spend Apertus calls (printed first; `--max-calls` refuses a run above it) and, for the voice layers,
   ElevenLabs credits (`--audio-limit`, `--speech-out-limit`). Work on `dev`; holdout is scored once per step.
 

@@ -87,3 +87,44 @@ not to be claimed.
 Automatic dialect detection; "sovereign" or "Swiss-only"; a live 3D avatar (no model files, the app shows the
 voice orb); sign-language "translation"; a passed quality gate; consistency across dialects (40 %); native-quality
 dialect; that the bot announces it is an AI at the start (it says so when asked); "fast".
+
+## v2 additions (2026-12-05, for SCRIPT-v2.md)
+
+Read from the files named; they supersede the lines above where they differ.
+
+- **Speech-in model**: `Flurin17/nemotron-3.5-transcribe-swiss-german` (open weights, CC-BY-NC) for Swiss German,
+  `STT_BACKEND=nemotron`, run on a GPU endpoint (`nemotron_job.py serve`); whisper for the other languages. WER on
+  the Swiss German challenge clips: Nemotron 14.4 %, whisper-large-v3 18.3 %, Scribe 35.8 %
+  (`detection-transcription/technical_report.md`). The film says "an open model built for Swiss German, the best
+  of the models we benchmarked"; it says no error rate.
+- **Dialect recognition exists** (replaces "do not claim automatic dialect detection"): the region is read from the
+  transcript's words (`src/dialect_text.py`) or an audio classifier; gsw-BS, gsw-VS, gsw-ZH are reported when the
+  calibrated confidence is above 0.7, other regions are a suggestion the caller confirms; the picker always wins
+  (`detection-transcription/README.md` *Which region*). The UI chip says "Bärndütsch erkannt" with a three-bar cue
+  (`web/README.md`). The answer's voice follows the region (`orchestrator/README.md`, `voice.source: detected`).
+- **Avatar**: `avatar/web/avatars/female.glb` and `male.glb` are present, so the app shows the 3D avatar (TalkingHead,
+  lip sync, mood and gesture from the answer) when WebGL works; else the voice orb (`web/README.md` *Avatar*).
+- **Corpus**: ≈12,000 BAG + css.ch pages in de/fr/it/en in Postgres, ≈10,000 passages embedded with
+  multilingual-e5-large in Qdrant, embeddings computed on our own server (`knowledge-api/README.md`,
+  `scrapping-pipeline/README.md`). The pipeline is automatic: a nightly timer runs `bagcorpus run`
+  (pages, press releases, documents, export, index); `index` chunks and embeds only what changed; a dashboard
+  shows what was collected, how often and what changed. Say "about 12,000 pages" or "thousands of pages".
+- **Guardrails**: ten verdicts (PASS, EMERGENCY, PII_HANDOVER, MEDICAL_REFER, SCOPE_HANDOVER, REDIRECT, REFUSE,
+  DISCLOSE, CLARIFY, HANDOVER); rules in code first, then Apertus 70B; fails closed to HANDOVER
+  (`guardrails/README.md`). Held-out: 462 turns, accuracy 86.8 %, emergency recall 100 % (above). On the 228-case
+  eval set with the 70B model: emergencies 13/13 with the right number, normal questions wrongly blocked 11/173
+  (6 %), insurance questions about medical topics wrongly blocked 0/18, overall 90 %.
+- **Guardrails test bench** (`guardrails-eval/README.md`): datasets evals 281 cases / 349 turns (held-out), probes
+  106 cases / 113 turns, few-shot 46; every run saved, `compare` with a sign test, robustness variants (typos,
+  speech-to-text style, lowercase, greetings), confidence intervals, a dashboard.
+- **Privacy filter**: 35/35 personal items removed from speech transcripts; recall 96 % on 36 written texts; needed
+  facts kept 100 % (`privacy-filter/README.md`).
+- **Sign language vocabulary** (`sign-language/backend/config/vocabulary.yaml`, 2026-12-04): 89 entries = 53 signs
+  (conversation 12, question 7, insurance 18, health 12, time 4) + 10 digits + 26 letters; consecutive letters
+  become a fingerspelled word, digits a number, so names and amounts can be spelled. Accuracy not measured. The
+  sentence goes through the orchestrator like typed text.
+- **Observability**: one trace per turn (`/v1/traces`, masked text only), `web/trace.html` audit view, devdash
+  (services, traces, eval runs, logs), guardrails-eval dashboard, corpus dashboard. Each step is its own service
+  with its own tests; circuit breaker per service; 60 s deadline per turn.
+- **Still do not claim**: "sovereign" / "Swiss-only"; sign-language *translation*; a passed quality gate;
+  native-quality dialect; speed. v2 does not mention: error rates, the fine-tune, the US cloud, the sign count.
