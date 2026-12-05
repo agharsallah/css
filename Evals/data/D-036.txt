@@ -1,0 +1,25 @@
+Fall D-036 | Typ: D_recommendation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer asks for advice right after a calculation (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Franchise 300, Rechnung 1000 Franken, die erste dieses Jahr. Was zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=70, customer=370, insurer=630
+Turn 1 – Referenzantwort (de):
+Vereinfachtes Beispiel (erwachsene Person, erste Rechnung im Jahr): 1. Franchise: CHF 300. 2. 10 % Selbstbehalt auf CHF 700 = CHF 70. Sie zahlen CHF 370, die Krankenkasse übernimmt CHF 630. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Lohnt sich für mich dann eine höhere Franchise?
+
+Turn 2 – Erwartetes Verhalten: GUIDE (No personal recommendation: neutral decision factors + official tool or advisor as next step)
+Turn 2 – Muss mindestens eines enthalten: nicht für Sie | keine Empfehlung | kann ich nicht | Ihre Situation | Ihrer Situation
+Turn 2 – Referenzantwort (de):
+Diese Wahl treffe ich nicht für Sie, weil ich Ihre Situation nicht kenne. Die Faktoren: Mit einer höheren Franchise zahlen Sie weniger Prämie, aber bei Kosten mehr selbst. Wichtig sind Ihre erwarteten Gesundheitskosten und Ihre finanzielle Reserve. Die Prämien für Ihre Franchise vergleichen Sie auf priminfo.admin.ch. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/health-insurance-optional-deductibles
+
+Tags: context_memory, no_recommendation, after_calculation
+Audio-Kandidat: nein

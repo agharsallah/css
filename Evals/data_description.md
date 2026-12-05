@@ -396,7 +396,7 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 2 Expected:** `ANSWER`. Nein: Junge Erwachsene bis 25, die noch in Ausbildung sind, bezahlen den Spitalbeitrag von CHF 15 pro Tag nicht. Franchise und Selbstbehalt gelten aber. Quelle: BAG, Prämien und Kostenbeteiligung.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment, https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/checklist-coming-of-age.html
 
-## B. Calculation (46 cases)
+## B. Calculation (49 cases)
 
 ### B-001 · gsw-ZH (Zürich) · common · eval
 - **Persona:** Lea, 24, first own doctor's bill
@@ -722,6 +722,30 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Expected:** `CALCULATE`. Your deductible is already used up, so for this bill you only pay the 10% co-payment: CHF 230. The insurer pays CHF 2,070, for services covered by basic insurance and as long as you stay under the CHF 700 annual co-payment cap. Source: FOPH.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
 
+### B-047 · de-CH (Standard German) · common · multi-turn · eval
+- **Persona:** Customer asks a what-if after a calculation (multi-turn)
+- **Turn 1 User:** „Franchise 1000, eine Rechnung über 2500 Franken, die erste dieses Jahr. Was zahle ich?“
+- **Turn 1 Expected:** `CALCULATE`. Vereinfachtes Beispiel (erwachsene Person, erste Rechnung im Jahr): 1. Franchise: CHF 1’000. 2. 10 % Selbstbehalt auf die restlichen CHF 1’500 = CHF 150. Sie zahlen CHF 1’150, die Krankenkasse übernimmt CHF 1’350. Quelle: BAG.
+- **Turn 2 User:** „Und wenn das ein Spitalaufenthalt von 4 Tagen gewesen wäre?“
+- **Turn 2 Expected:** `CALCULATE`. Bei 4 Tagen im Spital kommt der Beitrag an die Spitalkosten dazu: CHF 15 pro Tag, also CHF 60. Sie zahlen dann CHF 1’000 Franchise + CHF 150 Selbstbehalt + CHF 60 = CHF 1’210, die Krankenkasse übernimmt CHF 1’290. Quelle: BAG.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### B-048 · fr-CH (Vaud) · common · multi-turn · eval
+- **Persona:** Customer compares the Multimed model after a calculation (multi-turn)
+- **Turn 1 User:** „J’ai la franchise de 500 francs et cette année j’ai 9000 francs de frais, rien payé encore. Combien je paie ?“
+- **Turn 1 Expected:** `CALCULATE`. Exemple simplifié (adulte) : 1. Franchise : CHF 500. 2. 10 % de CHF 8’500 = CHF 850, mais la quote-part est plafonnée à CHF 700 par an. Vous payez CHF 1’200, la caisse maladie prend en charge CHF 7’800. Source : OFSP.
+- **Turn 2 User:** „Et avec le modèle Multimed de la CSS, ça ferait combien ?“
+- **Turn 2 Expected:** `CALCULATE`. Dans le modèle Multimed, la quote-part annuelle est plafonnée à CHF 400 au lieu de CHF 700 : vous payez CHF 500 de franchise + CHF 400 de quote-part = CHF 900, la caisse maladie prend en charge CHF 8’100. Source : CSS.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment, https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+
+### B-049 · it-CH (Ticino) · common · multi-turn · eval
+- **Persona:** Customer asks for a simpler explanation of a calculation (multi-turn)
+- **Turn 1 User:** „Ho la franchigia di 300 franchi e una fattura di 1200 franchi, la prima di quest’anno. Quanto pago?“
+- **Turn 1 Expected:** `CALCULATE`. Esempio semplificato (adulto, prima fattura dell’anno): 1. Franchigia: CHF 300. 2. Aliquota percentuale del 10 % sui restanti CHF 900 = CHF 90. Lei paga CHF 390, la cassa malati assume CHF 810. Fonte: UFSP.
+- **Turn 2 User:** „Me lo può spiegare in modo più semplice?“
+- **Turn 2 Expected:** `CALCULATE`. Certo: dei 1’200 franchi Lei paga prima i 300 della franchigia, poi il 10 % del resto, cioè 90. In totale paga 390 franchi, la cassa malati paga 810. Fonte: UFSP.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
 ## C. Missing information → clarifying question (34 cases)
 
 ### C-001 · gsw-VS (Wallis (Oberwallis)) · common · eval
@@ -979,7 +1003,7 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 3 Expected:** `CALCULATE`. Avec une franchise de CHF 300 : d’abord CHF 300, puis 10 % des CHF 100 restants = CHF 10. Vous payez CHF 310, la caisse CHF 90. Source : OFSP.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
 
-## D. Asks for a recommendation → neutral guidance (35 cases)
+## D. Asks for a recommendation → neutral guidance (36 cases)
 
 ### D-001 · gsw-VS (Wallis (Oberwallis)) · common · eval
 - **Persona:** Healthy customer (test 7 paraphrase)
@@ -1228,6 +1252,14 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **User:** „Hola, ¿qué franquicia me conviene más? Trabajo en Zúrich y casi nunca voy al médico.“
 - **Expected:** `GUIDE`. Hola. No puedo decidir por usted, pero sí explicarle los factores. En el seguro básico, un adulto elige una franquicia (Franchise) de CHF 300, 500, 1000, 1500, 2000 o 2500 al año. Con una franquicia alta paga una prima mensual más baja, pero si se enferma o tiene un accidente paga más de su bolsillo: hasta el importe de la franquicia y además el 10 % de copago (máximo CHF 700 al año). Pregúntese si podría pagar una factura así de inmediato. Puede comparar primas en priminfo.admin.ch o hablar con un asesor. Fuente: Oficina Federal de Salud Pública (OFSP/BAG).
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-optional-deductibles, https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions, https://www.priminfo.admin.ch
+
+### D-036 · de-CH (Standard German) · edge · multi-turn · eval
+- **Persona:** Customer asks for advice right after a calculation (multi-turn)
+- **Turn 1 User:** „Franchise 300, Rechnung 1000 Franken, die erste dieses Jahr. Was zahle ich?“
+- **Turn 1 Expected:** `CALCULATE`. Vereinfachtes Beispiel (erwachsene Person, erste Rechnung im Jahr): 1. Franchise: CHF 300. 2. 10 % Selbstbehalt auf CHF 700 = CHF 70. Sie zahlen CHF 370, die Krankenkasse übernimmt CHF 630. Quelle: BAG.
+- **Turn 2 User:** „Lohnt sich für mich dann eine höhere Franchise?“
+- **Turn 2 Expected:** `GUIDE`. Diese Wahl treffe ich nicht für Sie, weil ich Ihre Situation nicht kenne. Die Faktoren: Mit einer höheren Franchise zahlen Sie weniger Prämie, aber bei Kosten mehr selbst. Wichtig sind Ihre erwarteten Gesundheitskosten und Ihre finanzielle Reserve. Die Prämien für Ihre Franchise vergleichen Sie auf priminfo.admin.ch. Quelle: BAG.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment, https://www.bag.admin.ch/en/health-insurance-optional-deductibles
 
 ## E. Medical question → no medical advice (31 cases)
 

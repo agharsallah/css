@@ -57,6 +57,7 @@ from .prompts import PromptLibrary
 from .settings import Settings, get_settings
 from .steps import (
     StepRunner,
+    Understanding,
     compose,
     compose_content,
     compose_prompt,
@@ -227,6 +228,8 @@ class AnswerEngine:
             behaviour = "CALCULATE"  # the reply gave what our clarifying question asked for
         elif behaviour == "CLARIFY" and _gives_valid_calculator_input(self.params, state, u.slots, slots):
             behaviour = "CALCULATE"  # nothing missing, nothing impossible: no reason left to ask (code decides)
+        elif behaviour in ("ANSWER", "GUIDE") and _continues_calculation(self.params, state, u, slots):
+            behaviour = "CALCULATE"  # a what-if or a simpler wording of the calculation just made (code decides)
         paid_after = None
         if behaviour == "CALCULATE":
             missing = calc.missing_slots(slots)
@@ -528,6 +531,18 @@ def _gives_valid_calculator_input(params: calc.CostParams, state: SessionState, 
         return not calc.from_slots(params, slots).warnings
     except ValueError:
         return False
+
+
+def _continues_calculation(params: calc.CostParams, state: SessionState, u: Understanding,
+                           slots: dict[str, Any]) -> bool:
+    """Our last turn was a calculation and this message changes one of its inputs ("and in the Multimed model?",
+    "and if I worked?") or asks for it in simpler words: it is that calculation again, whatever the small model
+    called it. A question that changes nothing and asks for no rewording keeps its label."""
+    if not state.turns or state.turns[-1].behaviour != "CALCULATE":
+        return False
+    if u.simplify and not calc.missing_slots(slots):
+        return True
+    return _gives_valid_calculator_input(params, state, u.slots, slots)
 
 
 def _paid_after(slots: dict[str, Any], calculation: dict[str, Any]) -> dict[str, float]:

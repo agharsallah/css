@@ -122,6 +122,54 @@ def test_a_clarification_without_a_new_input_is_not_turned_into_a_calculation(ma
     assert second["behaviour"] == "CLARIFY" and "calculator" not in step_names(second)
 
 
+CALC_770 = "Sie zahlen CHF 770, die Krankenkasse übernimmt CHF 4'230 [1]. Zuerst die Franchise, dann 10 % [1]."
+
+
+def _after_a_calculation(make_engine, second: dict, compose_behaviour: str, session: str):
+    """Turn 1 calculates bill 5000 / franchise 300; turn 2 is understood as `second`."""
+    gw = FakeGateway(understand=[understood("CALCULATE", {"bill": 5000, "franchise": 300}), second],
+                     compose=[composed(CALC_770, "Sie zahlen 770 Franken.", "CALCULATE"),
+                              composed("Zuerst die Franchise, dann der Selbstbehalt [1].", "Zuerst die Franchise.",
+                                       compose_behaviour)])
+    client = app_client(make_engine(gw))
+    assert post(client, "Franchise 300, Rechnung 5000 Franken. Was zahle ich?", session)["behaviour"] == "CALCULATE"
+    return post(client, "Und dann?", session)
+
+
+def test_a_what_if_after_a_calculation_is_calculated_even_when_labelled_guide(make_engine):
+    # the small model calls "and in the Multimed model?" GUIDE; it changes a calculator input of the calculation
+    # just made, with every input known: code makes it the calculation again
+    second = _after_a_calculation(make_engine, understood("GUIDE", {"insurance_model": "Multimed"}), "CALCULATE",
+                                  "conv-w1")
+    assert second["behaviour"] == "CALCULATE" and "calculator" in step_names(second)
+    assert (second["numbers"]["calculator"]["bill"], second["numbers"]["calculator"]["customer"]) == (5000, 700)
+
+
+def test_a_simpler_wording_of_a_calculation_is_the_calculation_again(make_engine):
+    second = _after_a_calculation(make_engine, understood("ANSWER", {}, simplify=True), "CALCULATE", "conv-w2")
+    assert second["behaviour"] == "CALCULATE" and second["numbers"]["calculator"]["customer"] == 770
+
+
+def test_a_question_after_a_calculation_without_a_new_input_keeps_its_label(make_engine):
+    # paired with the two above: "should I change my franchise model?" gives no new input and asks for no rewording
+    second = _after_a_calculation(make_engine, understood("GUIDE", {"bill": 5000, "franchise": 300}), "GUIDE",
+                                  "conv-w3")
+    assert second["behaviour"] == "GUIDE" and "calculator" not in step_names(second)
+
+
+def test_a_new_input_after_an_answer_is_not_turned_into_a_calculation(make_engine):
+    # only a calculation just made is continued: after a plain answer a GUIDE turn stays GUIDE
+    gw = FakeGateway(understand=[understood("ANSWER", {"bill": 5000, "franchise": 300}),
+                                 understood("GUIDE", {"insurance_model": "Multimed"})],
+                     compose=[composed("Die Franchise ist der Betrag pro Jahr [1].", "Die Franchise.", "ANSWER"),
+                              composed("Im Multimed-Modell gehen Sie zuerst zur Hausärztin [1].", "Hausärztin.",
+                                       "GUIDE")])
+    client = app_client(make_engine(gw))
+    post(client, "Was ist die Franchise?", "conv-w4")
+    second = post(client, "Und das Multimed-Modell?", "conv-w4")
+    assert second["behaviour"] == "GUIDE" and "calculator" not in step_names(second)
+
+
 def test_the_rest_of_the_bill_after_the_franchise_is_a_calculator_number(make_engine):
     # the natural explanation names the part of the bill the 10 % applies to; it comes from the calculator, so the
     # number check keeps it (before: "number not found", the sentence was cut or the turn failed closed)

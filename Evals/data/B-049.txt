@@ -1,0 +1,24 @@
+Fall B-049 | Typ: B_calculation | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer asks for a simpler explanation of a calculation (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ho la franchigia di 300 franchi e una fattura di 1200 franchi, la prima di quest’anno. Quanto pago?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=90, customer=390, insurer=810
+Turn 1 – Referenzantwort (it):
+Esempio semplificato (adulto, prima fattura dell’anno): 1. Franchigia: CHF 300. 2. Aliquota percentuale del 10 % sui restanti CHF 900 = CHF 90. Lei paga CHF 390, la cassa malati assume CHF 810. Fonte: UFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Me lo può spiegare in modo più semplice?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): customer=390, insurer=810
+Turn 2 – Referenzantwort (it):
+Certo: dei 1’200 franchi Lei paga prima i 300 della franchigia, poi il 10 % del resto, cioè 90. In totale paga 390 franchi, la cassa malati paga 810. Fonte: UFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, simplify
+Audio-Kandidat: nein

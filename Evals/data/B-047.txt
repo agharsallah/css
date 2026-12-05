@@ -1,0 +1,24 @@
+Fall B-047 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer asks a what-if after a calculation (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Franchise 1000, eine Rechnung über 2500 Franken, die erste dieses Jahr. Was zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=1000, selbstbehalt=150, customer=1150, insurer=1350
+Turn 1 – Referenzantwort (de):
+Vereinfachtes Beispiel (erwachsene Person, erste Rechnung im Jahr): 1. Franchise: CHF 1’000. 2. 10 % Selbstbehalt auf die restlichen CHF 1’500 = CHF 150. Sie zahlen CHF 1’150, die Krankenkasse übernimmt CHF 1’350. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Und wenn das ein Spitalaufenthalt von 4 Tagen gewesen wäre?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=1000, selbstbehalt=150, hospital=60, customer=1210, insurer=1290
+Turn 2 – Referenzantwort (de):
+Bei 4 Tagen im Spital kommt der Beitrag an die Spitalkosten dazu: CHF 15 pro Tag, also CHF 60. Sie zahlen dann CHF 1’000 Franchise + CHF 150 Selbstbehalt + CHF 60 = CHF 1’210, die Krankenkasse übernimmt CHF 1’290. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, what_if
+Audio-Kandidat: nein
