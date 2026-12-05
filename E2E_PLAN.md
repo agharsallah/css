@@ -1,0 +1,317 @@
+# End-to-end plan: one app from microphone to avatar
+
+Goal: wire the existing modules into one fast, traceable app. Six steps, each small enough for one subagent.
+The README diagram "One question, step by step" is the inspiration, not a spec to copy word for word.
+
+## Status (the loop reads and updates this)
+
+- [ ] Step 1: Orchestrator spine and tracing
+- [ ] Step 2: Safety-in and the safe-response catalogue
+- [ ] Step 3: Brain: threads, tools, follow-ups
+- [ ] Step 4: Voice in and voice out
+- [ ] Step 5: The UI (tokens, two input modes, sign language, avatar)
+- [ ] Step 6: Failure handling, audit view, end-to-end tests
+
+Order: 1 first. Then 2, 3 and 4 can run in parallel (they touch different modules). Then 5, then 6.
+
+## How to loop on this file
+
+For each run:
+
+1. Read this file. Pick the first unchecked step whose earlier steps are checked (2, 3, 4 may run together).
+2. Give a subagent: "Do Step N of `E2E_PLAN.md`. Read the sections *Decisions*, *Rules* and *Step N* first."
+3. The subagent implements, runs the step's "Done when" commands, and reports the real output.
+4. If every check passes: tick the box, add one line under "Notes" at the end of the step (what changed, what
+   was left out). If not: leave the box open and write the blocker under "Notes".
+5. Stop when all six boxes are ticked.
+
+## Decisions (already made, do not reopen)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Orchestration | New module `orchestrator/` (FastAPI, uv, port **8060**): a plain async pipeline with typed steps. **No LangChain / LangGraph.** | The flow is five HTTP calls and one branch. The only LLM loop (tools, repair, checks) already lives in answer-engine on `apertus-client`. A second framework would add a second tool loop and a second retry layer, which is where errors multiply. |
+| Browser access | The browser talks **only** to the orchestrator (`/api/*`). | privacy-filter, guardrails and answer-engine have no CORS; API keys stay on the server; one place for timeouts and tracing. |
+| Tracing | One `trace_id` per turn, one `session_id` per conversation. The orchestrator records one span per step in `orchestrator/traces/<date>.jsonl` and serves `GET /v1/traces/{trace_id}`. Optional OTLP export behind `OTEL_EXPORTER_OTLP_ENDPOINT` (keep the repo pin `opentelemetry-api<1.46`). | Every service already accepts and returns `trace_id`; answer-engine already returns its own step trace. JSONL is auditable with no extra infrastructure. |
+| What is logged | Masked text only (after privacy-filter). Never audio, never raw transcripts. If masking did not fully run, log lengths and labels, not text. | Safety layer 6 in the README. |
+| Threads | The UI creates `session_id` once per conversation. answer-engine keeps the memory (turns, slots, summary). The orchestrator keeps only the last masked **user** messages per session for the guardrails' `history`. | Both already exist as contracts: `AnswerRequest.session_id`, `GuardRequest.history`. |
+| Blocked messages | Texts live in `config/responses.yaml`, read through `css_config`. One entry per verdict and per failure, with text per language, tone for TTS and avatar style. | Needed by answer-engine and the orchestrator (when the Brain is down), so by the repo rule it belongs in `config/`. |
+| Speed | The text answer is shown as soon as it exists; audio is fetched after, in a second call. Stage events are streamed to the UI. | The user sees progress within a second instead of waiting for the whole chain. |
+| Frontend | New `web/` app: Vite + TypeScript, no framework, pnpm, port **5180**. Same stack as `sign-language/frontend`, styled with `ui-design-token`. | Homogeneous with what exists; sign-language code can be imported directly. |
+
+Ports: tts-api 8000 · Speech-in 8001 · privacy-filter 8010 · guardrails 8020 · knowledge-api 8030 ·
+answer-engine 8040 · sign-api 8050 · **orchestrator 8060** · sign frontend 5173 · **web 5180**.
+`avatar/server.py` also defaults to 8030 (clash with knowledge-api): the new app does not use it.
+
+## Rules for every step
+
+- Follow `CLAUDE.md`: uv for Python, pnpm for node, locale codes only through `css_config.locales`, shared
+  values in `config/`, secrets in `.env`, nothing in `research/` is touched.
+- Tests run offline: fake the HTTP services and Apertus (see how `answer-engine/tests` and `guardrails/tests` do it).
+- Do not change an existing response field's meaning. Adding optional fields is fine.
+- Every user-visible failure has a text from `config/responses.yaml`. No stack trace or English error string
+  reaches the screen.
+
+---
+
+## Step 1: Orchestrator spine and tracing
+
+**Goal:** a typed question goes through privacy-filter → guardrails → answer-engine and comes back with a trace.
+
+**Input**
+- `POST /v1/turn` `{text, locale, session_id?, trace_id?, input_mode: "voice"|"text"|"sign", dialect?: {locale, confidence}}`
+- Existing contracts: `privacy-filter POST /anonymize`, `guardrails POST /check`, `answer-engine POST /v1/answer`.
+
+**Processing**
+1. Create `orchestrator/` (uv, `src/orchestrator/`, depends on `css-config` like the other modules).
+   Settings from env: one base URL and timeout per service, `ORCHESTRATOR_PORT=8060`.
+2. One small async client per service (`httpx.AsyncClient`, shared connection pool, per-service timeout,
+   one retry on connection errors only, never on 4xx). Each returns a typed result or raises `StepError(step, kind)`.
+3. Pipeline `run_turn()`: resolve the locale → `anonymize` → `check` → `answer`. Pass `trace_id`, `session_id`,
+   the guard result (`guard`) and `dialect` on to answer-engine. `channel = "text"` when `input_mode` is `sign` or `text`.
+4. `trace.py`: `with trace.span("guardrails") as s:` records name, start, ms, ok, error kind and a small detail
+   dict. Merge answer-engine's `trace.steps` as child spans. Append the finished trace to the JSONL file.
+5. Endpoints: `POST /v1/turn` (JSON; with `Accept: text/event-stream` it streams `stage` events
+   `privacy` → `guard` → `answer`, then `result` or `error`), `GET /health` (calls every service's health
+   concurrently, returns one status per service), `GET /v1/config` (locales from `css_config`, which features
+   are up), `GET /v1/traces/{trace_id}`, `DELETE /v1/sessions/{session_id}` (forwards to answer-engine).
+
+**Output**
+- `TurnResult`: answer-engine's `AnswerResult` fields the UI needs (`display_text`, `speech_text`, `citations`,
+  `behaviour`, `label`, `next_step`, `follow_up_question`, `uncertainty`, `locale`, `speech_locale_used`,
+  `fallback`) plus `trace_id`, `session_id`, `guard: {verdict, emergency_number}`, `pii_found`, `timings_ms`.
+- `orchestrator/README.md` with the contract, and a row in the root `CLAUDE.md` module table and commands.
+
+**Done when**
+- `cd orchestrator && uv run pytest -q && uv run ruff check src tests` passes (fake services).
+- With the three services running: `curl -s localhost:8060/v1/turn -d '{"text":"Was ist die Franchise?","locale":"de-CH"}'`
+  returns a grounded answer and `GET /v1/traces/<id>` shows spans `privacy`, `guardrails`, `answer` with timings.
+
+**Notes**
+
+---
+
+## Step 2: Safety-in and the safe-response catalogue
+
+**Goal:** every non-PASS verdict and every failure gives a reviewed, configurable message with the right tone.
+
+**Input**
+- `FilterResult` (`clean_text`, `pii_found`, `categories`, `llm_checked`) and `GuardResult` (`verdict`,
+  `emergency_number`, `injection_suspected`, `llm_checked`, `rule`).
+- Today's texts: `answer-engine/prompts/fallbacks.yaml` (verdicts + `error` + `checks_failed`, in de/fr/it/en).
+
+**Processing**
+1. Move the texts to `config/responses.yaml` and add `css_config.responses`:
+   `responses.get(key, language, **fill)` → `{display, speech, next_step, behaviour, tts, avatar}`.
+   Per entry, new fields: `tts: {tone, professionalism, safe_mode}` (e.g. EMERGENCY: `serious`, `safe_mode: true`)
+   and `avatar: {mood, gesture}` (take the values from the table in `avatar/README.md`).
+   New keys for failures: `speech_in_unavailable`, `not_understood`, `service_unavailable`, `tts_unavailable`.
+   Validate at load: every key has all four languages and only known placeholders.
+2. Scenarios: `CSS_RESPONSES_FILE` points to an overlay YAML that replaces single entries (e.g. a more formal
+   tone, a demo wording). Document it in `config/README.md`.
+3. answer-engine reads the catalogue through `css_config.responses` and keeps its behaviour (its tests still
+   pass); `fallbacks.yaml` is deleted. Its `AnswerResult` gains optional `style: {tts, avatar}`.
+4. Orchestrator policy, in one file `policy.py`:
+   - Send the guardrails the privacy output as it is, plus `history` = the session's last 6 masked user messages.
+   - Non-PASS verdict: still call answer-engine (it returns the template and remembers the turn). If
+     answer-engine is down, build the same message locally from `css_config.responses`.
+   - privacy-filter unreachable: **never** forward raw text. Return `service_unavailable`.
+   - privacy-filter `llm_checked=false`: go on to the guardrails (their rules still catch emergencies), but do
+     not write the text to the trace.
+   - guardrails unreachable: treat as `HANDOVER`.
+   - Push the user message into the session history only after it was masked.
+
+**Output**
+- `config/responses.yaml`, `css_config.responses` with tests, answer-engine reading it.
+- `TurnResult.style` set on every result, so TTS and the avatar need no verdict table of their own.
+
+**Done when**
+- `cd config && uv run pytest`, `cd answer-engine && uv run pytest -q`, `cd orchestrator && uv run pytest -q` pass.
+- Orchestrator tests cover: each verdict → its template in de and fr; privacy down; guardrails down;
+  answer-engine down on a blocked turn; an overlay file changing one text.
+- `cd guardrails-eval && uv run guard-eval run --target rules --data evals,probes` is unchanged.
+
+**Notes**
+
+---
+
+## Step 3: Brain: threads, tools, follow-ups
+
+**Goal:** a follow-up such as "und wenn die Franchise 500 wäre?" works through the whole chain, and tool calls are visible in the trace.
+
+**Input**
+- `AnswerRequest` with `session_id`, `guard`, `dialect`, `trace_id`, `channel`.
+- What exists: session memory (turns, slots, summary, pending clarifying question), compose with tools
+  (`search_knowledge`, `read_document`, `calculate_cost_share`, max 4 rounds), checks, one repair, fail closed.
+
+**Processing**
+1. Read `answer-engine/src/answer_engine/engine.py`, `steps.py`, `evidence.py`, `memory.py` first. Change only
+   what the end-to-end flow needs; do not rewrite the pipeline.
+2. Verify with tests through `POST /v1/answer` (fake Apertus and knowledge), and fix what fails:
+   - turn 2 reuses slots from turn 1 (bill kept, franchise changed) and the calculator runs again;
+   - an answer to a clarifying question is joined to `pending_question`;
+   - a blocked turn (e.g. `MEDICAL_REFER`) is remembered but its template text is not used as a fact later;
+   - two sessions never see each other's memory; `DELETE /v1/sessions/{id}` forgets.
+3. Tracing: send `trace_id` to knowledge-api (add an optional `trace_id` to `/v1/search` if it has none) and
+   use `session_id` as the Apertus `X-Keera-Session`, so one conversation is one thread in the gateway logs.
+   Each tool call becomes a `TraceStep` with name, ms, ok and result size (never the passage text).
+4. Tool errors: a failing tool returns a short error result to the model once; a second failure ends in the
+   existing fail-closed template. No unbounded retries.
+5. `channel = "text"` (typed or signed input): skip the dialect rendering step and return
+   `speech_text = ""`, which saves one 70B call.
+6. Memory backend for the demo: `sqlite`, so a restart of the service keeps open conversations.
+
+**Output**
+- answer-engine with the cases above tested, tool spans in `trace.steps`, `docs/API.md` updated.
+- knowledge-api accepting and logging `trace_id`.
+
+**Done when**
+- `cd answer-engine && uv run pytest -q && uv run ruff check src tests` and
+  `cd knowledge-api && uv run pytest -q && uv run ruff check src tests` pass.
+- Live, through the orchestrator: two `/v1/turn` calls with the same `session_id` (1000 CHF bill, franchise 300;
+  then "und mit 500?") give CHF 370, then CHF 550, and the trace of turn 2 lists the calculator call.
+
+**Notes**
+
+---
+
+## Step 4: Voice in and voice out
+
+**Goal:** audio in gives text + locale; an answer gives audio in the right voice and tone, with word timings for the avatar.
+
+**Input**
+- Speech-in `POST /v1/speech-in` (multipart `audio`, hints `lang`, `dialect`, `trace_id`) →
+  `{text, language, locale, dialect{locale,label,id,confidence,use_for_voice}, needs_confirmation, words, read_back}`.
+- tts-api `POST /v1/speech/stream` and `POST /v1/speech` (`text, locale, gender, tone, professionalism, safe_mode, format`).
+  It returns audio only: no word timings yet.
+
+**Processing**
+1. Orchestrator `POST /v1/transcribe`: forwards the browser's recording (webm/opus or wav) to Speech-in, starts
+   the trace (span `speech_in`, no text in the log, only duration, locale and confidences), returns Speech-in's
+   body plus `trace_id`. Check that Speech-in decodes webm/opus from Chrome and mp4/aac from Safari; if one
+   fails, fix `load_audio` in `detection-transcription/src/speech_in.py`.
+2. Orchestrator `POST /v1/speech`: body `{text, locale, style, trace_id, timed?: bool}`. Maps `style.tts` to the
+   tts-api fields and streams the audio through. Rules: `speech_locale_used` from the answer is the locale to
+   speak; for a `gsw-*` locale, send `input_variety: "dialect"` only when answer-engine really rendered
+   dialect, otherwise speak the safe fallback locale.
+3. tts-api: add `POST /v1/speech/timed` → JSON `{audio_b64 (16-bit PCM), sample_rate, words, wtimes, wdurations}`.
+   ElevenLabs: use its with-timestamps call (the conversion already exists in `avatar/server.py`
+   `words_from_alignment`; move that logic, do not import from `avatar/`). Piper: `words: null`. Same audit
+   record and headers as the other speech endpoints.
+4. Orchestrator sign proxy: `/v1/sign/*` → sign-api (`/v1/sign-in`, `/v1/compose`, `/v1/vocabulary`).
+5. Failures: Speech-in 503 (model loading) or down → `speech_in_unavailable` (the UI keeps the keyboard);
+   audio shorter than 0.3 s or empty text → `not_understood`; tts-api down → the turn still succeeds, the
+   speech call returns `tts_unavailable` and the UI shows text only.
+
+**Output**
+- Orchestrator endpoints `/v1/transcribe`, `/v1/speech`, `/v1/sign/*`; tts-api `/v1/speech/timed` with tests and docs.
+
+**Done when**
+- `cd tts-api && uv run pytest && uv run ruff check src tests` and `cd orchestrator && uv run pytest -q` pass.
+- Live: a recorded Basel German clip from `research/synthetic-dialects/audio/evals50/` sent to `/v1/transcribe`
+  returns `locale: gsw-BS`; the answer's `speech_text` sent to `/v1/speech` plays; the trace shows
+  `speech_in` → `privacy` → `guardrails` → `answer` → `tts`.
+
+**Notes**
+
+---
+
+## Step 5: The UI
+
+**Goal:** one clear screen: avatar, conversation, one input bar. It works with voice, keyboard and sign language.
+
+**Input**
+- Orchestrator API from steps 1 to 4 (`/v1/config`, `/v1/transcribe`, `/v1/turn` as SSE, `/v1/speech`, `/v1/sign/*`).
+- `ui-design-token/css/` (`index.css`, `base.css`, `components.css`), brand assets in `ui-design-token/assets/`.
+- `sign-language/frontend/src/` (`stage.ts`, `recorder.ts`, `api.ts`, `views/translate.ts`: fires `sign-confirmed`).
+- `avatar/web/` (`lipsync.js`, `look.js`, `render.js`, `skin.js`, `hair.js`; `app.js` is the demo page).
+
+**Processing**
+1. Create `web/` (Vite + TypeScript, pnpm). Add a root `pnpm-workspace.yaml` with `web`, `ui-design-token`,
+   `sign-language/frontend`, `avatar`; switch `avatar/` from npm to pnpm. Vite proxies `/api` → `:8060`.
+   Style only with the tokens (`--css-color-*`, `--css-space-*`, `.css-btn`, `.css-card`); the AI accent is
+   `--css-gradient-ai-sia`. No colour or spacing literals in `web/src`.
+2. Layout: left the avatar stage, right the conversation (user bubble, answer card with numbered sources,
+   next-step button, e.g. "Notruf 144" as a `tel:` link), bottom the input bar. On a phone the avatar
+   shrinks to a header strip.
+3. Input bar, with a setting stored in `localStorage`:
+   - **Push to talk** (like WhatsApp): hold the button, release to send. Slide away to cancel. After the
+     transcript returns it is sent on its own, **unless** `needs_confirmation` is true: then it falls into
+     the review mode below. The transcript is always shown as the user's bubble.
+   - **Review first:** tap to record, tap to stop; the transcript lands in the editable text field with the
+     low-confidence words (`words[].flag`) underlined and the `read_back` amounts shown; the user presses Send.
+   - Typing is always possible. A locale picker (from `/v1/config`) overrides the detected dialect.
+4. Sign language: a camera button opens a panel that mounts the existing sign stage and translate view
+   (import from `sign-language/frontend/src`, pointing its `SignApi` base URL at `/api/v1/sign`). On
+   `sign-confirmed`, send the turn with `input_mode: "sign"`. The answer is shown as text; no audio.
+5. Avatar: extract a small reusable module from `avatar/web/app.js`, `avatar/web/avatar.js`:
+   `createAvatar(el) → {listen(), think(), speak({audio, words, wtimes, wdurations, style}), stop()}`. Keep the
+   demo page working on top of it. States follow the stage events: recording → `listen`, `privacy`/`guard`/
+   `answer` → `think`, audio → `speak` with `style.avatar` (mood, gesture). With `words: null`, spread the
+   words evenly over the audio length for lip sync. The Audio2Face bake is not used live (too slow).
+   If no `.glb` is present (they are git-ignored) or WebGL fails: show a simple animated voice orb instead,
+   with the same four states.
+6. State machine in one file (`idle → recording → transcribing → review → sending → answering → speaking → idle`,
+   plus `error`). A new recording or Send stops the current speech (barge-in). Each state has one visible
+   label; stage events update it ("Prüfe Sicherheit…", "Suche in den Quellen…").
+7. Errors: every failure shows the message from the result (already localized) with a "Nochmal" action; the
+   input stays usable. A small "Details" link opens the trace view of step 6.
+8. Accessibility: keyboard for everything (space = hold to talk), `aria-live` on the conversation, visible
+   focus rings from the tokens, `prefers-reduced-motion` respected, mute button for audio.
+
+**Output**
+- `web/` app with README; `avatar/web/avatar.js`; workspace file; root README quick start updated.
+
+**Done when**
+- `cd web && pnpm install && pnpm build` passes (typecheck included); `cd sign-language/frontend && pnpm build` still passes.
+- In the browser at `:5180`, checked by hand or with the Chrome DevTools MCP: a typed question, a
+  push-to-talk question, a review-first question, a signed question, an emergency sentence (serious tone,
+  144 button) and a follow-up all work; with tts-api stopped the answer still appears as text.
+
+**Notes**
+
+---
+
+## Step 6: Failure handling, audit view, end-to-end tests
+
+**Goal:** prove that the chain behaves when parts fail, make every turn auditable, and make the app start with one command.
+
+**Input**
+- Everything above; `Evals/eval.jsonl` (cases with behaviour labels and expected numbers); the JSONL traces.
+
+**Processing**
+1. Failure matrix as tests in `orchestrator/tests/test_failures.py` (one test per row):
+
+   | Fails | User gets | Trace |
+   |---|---|---|
+   | Speech-in down / loading | `speech_in_unavailable`, keyboard still works | span `speech_in` error |
+   | privacy-filter down | `service_unavailable`, raw text goes nowhere | no text logged |
+   | guardrails down | HANDOVER template | `guard.verdict = HANDOVER` |
+   | Apertus down | answer-engine's `error` template | `fail_reason` set |
+   | knowledge-api down | answer-engine's `error` template | `fail_reason` set |
+   | answer-engine down or over its timeout | `service_unavailable` from `css_config.responses` | span `answer` error |
+   | tts-api down | text answer, no audio | span `tts` error, turn ok |
+   | Client disconnects mid-turn | nothing; the downstream calls are cancelled | span `cancelled` |
+
+   Add a per-turn deadline (default 60 s) and a small circuit breaker per service (open after 3 failures in a
+   row for 20 s), so a dead service costs milliseconds, not a timeout, on every turn.
+2. Audit view: `GET /v1/traces?session_id=` and a plain page `web/trace.html` (same tokens): a waterfall of
+   the spans of one turn with model, tokens, tool calls, verdict, checks and which template was used. Masked
+   text only. `orchestrator traces prune --days N` deletes old files.
+3. End-to-end eval: `orchestrator eval --data ../Evals/eval.jsonl --limit N` sends the cases' text through
+   `/v1/turn`, scores label and numbers with the logic of `Evals/score.py`, and writes a run file with
+   latency p50/p95 per step. This is the regression check for later prompt or model changes.
+4. One command to start: a root `Procfile` + `Makefile` (`make dev` starts all services and `web`; `make check`
+   runs every module's tests and lints; `make health` prints the orchestrator's `/health`).
+5. Docs: root README (architecture diagram gains the orchestrator and `web`, quick start becomes `make dev`),
+   root `CLAUDE.md` (module rows, commands), `orchestrator/README.md` (failure matrix, trace format).
+
+**Output**
+- Failure tests, trace view, eval command and its first recorded run, `make dev`, updated docs.
+
+**Done when**
+- `make check` passes.
+- `make dev`, then stopping each service in turn gives the message of the matrix in the UI, and the app
+  recovers without a reload when the service is back.
+- `orchestrator eval --limit 30` finishes and its report is saved.
+
+**Notes**
