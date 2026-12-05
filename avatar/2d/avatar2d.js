@@ -10,7 +10,7 @@
 // show. No dependencies, no build step.
 
 import { CHARACTERS2D, CHARACTER_IDS } from "./characters.js";
-import { buildRig, REST } from "./rig.js";
+import { buildRig, REST, REST_ARM } from "./rig.js";
 import { SHAPES, shapeAt, shapeTimeline } from "./visemes.js";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -20,6 +20,8 @@ const smooth = (u) => u * u * (3 - 2 * u);
 /** 0 -> 1 -> 0 over u in 0..1: rises over `a`, holds, falls over the last `r` */
 const env = (u, a = 0.2, r = 0.25) => (u < a ? smooth(u / a) : u > 1 - r ? smooth((1 - u) / r) : 1);
 const bell = (u) => Math.sin(Math.PI * clamp(u, 0, 1));
+/** seconds of quiet after which the camera goes back to the full figure */
+const FULL_AFTER_S = 25;
 
 /** Base faces. Added to REST. */
 export const EMOTIONS = {
@@ -48,7 +50,8 @@ export function emotionFor(style = {}) {
 // how fast each number follows its target (seconds); not listed: 0.12
 const TAU = {
   open: 0.045, wide: 0.06, round: 0.06, gazeX: 0.07, gazeY: 0.07, headX: 0.3, headY: 0.18, headTilt: 0.35,
-  headTurn: 0.3, bodyY: 0.4, lean: 0.6, shrug: 0.15, hand: 0.14, handRot: 0.1, handX: 0.2, think: 0.25, smile: 0.18,
+  headTurn: 0.3, bodyY: 0.4, lean: 0.6, shrug: 0.15, think: 0.25, smile: 0.18, sway: 0.8, zoom: 0.55,
+  armRs: 0.13, armRe: 0.11, armLs: 0.13, armLe: 0.11,
 };
 
 /** Spread the words of `text` over `ms` (voices without word timings), longer words longer. */
@@ -134,37 +137,61 @@ export function createAvatar2d(el, opts = {}) {
   };
 
   // --- gestures (config/responses.yaml `gesture`) -----------------------------------------------------------
+  // The arms (rig.js). Targets are absolute (degrees, clockwise; the elbow relative to the upper arm); the R arm
+  // (viewer's right) does the single-hand gestures: its forearm swings out and up (negative), across the body
+  // (positive). `e` blends from the rest pose to the target.
+  const raiseR = (p, e, s, el, hand) => {
+    p.armRs += (s - REST_ARM.Rs) * e; p.armRe += (el - REST_ARM.Re) * e;
+    if (e > 0.45) p.handR = hand;
+  };
+  const raiseL = (p, e, s, el, hand) => {
+    p.armLs += (s - REST_ARM.Ls) * e; p.armLe += (el - REST_ARM.Le) * e;
+    if (e > 0.45) p.handL = hand;
+  };
   const gestures = {
-    index: () => gestureAct(1.9, (u, p) => {
+    index: () => gestureAct(2.0, (u, p) => {
+      const e = env(u, 0.2, 0.25);
+      raiseR(p, e, -35, -160 + 5 * Math.sin(u * Math.PI * 4) * e, 2);
+      p.browL += 0.25 * e; p.browR += 0.25 * e; p.headTilt += 2 * e;
+    }),
+    handup: () => gestureAct(2.0, (u, p) => {
       const e = env(u, 0.18, 0.25);
-      p.hand += e; p.handPose = 1; p.handRot += 4 * Math.sin(u * Math.PI * 3) * e; p.browL += 0.25 * e; p.browR += 0.25 * e;
+      raiseR(p, e, -30, -150, 1);
     }),
-    handup: () => gestureAct(1.9, (u, p) => {
-      const e = env(u, 0.15, 0.25);
-      p.hand += e; p.handPose = 0; p.handRot += 6 * e;
+    side: () => gestureAct(1.9, (u, p) => {
+      const e = env(u, 0.24, 0.3);
+      raiseR(p, e, -8, -142, 1);
+      p.headTurn += 0.35 * e; p.headTilt += 2 * e;
     }),
-    side: () => gestureAct(1.8, (u, p) => {
-      const e = env(u, 0.22, 0.3);
-      p.hand += 0.62 * e; p.handPose = 0; p.handRot -= 32 * e; p.handX += 14 * e; p.headTurn += 0.35 * e; p.headTilt += 2 * e;
-    }),
-    shrug: () => gestureAct(1.3, (u, p) => {
+    shrug: () => gestureAct(1.5, (u, p) => {
       const e = env(u, 0.25, 0.35);
       p.shrug += e; p.browL += 0.5 * e; p.browR += 0.5 * e; p.headTilt += 5 * e; p.smile += 0.15 * e;
+      raiseR(p, e, -6, -26, 1); raiseL(p, e, 6, 26, 1);
+    }),
+    // a hand to the chin (thinking)
+    chin: () => gestureAct(3.2, (u, p) => {
+      const e = env(u, 0.18, 0.2);
+      raiseR(p, e, 10, 161, 0);
     }),
   };
 
   function wave() {
-    gestureAct(2.3, (u, p) => {
+    gestureAct(2.4, (u, p) => {
       const e = env(u, 0.16, 0.2);
-      p.hand += e; p.handPose = 0; p.handRot += 16 * Math.sin(u * Math.PI * 7) * e;
+      raiseR(p, e, -40, -165 + 18 * Math.sin(u * Math.PI * 8) * e, 1);
       p.smile += 0.4 * e; p.cheek += 0.3 * e; p.browL += 0.2 * e; p.browR += 0.2 * e; p.headTilt += 3 * e;
     });
   }
 
   // --- modes -------------------------------------------------------------------------------------------------
+  // the camera: the full figure before the conversation, closer (to the hips) once it starts; back to the full
+  // figure after a quiet while
+  let framing = 0;
+  let framed = 0;
   function setMode(m) {
     mode = m;
     modeSince = now();
+    if (m !== "idle") { framing = 1; framed = now(); }
   }
 
   function endSpeech(stopped) {
@@ -197,8 +224,13 @@ export function createAvatar2d(el, opts = {}) {
     const p = { ...REST };
     for (const [k, v] of Object.entries(EMOTIONS[emotion] ?? {})) p[k] += v;
 
-    // life: breathing and a slow drift of the head
+    // the camera
+    if (mode === "idle" && !speech && framing && t - Math.max(framed, modeSince) > FULL_AFTER_S) framing = 0;
+    p.zoom = framing;
+
+    // life: breathing, a slow drift of the head, the weight shifting from one foot to the other
     p.breath = Math.sin((t * 2 * Math.PI) / 4.2);
+    p.sway += (Math.sin(t * 0.21) * 0.9 + Math.sin(t * 0.53 + 2) * 0.3) * motionScale;
     p.headTilt += (Math.sin(t * 0.37) * 1.2 + Math.sin(t * 0.91 + 1) * 0.5) * motionScale;
     p.headX += Math.sin(t * 0.29 + 2) * 1.2 * motionScale;
     p.headTurn += Math.sin(t * 0.23) * 0.06;
@@ -295,7 +327,7 @@ export function createAvatar2d(el, opts = {}) {
 
     // follow the targets
     for (const k of Object.keys(p)) {
-      if (k === "breath" || k === "handPose") { cur[k] = p[k]; continue; }
+      if (k === "breath" || k === "handR" || k === "handL") { cur[k] = p[k]; continue; }
       const tau = TAU[k] ?? 0.12;
       cur[k] += (p[k] - cur[k]) * (1 - Math.exp(-dt / tau));
     }
@@ -335,6 +367,7 @@ export function createAvatar2d(el, opts = {}) {
       levelFn = null;
       moves.nod(0.5);                            // "got it"
       setMode("think");
+      if (Math.random() < 0.6) setTimeout(() => { if (mode === "think") gestures.chin(); }, 500);
     },
     idle() {
       if (speech) endSpeech(true);
@@ -344,6 +377,11 @@ export function createAvatar2d(el, opts = {}) {
     /** a face for a while (or until the next answer): neutral, happy, warm, empathetic, serious, concerned, ... */
     feel(name) {
       if (EMOTIONS[name]) emotion = name;
+    },
+    /** the camera: "full" (the whole figure) or "close" (to the hips); the modes set it on their own */
+    frame(kind) {
+      framing = kind === "close" ? 1 : 0;
+      framed = now();
     },
     /** a one-off reaction: nod, doubleNod, smile, surprised, glance, tilt, browFlash */
     react(kind) {

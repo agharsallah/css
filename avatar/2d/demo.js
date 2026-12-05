@@ -53,7 +53,7 @@ for (const id of CHARACTER_IDS) {
   thumb.className = "thumb";
   b.append(thumb, c.name);
   const r = buildRig(thumb, c);
-  r.svg.setAttribute("viewBox", "110 70 180 180");
+  r.svg.setAttribute("viewBox", "105 40 190 190");
   r.apply(REST);
 }
 
@@ -63,6 +63,8 @@ const fakeLevel = () => { const t = (performance.now() - t0) / 1000; return (t %
 button($(".modes"), "Idle", () => { avatar.idle(); setMode("idle"); }, { "data-m": "idle" });
 button($(".modes"), "Listen", () => { t0 = performance.now(); avatar.listen(fakeLevel); setMode("listen"); }, { "data-m": "listen" });
 button($(".modes"), "Think", () => { avatar.think(); setMode("think"); }, { "data-m": "think" });
+button($(".modes"), "Camera: full", () => avatar.frame("full"));
+button($(".modes"), "Camera: close", () => avatar.frame("close"));
 
 const cache = new Map();
 async function load(file) {
@@ -86,7 +88,7 @@ for (const s of SAMPLES) {
 for (const e of Object.keys(EMOTIONS)) button($(".emotions"), e, () => avatar.feel(e));
 button($(".reactions"), "wave", () => avatar.wave());
 for (const r of ["nod", "doubleNod", "smile", "surprised", "glance", "tilt"]) button($(".reactions"), r, () => avatar.react(r));
-for (const g of ["index", "handup", "side", "shrug"]) button($(".reactions"), `gesture: ${g}`, () => avatar.gesture(g));
+for (const g of ["index", "handup", "side", "shrug", "chin"]) button($(".reactions"), `gesture: ${g}`, () => avatar.gesture(g));
 
 label();
 setMode("idle");

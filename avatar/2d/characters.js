@@ -1,33 +1,42 @@
 // The three 2D characters: one per language region (`lang`: where they are from). Each speaks every language;
 // `greetings[lang]` is shown before the first question. Colours are illustration colours (skin, hair) and the CSS
-// palette for the clothes (ui-design-token primitives: blue-100 #00327d, cyan-aa #0078bb, blue-70 #4d70a4).
+// palette for the clothes. Drawn after the character sheet (cartoon line, cel shading, full body).
 
 export const CHARACTERS2D = {
   lea: {
     id: "lea", name: "Lea", gender: "female", region: "Deutschschweiz", lang: "de",
-    skin: "#f5d0b5", skinShade: "#e3ad8d", blush: "#f19a8e",
-    hair: "#7a4630", hairLight: "#9c6043", hairDark: "#55301f", hairStyle: "bun",
-    brow: "#5a3322", iris: "#4f7d8f", lips: "#cf6f72", lipsDark: "#a94f56",
-    jacket: "#00327d", jacketLight: "#1a4a92", jacketDark: "#002460",
-    shirt: "#ffffff", shirtShade: "#dfe6f0", accent: "#00a4e0", lashes: true, earrings: true,
+    skin: "#f4cfb6", skinShade: "#e2a98c", blush: "#ee9c8c",
+    hair: "#9a5833", hairLight: "#bd7742", hairDark: "#6a3a1f", hairStyle: "bun",
+    brow: "#7a4426", iris: "#6d879e", lips: "#d98f84", lipsDark: "#b06a62",
+    jacket: "#5876a8", jacketLight: "#7590c0", jacketDark: "#40598a", lapel: "#1f3f8f",
+    shirt: "#ffffff", shirtShade: "#dde4ef", top: "crew",
+    lower: "trousers", legwear: "#2c3d63", shoes: "#2b2220",
+    accent: "#19c3e6", lashes: true, earrings: "stud",
   },
   chloe: {
     id: "chloe", name: "Chloé", gender: "female", region: "Romandie", lang: "fr",
-    skin: "#c58b67", skinShade: "#a56e4e", blush: "#d77a6a",
-    hair: "#2c1c16", hairLight: "#4a3026", hairDark: "#1a100c", hairStyle: "curls",
-    brow: "#24160f", iris: "#4a2d1c", lips: "#a64e57", lipsDark: "#7e343e",
-    jacket: "#0078bb", jacketLight: "#1a8ccc", jacketDark: "#005f95",
-    shirt: "#fbf3e8", shirtShade: "#eadfce", accent: "#ffffff", lashes: true, earrings: true,
+    skin: "#b97b57", skinShade: "#985e40", blush: "#cf7a63",
+    hair: "#4b2d1e", hairLight: "#714633", hairDark: "#2c1910", hairStyle: "curls",
+    brow: "#3a2116", iris: "#4b2a17", lips: "#b06a5c", lipsDark: "#84473d",
+    jacket: "#1b8fd2", jacketLight: "#45abe6", jacketDark: "#0c6ea8", lapel: null,
+    shirt: "#f8ecd8", shirtShade: "#e8d8bd", top: "vneck",
+    lower: "skirt", legwear: "#24345a", shoes: "#2b2220",
+    accent: "#f4f4f4", lashes: true, earrings: "pearl",
   },
   luca: {
     id: "luca", name: "Luca", gender: "male", region: "Ticino", lang: "it",
-    skin: "#ebc19d", skinShade: "#d29f7a", blush: "#e6987f",
-    hair: "#3b2a20", hairLight: "#5a4133", hairDark: "#271b14", hairStyle: "short",
-    brow: "#2e2018", iris: "#5b3e2b", lips: "#c47f72", lipsDark: "#9c5d52", stubble: "#8a6a55",
-    jacket: "#4d70a4", jacketLight: "#6684b1", jacketDark: "#3b5a8a",
-    shirt: "#ffffff", shirtShade: "#dfe6f0", tie: "#00327d", accent: "#00a4e0", lashes: false, earrings: false,
+    skin: "#dcae88", skinShade: "#c08e69", blush: "#d99579",
+    hair: "#2f2724", hairLight: "#4d413a", hairDark: "#1c1614", hairStyle: "short",
+    brow: "#2a201c", iris: "#7a4a1e", lips: "#c08a78", lipsDark: "#94604f", stubble: "#6e5141",
+    jacket: "#5876a8", jacketLight: "#7590c0", jacketDark: "#40598a", lapel: null,
+    shirt: "#f7f9fc", shirtShade: "#dce3ee", top: "shirt",
+    lower: "trousers", legwear: "#2c3a55", shoes: "#5a3b28",
+    accent: "#19c3e6", lashes: false, earrings: null,
   },
 };
+
+/** the outline colour of every character (the cartoon line) */
+export const OUTLINE = "#2b2220";
 
 // The greeting before the first question, per UI language (shown, never spoken).
 const GREETING = {

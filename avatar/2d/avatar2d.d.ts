@@ -49,7 +49,9 @@ export interface Avatar2D {
   idle(): void;
   feel(emotion: string): void;
   react(kind: "nod" | "doubleNod" | "smile" | "surprised" | "glance" | "tilt" | "browFlash" | "slowNod" | "breathDeep"): void;
-  gesture(name: "index" | "handup" | "side" | "shrug"): void;
+  gesture(name: "index" | "handup" | "side" | "shrug" | "chin"): void;
+  /** the camera: the whole figure or closer, to the hips (the modes set it on their own) */
+  frame(kind: "full" | "close"): void;
   wave(): void;
   /** the app plays a stream; the mouth follows `level` */
   speaking(level: () => number, style?: Style2D): void;

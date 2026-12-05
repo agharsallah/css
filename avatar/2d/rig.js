@@ -1,7 +1,11 @@
-// The drawing: one character as layered SVG, and `apply(p)` which poses it from a flat set of numbers (the face,
-// the mouth, the head, the body, the gesture hand). No animation here: avatar2d.js decides the numbers each frame.
+// The drawing: one character, full body, as layered SVG in a cartoon style (dark outline, cel shading), and
+// `apply(p)` which poses it from a flat set of numbers: the face, the mouth, the head, the arms, the body, the
+// camera. No animation here: avatar2d.js decides the numbers each frame.
 //
-// Coordinates: viewBox 0 0 400 480, the head centred on x = 200, the neck pivot at (200, 255).
+// Coordinates: the head is centred on x = 200 (chin at y 266), the neck pivot at (200, 255), the feet at y 940.
+// The camera (`zoom`) moves the viewBox from the full figure (0) to a shot down to the hips (1).
+
+import { OUTLINE } from "./characters.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 let uid = 0;
@@ -9,15 +13,29 @@ let uid = 0;
 /** Neutral pose. Every number avatar2d.js may set; 0 is the rest value unless noted. */
 export const REST = {
   headX: 0, headY: 0, headTilt: 0, headTurn: 0,    // px, px, degrees, -1..1 (left/right)
-  bodyY: 0, breath: 0, shrug: 0, lean: 0,          // px, -1..1, 0..1, 0..1
+  bodyY: 0, breath: 0, shrug: 0, lean: 0, sway: 0, // px, -1..1, 0..1, 0..1, degrees (weight shift, about the feet)
   gazeX: 0, gazeY: 0,                              // -1..1
   eyeOpen: 1, cheek: 0,                            // 0 closed .. 1 open .. 1.3 wide; cheek 0..1 (smiling eyes)
   browL: 0, browR: 0, browInner: 0, browFurrow: 0, // raise -1..1 per side; inner up 0..1 (worry); furrow 0..1
   smile: 0.12, mouthSide: 0,                       // -1..1; -1..1 corner shift (thinking)
   open: 0, wide: 1, round: 0,                      // mouth: 0..1, 0.6..1.25, 0..1
-  hand: 0, handPose: 0, handRot: 0, handX: 0,      // 0 hidden .. 1 raised; 0 open palm, 1 index finger; degrees; px
+  // arms: degrees added to the rest pose (hands loosely together in front). R = the arm on the viewer's right.
+  // Shoulder: negative = the R arm swings out; positive = the L arm swings out. Elbow: relative to the upper arm.
+  // avatar2d.js gives absolute targets and subtracts REST_ARM.
+  armRs: 0, armRe: 0, armLs: 0, armLe: 0,
+  handR: 0, handL: 0,                              // 0 relaxed, 1 open palm, 2 index finger
   think: 0,                                        // thought dots 0..1
+  zoom: 0,                                         // camera: 0 full figure, 1 to the hips
 };
+
+// the rest pose of the arms (degrees, clockwise; shoulder from straight down, elbow relative to the upper arm):
+// relaxed at the sides, a little bent, the hands beside the hips
+export const REST_ARM = { Rs: -7, Re: 9, Ls: 7, Le: -9 };
+const UPPER = 146, FORE = 132;
+const SHOULDER_R = [266, 344], SHOULDER_L = [134, 344];
+
+const VIEW_FULL = [-60, 0, 520, 960];
+const VIEW_HIP = [30, 0, 340, 640];
 
 const el = (tag, attrs = {}, parent) => {
   const n = document.createElementNS(SVG, tag);
@@ -26,8 +44,24 @@ const el = (tag, attrs = {}, parent) => {
   return n;
 };
 const f = (x) => Math.round(x * 100) / 100;
+const line = (w = 2.4) => ({ stroke: OUTLINE, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round" });
+const soft = (col, w = 1.6, op = 0.55) => ({ fill: "none", stroke: col, "stroke-width": w, "stroke-linecap": "round", opacity: op });
 
-// --- parts --------------------------------------------------------------------------------------------------
+// a deterministic random (the curls look the same on every load)
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+/** a hex colour, lighter (amt > 0) or darker */
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) =>
+    Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt)));
+  return `#${ch.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+// --- defs ---------------------------------------------------------------------------------------------------
 
 function defs(svg, c, id) {
   const d = el("defs", {}, svg);
@@ -35,178 +69,302 @@ function defs(svg, c, id) {
     const g = el("linearGradient", { id: `${id}-${name}`, x1: 0, y1: 0, x2, y2 }, d);
     stops.forEach(([o, col]) => el("stop", { offset: o, "stop-color": col }, g));
   };
-  lin("skin", [[0, c.skin], [0.62, c.skin], [1, c.skinShade]], 1, 0.35);
-  lin("hair", [[0, c.hairLight], [0.55, c.hair], [1, c.hairDark]], 0.3, 1);
-  lin("jacket", [[0, c.jacketLight], [0.5, c.jacket], [1, c.jacketDark]], 1, 0.6);
+  lin("skin", [[0, c.skin], [0.7, c.skin], [1, c.skinShade]], 1, 0.25);
+  lin("hair", [[0, c.hairLight], [0.6, c.hair], [1, c.hairDark]], 0.25, 1);
+  lin("jacket", [[0, c.jacketLight], [0.35, c.jacket], [1, c.jacketDark]], 0.9, 0.5);
   lin("shirt", [[0, c.shirt], [1, c.shirtShade]], 0, 1);
-  const r = el("radialGradient", { id: `${id}-iris`, cx: 0.45, cy: 0.4, r: 0.6 }, d);
-  el("stop", { offset: 0, "stop-color": c.iris, "stop-opacity": 0.75 }, r);
-  el("stop", { offset: 1, "stop-color": c.iris }, r);
-  // the body fades out at the bottom edge instead of ending in a hard cut
-  const fade = el("linearGradient", { id: `${id}-fadeg`, x1: 0, y1: 0, x2: 0, y2: 480, gradientUnits: "userSpaceOnUse" }, d);
-  el("stop", { offset: 0.8, "stop-color": "#fff" }, fade);
-  el("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 }, fade);
-  const mask = el("mask", { id: `${id}-fade`, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 400, height: 480 }, d);
-  el("rect", { x: 0, y: 0, width: 400, height: 480, fill: `url(#${id}-fadeg)` }, mask);
+  lin("leg", [[0, c.legwear], [1, shade(c.legwear, -0.25)]], 1, 0);
+  const r = el("radialGradient", { id: `${id}-iris`, cx: 0.5, cy: 0.62, r: 0.62 }, d);
+  el("stop", { offset: 0, "stop-color": shade(c.iris, 0.35) }, r);
+  el("stop", { offset: 0.75, "stop-color": c.iris }, r);
+  el("stop", { offset: 1, "stop-color": shade(c.iris, -0.4) }, r);
+  const fl = el("radialGradient", { id: `${id}-floor`, cx: 0.5, cy: 0.5, r: 0.5 }, d);
+  el("stop", { offset: 0, "stop-color": "#000", "stop-opacity": 0.22 }, fl);
+  el("stop", { offset: 1, "stop-color": "#000", "stop-opacity": 0 }, fl);
+  if (c.stubble) {
+    const pat = el("pattern", { id: `${id}-stubble`, width: 4, height: 4, patternUnits: "userSpaceOnUse" }, d);
+    el("rect", { width: 4, height: 4, fill: c.stubble, opacity: 0.18 }, pat);
+    el("circle", { cx: 1, cy: 1, r: 0.7, fill: c.stubble, opacity: 0.7 }, pat);
+    el("circle", { cx: 3, cy: 3, r: 0.6, fill: c.stubble, opacity: 0.5 }, pat);
+  }
+  return d;
+}
+
+// --- hair ---------------------------------------------------------------------------------------------------
+
+/** a scalloped (curly) outline along an ellipse arc, as a path */
+function curlyPath(cx, cy, rx, ry, a0, a1, n, bump, rand) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    const j = 1 + (rand() - 0.5) * 0.08;
+    pts.push([cx + rx * j * Math.cos(a), cy + ry * j * Math.sin(a), a]);
+  }
+  let d = `M${f(pts[0][0])},${f(pts[0][1])}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1, a] = pts[i];
+    const am = a - (a1 - a0) / n / 2;
+    const b = bump * (0.7 + rand() * 0.6);
+    const mx = (x0 + x1) / 2 + b * Math.cos(am), my = (y0 + y1) / 2 + b * Math.sin(am);
+    d += ` Q${f(mx)},${f(my)} ${f(x1)},${f(y1)}`;
+  }
   return d;
 }
 
 function hairBack(g, c, id) {
   const fill = `url(#${id}-hair)`;
   if (c.hairStyle === "bun") {
-    el("circle", { cx: 214, cy: 84, r: 30, fill }, g);
-    el("path", { d: "M128,196 C116,128 150,80 200,80 C252,80 286,128 272,196 C268,176 262,160 252,150 L150,150 C140,160 132,176 128,196 Z", fill }, g);
+    el("path", { d: "M134,204 C118,140 142,84 200,80 C260,84 284,140 268,204 C262,172 256,152 246,142 L156,142 C146,152 140,172 134,204 Z", fill, ...line() }, g);
+    // the bun, high on the head, with a few swirls and a flyaway
+    el("path", { d: "M164,70 C158,40 182,22 204,24 C230,24 246,44 240,68 C236,86 214,94 200,92 C182,92 166,86 164,70 Z", fill, ...line() }, g);
+    el("path", { d: "M176,58 C180,38 212,32 226,50", ...soft(c.hairDark, 2.2, 0.8) }, g);
+    el("path", { d: "M174,72 C188,84 214,84 230,70", ...soft(c.hairDark, 2.2, 0.7) }, g);
+    el("path", { d: "M188,44 C200,38 214,42 218,54", ...soft(c.hairLight, 2.4, 0.8) }, g);
+    el("path", { d: "M178,34 C170,26 170,16 178,10", fill: "none", ...line(2) }, g);
   } else if (c.hairStyle === "curls") {
-    // volume around the head down to the shoulders, a scalloped outline
-    el("path", {
-      d: "M112,290 C92,262 100,236 104,214 C88,190 100,160 110,140 C108,108 136,80 168,76 C186,62 214,62 232,76 " +
-         "C266,80 292,108 290,140 C300,160 312,190 296,214 C300,236 308,262 288,290 C276,302 258,300 250,288 " +
-         "L150,288 C142,300 124,302 112,290 Z", fill,
-    }, g);
+    const rand = rng(7);
+    const d = curlyPath(200, 196, 122, 148, Math.PI * 0.64, Math.PI * 2.36, 26, 15, rand) + " C246,352 154,352 142,333 Z";
+    el("path", { d, fill, ...line() }, g);
+    // curl strokes over the mass
+    const r2 = rng(11);
+    for (let i = 0; i < 34; i++) {
+      const a = Math.PI * (0.7 + r2() * 1.6), rr = 0.55 + r2() * 0.4;
+      const x = 200 + 118 * rr * Math.cos(a), y = 196 + 142 * rr * Math.sin(a);
+      if (Math.abs(x - 200) < 62 && y > 120 && y < 300) continue;     // not over the face
+      const cr = 6 + r2() * 4;
+      el("path", { d: `M${f(x - cr)},${f(y)} a${f(cr)},${f(cr)} 0 1 1 ${f(cr * 1.4)},${f(cr * 0.9)}`,
+                   ...soft(r2() < 0.6 ? c.hairDark : c.hairLight, 2.4, 0.8) }, g);
+    }
   } else {
-    el("path", { d: "M136,186 C126,124 156,86 200,86 C246,86 276,124 266,186 C262,166 258,150 248,142 L154,142 C144,150 140,166 136,186 Z", fill }, g);
+    el("path", { d: "M138,194 C126,130 156,86 200,84 C246,84 276,130 264,194 C260,170 256,152 248,144 L152,144 C146,152 142,170 138,194 Z", fill, ...line() }, g);
   }
 }
 
 function hairFront(g, c, id) {
   const fill = `url(#${id}-hair)`;
   if (c.hairStyle === "bun") {
-    // side-swept fringe from a left parting, tucked behind the right ear
-    el("path", { d: "M134,178 C128,124 160,92 204,92 C246,92 272,122 268,176 C262,150 252,132 236,122 C214,110 186,118 172,134 C160,148 150,166 134,178 Z", fill }, g);
-    el("path", { d: "M176,104 C196,98 226,102 244,116", fill: "none", stroke: c.hairLight, "stroke-width": 2.5, "stroke-linecap": "round", opacity: 0.6 }, g);
+    // pulled back over the top, the hairline showing on the right
+    el("path", { d: "M138,190 C130,132 158,92 204,90 C246,90 272,122 268,176 C264,156 256,140 244,130 C228,118 210,112 196,112 C176,114 158,128 148,150 C142,164 140,176 138,190 Z", fill, ...line() }, g);
+    // the side-swept fringe on the left
+    el("path", { d: "M206,94 C178,96 150,116 142,152 C138,172 142,194 152,210 C154,186 160,164 174,148 C190,132 206,124 222,108 Z", fill, ...line() }, g);
+    el("path", { d: "M196,104 C176,114 160,134 154,164", ...soft(c.hairDark, 2, 0.7) }, g);
+    el("path", { d: "M208,106 C188,120 172,140 164,170", ...soft(c.hairLight, 2.2, 0.7) }, g);
+    el("path", { d: "M214,98 C236,100 254,116 262,140", ...soft(c.hairDark, 2, 0.6) }, g);
+    // loose strands beside the face
+    for (const d of ["M144,196 C136,220 142,240 150,252 C156,262 150,274 142,278", "M262,186 C270,210 264,232 258,244 C252,256 258,268 264,272"]) {
+      el("path", { d, fill: "none", ...line(5.4) }, g);
+      el("path", { d, fill: "none", stroke: c.hair, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+    }
   } else if (c.hairStyle === "curls") {
     el("path", {
-      d: "M132,196 C120,164 126,122 156,104 C176,90 224,88 246,102 C276,120 284,160 270,196 C266,170 256,146 238,134 " +
-         "C226,146 206,150 190,146 C176,142 168,134 164,130 C148,144 138,168 132,196 Z", fill,
+      d: "M122,306 C106,246 110,166 134,124 C152,94 182,82 200,84 C218,82 248,94 266,124 C290,166 294,246 278,306 " +
+         "C266,276 262,246 262,214 C260,172 250,142 232,124 C222,116 210,110 200,104 C190,110 178,116 168,124 " +
+         "C150,142 140,172 138,214 C138,246 134,276 122,306 Z", fill,
     }, g);
-    el("path", { d: "M138,150 C136,124 150,108 166,106 C170,92 190,86 204,92 C218,84 240,92 244,106 C262,110 270,128 266,150 " +
-                    "C256,132 244,124 232,124 C222,132 206,134 196,128 C184,134 170,132 162,124 C152,128 144,138 138,150 Z", fill }, g);
-    el("path", { d: "M180,104 C196,96 216,98 230,106", fill: "none", stroke: c.hairLight, "stroke-width": 3, "stroke-linecap": "round", opacity: 0.55 }, g);
+    // only the hairline is drawn: the outer edge melts into the curls behind
+    el("path", { d: "M128,300 C134,276 138,246 138,214 C140,172 150,142 168,124 C178,116 190,110 200,104 C210,110 222,116 232,124 " +
+                    "C250,142 260,172 262,214 C262,246 266,276 272,300", fill: "none", ...line() }, g);
+    // curl arcs along the sides of the face
+    const r = rng(23);
+    for (let i = 0; i < 14; i++) {
+      const left = i % 2 === 0, k = (Math.floor(i / 2) + r() * 0.6) / 7;
+      const y = 112 + k * 180, x = left ? 120 + (y < 150 ? 26 : 2) + r() * 6 : 280 - (y < 150 ? 26 : 2) - r() * 6;
+      const rr = 6 + r() * 3;
+      el("path", { d: `M${f(x - rr)},${f(y)} a${f(rr)},${f(rr)} 0 1 1 ${f(rr * 1.4)},${f(rr * 0.9)}`,
+                   ...soft(r() < 0.55 ? c.hairDark : c.hairLight, 2.4, 0.85) }, g);
+    }
+    el("path", { d: "M200,104 C196,96 196,92 200,90", ...soft(c.hairDark, 2, 0.8) }, g);
+    el("path", { d: "M168,112 C180,102 192,98 200,100 M232,112 C220,102 208,98 200,100", ...soft(c.hairLight, 2.4, 0.7) }, g);
   } else {
-    // short, a soft quiff
-    el("path", { d: "M138,168 C132,120 160,90 202,90 C244,90 270,118 264,168 C260,148 254,136 244,130 C226,124 214,128 200,124 C184,120 170,124 160,132 C150,140 142,154 138,168 Z", fill }, g);
-    el("path", { d: "M164,108 C180,96 214,94 236,104", fill: "none", stroke: c.hairLight, "stroke-width": 3, "stroke-linecap": "round", opacity: 0.6 }, g);
-    el("path", { d: "M139,168 L139,184 L142,183 L143,167 Z M263,168 L263,184 L260,183 L259,167 Z", fill: c.hair, opacity: 0.7 }, g);
+    // short, textured, swept up to the right
+    el("path", {
+      d: "M140,182 C134,146 140,118 156,102 C150,92 156,82 166,82 C170,72 182,68 192,72 C200,62 216,62 224,70 " +
+         "C236,64 252,70 254,82 C266,86 272,100 268,114 C272,136 270,158 264,180 C260,160 254,146 246,138 " +
+         "C228,128 210,128 192,126 C176,124 162,130 154,142 C146,154 142,168 140,182 Z",
+      fill, ...line(),
+    }, g);
+    el("path", { d: "M170,96 C184,90 200,94 210,100 M196,82 C212,84 228,92 236,104 M224,76 C240,82 252,96 256,112", ...soft(c.hairLight, 2.2, 0.75) }, g);
+    el("path", { d: "M160,118 C176,108 196,108 214,114", ...soft(c.hairDark, 2, 0.7) }, g);
+    // short sideburns
+    el("path", { d: "M140,170 L140,198 L146,196 L146,168 Z M262,168 L262,196 L256,194 L256,166 Z", fill: c.hair, opacity: 0.85 }, g);
   }
 }
 
-function jacket(g, c, id) {
-  el("path", {
-    d: "M28,480 C28,392 56,340 116,318 C142,309 166,302 180,290 L220,290 C234,302 258,309 284,318 C344,340 372,392 372,480 Z",
-    fill: `url(#${id}-jacket)`,
-  }, g);
+// --- body ---------------------------------------------------------------------------------------------------
+
+function legs(g, c, id) {
+  const fill = `url(#${id}-leg)`;
+  if (c.lower === "skirt") {
+    // legs and shoes, then a pencil skirt to the knee
+    for (const s of [-1, 1]) {
+      const x = 200 + s * 21;
+      el("path", { d: `M${x - 15},740 C${x - 15},800 ${x - 10},860 ${x - 7},905 L${x + 7},905 C${x + 10},860 ${x + 14},800 ${x + 15},740 Z`, fill: c.skin, ...line() }, g);
+      el("path", { d: `M${x - 8},900 C${x - 10},920 ${x - 6 + s * 6},936 ${x + s * 18},938 C${x + s * 28},938 ${x + s * 28},926 ${x + s * 18},918 L${x + 8},900 Z`, fill: c.shoes, ...line() }, g);
+    }
+    el("path", { d: "M140,590 L260,590 C262,650 258,710 252,768 L148,768 C142,710 138,650 140,590 Z", fill, ...line() }, g);
+    el("path", { d: "M200,712 L200,768", ...soft(OUTLINE, 2, 0.6) }, g);
+  } else {
+    const male = c.gender === "male";
+    const w = male ? 27 : 24;
+    el("path", { d: `M${200 - (male ? 53 : 47)},596 L${200 + (male ? 53 : 47)},596 L${200 + (male ? 50 : 44)},668 L200,676 L${200 - (male ? 50 : 44)},668 Z`, fill, ...line() }, g);
+    for (const s of [-1, 1]) {
+      const x = 200 + s * (male ? 26 : 23);
+      el("path", { d: `M${x - w},596 C${x - w},700 ${x - w + 4},820 ${x - w + 6},912 L${x + w - 6},912 C${x + w - 4},820 ${x + w},700 ${x + w},596 Z`, fill, ...line() }, g);
+      el("path", { d: `M${x + s * 2},640 C${x + s * 4},740 ${x + s * 2},840 ${x},906`, ...soft(OUTLINE, 1.4, 0.35) }, g);
+      el("path", { d: `M${x - w + 4},906 C${x - w + 2},924 ${x - w + 6},938 ${x + s * 12},940 C${x + s * 38},940 ${x + s * 40},926 ${x + w - 4},912 Z`, fill: c.shoes, ...line() }, g);
+    }
+  }
+}
+
+function neck(g, c) {
+  el("path", { d: "M182,232 L182,304 C192,314 208,314 218,304 L218,232 Z", fill: c.skinShade, ...line() }, g);
+  el("path", { d: "M184,276 L184,304 C194,310 206,310 216,304 L216,276 C206,284 194,284 184,276 Z", fill: c.skin }, g);
+  el("path", { d: "M194,298 C198,302 202,302 206,298", ...soft(c.skinShade, 1.6, 0.9) }, g);
 }
 
 function torso(g, c, id) {
-  const male = c.gender === "male";
-  // neck, with the shadow under the chin
-  el("path", { d: "M180,226 L180,298 C190,308 210,308 220,298 L220,226 Z", fill: c.skinShade }, g);
-  el("path", { d: "M182,268 L182,300 C192,306 208,306 218,300 L218,268 C208,276 192,276 182,268 Z", fill: c.skin }, g);
-  // shirt / blouse in the V
-  if (male) {
-    el("path", { d: "M170,296 L200,384 L230,296 L216,290 L200,316 L184,290 Z", fill: `url(#${id}-shirt)` }, g);
-    el("path", { d: "M184,290 L200,316 L178,322 L170,296 Z M216,290 L200,316 L222,322 L230,296 Z", fill: c.shirt, stroke: c.shirtShade, "stroke-width": 1.5 }, g);
-    el("path", { d: "M194,316 L206,316 L210,330 L204,392 L200,398 L196,392 L190,330 Z", fill: c.tie }, g);
+  const jacket = `url(#${id}-jacket)`;
+  // the shirt or top seen in the opening, behind the jacket
+  if (c.top === "vneck") {
+    el("path", { d: "M170,300 L230,300 L226,470 L174,470 Z", fill: c.skin }, g);
+    el("path", { d: "M170,304 L200,412 L230,304 L236,470 L164,470 Z", fill: `url(#${id}-shirt)`, ...line() }, g);
+  } else if (c.top === "crew") {
+    el("path", { d: "M166,312 C178,322 222,322 234,312 L234,470 L166,470 Z", fill: `url(#${id}-shirt)`, ...line() }, g);
   } else {
-    el("path", { d: "M166,298 L200,392 L234,298 C222,296 212,300 200,312 C188,300 178,296 166,298 Z", fill: `url(#${id}-shirt)` }, g);
-    el("path", { d: "M180,292 C186,304 194,310 200,312 L188,330 L170,300 Z M220,292 C214,304 206,310 200,312 L212,330 L230,300 Z", fill: c.shirt, stroke: c.shirtShade, "stroke-width": 1.5 }, g);
+    el("path", { d: "M164,306 L236,306 L236,470 L164,470 Z", fill: `url(#${id}-shirt)`, ...line() }, g);
   }
-  // lapels
-  el("path", { d: "M180,290 L160,306 L176,330 L164,340 L198,420 L172,300 Z", fill: c.jacketDark, opacity: 0.9 }, g);
-  el("path", { d: "M220,290 L240,306 L224,330 L236,340 L202,420 L228,300 Z", fill: c.jacketDark, opacity: 0.9 }, g);
-  el("path", { d: "M180,290 L160,306 L176,330 L164,340 L198,420", fill: "none", stroke: c.jacketLight, "stroke-width": 1.5, opacity: 0.7 }, g);
-  el("path", { d: "M220,290 L240,306 L224,330 L236,340 L202,420", fill: "none", stroke: c.jacketLight, "stroke-width": 1.5, opacity: 0.7 }, g);
-  // a small pin on the lapel, in the accent colour
-  el("circle", { cx: 252, cy: 362, r: 5, fill: c.accent }, g);
-  el("circle", { cx: 250.5, cy: 360.5, r: 1.6, fill: "#fff", opacity: 0.7 }, g);
-  // shoulder seams, a hint of form
-  el("path", { d: "M92,340 C104,372 110,420 108,480", fill: "none", stroke: c.jacketDark, "stroke-width": 2, opacity: 0.45 }, g);
-  el("path", { d: "M308,340 C296,372 290,420 292,480", fill: "none", stroke: c.jacketDark, "stroke-width": 2, opacity: 0.45 }, g);
+  // the jacket body, its hem over the hips
+  el("path", {
+    d: "M182,298 C160,308 134,316 122,330 C108,346 104,376 108,404 L136,520 C134,556 132,590 134,616 " +
+       "C160,624 240,624 266,616 C268,590 266,556 264,520 L292,404 C296,376 292,346 278,330 C266,316 240,308 218,298 " +
+       "L214,300 L200,470 L186,300 Z",
+    fill: jacket, ...line(),
+  }, g);
+  // the closing line, a button, the pockets
+  el("path", { d: "M200,470 L202,616", ...soft(OUTLINE, 2, 0.7) }, g);
+  el("circle", { cx: 204, cy: 500, r: 4.2, fill: c.jacketDark, ...line(1.4) }, g);
+  el("path", { d: "M146,560 L184,558 M216,558 L254,560", ...soft(OUTLINE, 1.8, 0.6) }, g);
+  // the shirt collar (Luca): open, points over the lapels, buttons down the placket
+  if (c.top === "shirt") {
+    el("path", { d: "M182,296 L168,330 L194,346 L200,322 Z", fill: c.shirt, ...line() }, g);
+    el("path", { d: "M218,296 L232,330 L206,346 L200,322 Z", fill: c.shirt, ...line() }, g);
+    el("path", { d: "M186,300 C192,312 208,312 214,300 L200,324 Z", fill: c.skin, ...line(1.8) }, g);
+    for (const y of [372, 418, 460]) el("circle", { cx: 200, cy: y, r: 3, fill: "#fff", ...line(1.2) }, g);
+  }
+  // notch lapels
+  const lap = c.lapel ?? c.jacketDark;
+  el("path", { d: "M186,298 C174,308 164,322 158,340 L146,356 L168,366 L200,472 C194,420 188,364 192,318 Z", fill: lap, ...line() }, g);
+  el("path", { d: "M214,298 C226,308 236,322 242,340 L254,356 L232,366 L200,472 C206,420 212,364 208,318 Z", fill: lap, ...line() }, g);
+  if (!c.lapel) {
+    el("path", { d: "M160,346 L174,362", ...soft(c.jacketLight, 2, 0.8) }, g);
+    el("path", { d: "M240,346 L226,362", ...soft(c.jacketLight, 2, 0.8) }, g);
+  }
+  // the pin on the lapel
+  el("circle", { cx: 238, cy: 398, r: 5.5, fill: c.accent, ...line(1.6) }, g);
+  el("circle", { cx: 236.5, cy: 396.5, r: 1.6, fill: "#fff", opacity: 0.8 }, g);
 }
 
+/** one arm: shoulder group > upper sleeve, elbow group > forearm, cuff, hand (3 poses) */
+function arm(g, c, id, side) {
+  const jacket = `url(#${id}-jacket)`;
+  const sh = el("g", {}, g);
+  el("path", { d: `M-17,-10 C-20,40 -18,110 -15,${UPPER + 2} L15,${UPPER + 2} C18,110 20,40 17,-10 C10,-20 -10,-20 -17,-10 Z`, fill: jacket, ...line() }, sh);
+  el("path", { d: `M${side * 8},20 C${side * 10},70 ${side * 9},110 ${side * 6},${UPPER - 10}`, ...soft(c.jacketDark, 2, 0.5) }, sh);
+  const elbow = el("g", { transform: `translate(0 ${UPPER})` }, sh);
+  const fore = el("g", {}, elbow);
+  el("circle", { cx: 0, cy: 0, r: 15, fill: jacket, ...line() }, fore);
+  el("path", { d: `M-15,0 C-15,40 -14,90 -13,${FORE - 8} L13,${FORE - 8} C14,90 15,40 15,0 Z`, fill: jacket }, fore);
+  el("path", { d: `M-15,2 C-15,40 -14,90 -13,${FORE - 8} M15,2 C15,40 14,90 13,${FORE - 8}`, fill: "none", ...line() }, fore);
+  el("rect", { x: -13, y: FORE - 10, width: 26, height: 10, rx: 3, fill: c.shirt, ...line(1.8) }, fore);
+  // hands, fingers along the forearm (away from the elbow); the thumb towards the body when relaxed
+  const t = -side;
+  const skin = { fill: c.skin, ...line(2) };
+  const relaxed = el("g", {}, fore);
+  el("path", { d: `M-13,${FORE} C-16,${FORE + 22} -12,${FORE + 40} 0,${FORE + 44} C12,${FORE + 40} 16,${FORE + 22} 13,${FORE} Z`, ...skin }, relaxed);
+  el("path", { d: `M${t * 12},${FORE + 6} C${t * 20},${FORE + 14} ${t * 20},${FORE + 26} ${t * 12},${FORE + 30}`, ...skin }, relaxed);
+  el("path", { d: `M-5,${FORE + 26} L-5,${FORE + 38} M3,${FORE + 27} L3,${FORE + 39}`, ...soft(c.skinShade, 1.4, 0.9) }, relaxed);
+  const open = el("g", {}, fore);
+  el("rect", { x: -15, y: FORE - 2, width: 30, height: 34, rx: 11, ...skin }, open);
+  [[-15, 30], [-7, 36], [1, 35], [9, 28]].forEach(([x, len]) =>
+    el("rect", { x, y: FORE + 22, width: 7.6, height: len, rx: 3.8, ...skin }, open));
+  el("rect", { x: t > 0 ? 12 : -21, y: FORE + 2, width: 9, height: 26, rx: 4.5, transform: `rotate(${-t * 28} ${t * 14} ${FORE + 6})`, ...skin }, open);
+  const index = el("g", {}, fore);
+  el("rect", { x: -15, y: FORE - 2, width: 30, height: 36, rx: 12, ...skin }, index);
+  el("rect", { x: t > 0 ? 6 : -14, y: FORE + 24, width: 8.5, height: 44, rx: 4.25, ...skin }, index);
+  el("path", { d: `M-12,${FORE + 30} C-6,${FORE + 36} 2,${FORE + 36} ${t > 0 ? 4 : 8},${FORE + 30}`, ...soft(c.skinShade, 1.6, 1) }, index);
+  return { sh, fore, hands: [relaxed, open, index] };
+}
+
+// --- face ---------------------------------------------------------------------------------------------------
+
 function eye(g, c, id, cx, side) {
-  const cy = 182, rx = c.lashes ? 13.5 : 12.5, ry = c.lashes ? 10 : 9;
+  const cy = 184, rx = 15, ry = c.lashes ? 10.5 : 9.5;
+  const s = side === "L" ? -1 : 1;
+  const shape = `M${cx - rx},${cy + 1} C${cx - rx * 0.55},${cy - ry * 1.3} ${cx + rx * 0.55},${cy - ry * 1.3} ${cx + rx},${cy + 1} ` +
+                `C${cx + rx * 0.5},${cy + ry * 1.1} ${cx - rx * 0.5},${cy + ry * 1.1} ${cx - rx},${cy + 1} Z`;
   const clip = el("clipPath", { id: `${id}-eye${side}` }, g);
-  el("ellipse", { cx, cy, rx, ry }, clip);
+  el("path", { d: shape }, clip);
+  // the crease above
+  el("path", { d: `M${cx - rx * 0.8},${cy - ry - 4} C${cx - rx * 0.3},${cy - ry - 9} ${cx + rx * 0.4},${cy - ry - 9} ${cx + rx * 0.9},${cy - ry - 3}`, ...soft(c.skinShade, 1.6, 0.9) }, g);
   const e = el("g", { "clip-path": `url(#${id}-eye${side})` }, g);
-  el("ellipse", { cx, cy, rx, ry, fill: "#fbfbfb" }, e);
+  el("path", { d: shape, fill: "#fdfdfd" }, e);
   const iris = el("g", {}, e);
-  el("circle", { cx, cy, r: 7.6, fill: `url(#${id}-iris)` }, iris);
-  el("circle", { cx, cy, r: 3.6, fill: "#1b1210" }, iris);
-  el("circle", { cx: cx + 2.6, cy: cy - 2.6, r: 2.1, fill: "#fff" }, iris);
-  el("circle", { cx: cx - 2.4, cy: cy + 2.4, r: 0.9, fill: "#fff", opacity: 0.7 }, iris);
-  // eyelids: skin ellipses that slide in from above (blink, sleepy) and below (smiling eyes)
-  const upper = el("ellipse", { cx, cy: cy - ry - 13, rx: rx + 4, ry: 14, fill: c.skin }, e);
-  const lower = el("ellipse", { cx, cy: cy + ry + 14, rx: rx + 4, ry: 14, fill: c.skin }, e);
-  // lash line follows the upper lid
-  const lash = el("path", {
-    d: `M${cx - rx - 1},${cy + 1} C${cx - rx * 0.6},${cy - ry * 1.25} ${cx + rx * 0.6},${cy - ry * 1.25} ${cx + rx + 1},${cy + 1}`,
-    fill: "none", stroke: "#2a1a14", "stroke-width": c.lashes ? 3 : 2.2, "stroke-linecap": "round",
-  }, g);
-  if (c.lashes) {
-    const out = side === "L" ? -1 : 1;
-    el("path", { d: `M${cx + out * (rx - 1)},${cy - 3} l${out * 5},${-4}`, stroke: "#2a1a14", "stroke-width": 2.2, "stroke-linecap": "round" }, lash.parentNode);
-  }
-  return { iris, upper, lower, lash, cx, cy, ry };
+  el("circle", { cx, cy: cy + 0.5, r: 8.8, fill: `url(#${id}-iris)`, stroke: shade(c.iris, -0.55), "stroke-width": 1.2 }, iris);
+  el("circle", { cx, cy: cy + 0.5, r: 4.2, fill: "#16100e" }, iris);
+  el("circle", { cx: cx + 3, cy: cy - 2.5, r: 2.6, fill: "#fff" }, iris);
+  el("circle", { cx: cx - 3, cy: cy + 3.5, r: 1.1, fill: "#fff", opacity: 0.8 }, iris);
+  // eyelids slide in from above (blink) and below (smiling eyes)
+  const upper = el("ellipse", { cx, cy: cy - ry - 14, rx: rx + 5, ry: 14, fill: c.skin }, e);
+  const lower = el("ellipse", { cx, cy: cy + ry + 15, rx: rx + 5, ry: 14, fill: c.skin }, e);
+  // the lash line (liner), with a wing for the women; it follows the upper lid
+  const lash = el("g", {}, g);
+  el("path", {
+    d: `M${cx - rx - 1},${cy + 1.5} C${cx - rx * 0.55},${cy - ry * 1.32} ${cx + rx * 0.55},${cy - ry * 1.32} ${cx + rx + 1},${cy + 1.5}`,
+    fill: "none", stroke: "#1d1412", "stroke-width": c.lashes ? 3.4 : 2.6, "stroke-linecap": "round",
+  }, lash);
+  if (c.lashes) el("path", { d: `M${cx + s * (rx - 1)},${cy - 1} l${s * 6},${-4.5}`, stroke: "#1d1412", "stroke-width": 2.6, "stroke-linecap": "round" }, lash);
+  el("path", { d: `M${cx - rx * 0.75},${cy + ry * 0.92} C${cx - rx * 0.3},${cy + ry * 1.15} ${cx + rx * 0.3},${cy + ry * 1.15} ${cx + rx * 0.75},${cy + ry * 0.92}`, ...soft(c.skinShade, 1.4, 0.9) }, g);
+  return { iris, upper, lower, lash, ry };
 }
 
 function brow(g, c, cx, side) {
   const s = side === "L" ? -1 : 1;
   const b = el("g", {}, g);
-  const w = c.gender === "male" ? 5.5 : 4.2;
+  const thick = c.gender === "male" ? 4.6 : 3.2;
+  // a filled, tapered brow: thick at the inner end
   el("path", {
-    d: `M${cx - s * 15},${166} Q${cx},${155} ${cx + s * 15},${161}`,
-    fill: "none", stroke: c.brow, "stroke-width": w, "stroke-linecap": "round",
+    d: `M${cx - s * 13},${170 + thick} C${cx - s * 4},${161} ${cx + s * 6},${158} ${cx + s * 16},${163} ` +
+       `C${cx + s * 6},${161 - thick * 0.2} ${cx - s * 4},${163 - thick} ${cx - s * 13},${170 - thick * 0.4} Z`,
+    fill: c.brow, stroke: c.brow, "stroke-width": 1.2, "stroke-linejoin": "round",
   }, b);
   return b;
 }
 
 // --- the mouth: one parametric shape ------------------------------------------------------------------------
 
-const MCX = 200, MCY = 234;
+const MCX = 200, MCY = 238;
 
 function mouthGeometry(p) {
   const open = Math.max(0, Math.min(1, p.open));
   const round = Math.max(0, Math.min(1, p.round));
-  const w = 19 * p.wide * (1 - 0.42 * round);
-  const lift = p.smile * 5.5;
+  const w = 17 * p.wide * (1 - 0.42 * round);
+  const lift = p.smile * 5;
   const side = p.mouthSide * 4;
   const lx = MCX - w + side, rx = MCX + w + side, ly = MCY - lift + p.mouthSide * 1.5, ry = MCY - lift - p.mouthSide * 1.5;
   const cx = MCX + side;
-  const up = open * 4.5 + round * open * 2.5;
-  const dn = open * 17 + round * open * 2;
-  const bow = p.smile * 3.2;                    // the middle sits lower than the corners when smiling
+  const up = open * 4 + round * open * 2.5;
+  const dn = open * 16 + round * open * 2;
+  const bow = p.smile * 3;
   const top = MCY + bow - up, bot = MCY + bow * 1.15 + dn + 0.8;
   const inner = `M${f(lx)},${f(ly)} C${f(cx - w * 0.5)},${f(top)} ${f(cx + w * 0.5)},${f(top)} ${f(rx)},${f(ry)} ` +
                 `C${f(cx + w * 0.55)},${f(bot)} ${f(cx - w * 0.55)},${f(bot)} ${f(lx)},${f(ly)} Z`;
-  const line = `M${f(lx)},${f(ly)} C${f(cx - w * 0.5)},${f(top + 0.4)} ${f(cx + w * 0.5)},${f(top + 0.4)} ${f(rx)},${f(ry)}`;
-  const ut = top - 4.2, lb = bot + 5.5;
+  const mline = `M${f(lx)},${f(ly)} C${f(cx - w * 0.5)},${f(top + 0.4)} ${f(cx + w * 0.5)},${f(top + 0.4)} ${f(rx)},${f(ry)}`;
+  const ut = top - 4, lb = bot + 5.5;
   const outer = `M${f(lx - 1.5)},${f(ly)} C${f(cx - w * 0.6)},${f(ut)} ${f(cx - 4)},${f(ut - 1.4)} ${f(cx)},${f(ut + 0.8)} ` +
                 `C${f(cx + 4)},${f(ut - 1.4)} ${f(cx + w * 0.6)},${f(ut)} ${f(rx + 1.5)},${f(ry)} ` +
                 `C${f(cx + w * 0.6)},${f(lb)} ${f(cx - w * 0.6)},${f(lb)} ${f(lx - 1.5)},${f(ly)} Z`;
-  const teethH = Math.min(6.5, (bot - top) * 0.42);
-  return { inner, line, outer, open, w, cx, top, bot, teethH };
-}
-
-// --- the gesture hand ---------------------------------------------------------------------------------------
-
-function hand(g, c, id) {
-  // origin at the wrist, fingers up; the sleeve goes down out of the frame
-  el("rect", { x: -26, y: 4, width: 52, height: 170, rx: 14, fill: `url(#${id}-jacket)` }, g);
-  el("rect", { x: -21, y: -2, width: 42, height: 10, rx: 4, fill: c.shirt }, g);
-  const skin = { fill: c.skin, stroke: c.skinShade, "stroke-width": 1.5 };
-  const open = el("g", {}, g);
-  el("rect", { x: -17, y: -48, width: 34, height: 50, rx: 13, ...skin }, open);
-  [[-17, -78, 8.5], [-8, -86, 8.5], [1, -84, 8.5], [10, -74, 8]].forEach(([x, y, w]) =>
-    el("rect", { x, y, width: w, height: -y - 30, rx: w / 2, ...skin }, open));
-  el("rect", { x: -27, y: -40, width: 10, height: 30, rx: 5, transform: "rotate(-24 -20 -14)", ...skin }, open);
-  const index = el("g", {}, g);
-  el("rect", { x: -17, y: -50, width: 34, height: 52, rx: 13, ...skin }, index);
-  el("rect", { x: -16, y: -88, width: 9, height: 50, rx: 4.5, ...skin }, index);
-  [[-6, -58], [3, -56], [11, -52]].forEach(([x, y]) =>
-    el("rect", { x, y, width: 8.5, height: 18, rx: 4.25, ...skin }, index));
-  el("rect", { x: -12, y: -34, width: 22, height: 9, rx: 4.5, ...skin }, index);
-  return { open, index };
+  const teethH = Math.min(6, (bot - top) * 0.42);
+  return { inner, mline, outer, open, w, cx, top, bot, lx, rx, ly, ry, teethH };
 }
 
 // --- the whole character ------------------------------------------------------------------------------------
@@ -214,75 +372,82 @@ function hand(g, c, id) {
 /** Draws character `c` (characters.js) into `container`; returns { svg, apply(p), dispose() }. */
 export function buildRig(container, c) {
   const id = `a2d${++uid}`;
-  const svg = el("svg", { viewBox: "0 0 400 480", class: "a2d", role: "img", "aria-label": c.name, preserveAspectRatio: "xMidYMax meet" });
+  const svg = el("svg", { viewBox: VIEW_FULL.join(" "), class: "a2d", role: "img", "aria-label": c.name, preserveAspectRatio: "xMidYMax meet" });
   defs(svg, c, id);
-  const root = el("g", { mask: `url(#${id}-fade)` }, svg);
-  const bodyBack = el("g", {}, root);
-  const headBack = el("g", {}, root);   // hair behind the head (and on the shoulders) moves with the head
-  const body = el("g", {}, root);       // neck, shirt, lapels: in front of the long hair
-  jacket(bodyBack, c, id);
+  const floor = el("ellipse", { cx: 200, cy: 940, rx: 110, ry: 14, fill: `url(#${id}-floor)` }, svg);
+
+  const root = el("g", {}, svg);            // sway about the feet
+  const headBack = el("g", {}, root);       // hair behind the head and the shoulders
   hairBack(headBack, c, id);
+  const lower = el("g", {}, root);
+  legs(lower, c, id);
+  const body = el("g", {}, root);           // neck, torso, arms: breathing, shrug
+  neck(body, c);
   torso(body, c, id);
+  const armL = arm(body, c, id, -1), armR = arm(body, c, id, 1);
 
   const head = el("g", {}, root);
-  // ears
   const ears = el("g", {}, head);
   for (const x of [137, 263]) {
-    el("ellipse", { cx: x, cy: 188, rx: 9, ry: 15, fill: c.skin }, ears);
-    el("ellipse", { cx: x + (x < 200 ? 2 : -2), cy: 189, rx: 4.5, ry: 9, fill: c.skinShade, opacity: 0.6 }, ears);
-    if (c.earrings) el("circle", { cx: x + (x < 200 ? 1 : -1), cy: 206, r: 3.4, fill: c.accent }, ears);
+    const s = x < 200 ? -1 : 1;
+    el("path", { d: `M${x - s * 2},176 C${x + s * 10},170 ${x + s * 14},192 ${x + s * 8},204 C${x + s * 4},210 ${x - s * 2},208 ${x - s * 2},204 Z`, fill: c.skin, ...line() }, ears);
+    el("path", { d: `M${x + s * 2},182 C${x + s * 8},182 ${x + s * 9},194 ${x + s * 4},198`, ...soft(c.skinShade, 1.8, 1) }, ears);
+    if (c.earrings === "stud") el("circle", { cx: x + s * 3, cy: 210, r: 3.6, fill: c.accent, ...line(1.2) }, ears);
+    if (c.earrings === "pearl") el("circle", { cx: x + s * 3, cy: 212, r: 4.2, fill: "#fbf8f2", ...line(1.2) }, ears);
   }
-  // face
   const jaw = c.gender === "male"
-    ? "M200,102 C240,102 265,130 265,172 C265,206 256,232 238,250 C226,262 212,266 200,266 C188,266 174,262 162,250 C144,232 135,206 135,172 C135,130 160,102 200,102 Z"
-    : "M200,102 C238,102 263,130 263,172 C263,206 252,232 233,250 C221,261 210,265 200,265 C190,265 179,261 167,250 C148,232 137,206 137,172 C137,130 162,102 200,102 Z";
-  el("path", { d: jaw, fill: `url(#${id}-skin)` }, head);
+    ? "M200,104 C240,104 264,132 264,174 C264,208 256,234 238,252 C226,264 212,268 200,268 C188,268 174,264 162,252 C144,234 136,208 136,174 C136,132 160,104 200,104 Z"
+    : "M200,104 C238,104 262,132 262,174 C262,208 252,234 234,252 C222,263 210,267 200,267 C190,267 178,263 166,252 C148,234 138,208 138,174 C138,132 162,104 200,104 Z";
+  el("path", { d: jaw, fill: `url(#${id}-skin)`, ...line() }, head);
+  // cel shade along one cheek
+  el("path", { d: "M244,150 C258,170 260,204 250,230 C246,210 246,180 238,160 Z", fill: c.skinShade, opacity: 0.35 }, head);
   if (c.stubble) {
-    el("path", { d: "M150,222 C158,246 176,262 200,264 C224,262 242,246 250,222 C240,240 222,252 200,252 C178,252 160,240 150,222 Z", fill: c.stubble, opacity: 0.22 }, head);
-    el("path", { d: "M182,218 C192,214 208,214 218,218 C212,222 188,222 182,218 Z", fill: c.stubble, opacity: 0.25 }, head);
+    el("path", { d: "M146,214 C152,244 172,264 200,266 C228,264 248,244 254,214 C248,236 232,250 214,252 C210,246 190,246 186,252 C168,250 152,236 146,214 Z", fill: `url(#${id}-stubble)` }, head);
+    el("path", { d: "M180,226 C190,220 210,220 220,226 C214,230 186,230 180,226 Z", fill: `url(#${id}-stubble)` }, head);
   }
 
-  const face = el("g", {}, head);       // the features shift a little when the head turns
-  const blush = el("g", { opacity: 0.28 }, face);
-  el("ellipse", { cx: 164, cy: 214, rx: 13, ry: 7.5, fill: c.blush }, blush);
-  el("ellipse", { cx: 236, cy: 214, rx: 13, ry: 7.5, fill: c.blush }, blush);
-  const eyeL = eye(face, c, id, 175, "L"), eyeR = eye(face, c, id, 225, "R");
-  const browL = brow(face, c, 175, "L"), browR = brow(face, c, 225, "R");
-  el("path", { d: "M201,190 C199,200 196,207 193,211 C197,215 204,215 208,211", fill: "none", stroke: c.skinShade, "stroke-width": 2.6, "stroke-linecap": "round" }, face);
+  const face = el("g", {}, head);
+  const blush = el("g", { opacity: 0.3 }, face);
+  el("ellipse", { cx: 163, cy: 216, rx: 13, ry: 7, fill: c.blush }, blush);
+  el("ellipse", { cx: 237, cy: 216, rx: 13, ry: 7, fill: c.blush }, blush);
+  const eyeL = eye(face, c, id, 172, "L"), eyeR = eye(face, c, id, 228, "R");
+  const browL = brow(face, c, 172, "L"), browR = brow(face, c, 228, "R");
+  // nose: a soft bridge and the tip
+  el("path", { d: "M203,194 C204,204 206,212 207,216", ...soft(c.skinShade, 1.8, 0.8) }, face);
+  el("path", { d: "M192,218 C194,224 198,225 200,224 C202,225 206,224 208,218", fill: "none", ...line(2) }, face);
 
   const mouth = el("g", {}, face);
   const lips = el("path", { fill: c.lips }, mouth);
   const mclip = el("clipPath", { id: `${id}-mouth` }, mouth);
   const mclipPath = el("path", {}, mclip);
-  const inner = el("path", { fill: "#5e2228" }, mouth);
+  const inner = el("path", { fill: "#5a2026" }, mouth);
   const inside = el("g", { "clip-path": `url(#${id}-mouth)` }, mouth);
-  const tongue = el("ellipse", { fill: "#c4626a" }, inside);
+  const tongue = el("ellipse", { fill: "#c2606a" }, inside);
   const teeth = el("rect", { fill: "#fdfdfb", rx: 2 }, inside);
-  const mline = el("path", { fill: "none", stroke: c.lipsDark, "stroke-width": 2, "stroke-linecap": "round" }, mouth);
+  const mline = el("path", { fill: "none", stroke: c.lipsDark, "stroke-width": 2.2, "stroke-linecap": "round" }, mouth);
+  const corners = el("path", { fill: "none", stroke: c.lipsDark, "stroke-width": 1.6, "stroke-linecap": "round", opacity: 0.8 }, mouth);
 
   const front = el("g", {}, head);
   hairFront(front, c, id);
 
   const dots = el("g", { opacity: 0 }, root);
-  const dotEls = [[282, 92, 5], [298, 70, 7], [320, 44, 9]].map(([x, y, r]) =>
-    el("circle", { cx: x, cy: y, r, fill: "#ffffff", opacity: 0.9 }, dots));
-
-  const handG = el("g", {}, svg);
-  const handParts = hand(handG, c, id);
+  const dotEls = [[284, 96, 6], [302, 72, 8], [326, 44, 11]].map(([x, y, r]) =>
+    el("circle", { cx: x, cy: y, r, fill: "#ffffff", ...line(1.6) }, dots));
 
   container.append(svg);
 
   let lastMouth = "";
   function apply(p) {
+    // camera
+    const z = Math.max(0, Math.min(1, p.zoom));
+    svg.setAttribute("viewBox", VIEW_FULL.map((v, i) => f(v + (VIEW_HIP[i] - v) * z)).join(" "));
+
     const turn = p.headTurn;
-    // body: breathing, shrug, lean (the whole figure grows a little towards the viewer)
-    const by = p.bodyY - p.breath * 1.6 - p.shrug * 9;
-    const s = 1 + p.lean * 0.035;
-    root.setAttribute("transform", `translate(200 480) scale(${f(s)}) translate(-200 -480)`);
-    const bt = `translate(0 ${f(by)}) translate(200 300) scale(1 ${f(1 + p.breath * 0.006)}) translate(-200 -300)`;
-    body.setAttribute("transform", bt);
-    bodyBack.setAttribute("transform", bt);
-    const hy = p.headY - p.breath * 1.2 - p.shrug * 3;
+    root.setAttribute("transform", `rotate(${f(p.sway)} 200 940) translate(200 940) scale(${f(1 + p.lean * 0.02)}) translate(-200 -940)`);
+    floor.setAttribute("rx", f(110 + p.sway * 4));
+    const by = p.bodyY - p.breath * 1.6 - p.shrug * 8;
+    body.setAttribute("transform", `translate(0 ${f(by)}) translate(200 330) scale(${f(1 + p.breath * 0.004)} ${f(1 + p.breath * 0.007)}) translate(-200 -330)`);
+    const hy = p.headY + by * 0.9 - p.shrug;
     const ht = `translate(${f(p.headX + turn * 3)} ${f(hy)}) rotate(${f(p.headTilt)} 200 255)`;
     head.setAttribute("transform", ht);
     headBack.setAttribute("transform", `${ht} translate(${f(-turn * 2)} 0)`);
@@ -290,31 +455,42 @@ export function buildRig(container, c) {
     front.setAttribute("transform", `translate(${f(turn * 3.5)} 0)`);
     ears.setAttribute("transform", `translate(${f(-turn * 3)} 0)`);
 
+    // arms
+    const sl = p.shrug * 6;
+    armR.sh.setAttribute("transform", `translate(${SHOULDER_R[0]} ${f(SHOULDER_R[1] - sl)}) rotate(${f(REST_ARM.Rs + p.armRs)})`);
+    armR.fore.setAttribute("transform", `rotate(${f(REST_ARM.Re + p.armRe)})`);
+    armL.sh.setAttribute("transform", `translate(${SHOULDER_L[0]} ${f(SHOULDER_L[1] - sl)}) rotate(${f(REST_ARM.Ls + p.armLs)})`);
+    armL.fore.setAttribute("transform", `rotate(${f(REST_ARM.Le + p.armLe)})`);
+    const hr = Math.round(p.handR), hl = Math.round(p.handL);
+    armR.hands.forEach((h, i) => h.setAttribute("display", i === hr ? "inline" : "none"));
+    armL.hands.forEach((h, i) => h.setAttribute("display", i === hl ? "inline" : "none"));
+
     // eyes
-    const gx = p.gazeX * 4.2, gy = p.gazeY * 3.2;
+    const gx = p.gazeX * 4.5, gy = p.gazeY * 3.2;
     const open = Math.max(0, p.eyeOpen);
     for (const e of [eyeL, eyeR]) {
       e.iris.setAttribute("transform", `translate(${f(gx)} ${f(gy)})`);
-      const lid = (1 - Math.min(open, 1)) * (e.ry * 2 + 1) - Math.max(0, open - 1) * 6;
+      const lid = (1 - Math.min(open, 1)) * (e.ry * 2.2 + 1) - Math.max(0, open - 1) * 6;
       e.upper.setAttribute("transform", `translate(0 ${f(lid)})`);
       e.lash.setAttribute("transform", `translate(0 ${f(Math.max(-3, lid * 0.92))})`);
       e.lower.setAttribute("transform", `translate(0 ${f(-p.cheek * 7)})`);
     }
     // brows: raise, the inner ends up (worry) or down (furrow)
     const tilt = p.browInner * 9 - p.browFurrow * 7;
-    browL.setAttribute("transform", `translate(${f(p.browFurrow * 1.5)} ${f(-p.browL * 6 - p.browInner * 2 + p.browFurrow * 2)}) rotate(${f(-tilt)} 175 162)`);
-    browR.setAttribute("transform", `translate(${f(-p.browFurrow * 1.5)} ${f(-p.browR * 6 - p.browInner * 2 + p.browFurrow * 2)}) rotate(${f(tilt)} 225 162)`);
-    blush.setAttribute("opacity", f(0.22 + p.cheek * 0.25 + Math.max(0, p.smile) * 0.08));
+    browL.setAttribute("transform", `translate(${f(p.browFurrow * 1.5)} ${f(-p.browL * 6 - p.browInner * 2 + p.browFurrow * 2)}) rotate(${f(-tilt)} 172 164)`);
+    browR.setAttribute("transform", `translate(${f(-p.browFurrow * 1.5)} ${f(-p.browR * 6 - p.browInner * 2 + p.browFurrow * 2)}) rotate(${f(tilt)} 228 164)`);
+    blush.setAttribute("opacity", f(0.25 + p.cheek * 0.25 + Math.max(0, p.smile) * 0.08));
 
     // mouth (rebuilt only when it changed)
     const m = mouthGeometry(p);
-    const key = m.inner;
-    if (key !== lastMouth) {
-      lastMouth = key;
+    if (m.inner !== lastMouth) {
+      lastMouth = m.inner;
       lips.setAttribute("d", m.outer);
       inner.setAttribute("d", m.inner);
       mclipPath.setAttribute("d", m.inner);
-      mline.setAttribute("d", m.line);
+      mline.setAttribute("d", m.mline);
+      corners.setAttribute("d", `M${f(m.lx - 2)},${f(m.ly - 2.5)} q-1,2.5 1,4.5 M${f(m.rx + 2)},${f(m.ry - 2.5)} q1,2.5 -1,4.5`);
+      corners.setAttribute("opacity", f(Math.max(0, Math.min(0.8, p.smile * 1.4))));
       const visible = m.open > 0.04;
       inner.setAttribute("opacity", visible ? 1 : 0);
       inside.setAttribute("opacity", visible ? 1 : 0);
@@ -334,13 +510,6 @@ export function buildRig(container, c) {
       const t = performance.now() / 1000;
       dotEls.forEach((d, i) => d.setAttribute("opacity", f(0.35 + 0.6 * (0.5 + 0.5 * Math.sin(t * 4 - i * 0.9)))));
     }
-
-    // gesture hand: rises from below the frame on the right
-    const hy2 = 560 - p.hand * 250 + by * 0.5;
-    handG.setAttribute("transform", `translate(${f(304 + p.handX)} ${f(hy2)}) rotate(${f(-12 + p.handRot)})`);
-    handG.setAttribute("display", p.hand > 0.01 ? "inline" : "none");
-    handParts.open.setAttribute("display", p.handPose < 0.5 ? "inline" : "none");
-    handParts.index.setAttribute("display", p.handPose >= 0.5 ? "inline" : "none");
   }
 
   apply(REST);
