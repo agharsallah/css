@@ -2,12 +2,12 @@
  * TalkingHead, a big chunk) is loaded only when a model file exists and WebGL works, then takes over. If it
  * fails to load, the orb stays. The app talks to `AvatarHost` and does not care which one is shown. */
 
-import { characters, findCharacters, webglAvailable } from "css-avatar/web/characters.js";
+import { animations, characters, findAnimations, findCharacters, webglAvailable } from "css-avatar/web/characters.js";
 
 import type { ResponseStyle, TimedSpeech } from "../api/types";
 import { audioContext } from "../voice/audio";
 import { VoiceOrb } from "./orb";
-import type { AvatarView } from "./types";
+import type { AvatarView, SpeakOptions } from "./types";
 
 const serious = (style: ResponseStyle) => style.tts.tone === "serious";
 
@@ -27,13 +27,15 @@ class OrbView implements AvatarView {
 async function load3d(el: HTMLElement, onProgress: (p: number) => void): Promise<AvatarView | null> {
   if (!webglAvailable()) return null;
   const chars = characters("/avatars/");
-  const found = await findCharacters(chars);
+  // the model files and the breathing idle of the body language (motion.js), checked together (HEAD requests)
+  const [found, anims] = await Promise.all([findCharacters(chars), findAnimations(animations("/animations/"))]);
   if (!Object.keys(found).length) return null;
   const mod = await import("css-avatar/web/avatar.js");
   const avatar = await mod.createAvatar(el, {
     audioCtx: audioContext(),
     characters: found,
     bodies: Object.fromEntries(Object.entries(chars).map(([id, c]) => [id, c.body])),
+    animations: anims,
     lipsync: "letters",  // Audio2Face is baked offline: too slow for a live answer
     onProgress,
   });
@@ -45,12 +47,12 @@ async function load3d(el: HTMLElement, onProgress: (p: number) => void): Promise
     idle: () => {},
     speaking: () => {},
     stop: () => avatar.stop(),
-    speakTimed: (speech: TimedSpeech, { style, text, lang }) => avatar.speak({
+    speakTimed: (speech: TimedSpeech, { style, text, lang, behaviour }: SpeakOptions) => avatar.speak({
       audio: mod.pcmToAudioBuffer(audioContext(), speech.audio_b64, speech.sample_rate),
       words: speech.words, wtimes: speech.wtimes, wdurations: speech.wdurations, wchars: speech.wchars ?? null,
       text, lang,
       style: { mood: style.avatar.mood, gesture: style.avatar.gesture, serious: serious(style),
-               after: serious(style) ? "😐" : "🙂" },
+               after: serious(style) ? "😐" : "🙂", behaviour },
     }),
   };
 }
@@ -95,7 +97,7 @@ export class AvatarHost implements AvatarView {
   think() { this.view.think(); }
   idle() { this.view.idle(); }
   speaking(level: () => number, style: ResponseStyle) { this.view.speaking(level, style); }
-  speakTimed(speech: TimedSpeech, opts: { style: ResponseStyle; text: string; lang: string }) {
+  speakTimed(speech: TimedSpeech, opts: SpeakOptions) {
     return this.view.speakTimed(speech, opts);
   }
   stop() { this.view.stop(); }

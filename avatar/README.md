@@ -41,14 +41,17 @@ import { characters, findCharacters, createAvatar, pcmToAudioBuffer } from "./av
 const files = await findCharacters(characters("/avatars/"));   // which .glb files exist (HEAD requests)
 const avatar = await createAvatar(el, { characters: files, lipsync: "letters" });
 avatar.listen();                                                // the user speaks
-avatar.think();                                                 // the answer is being prepared
+avatar.think();                                                 // the answer is being prepared (calm stance)
+avatar.wave();                                                  // the greeting
 await avatar.speak({ audio, words, wtimes, wdurations, text, lang: "de", style: { mood: "happy", gesture: "index" } });
 avatar.stop();                                                  // barge-in
 ```
 
 `audio` is an AudioBuffer (`pcmToAudioBuffer()` from 16-bit PCM, e.g. the orchestrator's `/v1/speech` with
 `timed: true`). With `words: null` (a voice without timings) the words of `text` are spread over the audio.
-`style` is `TurnResult.style.avatar` (mood, gesture) plus optional `later`, `after`, `serious`. `characters.js` has
+`style` is `TurnResult.style.avatar` (mood, gesture) plus optional `later`, `after`, `serious` and `behaviour`
+(the bot's label: it picks the hand beats and the nod, `BEAT_BEHAVIOURS` / `NOD_BEHAVIOURS` in `avatar.js`). Pass
+`animations: await findAnimations(animations("/animations/"))` for the breathing-idle body language. `characters.js` has
 no three.js import, so an app can check for the model files before it loads the 3D code (the voicebot app shows a
 voice orb when there is none). Types: `web/avatar.d.ts`. Bare imports (`talkinghead`, `three`) follow the import map
 of `web/index.html`; a bundler aliases `talkinghead` to `@met4citizen/talkinghead/modules/talkinghead.mjs`.
@@ -164,20 +167,44 @@ Fallback and comparison (switches in the address):
 TalkingHead itself adds breathing, blinking, weight shifts and head movement. The light values are at the top of
 `makeStudio()`, easy to tune.
 
-## More natural body movement (Mixamo, optional)
+## Body language: a customer adviser, not a game character
 
-TalkingHead's built-in hand gestures are simple. Mixamo animations look much more natural. On
-[mixamo.com](https://www.mixamo.com) (free, Adobe account), download as **FBX, Without Skin, 30 fps**:
+[web/motion.js](web/motion.js), wired in by `avatar.js` (so the demo page and the voicebot app both get it), makes
+the avatar stand and move like an employee at a counter: upright and calm,
+with small movements only.
 
-| File in `web/animations/` | Mixamo search | Used for |
-|---|---|---|
-| `talking.fbx` | "Talking" | calm body movement while explaining (ANSWER, CALCULATE, GUIDE, …) |
-| `thinking.fbx` | "Thinking" | before a calculation |
-| `greeting.fbx` | "Standing Greeting" | the "Begrüssen" button |
+- **Base:** a real motion-capture breathing idle (Mixamo "Breathing Idle"), looping, calmed down: hip turn kept
+  at 35 %, sideways weight shift at 12 %, spine lean at 60 % (the breathing stays). Its head and neck are left
+  out, so TalkingHead keeps the head (eye contact, emphasis nods). Its arms are held still (they swung the
+  hands ~15 cm apart and together).
+- **Stance:** the hands loosely clasped in front of the belt, the fingers curled around the other hand, while
+  listening and while speaking. Tunable live in the console: `motion.pose.stance` / `motion.pose.beat`.
+- **Beats while speaking** (ANSWER, CALCULATE, GUIDE, DISCLOSE, REDIRECT, CLARIFY): on the stressed syllables
+  (the same ones that lift the brows, `stressPeaks` in `lipsync.js`) one hand opens a little forward and settles
+  back, alternating hands, every third stress left out.
+- **After an answer:** TalkingHead's head nod (ANSWER, GUIDE, CALCULATE, DISCLOSE). Both lists are
+  `BEAT_BEHAVIOURS` / `NOD_BEHAVIOURS` in `avatar.js`.
+- **Greeting** ("Begrüssen"): the right hand up beside the shoulder (TalkingHead's "handup" pose), the forearm
+  swinging gently from the elbow.
+- **Serious answers** (EMERGENCY, REFUSE, handovers) keep their single clear hand gesture; the stance fades out
+  for it and back in afterwards. Gestures and the wave never stop the idle clip: the arms follow TalkingHead's
+  gesture pose while the legs stay on the clip (stopping or switching the clip made the feet step).
+- **The man's shoulders:** his suit is very wide, so his collar bones are lowered less (0.25 instead of 0.4,
+  which looked like a coat hanger) and his arm joints sit 15 % closer in (`shoulders: 0.85` in `web/characters.js`).
+- TalkingHead's moods turn the whole upper body and head around (up to ±17° while waiting); that is kept at
+  35 %, so the adviser faces the customer.
 
-Each is used only if its file exists. The serious behaviours (EMERGENCY, REFUSE, handovers) keep their single
-clear hand gesture. Mixamo's terms allow use in projects, but the raw files may not be shared outside the team,
-so `.gitignore` keeps them out of git.
+All poses are small rotations added to the bones every frame, so they work on both avatars and with the
+shoulder fix. `?anim=off` shows TalkingHead's own body movement, to compare.
+
+**Tried and dropped:** Mixamo's talking, thinking, greeting and nod clips. They are game motion (arms flung
+wide, leaning forward, a hand on the hip, the head looking at the ceiling), and their arms cut through the bulky
+Rocketbox suit.
+
+Setup: on [mixamo.com](https://www.mixamo.com) (free, Adobe account) download **"Breathing Idle"** as **FBX
+Binary, Without Skin, 30 fps, keyframe reduction none** (~1 MB) and save it as `web/animations/idle.fbx`. Without
+it the avatar uses TalkingHead's own body movement. Mixamo's terms allow use in projects, but the raw files may
+not be shared outside the team, so `.gitignore` keeps them out of git.
 
 ## Behaviour → Mimik und Gestik
 
@@ -187,7 +214,7 @@ mood and gesture come with every answer (`style.avatar`, from `config/responses.
 | Behaviour | Mood | Gesture at the start | Feel |
 |---|---|---|---|
 | ANSWER | happy | index (explaining), 2nd gesture in long answers | friendly, explaining |
-| CALCULATE | neutral | 🤔 while thinking, then index | focused, works it out |
+| CALCULATE | neutral | index | focused, works it out |
 | GUIDE | happy | side (shows the way) | friendly |
 | CLARIFY | neutral | shrug | asks back |
 | EMERGENCY | neutral, no smile afterwards | handup | serious, calm, clear |

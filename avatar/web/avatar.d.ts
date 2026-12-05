@@ -14,6 +14,8 @@ export interface AvatarStyle {
   after?: string;
   serious?: boolean;
   anim?: boolean;
+  /** the bot's behaviour label (ANSWER, CALCULATE, EMERGENCY, ...): picks the hand beats and the nod */
+  behaviour?: string;
   [key: string]: unknown;
 }
 
@@ -34,9 +36,13 @@ export interface Avatar {
   readonly audioCtx: AudioContext;
   readonly character: string | null;
   readonly extras: { hair?: unknown; skin?: unknown };
+  /** body language (motion.js); `pose` is tunable live */
+  readonly motion: unknown;
   show(id: string): Promise<void>;
   listen(): void;
   think(opts?: { gesture?: string | null }): void;
+  /** the greeting wave */
+  wave(): void;
   /** resolves when the answer has been spoken, or when stop() ended it */
   speak(speech: AvatarSpeech): Promise<void>;
   stop(): void;
@@ -48,8 +54,12 @@ export interface AvatarOptions {
   characters: Record<string, AvatarFile>;
   bodies?: Record<string, "F" | "M">;
   character?: string;
-  animations?: Partial<Record<"talking" | "thinking" | "greeting", string>>;
+  /** { idle } when the breathing-idle file exists (findAnimations(animations())) */
+  animations?: Partial<Record<"idle", string>>;
+  /** hand beats for this answer (default: friendly behaviours, BEAT_BEHAVIOURS) */
   talkingAnimFor?: (style: AvatarStyle) => boolean;
+  /** a nod when this answer is done (default: informative behaviours, NOD_BEHAVIOURS) */
+  nodAfter?: (style: AvatarStyle) => boolean;
   fx?: boolean;
   hair?: boolean;
   lipsync?: "a2f" | "letters" | "old";
@@ -58,6 +68,8 @@ export interface AvatarOptions {
   isBusy?: () => boolean;
 }
 
+export const BEAT_BEHAVIOURS: Set<string>;
+export const NOD_BEHAVIOURS: Set<string>;
 export function createAvatar(el: HTMLElement, opts: AvatarOptions): Promise<Avatar>;
 export function pcmToAudioBuffer(audioCtx: AudioContext, b64: string, sampleRate: number): AudioBuffer;
 export function spreadWords(text: string, durationMs: number): { words: string[]; wtimes: number[]; wdurations: number[] };
