@@ -247,7 +247,7 @@ export function bernTranscript(): TranscribeResult {
     language: "de", locale: "gsw-BE",
     dialect: { locale: "gsw-BE", label: "Bern", id: "Bern-gsw-BE", confidence: 0.88, source: "text",
                use_for_voice: true, confirm: true, classifier: null,
-               text: { locale: "gsw-BE", confidence: 0.88, region_validated: true, standard: false }, suggested: null },
+               text: { locale: "gsw-BE", confidence: 0.88, region_validated: true, standard: 0.02 }, suggested: null },
     needs_confirmation: false, words: [], read_back: null,
     trace_id: "7a1ce0000000000000000000000000be", session_id: null,
   };
@@ -260,7 +260,7 @@ export function unsureTranscript(): TranscribeResult {
     language: "de", locale: "gsw",
     dialect: { locale: "gsw", label: "Swiss German", id: "Swiss German-gsw", confidence: 0, source: "none",
                use_for_voice: false, confirm: false, classifier: null,
-               text: { locale: "gsw-BE", confidence: 0.42, region_validated: false, standard: false },
+               text: { locale: "gsw-BE", confidence: 0.42, region_validated: false, standard: 0.31 },
                suggested: { locale: "gsw-BE", label: "Bern", id: "Bern-gsw-BE", confidence: 0.42, source: "text" } },
     needs_confirmation: false, words: [], read_back: null,
     trace_id: "7a1ce0000000000000000000000000c1", session_id: null,

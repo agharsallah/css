@@ -138,7 +138,8 @@ export interface DialectGuess {
   locale: string;
   confidence: number;
   region_validated?: boolean;
-  standard?: boolean;
+  /** text dialect ID: the probability that the words are Standard German (its de-CH class) */
+  standard?: number | null;
 }
 
 /** Speech-in's region decision. `source`: picker | classifier | text | language | none (`locale: gsw`, region unknown;

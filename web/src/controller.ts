@@ -507,7 +507,7 @@ export class Controller {
     }
     if (loc.kind !== "dialect") return null;
     const suggested = [d.suggested?.locale, this.sessionRegion].find((c) => this.isRegion(c))
-      ?? (d.text?.standard ? this.standardGerman() : null);
+      ?? ((d.text?.standard ?? 0) >= 0.5 ? this.standardGerman() : null);
     return { kind: "unsure", suggested };
   }
 
