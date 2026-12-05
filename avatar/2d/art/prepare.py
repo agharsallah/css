@@ -129,7 +129,14 @@ def prepare(name: str, img: Image.Image, spec: dict) -> dict:
     labm, nm = ndimage.label(darkm)
     touch = set(np.unique(labm[ell & darkm])) - {0}
     strokes = np.isin(labm, list(touch))
-    mouth_mask = ell | ndimage.binary_dilation(strokes, iterations=4)
+    if spec.get("stubble"):
+        # a beard around the mouth: paint out only the mouth's own lines (the long strokes), not the hairs beside
+        # them, so the beard stays the drawing's own; a whole ellipse would leave a smooth patch in it
+        sizes_m = ndimage.sum(darkm, labm, range(1, nm + 1))
+        big = [i for i in touch if sizes_m[i - 1] > 150]
+        mouth_mask = ndimage.binary_dilation(np.isin(labm, big), iterations=3)
+    else:
+        mouth_mask = ell | ndimage.binary_dilation(strokes, iterations=4)
     paint |= mouth_mask
 
     # eyes: the eye white of each box; the lid colour above it, the cheek colour below
@@ -161,25 +168,6 @@ def prepare(name: str, img: Image.Image, spec: dict) -> dict:
         patch = base_rgb[ytop:ybot, int(e["cx"] - e["rx"] * 0.4):int(e["cx"] + e["rx"] * 0.4)].reshape(-1, 3)
         Lp = lum(patch)
         e["lid"] = hexc(np.median(patch[Lp >= np.percentile(Lp, 40)], axis=0))
-    if spec.get("stubble"):
-        # the painted mouth area gets its beard back: short strokes in the beard's colour, as dense as beside it
-        rng = np.random.default_rng(5)
-        cheek = rgb[(np.abs(xx - (cx - rx * 1.15)) < rx * 0.25) & (np.abs(yy - cy) < ry * 0.8)]
-        hair = cheek[lum(cheek) < np.percentile(lum(cheek), 15)].mean(axis=0)
-        layer = np.zeros((H, W), np.float32)
-        ys, xs = np.nonzero(mouth_mask)
-        for k in rng.choice(len(ys), size=int(len(ys) * 0.022), replace=False):
-            y, x = ys[k], xs[k]
-            ang = rng.normal(0, 0.45)
-            ln = rng.uniform(3, 7)
-            for t in np.linspace(0, ln, 8):
-                py, px = int(round(y + t * np.cos(ang))), int(round(x + t * np.sin(ang)))
-                if 0 <= py < H and 0 <= px < W:
-                    layer[py, px] = 1
-        layer = ndimage.gaussian_filter(layer, 0.6) * 1.6
-        feather = ndimage.gaussian_filter(mouth_mask.astype(np.float32), 2)
-        a_ = np.clip(layer * feather * 0.75, 0, 1)[..., None]
-        base_rgb = base_rgb * (1 - a_) + hair * a_
     base = np.dstack([base_rgb, alpha]).clip(0, 255).astype(np.uint8)
     base_img = Image.fromarray(base, "RGBA")
 

@@ -116,11 +116,16 @@ export function buildRig(container, c) {
     return { e, iris, lid, lash };
   });
 
-  // blush (smiling)
-  const blush = el("g", { opacity: 0, style: "mix-blend-mode:multiply" }, person);
+  // blush (smiling): soft radial fade so happy expressions never show hard-edged ovals
+  const gBlush = el("radialGradient", { id: `${id}-blush`, cx: 0.5, cy: 0.5, r: 0.5 }, defs);
+  const blushCol = mix(col.lips, "#ff8a8a", 0.35);
+  el("stop", { offset: 0, "stop-color": blushCol, "stop-opacity": 0.6 }, gBlush);
+  el("stop", { offset: 0.65, "stop-color": blushCol, "stop-opacity": 0.22 }, gBlush);
+  el("stop", { offset: 1, "stop-color": blushCol, "stop-opacity": 0 }, gBlush);
+  const blush = el("g", { opacity: 0 }, person);
   for (const e of eyes) {
-    el("ellipse", { cx: e.cx + (e.cx < faceCx ? -6 : 6), cy: e.cy + e.ry * 2.6, rx: e.rx * 0.75, ry: e.ry * 0.45,
-                    fill: mix(col.lips, "#ff8a8a", 0.35) }, blush);
+    el("ellipse", { cx: e.cx + (e.cx < faceCx ? -6 : 6), cy: e.cy + e.ry * 2.7, rx: e.rx * 0.95, ry: e.ry * 0.6,
+                    fill: `url(#${id}-blush)` }, blush);
   }
 
   // brows
@@ -130,24 +135,47 @@ export function buildRig(container, c) {
     return { g, inner: i === 0 ? b.x + b.w : b.x, cy: b.y + b.h / 2, side: i === 0 ? -1 : 1 };
   });
 
-  // the mouth, centred on the lips' seam
-  const lipped = dist(col.lips, col.skin) > 28;               // Luca: no coloured lips, only the line
+  // the mouth, centred on the lips' seam; lip thickness scales with face size (eye spacing), not raw mouth width
+  const faceScale = Math.abs(eyes[1].cx - eyes[0].cx) / 145;
+  const lipped = dist(col.lips, col.skin) > 28;               // Luca: subtle natural tint, no lipstick
+  const lowerCol = lipped ? col.lower : mix(col.skin, "#c97d6b", 0.24);
+  // Lea's upper lip sampled close to skin in anchors.js: derive a warm slightly deeper shade so it stays visible
+  const upperCol = lipped
+    ? (dist(col.upper, col.skin) < 22 ? mix(col.lower, col.line, 0.14) : col.upper)
+    : mix(col.skin, "#b87462", 0.18);
+  const lipRim = lipped ? mix(lowerCol, col.line, 0.4) : mix(col.skin, col.line, 0.3);
+  const cavityCol = mix(col.line, "#4a141c", 0.55);
+  const tongueCol = mix("#d46e74", lowerCol, 0.22);
+
   const mouth = el("g", { transform: `translate(${f(m.cx)} ${f(m.cy)})` }, person);
-  const upperLip = el("path", { fill: lipped ? col.upper : "none" }, mouth);
-  const lowerLip = el("path", { fill: lipped ? col.lower : "none" }, mouth);
-  const lipShine = el("path", { fill: "#fff", opacity: lipped ? 0.16 : 0 }, mouth);
+  const upperLip = el("path", {
+    fill: upperCol, "fill-opacity": lipped ? 1 : 0.26,
+    stroke: lipped ? lipRim : "none", "stroke-width": f(1.3 * faceScale), "stroke-opacity": 0.5,
+    "stroke-linejoin": "round",
+  }, mouth);
+  const lowerLip = el("path", {
+    fill: lowerCol, "fill-opacity": lipped ? 1 : 0.45,
+    stroke: lipped ? lipRim : "none", "stroke-width": f(1.3 * faceScale), "stroke-opacity": 0.5,
+    "stroke-linejoin": "round",
+  }, mouth);
+  const lipShine = el("path", { fill: "#fff", opacity: lipped ? 0.2 : 0 }, mouth);
   const clipM = el("clipPath", { id: `${id}-m` }, defs);
   const clipMPath = el("path", {}, clipM);
   const inside = el("g", { "clip-path": `url(#${id}-m)` }, mouth);
-  const cavity = el("path", { fill: mix(col.line, "#000", 0.15) }, inside);
-  const teeth = el("rect", { fill: "#fbf7f2", rx: 3 }, inside);
-  const tongue = el("ellipse", { fill: "#c8636a" }, inside);
-  const edge = el("path", { fill: "none", stroke: col.line, "stroke-width": 2, "stroke-linejoin": "round" }, mouth);
-  const seam = el("path", { fill: "none", stroke: col.line, "stroke-width": 4.6, "stroke-linecap": "round" }, mouth);
-  const dotL = el("circle", { r: 3.6, fill: col.line }, mouth);
-  const dotR = el("circle", { r: 3.6, fill: col.line }, mouth);
-  const under = el("path", { fill: "none", stroke: lipped ? mix(col.lower, col.line, 0.55) : mix(col.skin, col.line, 0.45),
-                             "stroke-width": lipped ? 3 : 3.4, "stroke-linecap": "round", opacity: 0.8 }, mouth);
+  const cavity = el("path", { fill: cavityCol }, inside);
+  const tongue = el("path", { fill: tongueCol }, inside);
+  const teeth = el("path", { fill: "#fbf7f2", stroke: "#dfd4ca", "stroke-width": f(1.1 * faceScale) }, inside);
+  const edge = el("path", {
+    fill: "none", stroke: col.line, "stroke-width": f(2.3 * faceScale),
+    "stroke-linejoin": "round", "stroke-linecap": "round",
+  }, mouth);
+  const seam = el("path", {
+    fill: "none", stroke: col.line, "stroke-width": f(2.5 * faceScale), "stroke-linecap": "round",
+  }, mouth);
+  const under = el("path", {
+    fill: "none", stroke: lipped ? mix(lowerCol, col.line, 0.45) : mix(col.skin, col.line, 0.38),
+    "stroke-width": f(2.0 * faceScale), "stroke-linecap": "round",
+  }, mouth);
 
   // thought dots, up beside the head
   const dots = el("g", { opacity: 0 }, svg);
@@ -211,55 +239,94 @@ export function buildRig(container, c) {
       g.setAttribute("transform", `translate(${f(dx)} ${f(dy)}) rotate(${f(rot)} ${f(inner)} ${f(cy)})`);
     }
 
-    // the mouth: corners (wide, round, smile, side), the opening (the upper lip lifts less than the lower drops)
+    // the mouth: corners (wide, round, smile, side), opening (upper lip lifts less than lower drops)
     const hw0 = m.w / 2;
     const round = clamp(p.round, 0, 1), wide = clamp(p.wide, 0.6, 1.3), smile = clamp(p.smile, -1, 1);
     const op = clamp(p.open, 0, 1);
-    const hw = hw0 * (0.82 + 0.18 * wide) * (1 - 0.32 * round) * (1 + 0.06 * smile);
-    const side = clamp(p.mouthSide, -1, 1) * hw0 * 0.12;
-    const cyC = -smile * hw0 * 0.16;                           // corners up when smiling
-    const Hm = hw0 * 0.85;                                     // the widest opening
-    const sag = smile * hw0 * 0.1 * (1 - op);                  // the seam's middle sits lower than its corners
-    const yT = -op * Hm * (0.28 + 0.12 * round) + sag;
-    const yB = op * Hm * (0.62 + 0.15 * round) + sag;
-    const L = [-hw + side, cyC], R = [hw + side, cyC];
-    const cU = 2 * yT - cyC, cB = 2 * yB - cyC;
-    const mid = side * 0.5;
-    const innerU = `M${f(L[0])} ${f(L[1])} Q${f(mid)} ${f(cU)} ${f(R[0])} ${f(R[1])}`;
-    const innerB = `Q${f(mid)} ${f(cB)} ${f(L[0])} ${f(L[1])}`;
-    const uH = hw0 * (lipped ? 0.2 : 0.06), lH = hw0 * (lipped ? 0.27 : 0.1);
-    const topY = Math.min(yT, cyC) - uH;
-    const upper = `M${f(L[0])} ${f(L[1])} C${f(L[0] + hw * 0.25)} ${f(topY + uH * 0.35)} ${f(mid - hw * 0.5)} ${f(topY)} ` +
-      `${f(mid - hw * 0.2)} ${f(topY)} Q${f(mid)} ${f(topY + uH * 0.3)} ${f(mid + hw * 0.2)} ${f(topY)} ` +
-      `C${f(mid + hw * 0.5)} ${f(topY)} ${f(R[0] - hw * 0.25)} ${f(topY + uH * 0.35)} ${f(R[0])} ${f(R[1])} ` +
-      `Q${f(mid)} ${f(cU)} ${f(L[0])} ${f(L[1])} Z`;
+    // keep closed width faithful to each portrait; gently normalise wide mouths when open so aa/E don't look stretched
+    const openHwBase = hw0 + (50 * faceScale - hw0) * op * 0.45;
+    const hw = openHwBase * (0.86 + 0.14 * wide) * (1 - 0.5 * round) * (1 + 0.04 * smile);
+    const mid = clamp(p.mouthSide, -1, 1) * hw0 * 0.12;
+    const cyC = -smile * (smile >= 0 ? 6.5 : 10) * faceScale;  // gentle lift on smile, clearer dip on concern
+    const Hm = 45 * faceScale;                                 // full open height, proportional to face size
+    const sag = smile * 3.8 * faceScale * (1 - op);            // closed smile dips softly below the corners
+    const yT = -op * Hm * (0.19 + 0.2 * round) + sag;
+    const yB = op * Hm * (0.65 + 0.16 * round) + sag;
+    const Lx = mid - hw, Rx = mid + hw;
+
+    // cubic Bézier cavity contour: crisp corners when wide, true rounded oval when round -> 1 (O / U)
+    const kx = 0.28 * (1 - 0.62 * round);
+    const kyU = 0.35 + 0.52 * round, kyB = 0.48 + 0.4 * round;
+    const mx = 0.42 + 0.18 * round;
+    const uCtrlY = cyC + (yT - cyC) * kyU, bCtrlY = cyC + (yB - cyC) * kyB;
+    const innerU = `M${f(Lx)} ${f(cyC)} ` +
+      `C${f(Lx + hw * kx)} ${f(uCtrlY)} ${f(mid - hw * mx)} ${f(yT)} ${f(mid)} ${f(yT)} ` +
+      `C${f(mid + hw * mx)} ${f(yT)} ${f(Rx - hw * kx)} ${f(uCtrlY)} ${f(Rx)} ${f(cyC)}`;
+    const innerURev = `C${f(Rx - hw * kx)} ${f(uCtrlY)} ${f(mid + hw * mx)} ${f(yT)} ${f(mid)} ${f(yT)} ` +
+      `C${f(mid - hw * mx)} ${f(yT)} ${f(Lx + hw * kx)} ${f(uCtrlY)} ${f(Lx)} ${f(cyC)}`;
+    const innerB = `C${f(Rx - hw * kx)} ${f(bCtrlY)} ${f(mid + hw * mx)} ${f(yB)} ${f(mid)} ${f(yB)} ` +
+      `C${f(mid - hw * mx)} ${f(yB)} ${f(Lx + hw * kx)} ${f(bCtrlY)} ${f(Lx)} ${f(cyC)}`;
+    const innerBFwd = `M${f(Lx)} ${f(cyC)} ` +
+      `C${f(Lx + hw * kx)} ${f(bCtrlY)} ${f(mid - hw * mx)} ${f(yB)} ${f(mid)} ${f(yB)} ` +
+      `C${f(mid + hw * mx)} ${f(yB)} ${f(Rx - hw * kx)} ${f(bCtrlY)} ${f(Rx)} ${f(cyC)}`;
+
+    // lips compress slightly as the mouth stretches open, staying proportional to faceScale
+    const uH = (lipped ? 10.2 : 5.2) * faceScale * (1 - 0.18 * op) * (1 + 0.12 * round);
+    const lH = (lipped ? 13.5 : 7.5) * faceScale * (1 - 0.18 * op) * (1 + 0.12 * round);
+    const topY = Math.min(yT - uH, cyC - uH * 0.25);
+    const bowY = topY + uH * (0.24 - 0.16 * round);
+    const upper = `M${f(Lx)} ${f(cyC)} ` +
+      `C${f(Lx + hw * 0.22)} ${f(topY + uH * 0.4)} ${f(mid - hw * 0.44)} ${f(topY)} ${f(mid - hw * 0.18)} ${f(topY)} ` +
+      `Q${f(mid)} ${f(bowY)} ${f(mid + hw * 0.18)} ${f(topY)} ` +
+      `C${f(mid + hw * 0.44)} ${f(topY)} ${f(Rx - hw * 0.22)} ${f(topY + uH * 0.4)} ${f(Rx)} ${f(cyC)} ` +
+      `${innerURev} Z`;
     const botY = yB + lH;
-    const lower = `M${f(L[0])} ${f(L[1])} Q${f(mid)} ${f(cB)} ${f(R[0])} ${f(R[1])} ` +
-      `C${f(R[0] - hw * 0.15)} ${f(botY - lH * 0.1)} ${f(mid + hw * 0.45)} ${f(botY + lH * 0.55)} ${f(mid)} ${f(botY + lH * 0.55)} ` +
-      `C${f(mid - hw * 0.45)} ${f(botY + lH * 0.55)} ${f(L[0] + hw * 0.15)} ${f(botY - lH * 0.1)} ${f(L[0])} ${f(L[1])} Z`;
+    const lower = `${innerBFwd} ` +
+      `C${f(Rx - hw * 0.18)} ${f(cyC + (botY - cyC) * 0.68)} ${f(mid + hw * 0.5)} ${f(botY)} ${f(mid)} ${f(botY)} ` +
+      `C${f(mid - hw * 0.5)} ${f(botY)} ${f(Lx + hw * 0.18)} ${f(cyC + (botY - cyC) * 0.68)} ${f(Lx)} ${f(cyC)} Z`;
     upperLip.setAttribute("d", upper);
     lowerLip.setAttribute("d", lower);
-    lipShine.setAttribute("d", `M${f(mid - hw * 0.32)} ${f(botY - lH * 0.15)} Q${f(mid)} ${f(botY + lH * 0.12)} ` +
-      `${f(mid + hw * 0.32)} ${f(botY - lH * 0.15)} Q${f(mid)} ${f(botY - lH * 0.45)} ${f(mid - hw * 0.32)} ${f(botY - lH * 0.15)} Z`);
+
+    // subtle shine centred inside the lower lip
+    const shY = yB + lH * 0.52, shW = hw * 0.28, shH = lH * 0.18;
+    lipShine.setAttribute("d", `M${f(mid - shW)} ${f(shY)} Q${f(mid)} ${f(shY + shH)} ${f(mid + shW)} ${f(shY)} ` +
+      `Q${f(mid)} ${f(shY - shH)} ${f(mid - shW)} ${f(shY)} Z`);
+
     const hole = `${innerU} ${innerB} Z`;
     clipMPath.setAttribute("d", hole);
     cavity.setAttribute("d", hole);
-    const gap = yB - yT;
-    const tw = hw * 1.3;
-    const tTop = Math.min(cU, yT) - 4;
-    teeth.setAttribute("x", f(mid - tw / 2)); teeth.setAttribute("width", f(tw));
-    teeth.setAttribute("y", f(tTop)); teeth.setAttribute("height", f(Math.max(0, yT - tTop + gap * 0.3)));
-    tongue.setAttribute("cx", f(mid)); tongue.setAttribute("cy", f(yB + gap * 0.18));
-    tongue.setAttribute("rx", f(hw * 0.55)); tongue.setAttribute("ry", f(Math.max(1, gap * 0.38)));
+    inside.setAttribute("opacity", f(clamp((op - 0.02) * 10, 0, 1)));
+
+    // curved upper teeth (tucked away on rounded O/U shapes) and soft lower tongue
+    const gap = Math.max(0, yB - yT);
+    const tDrop = clamp(gap * 0.35, 0, 11.5 * faceScale);
+    const tEdge = yT + tDrop * 0.72, tMid = yT + tDrop;
+    teeth.setAttribute("d", `M${f(Lx - 6)} ${f(yT - 14)} L${f(Rx + 6)} ${f(yT - 14)} ` +
+      `L${f(Rx + 6)} ${f(tEdge)} Q${f(mid)} ${f(tMid + 1.5 * faceScale)} ${f(Lx - 6)} ${f(tEdge)} Z`);
+    teeth.setAttribute("opacity", f(clamp((op - 0.06) * 8, 0, 1) * clamp(1 - round * 0.9, 0, 1)));
+
+    const tgY = yB - gap * 0.28, tgW = hw * 0.62;
+    tongue.setAttribute("d", `M${f(mid - tgW)} ${f(yB + 12)} ` +
+      `Q${f(mid - tgW * 0.45)} ${f(tgY - 2 * faceScale)} ${f(mid)} ${f(tgY + 1.2 * faceScale)} ` +
+      `Q${f(mid + tgW * 0.45)} ${f(tgY - 2 * faceScale)} ${f(mid + tgW)} ${f(yB + 12)} Z`);
+    tongue.setAttribute("opacity", f(clamp((op - 0.22) * 3.5, 0, 1)));
+
+    // clean crossfade: delicate closed seam (smooth tangent at center, no V-kink on smile) -> opening outline
+    const dip = clamp(1 - op * 12, 0, 1) * clamp(1 - Math.max(0, smile) * 2.2, 0, 1) * 1.1 * faceScale;
+    const midY = yT + dip;
+    const closedSeam = `M${f(Lx)} ${f(cyC)} ` +
+      `C${f(Lx + hw * 0.28)} ${f(cyC + (midY - cyC) * 0.55)} ${f(mid - hw * 0.36)} ${f(midY)} ${f(mid)} ${f(midY)} ` +
+      `C${f(mid + hw * 0.36)} ${f(midY)} ${f(Rx - hw * 0.28)} ${f(cyC + (midY - cyC) * 0.55)} ${f(Rx)} ${f(cyC)}`;
+    seam.setAttribute("d", closedSeam);
+    seam.setAttribute("opacity", f(clamp(1 - op * 7, 0, 1)));
     edge.setAttribute("d", hole);
-    edge.setAttribute("opacity", f(clamp(op * 6, 0, 1)));
-    seam.setAttribute("d", innerU);
-    seam.setAttribute("stroke-width", f(4.6 - op * 1.6));
-    dotL.setAttribute("cx", f(L[0] - 1.5)); dotL.setAttribute("cy", f(L[1] - 1.2 - smile * 2));
-    dotR.setAttribute("cx", f(R[0] + 1.5)); dotR.setAttribute("cy", f(R[1] - 1.2 - smile * 2));
-    const uw = hw * (lipped ? 0.42 : 0.5);
-    const uy = botY + (lipped ? lH * 0.95 : hw0 * 0.32);
-    under.setAttribute("d", `M${f(mid - uw)} ${f(uy)} Q${f(mid)} ${f(uy + 4)} ${f(mid + uw)} ${f(uy)}`);
+    edge.setAttribute("opacity", f(clamp(op * 7, 0, 1)));
+
+    // soft short under-lip shadow, fading as the chin stretches open
+    const uw = hw * 0.32;
+    const uy = botY + 3.5 * faceScale;
+    under.setAttribute("d", `M${f(mid - uw)} ${f(uy)} Q${f(mid)} ${f(uy + 2.5 * faceScale)} ${f(mid + uw)} ${f(uy)}`);
+    under.setAttribute("opacity", f((lipped ? 0.38 : 0.46) * (1 - 0.72 * op)));
 
     // thought dots
     const th = clamp(p.think, 0, 1);
