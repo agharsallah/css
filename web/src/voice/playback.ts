@@ -1,5 +1,6 @@
 /** Plays the answer's audio as it arrives (MediaSource, so speech starts at the first chunk), or after download
- * where the browser cannot stream mp3. stop() ends it at once (barge-in, mute). level() drives the voice orb. */
+ * where the browser cannot stream mp3. One voice at a time: a new stream stops the last. stop() ends it at once
+ * (barge-in, mute, "Stopp"). level() drives the voice orb; onStart tells the screen that the voice is audible. */
 
 import { audioContext, levelMeter, type LevelMeter } from "./audio";
 
@@ -17,7 +18,7 @@ export class Player {
   }
 
   /** Play an audio stream (the /v1/speech response) to the end. Resolves when done or stopped. */
-  async playStream(res: Response, signal: AbortSignal): Promise<void> {
+  async playStream(res: Response, signal: AbortSignal, onStart: () => void = () => {}): Promise<void> {
     this.stop();
     const audio = new Audio();
     this.audio = audio;
@@ -26,6 +27,7 @@ export class Player {
       audio.addEventListener("ended", () => resolve(), { once: true });
       audio.addEventListener("error", () => reject(new Error("audio playback failed")), { once: true });
     });
+    audio.addEventListener("playing", () => onStart(), { once: true });
     signal.addEventListener("abort", () => this.stop(), { once: true });
     const url = res.body && canStream() ? this.stream(audio, res.body, signal) : URL.createObjectURL(await res.blob());
     if (signal.aborted || this.audio !== audio) {

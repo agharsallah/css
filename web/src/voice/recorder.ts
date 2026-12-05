@@ -1,5 +1,6 @@
 /** The microphone: MediaRecorder in the browser's own format (webm/opus in Chrome and Firefox, mp4/aac in
- * Safari; the orchestrator relays it as it is). The microphone is open only while recording. */
+ * Safari; the orchestrator relays it as it is). The microphone is open only while recording. Speech-in accepts
+ * 0.3 to 60 s: the limits are in the controller (MIN_RECORDING_MS, MAX_RECORDING_MS). */
 
 import { audioContext, levelMeter, type LevelMeter } from "./audio";
 
@@ -29,8 +30,12 @@ export class MicRecorder {
     return this.starting !== null || this.rec !== null;
   }
 
-  /** Loudness of the microphone now (0..1), for the avatar while it listens. */
+  /** Loudness of the microphone now (0..1), for the avatar and the dock's level bar while it listens. */
   level = (): number => this.meter?.level() ?? 0;
+
+  /** How long the recording has run (ms; 0 before the microphone is open). The dock shows it, the controller
+   * stops at Speech-in's 60 s limit. */
+  elapsedMs = (): number => (this.rec ? performance.now() - this.startedAt : 0);
 
   start(): Promise<void> {
     this.cancelled = false;

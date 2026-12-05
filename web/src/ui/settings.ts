@@ -1,17 +1,25 @@
-/** The user's settings, kept in localStorage: voice input mode, sound, and the locale picked by hand. */
+/** The user's settings, kept in localStorage: voice input mode, sound, the locale picked by hand, the avatar's
+ * figure, and whether the avatar band is folded (phones). */
 
 export type TalkMode = "ptt" | "review";
 
 export interface Settings {
-  /** ptt: hold to talk, sent at once (unless Speech-in asks to confirm). review: tap, check the text, send. */
+  /** review (default): tap, check the text, send. ptt: hold to talk, sent at once (unless something must be
+   * confirmed: Speech-in asks, or the transcript has amounts or negations to read back). */
   talkMode: TalkMode;
   muted: boolean;
-  /** a locale code from /v1/config, or null = automatic (the detected dialect, else the default) */
+  /** a locale code from /v1/config, or null = automatic (the language of the question) */
   locale: string | null;
+  /** the 3D avatar's character id ("f" | "m"), when both exist; null = the first one found */
+  character: string | null;
+  /** under 64em with the 3D avatar: the band is folded to the strip */
+  bandFolded: boolean;
 }
 
 const KEY = "css-voicebot.settings";
-const DEFAULTS: Settings = { talkMode: "ptt", muted: false, locale: null };
+// Review is the default: on Swiss German the transcriber's word error rate is high, and confirming the transcript is
+// the first safety layer. Push-to-talk stays one tap away in the voice panel.
+const DEFAULTS: Settings = { talkMode: "review", muted: false, locale: null, character: null, bandFolded: false };
 
 export class SettingsStore {
   private value: Settings;
@@ -56,6 +64,8 @@ function read(storage: Storage | null): Partial<Settings> {
     if (raw.talkMode === "ptt" || raw.talkMode === "review") out.talkMode = raw.talkMode;
     if (typeof raw.muted === "boolean") out.muted = raw.muted;
     if (typeof raw.locale === "string" || raw.locale === null) out.locale = raw.locale;
+    if (typeof raw.character === "string" || raw.character === null) out.character = raw.character;
+    if (typeof raw.bandFolded === "boolean") out.bandFolded = raw.bandFolded;
     return out;
   } catch {
     return {};

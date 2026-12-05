@@ -1,4 +1,6 @@
-/* The voice orb (tokens only). --orb-level: 0..1, the voice's loudness, set from orb.ts. */
+/* The voice orb, on Hören's flat dark blue (tokens only). --orb-level: 0..1, the voice's real loudness, set from
+   orb.ts (the user's while listening, the bot's while speaking). No purple: the core is the brand's light
+   gradient, the halo the listening cyan at reduced opacity; a serious answer flattens the core to white. */
 
 .orb {
   --orb-size: calc(var(--css-space-24) * 2);
@@ -18,14 +20,16 @@
 }
 
 .orb__halo {
-  background: var(--css-color-ai-surface);
+  background: var(--css-color-surface-tint-cyan);
+  opacity: 0.18;
   transform: scale(calc(1.08 + var(--orb-level) * 0.35));
-  transition: transform var(--css-duration-instant) var(--css-easing-linear);
+  transition:
+    transform var(--css-duration-instant) var(--css-easing-linear),
+    opacity var(--css-duration-base) var(--css-easing-standard);
 }
 
 .orb__core {
-  background: var(--css-gradient-ai-sia);
-  box-shadow: var(--css-shadow-lg);
+  background: var(--css-gradient-brand-light);
   transform: scale(calc(0.86 + var(--orb-level) * 0.14));
   transition:
     transform var(--css-duration-instant) var(--css-easing-linear),
@@ -40,12 +44,27 @@
   opacity: 0.7;
 }
 
-.orb[data-mode="idle"] .orb__core { animation: orb-breathe calc(var(--css-duration-long) * 8) var(--css-easing-standard) infinite; }
-.orb[data-mode="listen"] .orb__halo { background: var(--css-color-surface-tint-cyan); }
-.orb[data-mode="think"] .orb__shine { animation: orb-spin calc(var(--css-duration-long) * 3) var(--css-easing-linear) infinite; }
-.orb[data-mode="think"] .orb__core { filter: saturate(0.7) brightness(1.08); }
-.orb[data-tone="serious"] .orb__core { background: var(--css-gradient-brand-primary); }
-.orb[data-tone="serious"] .orb__halo { background: var(--css-color-surface-tint-blue); }
+.orb[data-mode="idle"] .orb__core {
+  animation: orb-breathe calc(var(--css-duration-long) * 8) var(--css-easing-standard) infinite;
+}
+
+/* listening: the halo turns to the brand's accent cyan and follows the microphone */
+.orb[data-mode="listen"] .orb__halo {
+  background: var(--css-color-brand-accent);
+  opacity: 0.35;
+}
+
+/* thinking: the light turns slowly, for the whole three-step wait */
+.orb[data-mode="think"] .orb__shine {
+  animation: orb-spin calc(var(--css-duration-long) * 3) var(--css-easing-linear) infinite;
+}
+
+.orb[data-mode="think"] .orb__core { filter: saturate(0.75); }
+.orb[data-mode="speak"] .orb__halo { opacity: 0.28; }
+
+/* data-tone="serious": style.tts.tone is serious (EMERGENCY, REFUSE) */
+.orb[data-tone="serious"] .orb__core { background: var(--css-color-surface-card); }
+.orb[data-tone="serious"] .orb__shine { opacity: 0; }
 
 @keyframes orb-breathe {
   0%, 100% { transform: scale(0.86); }

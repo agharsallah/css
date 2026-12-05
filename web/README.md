@@ -1,11 +1,14 @@
 # web
 
-The voicebot app: one screen with the avatar (left), the conversation (right) and one input bar (bottom).
-It works with voice, keyboard and sign language. The browser talks **only** to the orchestrator (`/api/*`).
+The voicebot app, "Hören, Lesen, Fragen" (design: [UI_CONCEPT.md](UI_CONCEPT.md)): one screen with **Hören** (the
+avatar on a dark ground, what it says, its voice), **Lesen** (one sheet per question, the only part that scrolls) and
+**Fragen** (the dock: one field, one filled button). From 64em Hören and Lesen sit side by side (2fr / 3fr); below,
+Hören is a strip under the header (a 12rem band, foldable, when the 3D avatar runs). It works with voice, keyboard
+and sign language. The browser talks **only** to the orchestrator (`/api/*`).
 
 ```
-input bar ──▶ /api/v1/transcribe (voice) ──▶ /api/v1/turn (SSE: privacy → guard → answer → result) ──▶ answer card
-                                                                    └──▶ /api/v1/speech (audio, second call) ──▶ avatar
+dock ──▶ /api/v1/transcribe (voice) ──▶ /api/v1/turn (SSE: privacy → guard → answer → result) ──▶ sheet (Lesen)
+                                                                    └──▶ /api/v1/speech (audio, second call) ──▶ Hören
 sign panel ──▶ /api/v1/sign/* (sign-api relay) ──▶ sign-confirmed ──▶ /api/v1/turn (input_mode: sign, text only)
 ```
 
@@ -40,33 +43,50 @@ what is queued and the recordings received (size and type).
 
 ## What it does
 
-- **Typing** always works (Enter sends, Shift+Enter is a new line).
-- **Push to talk** (default): hold the mic button or Space, release to send; slide away (or Escape) to cancel. The
-  transcript is sent on its own and shown as the user's bubble, unless Speech-in says `needs_confirmation`: then
-  it goes to review.
-- **Review first** (settings): tap to record, tap to stop; the transcript lands in the text field, still editable,
-  with the unsure words (`words[].flag`) underlined and the amounts and negations to check (`read_back`) above it.
-- **Locale picker** (`/v1/config`): "Automatic" uses the detected dialect; a picked locale wins (sent to Speech-in as
-  `dialect`/`lang` and to `/v1/turn` as `locale`).
-- **Sign language**: the hand button opens a panel with sign-language/frontend's camera stage and "Übersetzen" view
-  (its `SignApi` pointed at `/api/v1/sign`). On `sign-confirmed` the sentence is sent with `input_mode: "sign"`;
-  the answer is shown as text, no audio.
-- **Answer card**: the text with numbered sources, the uncertainty note, the next step (an emergency is a red
-  `tel:` button, e.g. "Notruf 144"), "Details" (the turn's audit page, `trace.html`), "Nochmal" when a step failed.
-- **Speech**: the text is shown first; the audio is a second call. The voice orb plays the mp3 stream as it arrives
-  (MediaSource); the 3D avatar gets PCM + word timings (`timed: true`) for lip sync. Typed questions come back
-  without `speech_text` (answer-engine skips the spoken rendering): then the screen text is read, without its
-  citation markers. Mute button in the header. tts-api down: the answer stays as text, with one short notice.
-- **Barge-in**: a new recording or Send aborts whatever is in flight (the turn's fetch, so the orchestrator cancels
-  its downstream calls; the audio; the avatar).
-- **Errors**: every failure shows a message from `config/responses.yaml` in the conversation's language, with
-  "Nochmal" where trying again can help. The input stays usable. No English error or stack trace on screen.
+- **Empty state**: what the bot is for, the AI disclosure, three starter questions, and a line per service that is
+  down (`/v1/config` features; refetched after a failure).
+- **The sheet** (one per question, `ui/answer-card.ts`): while the turn runs, the question, three rows that tick
+  with the SSE `stage` events (Persönliche Daten schützen, Sicherheit prüfen, Quellen durchsuchen) and "Abbrechen".
+  Then, in this order: the emergency call (`tel:`, e.g. "Notruf 144"), the trust line ("Belegt mit 2 Quellen: BAG,
+  CSS") or "Ohne Quellenangabe", the text with numbered markers (hover/focus: a peek with title, publisher, host; a
+  tap jumps to the source row and marks it), "Das weiss ich nicht sicher", the next step, the sources (one row per
+  source: title, publisher · section · host, how many places cite it), the record line (personal data removed,
+  sources, answer time) and the actions (Antwort anhören, Nochmal, Details = `trace.html`). Five tones: emergency,
+  failed, blocked, clarify, normal. A new question folds the previous sheet into a `<details>` row (an emergency
+  stays open). "Neu beginnen" in the header ends the session (`DELETE /v1/sessions/{id}`).
+- **The dock** (`ui/input-bar.ts`): typing always works (Enter sends, Shift+Enter is a new line). **Review first**
+  (default): tap the mic, tap to stop; the transcript lands in the field with the unsure words underlined (two
+  styles), the amounts and negations to check (`read_back.items`) as badges above (a tap selects them in the
+  field), "Gehört als …" and Verwerfen / Neu aufnehmen / Frage senden. **Push to talk** (voice panel): hold the
+  button or Space, release to send; a transcript with `needs_confirmation` or `read_back.items` still goes to
+  review. Recording shows the level and seconds, warns at 50 s, stops at 60 s. One filled button per state.
+- **Hören** (`ui/hoeren.ts`): the state, the caption of what is said (`speech_text`, the current word marked with
+  the timings; none for typed questions), the variety that speaks ("Gesprochen auf Hochdeutsch statt Mundart
+  (Basel)", from the TTS reply), "Stimme wird vorbereitet …", "Stopp", the mute toggle, and the voice chip.
+- **Voice panel** (`ui/voice-panel.ts`): Sprache (Automatisch or a language), Mundart (the Swiss German regions of
+  `config/locales.yaml`), Figur (when two avatar models exist; sent as `gender` to `/v1/speech`), Spracheingabe
+  (review first or push to talk). A picked locale goes to Speech-in and to `/v1/turn` as `locale`.
+- **Speech**: the text is shown first; the audio is a second call. One voice at a time: a new question, "Stopp",
+  or another sheet's "Antwort anhören" stops the one playing. Muted: no speech call, no recording tones.
+  tts-api down: the answer stays as text, with one short notice.
+- **Sign language** (`sign/panel.ts`): "Gebärden" opens a dialog over Hören from 64em (stays open across turns),
+  full screen below. It mounts sign-language/frontend's camera stage and "Übersetzen" view (its `SignApi` pointed
+  at `/api/v1/sign`), plus the signs it knows by topic (`/v1/sign/vocabulary`, untrained ones marked) and "Gebärden
+  antippen" (tapped signs -> `/v1/sign/compose` -> a sentence to confirm). On `sign-confirmed` the sentence is sent
+  with `input_mode: "sign"`; the sheet shows the glosses (and "korrigiert"); the answer is text only.
 - **Avatar**: the voice orb shows at once. If a model file exists (`avatar/web/avatars/*.glb`, served at
-  `/avatars/` by `plugins/avatar-files.ts`) and WebGL works, the 3D avatar (`avatar/web/avatar.js`, a lazy chunk with
-  three.js) is loaded after first paint and takes over. States: listen (recording), think (privacy, guard, answer),
-  speak (with `style.avatar` mood and gesture), idle.
-- **Accessibility**: everything by keyboard, `role=log` + `aria-live` on the conversation, `role=status` on the
-  state line, focus rings from the tokens, `prefers-reduced-motion` respected, labelled icon buttons.
+  `/avatars/` by `plugins/avatar-files.ts`) and WebGL works, the 3D avatar (`avatar/web/avatar.js`, a lazy chunk)
+  loads after first paint (a progress line in Hören), waves when it takes over and speaks the greeting. Each answer
+  passes `style.avatar` and the behaviour label unchanged (and a later gesture on long answers); serious answers
+  end on a serious face. States: listen, think, speak, idle.
+- **Barge-in**: a new recording or Send aborts whatever is in flight (the turn's fetch, the audio, the avatar).
+- **Errors**: every failure shows a message from `config/responses.yaml` (in the `TurnResult`, or
+  `virtual:responses` when the orchestrator is unreachable), with "Nochmal" where trying again can help. The input
+  stays usable. No English error or stack trace on screen.
+- **Accessibility**: everything by keyboard, `role=log` + `aria-live` on the conversation, `role=status` on Hören's
+  state, `role=alert` on emergency and failed sheets, 2.75rem targets, labelled icon buttons, focus rings from the
+  tokens, the caption hidden from screen readers while it plays (the sheet holds the text), `prefers-reduced-motion`
+  respected.
 
 ## Audit page: `trace.html`
 
@@ -91,9 +111,14 @@ A second page of the same build (same tokens, same API client), for the team: wh
 proxy points at a closed port, and fakes the orchestrator by intercepting `/api/*` (`e2e/fake-orchestrator.ts`).
 Fixtures (`e2e/fixtures.ts`) follow the real `TurnResult` and trace contracts; reviewed texts come from
 `config/responses.yaml`, locales from `config/locales.yaml`. It uses the installed Chrome (`channel: "chrome"`): no
-browser download. Checked: the answer card shows exactly the result's numbers and numbered sources, EMERGENCY shows
-the `tel:144` button, a failed step (or a turn that does not finish) shows its message and the next question is
-answered, `trace.html` shows a trace's spans in time-line order and a session's turns. Every test also asserts the
+browser download, a fake microphone (Chrome's fake media device). Checked: the sheet shows exactly the result's
+numbers and numbered sources; the three checks tick in order; cancelling a pending turn; EMERGENCY shows the
+`tel:144` button and does not fold; a failed step (or a turn that does not finish) shows its message and the next
+question is answered; the trust line, peeks, source rows and markers; CLARIFY focuses the field; one filled button;
+`features.voice` false; a voice transcript with amounts goes to review (badges, flags, "Gehört als"); Hören's
+variety line; replay on a folded sheet and one voice at a time; muted = no speech call; a signed sentence (glosses,
+text only, dialog stays open); tapped signs composed; the avatar's style, label, later gesture and Figur (with a
+fake `avatar.js`); `trace.html` shows a trace's spans in time-line order and a session's turns. Every test also asserts the
 page made no request the fake did not expect. `E2E_SHOTS_DIR=<dir>` saves screenshots of the audit page.
 
 ## Code map
@@ -107,12 +132,17 @@ src/
   api/               client.ts (typed orchestrator client, AbortSignal everywhere), sse.ts (SSE parser over
                      fetch), errors.ts (ApiFailure: one place for failures), messages.ts (localized failure texts),
                      types.ts (the contract)
-  ui/                header (locale picker, mute, settings), conversation, answer-card, input-bar (review mirror),
-                     settings (localStorage), i18n (the screen's own words, de/fr/it/en), dom, app.css
+  ui/                header (brand, KI, Neu beginnen), hoeren (avatar, state, caption, spoken variety, Stopp, mute),
+                     voice-panel (Sprache, Mundart, Figur, Spracheingabe), conversation (Lesen: empty state, sheets,
+                     folding), answer-card (the sheet: stages, parts, sources, tones), input-bar (the dock: field,
+                     review, recording), settings (localStorage), i18n (the screen's own words, de/fr/it/en), dom
+                     (h(), icons), app.css (the layout)
   voice/             recorder (MediaRecorder), talk-input (push-to-talk / review gestures, Space), playback
-                     (streamed mp3, stop), speaker (which speech call, avatar or orb), audio (context, level meter)
+                     (streamed mp3, stop), speaker (which speech call, avatar or orb), audio (context, level meter,
+                     recording tones)
   avatar/            adapter (orb first, 3D when available), orb (+ orb.css), types
-  sign/              panel (lazy: mounts sign-language/frontend's Stage + TranslateView in a dialog)
+  sign/              panel (lazy: sign-language/frontend's Stage + TranslateView in a dialog, vocabulary by topic,
+                     tapped signs -> compose)
   trace/             trace.html: main (routing, loading), model (spans -> waterfall rows, facts; pure),
                      turn-view, session-view, text (the page's words), trace.css
 e2e/                 Playwright smoke tests, the fake orchestrator, contract fixtures
@@ -121,12 +151,12 @@ dev/                 mock-transcribe.ts (dev only)
 scripts/             check-tokens.mjs (no colour or spacing literals in src/: part of `pnpm build`)
 ```
 
-- **Fast first paint**: the main chunk is about 18 kB gzip. three.js + TalkingHead (the avatar, about 250 kB gzip)
+- **Fast first paint**: the main chunk is about 25 kB gzip. three.js + TalkingHead (the avatar, about 250 kB gzip)
   and MediaPipe (the sign panel) are separate chunks, loaded only when used.
 - **Messages from one place**: the failure texts the UI shows on its own (`service_unavailable`,
   `speech_in_unavailable`, `not_understood`, `tts_unavailable`) are read from `config/responses.yaml` at build time
   (`virtual:responses`), so they also show when the orchestrator is unreachable. Every other message comes in the
   `TurnResult`, already localized.
 - **Tokens only**: colours, spacing, radii, shadows and motion come from `ui-design-token` (`--css-*`, `.css-btn`,
-  `.css-card`, `.css-badge`); the AI accent is `--css-gradient-ai-sia`.
+  `.css-card`, `.css-badge`, `.css-alert`). No purple: the AI gradient and `css-btn--ai` are not used.
 - The audit page of a turn ("Details") is `trace.html` (above); the raw record stays at `/api/v1/traces/{id}`.

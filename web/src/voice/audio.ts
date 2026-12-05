@@ -1,5 +1,6 @@
-/** One AudioContext for the page (created on the first user gesture: browsers block audio before one), and a
- * loudness meter used to animate the avatar while the user or the bot speaks. */
+/** One AudioContext for the page (created on the first user gesture: browsers block audio before one), a
+ * loudness meter used to animate the avatar while the user or the bot speaks, and the two short tones that mark
+ * the start and the end of a recording (UI only: no asset, no service). */
 
 let ctx: AudioContext | null = null;
 
@@ -42,3 +43,26 @@ export function levelMeter(source: AudioNode): LevelMeter {
 }
 
 export const silent: () => number = () => 0;
+
+/** A short, soft tone: "start" rises (the microphone is open), "end" falls (it is closed). A customer who is not
+ * looking at the screen knows when the mic listens. The caller leaves it out when the sound is off. */
+export function tone(kind: "start" | "end"): void {
+  try {
+    const ac = audioContext();
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    const [from, to] = kind === "start" ? [660, 880] : [880, 520];
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(from, now);
+    osc.frequency.linearRampToValueAtTime(to, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  } catch {
+    /* no Web Audio: no tone, the screen still says it */
+  }
+}
