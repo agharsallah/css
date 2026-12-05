@@ -6,6 +6,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | Method | Path | |
 |---|---|---|
 | `POST` | `/v1/answer` | answer one customer turn |
+| `POST` | `/v1/dialect` | speak an answer again in another dialect: `{text, locale, trace_id?}` → `{speech_text, locale, speech_locale_used, checks, trace}` |
 | `DELETE` | `/v1/sessions/{session_id}` | forget a conversation now (204; 404 if unknown or expired) |
 | `GET` | `/health` | `{"status": "ok"\|"degraded", "llm_configured", "knowledge": {...}, "models", "memory", "prompt_version"}` |
 
@@ -43,6 +44,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `session_id` | echoed |
 | `fallback` | true when the text is a template (guard verdict, error, checks failed twice) |
 | `style` | `{tts: {tone, professionalism, safe_mode}, avatar: {mood, gesture}}`: how to speak and show the answer. A template's own style, else the style of the `behaviour` (both in `config/responses.yaml`). Always set |
+| `speech_text_standard` | the spoken text in Standard German, before any dialect rendering (generated answers, `voice` channel); `null` for templates (reviewed texts are never re-rendered in dialect) and typed turns. Send it to `POST /v1/dialect` to speak the same answer in another dialect |
 
 ### Example 1: calculation in Basel German
 
@@ -111,6 +113,20 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
 - A compose tool that fails (knowledge-api down during a tool search, an unknown source, invalid amounts) returns a
   short error result to the model once; the second failure in the same turn ends it with that template
   (`fail_reason: "ToolFailed"`, setting `compose.max_tool_failures`). No unbounded retries.
+
+## POST /v1/dialect
+
+The caller corrected the dialect after the answer was spoken ("Bern, not Basel"): the same answer, spoken again in the
+new dialect, without answering again. Step 4b alone (one 70B call, no memory, no retrieval) with the same checks as
+`/v1/answer` (numbers, protected terms, negations, no marker words of another dialect; one retry), and the same
+fallback: a standard locale, `gsw` (region unknown), a rendering that fails twice or Apertus down give the Standard
+German `text` back with `speech_locale_used` = the safe fallback (`de-CH`).
+
+| Field | |
+|---|---|
+| `text` | the answer's `speech_text_standard` (1..4000 chars) |
+| `locale` | the dialect to speak, any spelling (`gsw-BE`, `Bern`, …) |
+| `trace_id` | echoed in `trace.trace_id` |
 
 ## Conversations
 

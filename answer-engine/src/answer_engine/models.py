@@ -134,6 +134,10 @@ class AnswerResult(BaseModel):
     fallback: bool = Field(False, description="True when a templated message was returned instead of a generated one")
     style: ResponseStyle | None = Field(None, description="tts and avatar style: the template's, else the behaviour's "
                                                           "(config/responses.yaml)")
+    speech_text_standard: str | None = Field(
+        None, description="the spoken text in Standard German, before any dialect rendering (generated answers on the "
+                          "voice channel). A client may send it to POST /v1/dialect to have the same answer spoken in "
+                          "another dialect. None for templates: reviewed texts are never re-rendered in dialect")
 
     @model_validator(mode="after")
     def _default_style(self) -> AnswerResult:
@@ -141,3 +145,20 @@ class AnswerResult(BaseModel):
         if self.style is None:
             self.style = ResponseStyle.of(responses.behaviour_style(self.behaviour))
         return self
+
+
+class DialectRequest(BaseModel):
+    """POST /v1/dialect: the Standard German speech of an answer (`speech_text_standard`) -> the same in a dialect."""
+
+    text: str = Field(..., min_length=1, max_length=4000, description="Standard German speech text of an answer")
+    locale: str = Field(..., description="the dialect to speak (any spelling css_config.locales.resolve() accepts)")
+    trace_id: str | None = Field(None, max_length=128)
+
+
+class DialectResult(BaseModel):
+    speech_text: str = Field(description="the text to speak: the dialect rendering, or the Standard German text when "
+                                         "the rendering failed its checks (then speech_locale_used is the fallback)")
+    locale: str = Field(description="the dialect asked for (resolved)")
+    speech_locale_used: str = Field(description="what speech_text is written in: the dialect, or its safe fallback")
+    checks: list[CheckResult] = Field(default_factory=list)
+    trace: Trace = Field(default_factory=Trace)

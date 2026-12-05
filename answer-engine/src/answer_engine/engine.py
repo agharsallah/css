@@ -52,7 +52,17 @@ from .knowledge import FallbackKnowledge, HttpKnowledge, Knowledge, KnowledgeErr
 from .locale import LocaleContext
 from .locale import resolve as resolve_locale
 from .memory import CitedSource, MemoryStore, SessionState, Turn, make_store
-from .models import AnswerRequest, AnswerResult, CheckResult, NextStep, ResponseStyle, Trace, TraceStep
+from .models import (
+    AnswerRequest,
+    AnswerResult,
+    CheckResult,
+    DialectRequest,
+    DialectResult,
+    NextStep,
+    ResponseStyle,
+    Trace,
+    TraceStep,
+)
 from .prompts import PromptLibrary
 from .settings import Settings, get_settings
 from .steps import (
@@ -206,6 +216,28 @@ class AnswerEngine:
     def forget(self, session_id: str) -> bool:
         return self.store.delete(session_id)
 
+    def render_speech(self, request: DialectRequest) -> DialectResult:
+        """POST /v1/dialect: an answer's Standard German speech -> the same in `locale`'s dialect (step 4b alone, no
+        memory). A standard locale, the unknown region or a failed rendering give the Standard German text back with
+        the fallback locale, exactly as /v1/answer would have spoken it."""
+        started = time.perf_counter()
+        loc = resolve_locale(request.locale, self.settings.locale.default)
+        trace = Trace(trace_id=request.trace_id or uuid.uuid4().hex[:12])
+        run = StepRunner(self.client, self.settings, self.prompts, trace, self.budget, session=None, started=started)
+        turn = _Turn(AnswerRequest(text=request.text, locale=loc.code, channel="voice", trace_id=trace.trace_id),
+                     loc, SessionState(session_id=""), run, started)
+        speech, speech_locale, checks = request.text, loc.written_locale, []
+        if loc.is_dialect:
+            try:
+                speech, speech_locale, checks = self._dialect(turn, request.text)
+            except ApertusError as exc:  # fail closed: the Standard German text, as for a failed rendering
+                trace.fail_reason = type(exc).__name__
+                checks = [CheckResult(name="dialect_fallback", ok=False, severity="soft",
+                                      detail=f"Apertus unavailable: speaking {loc.written_locale}")]
+        trace.total_ms = int((time.perf_counter() - started) * 1000)
+        return DialectResult(speech_text=speech, locale=loc.code, speech_locale_used=speech_locale, checks=checks,
+                             trace=trace)
+
     # ---------- steps 2-5 ----------
 
     def _pipeline(self, turn: _Turn) -> AnswerResult:
@@ -336,6 +368,7 @@ class AnswerEngine:
             follow_up_question=answer.follow_up_question if final_behaviour == "CLARIFY" else None,
             next_step=next_step, uncertainty=answer.uncertainty or None, language=loc.language, locale=loc.code,
             speech_locale_used=speech_locale, checks=results, session_id=req.session_id,
+            speech_text_standard=answer.speech_text if req.channel == "voice" else None,
         )
 
     def _prefetch(self, run: StepRunner, queries: list[str], lang: str, exclude: list[str]) -> list:

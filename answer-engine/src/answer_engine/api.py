@@ -1,4 +1,5 @@
-"""HTTP interface (port 8040): POST /v1/answer, GET /health, DELETE /v1/sessions/{id}. See docs/API.md."""
+"""HTTP interface (port 8040): POST /v1/answer, POST /v1/dialect, GET /health, DELETE /v1/sessions/{id}. See
+docs/API.md."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ from functools import lru_cache
 from fastapi import FastAPI, HTTPException
 
 from .engine import AnswerEngine
-from .models import AnswerRequest, AnswerResult
+from .models import AnswerRequest, AnswerResult, DialectRequest, DialectResult
 
 
 @lru_cache(maxsize=1)
@@ -29,6 +30,12 @@ def create_app(engine: AnswerEngine | None = None) -> FastAPI:
     @app.post("/v1/answer", response_model=AnswerResult)
     def answer(request: AnswerRequest) -> AnswerResult:
         return get().answer(request)
+
+    @app.post("/v1/dialect", response_model=DialectResult)
+    def dialect(request: DialectRequest) -> DialectResult:
+        """Speak an answer again in another dialect: the dialect rendering of its Standard German speech, with the same
+        checks (numbers, terms, negations, no words of another dialect) and the same fallback as /v1/answer."""
+        return get().render_speech(request)
 
     @app.delete("/v1/sessions/{session_id}", status_code=204)
     def forget(session_id: str) -> None:
