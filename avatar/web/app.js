@@ -1,4 +1,4 @@
-﻿// Avatar prototype: TalkingHead (three.js) + ElevenLabs voice with word timings for lip sync.
+// Avatar prototype: TalkingHead (three.js) + ElevenLabs voice with word timings for lip sync.
 // Facial expression (mood) and gestures follow the bot's behaviour label, i.e. the guardrails verdict / router route.
 // The avatar itself (look, lip sync, speak/stop) is avatar.js; this page adds the evals50 cases around it.
 import { animations, characters, createAvatar, findAnimations, findCharacters, pcmToAudioBuffer } from "./avatar.js";
@@ -46,6 +46,37 @@ let avatar, cases = [], questionAudio = null, runId = 0;
 let files = {};          // avatar id -> the candidate file that exists
 let anims = {};          // animation name -> url, only for files that exist
 
+// Video mode (switch "Darstellung", or ?view=video): photoreal videos rendered in advance with LongCat-Video-Avatar
+// (research/longcat-avatar), web/videos/<answer key>.mp4; the server says which answer has one. While idle or
+// listening the avatar's still is shown. Answers without a video, and avatars without a still, use the 3D avatar.
+const STILLS = { f: "/videos/f.jpg", m: "/videos/m.jpg" };
+let view = PARAMS.get("view") === "video" ? "video" : "3d";
+const videoMode = () => view === "video" && !!STILLS[who()];
+
+function showStage(mode) {
+  document.querySelector(".stage").classList.toggle("video", mode === "video");
+  $("video").hidden = mode !== "video";
+}
+
+// Back to rest: the still in video mode, else the 3D avatar.
+function videoRest() {
+  const v = $("video");
+  v.pause();
+  v.removeAttribute("src");
+  if (videoMode()) { v.poster = STILLS[who()]; v.load(); showStage("video"); } else showStage("3d");
+}
+
+// Resolves when the video has ended (or was stopped: stopAll() pauses it and a new run starts).
+function playVideo(url, run) {
+  const v = $("video");
+  v.src = url;
+  showStage("video");
+  return new Promise((resolve, reject) => {
+    v.onended = () => { if (run === runId) videoRest(); resolve(); };
+    v.play().catch(reject);
+  });
+}
+
 function setState(s) { $("state").textContent = s; }
 function showError(msg) { $("error").textContent = msg; $("error").hidden = !msg; }
 const who = () => avatar?.character || "f";
@@ -87,7 +118,10 @@ async function init() {
   window.skin = avatar.extras.skin;
   $("loading").hidden = true;
   $("who").value = who();
-  $("who").addEventListener("change", async (e) => { stopAll(); await showAvatar(e.target.value); });
+  $("who").addEventListener("change", async (e) => { stopAll(); await showAvatar(e.target.value); videoRest(); });
+  $("view").value = view;
+  $("view").addEventListener("change", (e) => { view = e.target.value; stopAll(); });
+  videoRest();
   window.motion = avatar.motion;  // for tuning in the console: motion.pose
   window.head = avatar.head;  // for trying moods and gestures in the browser console: head.playGesture("ok")
 }
@@ -126,6 +160,7 @@ function stopAll() {
   runId++;
   if (questionAudio) { questionAudio.pause(); questionAudio = null; }
   avatar?.stop();
+  videoRest();
   setState("bereit");
 }
 
@@ -138,13 +173,27 @@ function playClip(url) {
   });
 }
 
-async function speak(text, lang, style, run) {
-  const speech = await fetchSpeech(text, lang);
-  if (run !== runId) return;
+// The answer, spoken: its photoreal video in video mode when it has one, else the 3D avatar (live answers too).
+async function say(speech, text, style, lang, run) {
+  if (videoMode()) {
+    if (speech.video) {
+      setState(`spricht · ${style.label} · Video`);
+      await playVideo(speech.video, run);
+      if (run === runId) setState("bereit");
+      return;
+    }
+    showStage("3d");  // no video for this answer: the 3D avatar answers, then the still comes back
+  }
   setState(`spricht · ${style.label}`);
   await avatar.speak({ ...speech, audio: pcmToAudioBuffer(audioCtx, speech.audio, speech.sampleRate), text, style,
                        lang });
-  if (run === runId) setState("bereit");
+  if (run === runId) { if (videoMode()) videoRest(); setState("bereit"); }
+}
+
+async function speak(text, lang, style, run) {
+  const speech = await fetchSpeech(text, lang);
+  if (run !== runId) return;
+  await say(speech, text, style, lang, run);
 }
 
 async function play(c, button) {
@@ -194,10 +243,7 @@ async function play(c, button) {
   }
   a.hidden = false;
   try {
-    setState(`spricht · ${style.label}`);
-    await avatar.speak({ ...ready, audio: pcmToAudioBuffer(audioCtx, ready.audio, ready.sampleRate), text: c.answer,
-                         style, lang: c.lang });
-    if (run === runId) setState("bereit");
+    await say(ready, c.answer, style, c.lang, run);
   } catch (e) { showError(e.message); setState("Fehler"); }
 }
 

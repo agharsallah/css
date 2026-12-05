@@ -1,0 +1,5 @@
+{
+  "prompt": "A professional female customer adviser in a dark pinstripe business suit stands in front of a plain light grey background. She looks into the camera and explains something calmly and clearly, friendly and trustworthy, with small natural hand movements in front of her waist.",
+  "cond_image": "/work/inputs/woman.png",
+  "cond_audio": { "person1": "/work/inputs/a038.wav" }
+}
