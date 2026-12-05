@@ -281,6 +281,9 @@ body.notes-page { overflow: auto; background: #fff; color: #00327d; }
 .nv-title { font-size: 26px; font-weight: 700; margin: 6px 0 10px; color: #00327d; }
 .nv-script { font-size: 19px; line-height: 1.55; color: #00327d; }
 .nv-script b { color: #00327d; }
+.nv-script .cue { font-size: 15px; font-style: italic; color: #4d70a4; margin: 0 0 8px; }
+.nv-script ul { margin: 0; padding-left: 22px; }
+.nv-script li { margin: 0 0 6px; font-size: 21px; }
 .nv > table { border-collapse: collapse; font-size: 16px; margin: 8px 0 24px; }
 .nv > table td, .nv > table th { padding: 4px 14px 4px 0; text-align: left; border-bottom: 1px solid #eee; }
 .nv > table .r { text-align: right; font-variant-numeric: tabular-nums; }

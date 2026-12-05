@@ -7,6 +7,7 @@ and printed in the notes pages, never shown on the stage.
 | File | What |
 |---|---|
 | [technical.html](technical.html) | technical jury: the chain, a real recorded turn, retrieval, guardrails and their test bench, privacy, speech, architecture, limits (18 slides, 240 s) |
+| [technical-2min.html](technical-2min.html) | **the 2-minute fork** of the technical deck: 7 slides, each fact said once (title · five stages as one chain · a real turn in three steps · guardrails with the three limits · the dashboards · how we worked, service-oriented and domain-driven · close with the business case for sign language). Notes: [technical-2min-notes.html](technical-2min-notes.html) |
 | [business.html](business.html) | non-technical jury: one customer heard / understood / supported, the limits, the guardrails in business terms, what it would take (17 slides, 240 s) |
 | [technical-notes.html](technical-notes.html) · [business-notes.html](business-notes.html) | **speaker notes**: every slide as a thumbnail with its script, seconds and running total, a timing table and a rehearsal timer (click it). Printable (Cmd/Ctrl+P). |
 | `build_notes.py` | rebuilds the two notes pages from the decks' `<aside class="notes">` scripts: `python3 presentation/build_notes.py` |
@@ -52,7 +53,8 @@ in headed Chrome (below). If a clip is blocked, a message says so and the narrat
 `basel_answer.mp3` is not used: it is the CHF 370 / 630 calculation answer, and calculations are no longer in the decks.
 
 Images: `img/caller|student|father|oldman|signer|close.jpg` are frames grabbed with ffmpeg from the graded stills in
-`demo-video/work/film/media/*.mp4` and carry the label "Illustrative scene, AI-generated"; `img/dashboard.png`
+`demo-video/work/film/media/*.mp4` and carry the label "Illustrative scene, AI-generated"; `img/shot_devdash.png` and `img/shot_corpus.png` are screenshots of devdash's overview and of the corpus
+dashboard (our own runs and data, 2026-12-05); `img/dashboard.png`
 (guardrails-eval dashboard) and `img/nora.mp4` (avatar loop, muted) come from the same folder; `img/shot_*.png` are
 the app screenshots from `demo-video/work/shots/`.
 
@@ -102,6 +104,23 @@ Scripts run at about 2.4 words a second; slides with a clip are planned with the
 | 16 | What runs where | 10 | 3:40 |
 | 17 | Limits and next steps | 10 | 3:50 |
 | 18 | Close | 10 | 4:00 |
+
+### technical-2min.html
+
+| # | Slide | Seconds | Running total |
+|---:|---|---:|---:|
+| 1 | Title: one assistant, every customer | 10 | 0:10 |
+| 2 | Five stages, one turn | 22 | 0:32 |
+| 3 | A real turn, step by step | 19 | 0:51 |
+| 4 | Guardrails and the limits | 21 | 1:12 |
+| 5 | The dashboards | 18 | 1:30 |
+| 6 | How we worked | 13 | 1:43 |
+| 7 | Close: not only a voice | 17 | 2:00 |
+
+Its notes give each slide a main idea and a stage cue (class `cue`, shown in the notes, never read aloud), then the
+spoken bullets. No clip plays on its own here (the three on slide 4 are 10 to 26 s long): press one only if there is time.
+The one number that is not from this repository: about 10,000 deaf people in Switzerland (SGB-FSS, Swiss Federation
+of the Deaf).
 
 ### business.html
 

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23462564%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M24 20L12 32l12 12M40 20l12 12-12 12M35 16l-6 32%22/%3E%3C/svg%3E" />
 <title>CSS voicebot · technical deck</title>
 <link rel="stylesheet" href="../ui-design-token/css/fonts.css">
 <link rel="stylesheet" href="../ui-design-token/css/colors.css">
@@ -45,7 +46,7 @@
 <div id="stage">
 
 <!-- 1 · title and brief -->
-<section class="slide" data-sec="intro" data-title="Title and brief" data-duration="14">
+<section class="slide" data-sec="intro" data-title="Title and brief" data-duration="10">
   <div class="bleed"><img src="img/caller.jpg" alt=""></div>
   <p class="kicker st">Hack Apertus Basel · CSS challenge</p>
   <h1 class="st">Heard. Understood.<br><span class="grad">Supported.</span></h1>
@@ -55,11 +56,11 @@
   </div>
   <p class="illus">Illustrative scene, AI-generated</p>
   <p class="src">challenge_description.md · CSS challenge deck, slides 3 and 17</p>
-  <aside class="notes">We built a voice assistant on Apertus. CSS's persona is Lea: eighteen, a first bill, nine p.m., and she asks in Swiss German. The jury tests six things, and each one has a mechanism in code, not just a prompt.</aside>
+  <aside class="notes"><p class="cue">Calm, slow. Look at the jury, not the screen.</p><ul><li><b>Lea</b>: 18, her first bill, 9 pm, and she asks in Swiss German.</li><li>We built her a <b>voice assistant</b>, all reasoning on Apertus.</li><li>Six jury tests, and each one has a <b>mechanism in code</b>, not just a prompt.</li></ul></aside>
 </section>
 
 <!-- 2 · overview -->
-<section class="slide" data-sec="ops" data-title="Overview" data-duration="14">
+<section class="slide" data-sec="ops" data-title="Overview" data-duration="10">
   <p class="kicker st">What we built</p>
   <h2 class="st" style="font-size:88px">Five stages. One turn.</h2>
   <div class="stages">
@@ -70,11 +71,11 @@
     <div class="stage-c k-ops st pop"><svg><use href="#i-trace"/></svg><h3>Audit</h3><p>Every turn traced, every eval open</p><div class="go">Slide 8</div></div>
   </div>
   <p class="src">CLAUDE.md module table · Procfile · about 1,035 test functions (static count)</p>
-  <aside class="notes">Here is the whole system in five stages: what comes in, how it is kept safe, how the answer is made, how it goes out, and how every turn can be audited. Next is the full chain, and after it each stage in turn.</aside>
+  <aside class="notes"><p class="cue">Sweep a hand left to right. Do not explain the stages yet.</p><ul><li><b>Five stages, one turn</b>: in, safety, answer, out, audit.</li><li>Next, the full chain, then each stage.</li></ul></aside>
 </section>
 
 <!-- 3 · the chain -->
-<section class="slide" data-sec="brain" data-title="The chain" data-duration="30" data-autoplay="1500">
+<section class="slide" data-sec="brain" data-title="The chain" data-duration="26" data-autoplay="1500">
   <p class="kicker st">One turn</p>
   <h2 class="st" style="margin-bottom:50px;font-size:84px">Sound or sign in. Checked answer out.</h2>
   <div class="chain" style="width:1660px;height:600px" data-path="sound,text,dialect,privacy,guard,understand,retrieve,compose,checks,screen,speech,avatar"
@@ -95,11 +96,11 @@
     <div class="node out f" data-id="avatar" style="left:250px;top:520px;width:210px;height:80px;flex-direction:row"><svg><use href="#i-face"/></svg><div class="nt">Avatar</div></div>
     <div class="bar f" style="left:540px;top:520px;width:1120px;height:80px"><svg><use href="#i-trace"/></svg>One trace per turn · masked text only · open in the audit view</div>
   </div>
-  <aside class="notes">One turn, box by box. Sound or sign becomes text; Nemotron handles Swiss German. Code reads the region from the words. Personal data is masked. The guardrails pick one of ten verdicts; anything but PASS gets a reviewed reply. On PASS, Apertus understands, code retrieves, Apertus composes with numbered sources, and code checks them. Then the screen, speech in the caller's dialect, and the avatar. Every turn leaves one trace you can open in the audit view.</aside>
+  <aside class="notes"><p class="cue">The boxes reveal themselves: talk as the dot moves, one line per group.</p><ul><li><b>In</b>: sound or sign becomes text. Nemotron for Swiss German.</li><li><b>Safety</b>: data masked, guardrails decide. Not PASS? A reviewed reply.</li><li><b>Answer</b>: Apertus understands, code retrieves, Apertus writes with sources, code checks.</li><li><b>Out</b>: screen, dialect voice, avatar.</li><li><b>One trace per turn</b>, open in the audit view.</li></ul></aside>
 </section>
 
 <!-- 4 · a real turn, and why it was accurate -->
-<section class="slide" data-sec="brain" data-title="A real turn, and why it was accurate" data-duration="26">
+<section class="slide" data-sec="brain" data-title="A real turn, and why it was accurate" data-duration="22">
   <p class="kicker st">A recorded turn · eval case A-001 · Basel German</p>
   <div class="bubble gsw st" style="max-width:1500px;font-size:40px;padding:28px 40px">„Hoi zämme, was isch eigetlig dr Unterschid zwüsche Franchise und Selbstbehalt? Und was zahl ich zerscht?“</div>
   <div class="qa" style="margin-top:34px">
@@ -114,11 +115,11 @@
     <span class="chip solid">Official pages only</span><span class="chip">~12,000 pages · BAG + css.ch</span><span class="chip">~10,000 passages, refreshed nightly</span><span class="chip">hybrid retrieval</span><span class="chip solid">No sources, no answer</span>
   </div>
   <p class="src">Evals/eval.jsonl A-001 · predictions.jsonl (20261205-033347-a3-dev) · knowledge-api/README.md · scrapping-pipeline/README.md · approximate counts</p>
-  <aside class="notes">One real question from our recorded run, in Basel German: what is the difference between the franchise and the co-payment? On screen, the answer in Standard German with four numbered sources; aloud, the same answer in Basel German, re-checked by code. Why was it accurate? It reads only official pages, about twelve thousand, refreshed every night. Every number is checked against a source. No sources, no answer.</aside>
+  <aside class="notes"><p class="cue">Point at the bubble, then the card, then the chips.</p><ul><li><b>Real recorded question</b>, Basel German: franchise or co-payment?</li><li><b>Screen</b>: Standard German, four numbered sources. <b>Voice</b>: Basel German, re-checked by code.</li><li><b>Why accurate</b>: official pages only, about twelve thousand, refreshed nightly.</li><li>Every number checked against a source.</li><li><b>No sources, no answer.</b></li></ul></aside>
 </section>
 
 <!-- 5 · guardrails and their evals -->
-<section class="slide" data-sec="safe" data-title="Guardrails and their evals" data-duration="22">
+<section class="slide" data-sec="safe" data-title="Guardrails and their evals" data-duration="20">
   <div class="bleed right"><img src="img/dashboard.png" alt="" style="object-fit:cover;object-position:left top"></div>
   <p class="kicker st">Guardrails</p>
   <h2 class="st" style="max-width:900px;font-size:72px">Rules first. Then Apertus. Ten verdicts.</h2>
@@ -134,7 +135,7 @@
   </div>
   <div class="lines" style="max-width:860px;margin-top:30px"><p class="st" style="font-size:36px">Apertus down? <b>&nbsp;Fails closed to a handover.</b></p><p class="st" style="font-size:36px">Every eval run saved, compared, open on the dashboard.</p></div>
   <p class="src">guardrails/README.md · guardrails-eval/README.md · evals 281 cases / probes 106 · robustness: typos, speech-to-text, lowercase, greetings</p>
-  <aside class="notes">The guardrails see only masked text. Rules in code catch emergencies and identifiers, even without a model; Apertus seventy B decides the rest, one of ten verdicts. If Apertus is down, it fails closed to a handover. They have their own test bench: on four hundred and sixty-two unseen turns, every emergency was caught. Every run is saved and compared, and you can open it on the dashboard.</aside>
+  <aside class="notes"><p class="cue">Let the counters run, then point at the dashboard.</p><ul><li>The guardrails see <b>masked text only</b>.</li><li><b>Rules</b> first, even with no model. Then <b>Apertus 70B</b>: one of ten verdicts.</li><li>Apertus down? It <b>fails closed</b> to a handover.</li><li>Own test bench: <b>462 unseen turns, every emergency caught</b>.</li><li>Every run saved and open on the dashboard.</li></ul></aside>
 </section>
 
 <!-- 6 · at the limits, personal data -->

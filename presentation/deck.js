@@ -250,6 +250,7 @@
   var nar = { slide: -1, sentences: [], i: 0, gen: 0, speaking: false, held: false, done: false };
   function sentencesOf(s) {
     var n = s.querySelector(".notes"); if (!n) return [];
+    n = n.cloneNode(true); Array.prototype.forEach.call(n.querySelectorAll(".cue"), function (c) { c.remove(); });   // stage cues are for the speaker, not spoken
     var t = n.textContent.replace(/\s+/g, " ").trim();
     return (t.match(/[^.!?…]+(?:[.!?…]+["”’)]*|$)/g) || []).map(function (x) { return x.trim(); }).filter(Boolean);
   }
