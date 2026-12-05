@@ -146,6 +146,10 @@ async def health(request: Request) -> JSONResponse:
         "dialect_encoder": speech.dialects.encoder if speech and speech.dialects else None,
         "dialect_status": (speech.dialect_status if speech.backend == SCRIBE_ONLY else
                            "ready" if speech.dialects else "off") if speech else None,
+        # the text dialect ID (dialect_text.py): the region from the words of the transcript
+        "dialect_text": bool(speech and speech.text_dialects),
+        "dialect_text_regions_validated": speech.text_dialects.validated_regions if speech and speech.text_dialects
+        else [],
         "max_audio_s": MAX_AUDIO_S,
     }, status_code=200 if usable else 503)
 
