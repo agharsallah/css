@@ -1,7 +1,7 @@
 [project]
 name = "css-config"
 version = "0.1.0"
-description = "Configuration shared by every module of the voicebot: language/dialect codes and insurance vocabulary."
+description = "Configuration shared by every module of the voicebot: language/dialect codes, insurance vocabulary, safe responses."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["pyyaml>=6.0"]
@@ -20,6 +20,7 @@ packages = ["src/css_config"]
 [tool.hatch.build.targets.wheel.force-include]
 "locales.yaml" = "css_config/data/locales.yaml"
 "glossary.yaml" = "css_config/data/glossary.yaml"
+"responses.yaml" = "css_config/data/responses.yaml"
 
 [tool.ruff]
 line-length = 120

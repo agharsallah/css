@@ -2,8 +2,9 @@ import json
 import shutil
 
 import pytest
-from css_config import locales
+from css_config import locales, responses
 
+from answer_engine.models import NextStepType
 from answer_engine.prompts import PromptLibrary
 from answer_engine.settings import ROOT
 
@@ -95,8 +96,14 @@ def test_version_changes_when_a_section_changes(tmp_path):
 
 @pytest.mark.parametrize("key", VERDICTS)
 @pytest.mark.parametrize("language", ["de", "fr", "it", "en"])
-def test_fallbacks_are_complete(lib, key, language):
-    entry = lib.fallback(key, language)
-    assert entry["display"] and entry["speech"] and entry["next_step"]["type"]
-    assert lib.fallbacks[key]["behaviour"] in ("HANDOVER", "CLARIFY")
-    assert "[" not in entry["speech"] and "http" not in entry["speech"]
+def test_templates_are_complete(key, language):
+    """The templates the Brain uses come from config/responses.yaml (css_config.responses), not from prompts/."""
+    entry = responses.get(key, language)
+    assert entry.display and entry.speech and entry.next_step.type
+    assert entry.behaviour in ("HANDOVER", "CLARIFY")
+    assert "[" not in entry.speech and "http" not in entry.speech
+    assert entry.next_step.type in NextStepType.__args__  # type: ignore[attr-defined]
+
+
+def test_templates_are_not_prompts():
+    assert not (ROOT / "prompts" / "fallbacks.yaml").exists()

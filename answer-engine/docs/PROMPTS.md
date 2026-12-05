@@ -126,7 +126,7 @@ Failure → regenerate once with the reason ("'nöd' (say 'nid')") → Standard 
   terms. Mark it "AI-written, to be checked by native speakers" until one has. `tests/test_prompts.py` fails for a
   dialect without notes.
 - **A written language:** `prompts/locales/<code>.md`, a block in `config/speech.yaml`, a translation in every
-  entry of `prompts/fallbacks.yaml`, and a name in `steps.LANGUAGE_NAMES`.
+  entry of `config/responses.yaml`, and a name in `steps.LANGUAGE_NAMES`.
 - **A behaviour:** `prompts/behaviours/<name>.md` (rendered with `examples`, `missing`), add it to `models.Behaviour`
   and to the understand prompt's definitions.
 - **A section for every compose call:** create the file and list it in `manifest.yaml` at the right position.

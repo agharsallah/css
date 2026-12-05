@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .clients.answer import Citation, NextStep
+from .clients.answer import Citation, NextStep, ResponseStyle
 from .clients.base import ErrorKind, ServiceHealth
 
 InputMode = Literal["voice", "text", "sign"]
@@ -37,6 +37,13 @@ class GuardSummary(BaseModel):
     emergency_number: str | None = None
 
 
+class StepFailure(BaseModel):
+    """A step that failed in a turn that still ended in a reviewed message (policy.py)."""
+
+    step: str
+    kind: ErrorKind
+
+
 class TurnResult(BaseModel):
     """What the UI needs from one turn: answer-engine's answer plus the chain's own fields."""
 
@@ -57,6 +64,11 @@ class TurnResult(BaseModel):
     guard: GuardSummary
     pii_found: bool
     timings_ms: dict[str, int] = Field(default_factory=dict, description="per step and `total`")
+    style: ResponseStyle = Field(description="how to speak and show it: tts {tone, professionalism, safe_mode}, "
+                                             "avatar {mood, gesture} (config/responses.yaml)")
+    failures: list[StepFailure] = Field(default_factory=list,
+                                        description="steps that failed; the text is then a reviewed template "
+                                                    "(service_unavailable, the verdict's, HANDOVER's)")
 
 
 class TurnError(BaseModel):

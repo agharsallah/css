@@ -31,5 +31,4 @@ steps:
   summarize:
     - summarize.md
 
-fallbacks: fallbacks.yaml
 calc_result: calc_result.yaml     # the result sentence of a calculation, filled by code

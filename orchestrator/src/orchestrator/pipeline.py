@@ -1,7 +1,8 @@
 """One turn: resolve the locale -> privacy-filter -> guardrails -> answer-engine, traced step by step.
 
 A plain async function per step, no framework. Each step is its own method, so later steps can wrap or replace
-one (policy.py for blocked or failed steps, speech in/out, deadlines) without touching the others.
+one (speech in/out, deadlines) without touching the others. What happens when a step blocks or fails is decided in
+policy.py: a failed step never ends the turn without a reviewed message.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from .clients.answer import AnswerRequest, AnswerResult, DialectInfo, GuardInfo
 from .clients.base import StepError
 from .clients.guardrails import GuardRequest, GuardResult
 from .clients.privacy import FilterResult
-from .models import DialectHint, GuardSummary, TurnRequest, TurnResult
+from .models import DialectHint, GuardSummary, StepFailure, TurnRequest, TurnResult
+from .policy import Policy
 from .sessions import SessionHistory
 from .settings import Settings
 from .trace import Trace, TraceStore
@@ -40,12 +42,15 @@ def new_id() -> str:
 
 
 class Pipeline:
-    def __init__(self, services: Services, store: TraceStore, history: SessionHistory, settings: Settings):
+    def __init__(self, services: Services, store: TraceStore, history: SessionHistory, settings: Settings,
+                 policy: Policy | None = None):
         self.services, self.store, self.history, self.settings = services, store, history, settings
+        self.policy = policy or Policy()
 
     # ---------------------------------------------------------------------------------------------------- turn
     async def run_turn(self, request: TurnRequest, on_stage: StageCallback | None = None) -> TurnResult:
-        """The answer, or a StepError naming the step that failed. The trace is saved either way."""
+        """The answer, or the reviewed message policy.py chooses when a step blocked or failed (`failures` says
+        which). The trace is saved either way; only a cancelled turn raises."""
         trace_id = request.trace_id or new_id()
         session_id = request.session_id or new_id()
         locale = self.resolve_locale(request.locale)
@@ -58,14 +63,22 @@ class Pipeline:
             if on_stage is not None:
                 await on_stage(name)
 
+        failed: list[StepError] = []
         try:
             await stage("privacy")
-            masked = await self.privacy(trace, request.text, locale)
-            await stage("guard")
-            guard = await self.guard(trace, masked, locale, session_id)
-            await stage("answer")
-            answer = await self.answer(trace, masked, locale, session_id, guard, dialect,
-                                       channel="voice" if request.input_mode == "voice" else "text")
+            masked = await _attempt(failed, self.privacy(trace, request.text, locale))
+            if masked is None:  # never forward the raw text
+                guard, answer = self.policy.no_verdict(), self.policy.privacy_failed(locale, session_id, failed[-1])
+            else:
+                await stage("guard")
+                guard = await _attempt(failed, self.guard(trace, masked, locale, session_id))
+                if guard is None:
+                    guard = self.policy.guard_failed(failed[-1])
+                await stage("answer")
+                channel = "voice" if request.input_mode == "voice" else "text"
+                answer = await _attempt(failed, self.answer(trace, masked, locale, session_id, guard, dialect, channel))
+                if answer is None:
+                    answer = self.policy.answer_failed(guard, locale, session_id, failed[-1])
         except BaseException as exc:
             self.store.save(trace.finish(ok=False, result={"error": _error_info(exc)}))
             raise
@@ -77,11 +90,13 @@ class Pipeline:
             locale=answer.locale, speech_locale_used=answer.speech_locale_used, fallback=answer.fallback,
             trace_id=trace_id, session_id=session_id,
             guard=GuardSummary(verdict=guard.verdict, emergency_number=guard.emergency_number),
-            pii_found=masked.pii_found, timings_ms=trace.timings())
-        self.store.save(trace.finish(ok=True, result={
+            pii_found=masked is not None and masked.pii_found, timings_ms=trace.timings(),
+            style=self.policy.style(answer), failures=[StepFailure(step=e.step, kind=e.kind) for e in failed])
+        self.store.save(trace.finish(ok=not failed, result={
             "behaviour": result.behaviour, "label": result.label, "fallback": result.fallback,
             "verdict": guard.verdict, "pii_found": result.pii_found, "citations": len(result.citations),
-            "speech_locale_used": result.speech_locale_used}))
+            "speech_locale_used": result.speech_locale_used, "style": result.style.model_dump(),
+            "failures": [f.model_dump() for f in result.failures]}))
         return result
 
     # --------------------------------------------------------------------------------------------------- steps
@@ -148,6 +163,15 @@ class Pipeline:
         """Forget a conversation here and in answer-engine. True if answer-engine knew it."""
         self.history.forget(session_id)
         return await self.services.answer.forget(session_id)
+
+
+async def _attempt[T](failed: list[StepError], step: Awaitable[T]) -> T | None:
+    """Run one step; a StepError is recorded in `failed` (its span already says so) and gives None."""
+    try:
+        return await step
+    except StepError as exc:
+        failed.append(exc)
+        return None
 
 
 def _error_info(exc: BaseException) -> dict[str, object]:

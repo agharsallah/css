@@ -19,13 +19,13 @@ from typing import Any
 import httpx
 
 from ..clients import Services
-from ..pipeline import Pipeline
 from ..sessions import SessionHistory
 from ..settings import ROOT, Settings
 from ..trace import TraceStore
 from .cases import counts, load_cases, select
+from .layers import load_guard_reference
 from .report import compare, previous_run, save_run
-from .runner import CALLS_PER_TURN_MAX, CALLS_PER_TURN_TYPICAL, run_cases
+from .runner import CALLS_PER_TURN_MAX, CALLS_PER_TURN_TYPICAL, RecordingPipeline, run_cases
 from .scoring import load_check_turn, score_run
 
 DEFAULT_DATA = ROOT.parent / "Evals" / "eval.jsonl"
@@ -77,7 +77,7 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
 
     services = Services.open(settings, transports)
     store = TraceStore(settings.traces_dir, settings.trace_cache_size)
-    pipeline = Pipeline(services, store, SessionHistory(settings.history_messages, settings.max_sessions,
+    pipeline = RecordingPipeline(services, store, SessionHistory(settings.history_messages, settings.max_sessions,
                                                         settings.session_ttl_seconds), settings)
     started = time.perf_counter()
     try:
@@ -90,7 +90,7 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
         await store.flush()
         await services.aclose()
 
-    scores, scored = score_run(outcomes, check_turn)
+    scores, scored = score_run(outcomes, check_turn, load_guard_reference(settings.guard_eval_runs_dir))
     previous = previous_run(settings.eval_runs_dir, run_dir)
     comparison = compare(previous, scored) if previous else None
     meta = {"name": options.name, "run_dir": str(run_dir.relative_to(ROOT) if run_dir.is_relative_to(ROOT)

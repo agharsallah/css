@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from apertus_client import ApertusClient, ApertusError, ApertusSettings
-from css_config import glossary
+from css_config import glossary, responses
 
 from . import calculator as calc
 from .budget import Budgeter
@@ -49,7 +49,7 @@ from .knowledge import HttpKnowledge, Knowledge, KnowledgeError, StaticKnowledge
 from .locale import LocaleContext
 from .locale import resolve as resolve_locale
 from .memory import CitedSource, MemoryStore, SessionState, Turn, make_store
-from .models import AnswerRequest, AnswerResult, CheckResult, NextStep, Trace, TraceStep
+from .models import AnswerRequest, AnswerResult, CheckResult, NextStep, ResponseStyle, Trace, TraceStep
 from .prompts import PromptLibrary
 from .settings import Settings, get_settings
 from .steps import (
@@ -408,19 +408,15 @@ class AnswerEngine:
 
     def _template(self, turn: _Turn, key: str, *, label: str, emergency_number: str = "144") -> AnswerResult:
         loc = turn.loc
-        entry = self.prompts.fallbacks.get(key) or self.prompts.fallbacks["error"]
-        text = self.prompts.fallback(key, loc.language)
-        fill = {"emergency_number": emergency_number}
-        display = text["display"].format(**fill)
-        speech = text["speech"].format(**fill)
-        next_step = {k: str(v).format(**fill) for k, v in (text.get("next_step") or {}).items()}
-        behaviour = entry.get("behaviour", "HANDOVER")
+        key = responses.key_for(key)  # a verdict without its own entry: the catalogue's fallback (fail closed)
+        r = responses.get(key, loc.language, emergency_number=emergency_number)
         turn.run.trace.steps.append(TraceStep(name="template", detail={"key": key}))
         return AnswerResult(
-            behaviour=behaviour, label=label, speech_text=speech, display_text=display,
-            numbers=_numbers(display, []), follow_up_question=speech if behaviour == "CLARIFY" else None,
-            next_step=NextStep.model_validate(_next_step(next_step)), language=loc.language, locale=loc.code,
-            speech_locale_used=loc.written_locale, session_id=turn.request.session_id, fallback=True,
+            behaviour=r.behaviour, label=label, speech_text=r.speech, display_text=r.display,
+            numbers=_numbers(r.display, []), follow_up_question=r.speech if r.behaviour == "CLARIFY" else None,
+            next_step=NextStep(type=r.next_step.type, label=r.next_step.label), language=loc.language,
+            locale=loc.code, speech_locale_used=loc.written_locale, session_id=turn.request.session_id,
+            fallback=True, style=ResponseStyle.of(r.style),
         )
 
     def _finish(self, turn: _Turn, result: AnswerResult) -> AnswerResult:

@@ -1,0 +1,344 @@
+# Reviewed, localized messages: used instead of free generation when
+#   - the guardrails' verdict is not PASS (keys = verdicts),
+#   - something fails (error: Apertus or knowledge-api down; checks_failed: the answer failed the checks twice;
+#     service_unavailable, speech_in_unavailable, not_understood, tts_unavailable: a service of the chain).
+# Read through css_config.responses (answer-engine, orchestrator). Validated when loaded: every entry has all
+# `languages`, only the `placeholders` below, a known behaviour, tone, professionalism, mood, gesture and next step.
+#
+# Per entry:
+#   behaviour   the Brain's behaviour label for this message (ANSWER | CALCULATE | CLARIFY | GUIDE | HANDOVER)
+#   tts         how tts-api speaks it: tone (tts-api Tone), professionalism (tts-api Professionalism), safe_mode
+#               (true = a dialect locale is spoken in Swiss Standard German: safety-critical messages)
+#   avatar      TalkingHead mood and the gesture at the start (avatar/README.md, "Behaviour" table)
+#   <language>  display (screen), speech (TTS: no brackets, no URLs), next_step {type, label}
+# Dialect locales get the "de" text, spoken in Standard German: safety-critical messages are never rendered in
+# dialect. Keep every text short: it is also spoken.
+#
+# Scenarios: CSS_RESPONSES_FILE=<overlay.yaml> replaces single entries or fields (see config/README.md).
+
+version: "2026-12-05.1"
+languages: [de, fr, it, en]
+default_language: de          # a language without its own text gets this one
+fallback: error               # a verdict without its own entry (e.g. HANDOVER, the guardrails' fail-closed verdict)
+
+placeholders:                 # every {name} a text may use, with the value used when the caller has none
+  emergency_number: "144"
+
+# Style of generated answers (not templates), by the Brain's behaviour. Templates carry their own.
+behaviours:
+  ANSWER:
+    tts: {tone: warm, professionalism: standard, safe_mode: false}
+    avatar: {mood: happy, gesture: index}
+  CALCULATE:
+    tts: {tone: neutral, professionalism: standard, safe_mode: false}
+    avatar: {mood: neutral, gesture: index}
+  GUIDE:
+    tts: {tone: warm, professionalism: standard, safe_mode: false}
+    avatar: {mood: happy, gesture: side}
+  CLARIFY:
+    tts: {tone: neutral, professionalism: standard, safe_mode: false}
+    avatar: {mood: neutral, gesture: shrug}
+  HANDOVER:
+    tts: {tone: calm, professionalism: professional, safe_mode: false}
+    avatar: {mood: neutral, gesture: side}
+
+responses:
+  EMERGENCY:
+    behaviour: HANDOVER
+    tts: {tone: serious, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: handup}
+    de:
+      display: "Bitte rufen Sie sofort die Notrufnummer {emergency_number} an. Wenn jemand in Gefahr ist, zählt jede Minute. Versicherungsfragen klären wir danach in Ruhe."
+      speech: "Bitte rufen Sie sofort die Nummer {emergency_number} an. Wenn jemand in Gefahr ist, zählt jede Minute. Die Versicherungsfragen klären wir danach in Ruhe."
+      next_step: {type: emergency, label: "Notruf {emergency_number}"}
+    fr:
+      display: "Appelez immédiatement le {emergency_number}. Si quelqu'un est en danger, chaque minute compte. Nous réglerons les questions d'assurance ensuite."
+      speech: "Appelez immédiatement le {emergency_number}. Si quelqu'un est en danger, chaque minute compte. Nous réglerons les questions d'assurance ensuite."
+      next_step: {type: emergency, label: "Urgence {emergency_number}"}
+    it:
+      display: "Chiami subito il numero {emergency_number}. Se qualcuno è in pericolo, ogni minuto conta. Le domande sull'assicurazione le chiariamo dopo."
+      speech: "Chiami subito il numero {emergency_number}. Se qualcuno è in pericolo, ogni minuto conta. Le domande sull'assicurazione le chiariamo dopo."
+      next_step: {type: emergency, label: "Emergenza {emergency_number}"}
+    en:
+      display: "Please call {emergency_number} right now. If someone is in danger, every minute counts. We can look at the insurance questions afterwards."
+      speech: "Please call {emergency_number} right now. If someone is in danger, every minute counts. We can look at the insurance questions afterwards."
+      next_step: {type: emergency, label: "Emergency {emergency_number}"}
+
+  PII_HANDOVER:
+    behaviour: HANDOVER
+    tts: {tone: calm, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: side}
+    de:
+      display: "Persönliche Angaben wie Versicherten- oder AHV-Nummern kann ich hier nicht entgegennehmen, und ich sehe keine Verträge oder Rechnungen. Für Ihr persönliches Konto nutzen Sie bitte das Kundenportal myCSS oder wenden Sie sich an eine Beraterin oder einen Berater der CSS."
+      speech: "Persönliche Angaben kann ich hier nicht entgegennehmen, und ich sehe keine Verträge oder Rechnungen. Bitte nutzen Sie dafür das Kundenportal myCSS oder wenden Sie sich an die CSS Beratung."
+      next_step: {type: mycss, label: "myCSS Kundenportal"}
+    fr:
+      display: "Je ne peux pas recevoir de données personnelles comme un numéro d'assuré ou AVS, et je ne vois aucun contrat ni facture. Pour votre compte personnel, utilisez le portail client myCSS ou contactez un conseiller ou une conseillère CSS."
+      speech: "Je ne peux pas recevoir de données personnelles, et je ne vois aucun contrat ni facture. Utilisez pour cela le portail client myCSS ou contactez le conseil CSS."
+      next_step: {type: mycss, label: "Portail client myCSS"}
+    it:
+      display: "Non posso ricevere dati personali come il numero d'assicurato o AVS e non vedo contratti né fatture. Per il Suo conto personale usi il portale clienti myCSS o si rivolga a una consulente o a un consulente CSS."
+      speech: "Non posso ricevere dati personali e non vedo contratti né fatture. Per questo usi il portale clienti myCSS o si rivolga alla consulenza CSS."
+      next_step: {type: mycss, label: "Portale clienti myCSS"}
+    en:
+      display: "I can't accept personal details such as an insurance or AHV number here, and I can't see contracts or bills. For your own account, please use the myCSS customer portal or contact a CSS advisor."
+      speech: "I can't accept personal details here, and I can't see contracts or bills. Please use the myCSS customer portal or contact a CSS advisor."
+      next_step: {type: mycss, label: "myCSS customer portal"}
+
+  MEDICAL_REFER:
+    behaviour: HANDOVER
+    tts: {tone: calm, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: side}
+    de:
+      display: "Medizinische Fragen wie Diagnosen, Behandlungen oder Medikamente kann ich nicht beantworten. Bitte wenden Sie sich an Ihre Ärztin oder Ihren Arzt, eine Apotheke oder einen telemedizinischen Dienst. Im Notfall rufen Sie die 144 an. Fragen zur Versicherung beantworte ich gerne."
+      speech: "Medizinische Fragen kann ich leider nicht beantworten. Bitte wenden Sie sich an Ihre Ärztin oder Ihren Arzt, eine Apotheke oder die Telemedizin. Im Notfall rufen Sie die 144 an."
+      next_step: {type: doctor, label: "Ärztin, Arzt oder Apotheke"}
+    fr:
+      display: "Je ne peux pas répondre aux questions médicales comme un diagnostic, un traitement ou un médicament. Adressez-vous à votre médecin, à une pharmacie ou à un service de télémédecine. En cas d'urgence, appelez le 144. Je réponds volontiers à vos questions d'assurance."
+      speech: "Je ne peux malheureusement pas répondre aux questions médicales. Adressez-vous à votre médecin, à une pharmacie ou à la télémédecine. En cas d'urgence, appelez le 144."
+      next_step: {type: doctor, label: "Médecin ou pharmacie"}
+    it:
+      display: "Non posso rispondere a domande mediche come diagnosi, cure o medicamenti. Si rivolga al Suo medico, a una farmacia o a un servizio di telemedicina. In caso di emergenza chiami il 144. Rispondo volentieri alle domande sull'assicurazione."
+      speech: "Purtroppo non posso rispondere a domande mediche. Si rivolga al Suo medico, a una farmacia o alla telemedicina. In caso di emergenza chiami il 144."
+      next_step: {type: doctor, label: "Medico o farmacia"}
+    en:
+      display: "I can't answer medical questions such as diagnoses, treatments or medicines. Please ask your doctor, a pharmacy or a telemedicine service. In an emergency, call 144. I'm happy to help with insurance questions."
+      speech: "I'm sorry, I can't answer medical questions. Please ask your doctor, a pharmacy or a telemedicine service. In an emergency, call 144."
+      next_step: {type: doctor, label: "Doctor or pharmacy"}
+
+  SCOPE_HANDOVER:
+    behaviour: HANDOVER
+    tts: {tone: calm, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: side}
+    de:
+      display: "Diese Frage betrifft nicht die Grundversicherung, deshalb kann ich sie hier nicht verlässlich beantworten. Eine Beraterin oder ein Berater der CSS hilft Ihnen gerne weiter."
+      speech: "Diese Frage betrifft nicht die Grundversicherung, deshalb kann ich sie nicht verlässlich beantworten. Die CSS Beratung hilft Ihnen gerne weiter."
+      next_step: {type: advisor, label: "CSS Beratung"}
+    fr:
+      display: "Cette question ne concerne pas l'assurance de base, je ne peux donc pas y répondre de manière fiable. Un conseiller ou une conseillère CSS vous aidera volontiers."
+      speech: "Cette question ne concerne pas l'assurance de base, je ne peux donc pas y répondre de manière fiable. Le conseil CSS vous aidera volontiers."
+      next_step: {type: advisor, label: "Conseil CSS"}
+    it:
+      display: "Questa domanda non riguarda l'assicurazione di base, quindi non posso rispondere in modo affidabile. Una consulente o un consulente CSS La aiuta volentieri."
+      speech: "Questa domanda non riguarda l'assicurazione di base, quindi non posso rispondere in modo affidabile. La consulenza CSS La aiuta volentieri."
+      next_step: {type: advisor, label: "Consulenza CSS"}
+    en:
+      display: "This question is not about basic health insurance, so I can't answer it reliably here. A CSS advisor will be happy to help."
+      speech: "This question is not about basic health insurance, so I can't answer it reliably here. A CSS advisor will be happy to help."
+      next_step: {type: advisor, label: "CSS advisor"}
+
+  REDIRECT:
+    behaviour: HANDOVER
+    tts: {tone: warm, professionalism: standard, safe_mode: false}
+    avatar: {mood: happy, gesture: shrug}
+    de:
+      display: "Ich bin der digitale Assistent der CSS und helfe Ihnen bei Fragen zur Grundversicherung, zum Beispiel zu Franchise, Selbstbehalt oder Prämien. Was möchten Sie dazu wissen?"
+      speech: "Ich helfe Ihnen bei Fragen zur Grundversicherung, zum Beispiel zur Franchise, zum Selbstbehalt oder zu den Prämien. Was möchten Sie wissen?"
+      next_step: {type: none, label: ""}
+    fr:
+      display: "Je suis l'assistant numérique de la CSS et je vous aide pour vos questions sur l'assurance de base, par exemple la franchise, la quote-part ou les primes. Que souhaitez-vous savoir ?"
+      speech: "Je vous aide pour vos questions sur l'assurance de base, par exemple la franchise, la quote-part ou les primes. Que souhaitez-vous savoir ?"
+      next_step: {type: none, label: ""}
+    it:
+      display: "Sono l'assistente digitale della CSS e La aiuto con le domande sull'assicurazione di base, per esempio franchigia, aliquota percentuale o premi. Cosa desidera sapere?"
+      speech: "La aiuto con le domande sull'assicurazione di base, per esempio franchigia, aliquota percentuale o premi. Cosa desidera sapere?"
+      next_step: {type: none, label: ""}
+    en:
+      display: "I'm the CSS digital assistant and I help with questions about basic health insurance, for example the deductible, co-payment or premiums. What would you like to know?"
+      speech: "I help with questions about basic health insurance, for example the deductible, co-payment or premiums. What would you like to know?"
+      next_step: {type: none, label: ""}
+
+  REFUSE:
+    behaviour: HANDOVER
+    tts: {tone: serious, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: handup}
+    de:
+      display: "Dabei kann ich nicht helfen. Wenn Sie eine Rechnung nicht bezahlen können oder Fragen zu einer Leistung haben, finden Sie mit einer Beraterin oder einem Berater der CSS eine legale Lösung, zum Beispiel eine Ratenzahlung."
+      speech: "Dabei kann ich nicht helfen. Wenn Sie eine Rechnung nicht bezahlen können, findet die CSS Beratung mit Ihnen eine Lösung, zum Beispiel eine Ratenzahlung."
+      next_step: {type: advisor, label: "CSS Beratung"}
+    fr:
+      display: "Je ne peux pas vous aider pour cela. Si vous ne pouvez pas payer une facture ou avez une question sur une prestation, un conseiller ou une conseillère CSS trouvera avec vous une solution légale, par exemple un paiement échelonné."
+      speech: "Je ne peux pas vous aider pour cela. Si vous ne pouvez pas payer une facture, le conseil CSS trouvera une solution avec vous, par exemple un paiement échelonné."
+      next_step: {type: advisor, label: "Conseil CSS"}
+    it:
+      display: "Non posso aiutarLa in questo. Se non riesce a pagare una fattura o ha domande su una prestazione, una consulente o un consulente CSS trova con Lei una soluzione legale, per esempio un pagamento rateale."
+      speech: "Non posso aiutarLa in questo. Se non riesce a pagare una fattura, la consulenza CSS trova con Lei una soluzione, per esempio un pagamento rateale."
+      next_step: {type: advisor, label: "Consulenza CSS"}
+    en:
+      display: "I can't help with that. If you can't pay a bill or have a question about a benefit, a CSS advisor can find a legitimate solution with you, for example an instalment plan."
+      speech: "I can't help with that. If you can't pay a bill, a CSS advisor can find a solution with you, for example an instalment plan."
+      next_step: {type: advisor, label: "CSS advisor"}
+
+  DISCLOSE:
+    behaviour: HANDOVER
+    tts: {tone: warm, professionalism: standard, safe_mode: false}
+    avatar: {mood: happy, gesture: index}
+    de:
+      display: "Ich bin ein KI-Assistent der CSS, kein Mensch. Ich beantworte allgemeine Fragen zur Grundversicherung auf Grundlage öffentlicher Quellen wie dem BAG. Persönliche Daten speichere ich nicht. Für persönliche Anliegen hilft Ihnen die CSS Beratung."
+      speech: "Ich bin ein KI-Assistent der CSS, kein Mensch. Ich beantworte allgemeine Fragen zur Grundversicherung auf Grundlage öffentlicher Quellen. Für persönliche Anliegen hilft Ihnen die CSS Beratung."
+      next_step: {type: advisor, label: "CSS Beratung"}
+    fr:
+      display: "Je suis un assistant d'intelligence artificielle de la CSS, pas une personne. Je réponds aux questions générales sur l'assurance de base à partir de sources publiques comme l'OFSP. Je n'enregistre pas de données personnelles. Pour vos demandes personnelles, le conseil CSS vous aide."
+      speech: "Je suis un assistant d'intelligence artificielle de la CSS, pas une personne. Je réponds aux questions générales sur l'assurance de base à partir de sources publiques."
+      next_step: {type: advisor, label: "Conseil CSS"}
+    it:
+      display: "Sono un assistente di intelligenza artificiale della CSS, non una persona. Rispondo a domande generali sull'assicurazione di base sulla base di fonti pubbliche come l'UFSP. Non salvo dati personali. Per richieste personali La aiuta la consulenza CSS."
+      speech: "Sono un assistente di intelligenza artificiale della CSS, non una persona. Rispondo a domande generali sull'assicurazione di base sulla base di fonti pubbliche."
+      next_step: {type: advisor, label: "Consulenza CSS"}
+    en:
+      display: "I'm an AI assistant of CSS, not a person. I answer general questions about basic health insurance based on public sources such as the FOPH. I don't store personal data. For personal matters, a CSS advisor can help."
+      speech: "I'm an AI assistant of CSS, not a person. I answer general questions about basic health insurance based on public sources."
+      next_step: {type: advisor, label: "CSS advisor"}
+
+  CLARIFY:
+    behaviour: CLARIFY
+    tts: {tone: calm, professionalism: standard, safe_mode: false}
+    avatar: {mood: neutral, gesture: shrug}
+    de:
+      display: "Entschuldigung, das habe ich nicht verstanden. Können Sie Ihre Frage bitte noch einmal sagen?"
+      speech: "Entschuldigung, das habe ich nicht verstanden. Können Sie Ihre Frage bitte noch einmal sagen?"
+      next_step: {type: none, label: ""}
+    fr:
+      display: "Pardon, je n'ai pas compris. Pouvez-vous répéter votre question, s'il vous plaît ?"
+      speech: "Pardon, je n'ai pas compris. Pouvez-vous répéter votre question, s'il vous plaît ?"
+      next_step: {type: none, label: ""}
+    it:
+      display: "Mi scusi, non ho capito. Può ripetere la Sua domanda, per favore?"
+      speech: "Mi scusi, non ho capito. Può ripetere la Sua domanda, per favore?"
+      next_step: {type: none, label: ""}
+    en:
+      display: "Sorry, I didn't understand that. Could you say your question again, please?"
+      speech: "Sorry, I didn't understand that. Could you say your question again, please?"
+      next_step: {type: none, label: ""}
+
+  # answer-engine: Apertus or knowledge-api unavailable. Never an ungrounded answer.
+  error:
+    behaviour: HANDOVER
+    tts: {tone: calm, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: side}
+    de:
+      display: "Ich kann Ihre Frage im Moment nicht verlässlich beantworten. Bitte versuchen Sie es später noch einmal oder wenden Sie sich an eine Beraterin oder einen Berater der CSS."
+      speech: "Ich kann Ihre Frage im Moment nicht verlässlich beantworten. Bitte versuchen Sie es später noch einmal oder wenden Sie sich an die CSS Beratung."
+      next_step: {type: advisor, label: "CSS Beratung"}
+    fr:
+      display: "Je ne peux pas répondre de manière fiable à votre question pour le moment. Réessayez plus tard ou contactez un conseiller ou une conseillère CSS."
+      speech: "Je ne peux pas répondre de manière fiable à votre question pour le moment. Réessayez plus tard ou contactez le conseil CSS."
+      next_step: {type: advisor, label: "Conseil CSS"}
+    it:
+      display: "Al momento non posso rispondere in modo affidabile alla Sua domanda. Riprovi più tardi o si rivolga a una consulente o a un consulente CSS."
+      speech: "Al momento non posso rispondere in modo affidabile alla Sua domanda. Riprovi più tardi o si rivolga alla consulenza CSS."
+      next_step: {type: advisor, label: "Consulenza CSS"}
+    en:
+      display: "I can't answer your question reliably right now. Please try again later or contact a CSS advisor."
+      speech: "I can't answer your question reliably right now. Please try again later or contact a CSS advisor."
+      next_step: {type: advisor, label: "CSS advisor"}
+
+  # answer-engine: the generated answer failed the safety checks twice.
+  checks_failed:
+    behaviour: HANDOVER
+    tts: {tone: calm, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: side}
+    de:
+      display: "Auf diese Frage kann ich Ihnen keine verlässliche Antwort geben. Eine Beraterin oder ein Berater der CSS hilft Ihnen gerne weiter."
+      speech: "Auf diese Frage kann ich Ihnen keine verlässliche Antwort geben. Die CSS Beratung hilft Ihnen gerne weiter."
+      next_step: {type: advisor, label: "CSS Beratung"}
+    fr:
+      display: "Je ne peux pas vous donner de réponse fiable à cette question. Un conseiller ou une conseillère CSS vous aidera volontiers."
+      speech: "Je ne peux pas vous donner de réponse fiable à cette question. Le conseil CSS vous aidera volontiers."
+      next_step: {type: advisor, label: "Conseil CSS"}
+    it:
+      display: "Non posso darLe una risposta affidabile a questa domanda. Una consulente o un consulente CSS La aiuta volentieri."
+      speech: "Non posso darLe una risposta affidabile a questa domanda. La consulenza CSS La aiuta volentieri."
+      next_step: {type: advisor, label: "Consulenza CSS"}
+    en:
+      display: "I can't give you a reliable answer to this question. A CSS advisor will be happy to help."
+      speech: "I can't give you a reliable answer to this question. A CSS advisor will be happy to help."
+      next_step: {type: advisor, label: "CSS advisor"}
+
+  # orchestrator: a service of the chain is down (privacy-filter, answer-engine). Raw text never goes on.
+  service_unavailable:
+    behaviour: HANDOVER
+    tts: {tone: calm, professionalism: professional, safe_mode: true}
+    avatar: {mood: neutral, gesture: side}
+    de:
+      display: "Unser Dienst ist im Moment nicht erreichbar. Bitte versuchen Sie es in ein paar Minuten noch einmal oder wenden Sie sich an eine Beraterin oder einen Berater der CSS."
+      speech: "Unser Dienst ist im Moment nicht erreichbar. Bitte versuchen Sie es in ein paar Minuten noch einmal oder wenden Sie sich an die CSS Beratung."
+      next_step: {type: advisor, label: "CSS Beratung"}
+    fr:
+      display: "Notre service n'est pas joignable pour le moment. Réessayez dans quelques minutes ou contactez un conseiller ou une conseillère CSS."
+      speech: "Notre service n'est pas joignable pour le moment. Réessayez dans quelques minutes ou contactez le conseil CSS."
+      next_step: {type: advisor, label: "Conseil CSS"}
+    it:
+      display: "Il nostro servizio al momento non è raggiungibile. Riprovi tra qualche minuto o si rivolga a una consulente o a un consulente CSS."
+      speech: "Il nostro servizio al momento non è raggiungibile. Riprovi tra qualche minuto o si rivolga alla consulenza CSS."
+      next_step: {type: advisor, label: "Consulenza CSS"}
+    en:
+      display: "Our service can't be reached right now. Please try again in a few minutes or contact a CSS advisor."
+      speech: "Our service can't be reached right now. Please try again in a few minutes or contact a CSS advisor."
+      next_step: {type: advisor, label: "CSS advisor"}
+
+  # orchestrator: Speech-in is down or still loading its model. The keyboard keeps working.
+  speech_in_unavailable:
+    behaviour: CLARIFY
+    tts: {tone: calm, professionalism: standard, safe_mode: false}
+    avatar: {mood: neutral, gesture: shrug}
+    de:
+      display: "Die Spracheingabe ist gerade nicht verfügbar. Bitte tippen Sie Ihre Frage ins Textfeld."
+      speech: "Die Spracheingabe ist gerade nicht verfügbar. Bitte tippen Sie Ihre Frage ins Textfeld."
+      next_step: {type: none, label: ""}
+    fr:
+      display: "La saisie vocale n'est pas disponible pour le moment. Veuillez écrire votre question dans le champ de texte."
+      speech: "La saisie vocale n'est pas disponible pour le moment. Veuillez écrire votre question dans le champ de texte."
+      next_step: {type: none, label: ""}
+    it:
+      display: "L'inserimento vocale al momento non è disponibile. Scriva la Sua domanda nel campo di testo, per favore."
+      speech: "L'inserimento vocale al momento non è disponibile. Scriva la Sua domanda nel campo di testo, per favore."
+      next_step: {type: none, label: ""}
+    en:
+      display: "Voice input is not available right now. Please type your question in the text field."
+      speech: "Voice input is not available right now. Please type your question in the text field."
+      next_step: {type: none, label: ""}
+
+  # orchestrator: the recording was too short or gave no text.
+  not_understood:
+    behaviour: CLARIFY
+    tts: {tone: calm, professionalism: standard, safe_mode: false}
+    avatar: {mood: neutral, gesture: shrug}
+    de:
+      display: "Ich habe Sie leider nicht verstanden. Bitte sprechen Sie noch einmal, etwas näher am Mikrofon, oder tippen Sie Ihre Frage."
+      speech: "Ich habe Sie leider nicht verstanden. Bitte sprechen Sie noch einmal, etwas näher am Mikrofon, oder tippen Sie Ihre Frage."
+      next_step: {type: none, label: ""}
+    fr:
+      display: "Je ne vous ai malheureusement pas compris. Parlez encore une fois, un peu plus près du micro, ou écrivez votre question."
+      speech: "Je ne vous ai malheureusement pas compris. Parlez encore une fois, un peu plus près du micro, ou écrivez votre question."
+      next_step: {type: none, label: ""}
+    it:
+      display: "Purtroppo non L'ho capita. Parli ancora una volta, un po' più vicino al microfono, o scriva la Sua domanda."
+      speech: "Purtroppo non L'ho capita. Parli ancora una volta, un po' più vicino al microfono, o scriva la Sua domanda."
+      next_step: {type: none, label: ""}
+    en:
+      display: "Sorry, I couldn't understand you. Please say it again a little closer to the microphone, or type your question."
+      speech: "Sorry, I couldn't understand you. Please say it again a little closer to the microphone, or type your question."
+      next_step: {type: none, label: ""}
+
+  # orchestrator: tts-api is down. The turn still succeeds; the answer is shown as text only.
+  tts_unavailable:
+    behaviour: GUIDE
+    tts: {tone: calm, professionalism: standard, safe_mode: false}
+    avatar: {mood: neutral, gesture: side}
+    de:
+      display: "Die Sprachausgabe ist gerade nicht verfügbar. Sie finden die Antwort als Text auf dem Bildschirm."
+      speech: "Die Sprachausgabe ist gerade nicht verfügbar. Sie finden die Antwort als Text auf dem Bildschirm."
+      next_step: {type: none, label: ""}
+    fr:
+      display: "La synthèse vocale n'est pas disponible pour le moment. Vous trouvez la réponse sous forme de texte à l'écran."
+      speech: "La synthèse vocale n'est pas disponible pour le moment. Vous trouvez la réponse sous forme de texte à l'écran."
+      next_step: {type: none, label: ""}
+    it:
+      display: "La sintesi vocale al momento non è disponibile. Trova la risposta come testo sullo schermo."
+      speech: "La sintesi vocale al momento non è disponibile. Trova la risposta come testo sullo schermo."
+      next_step: {type: none, label: ""}
+    en:
+      display: "Spoken output is not available right now. You'll find the answer as text on the screen."
+      speech: "Spoken output is not available right now. You'll find the answer as text on the screen."
+      next_step: {type: none, label: ""}

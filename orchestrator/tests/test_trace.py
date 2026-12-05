@@ -56,3 +56,14 @@ async def test_store_writes_jsonl_and_reads_back(tmp_path):
     found = await store.get("t3")  # evicted from the memory cache (size 1): read from the file
     assert found is not None and found.spans[0].name == "privacy"
     assert await store.get("nope") is None
+
+
+async def test_flush_returns_when_a_write_is_done_but_its_callback_has_not_run(tmp_path):
+    """A write finished in a loop that no longer runs (e.g. a test that failed) never runs its done-callback:
+    flush() must not wait for that callback (it spun forever and hung pytest's failure report)."""
+    store = TraceStore(tmp_path)
+    done = asyncio.get_running_loop().create_future()
+    done.set_result(None)
+    store._pending.add(done)  # done, but nothing will ever discard it
+    await asyncio.wait_for(store.flush(), timeout=2)
+    assert not store._pending

@@ -145,9 +145,11 @@ class TraceStore:
         task.add_done_callback(self._pending.discard)
 
     async def flush(self) -> None:
-        """Wait for every pending file write (shutdown, tests, end of an eval run)."""
-        while self._pending:
-            await asyncio.gather(*list(self._pending), return_exceptions=True)
+        """Wait for every pending file write (shutdown, tests, end of an eval run). Waits on what is not done
+        yet, never on the done-callbacks: those do not run when the write's loop has stopped (a failed test)."""
+        while running := [t for t in self._pending if not t.done()]:
+            await asyncio.gather(*running, return_exceptions=True)
+        self._pending.clear()
 
     async def get(self, trace_id: str) -> TraceRecord | None:
         if (record := self._cache.get(trace_id)) is not None:

@@ -72,6 +72,9 @@ def create_app(settings: Settings | None = None,
         except StepError as exc:
             error = _turn_error(exc, body)
             return JSONResponse(status_code=_status(exc), content={"error": error.model_dump()})
+        except Exception:  # a bug: logged here, codes only on the wire (no stack trace reaches the screen)
+            log.exception("turn %s failed", body.trace_id)
+            return JSONResponse(status_code=500, content={"error": _turn_error(RuntimeError(), body).model_dump()})
 
     @app.get("/health", response_model=HealthReport)
     async def health(request: Request) -> HealthReport:

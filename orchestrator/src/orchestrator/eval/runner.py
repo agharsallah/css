@@ -18,8 +18,10 @@ from typing import Any
 from css_config import locales
 
 from ..clients.base import StepError
+from ..clients.privacy import FilterResult
 from ..models import DialectHint, TurnRequest
-from ..pipeline import Pipeline
+from ..pipeline import Pipeline, TurnLocale
+from ..trace import Trace
 
 # Rough Apertus calls per turn, for the budget printed before a run: privacy 1, guardrails 0-1,
 # answer-engine understand 1 + compose 1-5 (tool rounds) + dialect 0-2 + repair 0-1 + summarize 0-1.
@@ -34,7 +36,11 @@ class TurnOutcome:
     trace_id: str
     ms: int
     result: dict[str, Any] | None = None  # TurnResult as JSON
-    error: dict[str, Any] | None = None  # {"step", "kind"} when the chain broke
+    # {"step", "kind"}: the first step that failed. The turn may still have a result: the reviewed message
+    # policy.py chose for the failure.
+    error: dict[str, Any] | None = None
+    sent: str = ""  # the text the turn sent (std_de or the user's words)
+    masked: dict[str, Any] | None = None  # privacy-filter's output (clean_text, pii_found, categories, llm_checked)
     traced: bool = False  # a trace record exists for this turn
     apertus_calls: int = 0
 
@@ -43,6 +49,20 @@ class TurnOutcome:
 class CaseOutcome:
     case: dict[str, Any]
     turns: list[TurnOutcome] = field(default_factory=list)
+
+
+class RecordingPipeline(Pipeline):
+    """The pipeline, plus what the privacy-filter layer scores: each turn's privacy-filter output by trace id.
+    Eval only: the served API keeps none of it."""
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.masked: dict[str, FilterResult] = {}
+
+    async def privacy(self, trace: Trace, text: str, locale: TurnLocale) -> FilterResult:
+        result = await super().privacy(trace, text, locale)
+        self.masked[trace.trace_id] = result
+        return result
 
 
 @dataclass
@@ -86,16 +106,21 @@ async def run_cases(pipeline: Pipeline, cases: list[dict[str, Any]], run_id: str
                 trace_id = _safe(f"{run_id}-{case['id']}-t{index + 1}")
                 request = turn_request(case, index, session_id, trace_id)
                 started = time.perf_counter()
-                turn = TurnOutcome(case["id"], index + 1, trace_id, 0)
+                turn = TurnOutcome(case["id"], index + 1, trace_id, 0, sent=request.text)
                 try:
                     turn.result = (await pipeline.run_turn(request)).model_dump(mode="json")
+                    failures = turn.result.get("failures") or []
+                    turn.error = dict(failures[0]) if failures else None
                 except StepError as exc:
                     turn.error = {"step": exc.step, "kind": exc.kind}
+                if turn.error:
                     state.chain_failures += 1
                     if max_failures and state.chain_failures >= max_failures and not state.stopped:
                         state.stopped = True
                         echo(f"stopping: {state.chain_failures} turns failed in the chain (--max-failures)")
                 turn.ms = int((time.perf_counter() - started) * 1000)
+                if (masked := getattr(pipeline, "masked", {}).pop(trace_id, None)) is not None:
+                    turn.masked = masked.model_dump(include={"clean_text", "pii_found", "categories", "llm_checked"})
                 record = await pipeline.store.get(trace_id)
                 turn.traced = record is not None
                 turn.apertus_calls = record.apertus_calls if record else 0
