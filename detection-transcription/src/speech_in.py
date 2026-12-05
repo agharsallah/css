@@ -57,7 +57,7 @@ except ImportError:
     ctranslate2 = WhisperModel = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from confirm import LOW, flag_words, read_back
+from confirm import LOW, amount_words_to_digits, flag_words, read_back
 from dialect_id import DIALECT_MIN_CONF, DialectClassifier, head_path, pool, tag_from_filename
 from css_config import glossary, locales
 from css_config.locales import for_language, get, resolve
@@ -148,6 +148,10 @@ class SpeechInResult:
     words: list[dict] = field(default_factory=list)
     model: str = MODEL_NAME
     timings_ms: dict[str, int] = field(default_factory=dict)  # scribe-only: stt (Scribe), dialect (the classifier)
+
+    def __post_init__(self) -> None:
+        # "null Franke" -> "0 Franke": a spelled-out number before a unit is written as digits (confirm.py)
+        self.transcript, self.words = amount_words_to_digits(self.transcript, self.words, self.language)
 
     @property
     def needs_confirmation(self) -> bool:
