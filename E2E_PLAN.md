@@ -9,7 +9,7 @@ The README diagram "One question, step by step" is the inspiration, not a spec t
 - [x] Step 2: Safety-in and the safe-response catalogue
 - [ ] Step 3: Brain: threads, tools, follow-ups
 - [ ] Step 4: Voice in and voice out
-- [ ] Step 5: The UI (tokens, two input modes, sign language, avatar)
+- [x] Step 5: The UI (tokens, two input modes, sign language, avatar)
 - [ ] Step 6: Failure handling, audit view, full quality gate
 
 Order: 1 first. Then 2, 3 and 4 can run in parallel (they touch different modules). Then 5, then 6.
@@ -56,6 +56,7 @@ For each run:
 | 3 | 4 | 1 | needs a person | live Speech-in (models not on this laptop: HF Jobs); Speech-in/Speech-out eval layers not run | 0 | code, tests, live `/v1/speech` (ElevenLabs stream + timed) pass; merged (`e1b7e03`) |
 | 4 | 2 | 1 | pass | none (1 fix round: `TraceStore.flush` spun forever) | 2 | privacy-filter + guardrails gates pass on holdout; merged (`fca11e6`) |
 | 5 | 3 | 2 | fail, needs a person | holdout: 8 of 18 metrics below baseline, all from one turn (C-010 t2); answer label gap 0.178 > 0.10 (baseline gap already 0.11) | 2 (step total 5 of 6; holdout used) | settings bug fixed; dev 0 of 18 metrics worse; commit `98e7ea5` |
+| 6 | 5 | 1 | pass | none (3 fix rounds: SSE read stopped at `result`; `.stage` class clash with the sign panel; phone overflow at 390 px; plus the avatar demo's path guard after the pnpm switch) | 0 | browser scenarios driven with Playwright + headless Chrome; merged (`c66ce2a`) |
 
 ## Decisions (already made, do not reopen)
 
@@ -469,6 +470,23 @@ Bugs will show up in the existing modules once they run together. Handle them th
   144 button) and a follow-up all work; with tts-api stopped the answer still appears as text.
 
 **Notes**
+
+- Attempt 1 (pass, merged `c66ce2a`): `web/` (Vite + strict TypeScript, no framework, tokens only: the build fails on a
+  colour or spacing literal in `src`; talks only to the orchestrator; Vite proxy target from `WEB_API_PROXY_TARGET`).
+  Typed input, push to talk (needs_confirmation → review), review first (low-confidence words underlined, read-back
+  badges), locale picker, lazy sign panel (existing sign stage + translate view, `input_mode: sign`, text only),
+  emergency `tel:144` button, barge-in aborts in-flight requests, `aria-live` conversation, voice orb with a lazy 3D
+  avatar upgrade (`avatar/web/avatar.js` `createAvatar`, demo page kept working). Main chunk 48 kB (18 kB gzip);
+  avatar (983 kB) and sign panel (166 kB) load only on demand. Root `pnpm-workspace.yaml` (web, ui-design-token,
+  sign-language/frontend, avatar); `avatar/` moved to pnpm, so `avatar/server.py`'s path guard now checks the
+  normalised path (pnpm links `node_modules/*` into the store; `..` is still refused). Browser checks with Playwright
+  on headless Chrome with fake media devices (the Chrome DevTools MCP cannot take those flags): typed, follow-up,
+  barge-in, push to talk and review first (dev-only transcribe mock, absent from `dist`), the real
+  `speech_in_unavailable` path, sign (`sign-confirmed` dispatched by the script), emergency (serious tone, handup,
+  144), phone width, tts-api stopped → text only with the `tts_unavailable` notice. The fix for the avatar path guard
+  came after the 3 counted rounds (a regression outside the Done-when checks). Left out: live Speech-in (Step 4), a
+  live 3D avatar (no `.glb` in the repo; the orb was tested), the camera sign flow, and "Details" opens the JSON
+  trace until Step 6's `trace.html`.
 
 ---
 
