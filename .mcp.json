@@ -2,11 +2,17 @@
   "mcpServers": {
     "elevenlabs": {
       "command": "uvx",
-      "args": ["elevenlabs-mcp"],
+      "args": [
+        "elevenlabs-mcp"
+      ],
       "env": {
         "ELEVENLABS_API_KEY": "${ELEVENLABS_API_KEY}",
         "ELEVENLABS_MCP_BASE_PATH": "research/synthetic-dialects/mcp-output"
       }
+    },
+    "css-voicebot": {
+      "type": "http",
+      "url": "http://127.0.0.1:8090/mcp"
     }
   }
 }

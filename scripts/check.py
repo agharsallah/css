@@ -53,6 +53,7 @@ JOBS: tuple[Job, ...] = (
     Job("knowledge-api", "knowledge-api", (PYTEST, RUFF)),
     Job("answer-engine", "answer-engine", (PYTEST, RUFF)),
     Job("orchestrator", "orchestrator", (PYTEST, RUFF)),
+    Job("mcp-server", "mcp-server", (PYTEST, RUFF)),
     Job("sign-api", "sign-language/backend", (PYTEST, RUFF)),
     Job("devdash", "devdash/server", (PYTEST, RUFF)),
     Job("speech-in", "detection-transcription", (SPEECH_IN_TESTS,)),

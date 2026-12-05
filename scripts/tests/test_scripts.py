@@ -23,7 +23,7 @@ import dev  # noqa: E402
 import health  # noqa: E402
 
 PORTS = {"tts": 8000, "speech_in": 8001, "privacy": 8010, "guardrails": 8020, "knowledge": 8030, "answer": 8040,
-         "sign": 8050, "orchestrator": 8060, "web": 5180, "devdash": 8070, "devdash_web": 5190, "guard_eval": 8765,
+         "sign": 8050, "orchestrator": 8060, "mcp": 8090, "web": 5180, "devdash": 8070, "devdash_web": 5190, "guard_eval": 8765,
          "sign_web": 5173}
 
 

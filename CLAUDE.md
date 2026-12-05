@@ -13,6 +13,7 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `apertus-client/` | Shared client for the Apertus LLM (reads `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`). |
 | `answer-engine/` | The Brain: grounded answers (screen + speech, dialect-checked), calculator, session memory (`POST /v1/answer`, port 8040). uv. |
 | `orchestrator/` | Wires the services into one traced turn (privacy-filter → guardrails → answer-engine): `POST /v1/turn` (JSON or SSE), `/v1/transcribe`, `/v1/speech`, `/v1/sign/*`, `/health`, `/v1/config`, `/v1/traces`, port 8060; failure matrix, per-turn deadline, circuit breakers. `orchestrator eval` = the quality gate (dev/holdout, every layer), `orchestrator dialects` = the dialect suite. The browser talks only to it. uv. See [orchestrator/README.md](orchestrator/README.md). |
+| `mcp-server/` | **css-mcp**: the voicebot as an MCP server (protocol 2026-07-28, SDK `mcp>=2.3`): `ask_css` runs one orchestrator turn (whole chain) for Claude Desktop/Code or any MCP client; stdio or `css-mcp http` (:8090/mcp, Procfile `mcp`); registered for Claude Code in the root `.mcp.json`. Talks only to the orchestrator. uv. See [mcp-server/README.md](mcp-server/README.md). |
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |
 | `knowledge-api/` | Retrieval tool for the answering LLM: hybrid search over the BAG + css.ch corpus (`POST /v1/search`, port 8030). uv. See [knowledge-api/README.md](knowledge-api/README.md). |
 | `sign-language/` | Sign language in: `backend/` = **sign-api** (`POST /v1/sign-in`, port 8050; MediaPipe landmarks → signs → German, uv), `frontend/` = front-camera web app (pnpm, Vite). DSGS first. See [sign-language/README.md](sign-language/README.md). |
@@ -91,6 +92,8 @@ python3 Evals/build.py --check
 cd orchestrator && uv run pytest -q && uv run ruff check src tests     # offline; `uv run orchestrator serve` = :8060
 cd orchestrator && uv run orchestrator eval --sample-per-type 2          # live chain + Apertus; runs in eval_runs/
 cd orchestrator && uv run orchestrator eval --full --split dev --dry-run  # the Apertus budget and what would not run
+cd mcp-server && uv run pytest -q && uv run ruff check src tests      # offline; `uv run css-mcp` = stdio, `css-mcp http` = :8090/mcp
+cd mcp-server && uv run css-mcp verify                                  # live: citations vs the corpus and live pages (11 turns)
 cd orchestrator && uv run orchestrator dialects --no-audio              # dialect suite against :8060 (no ElevenLabs call)
 cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
 cd sign-language/backend && uv run pytest -q && uv run ruff check src tests   # `uv run sign-api serve` = :8050

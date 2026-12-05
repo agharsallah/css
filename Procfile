@@ -30,6 +30,9 @@ sign: cd sign-language/backend && exec uv run sign-api serve
 #@ open http://127.0.0.1:8060/docs orchestrator API docs
 orchestrator: cd orchestrator && exec uv run orchestrator serve
 
+#@ health http://127.0.0.1:8090/health
+mcp: cd mcp-server && exec uv run css-mcp http --port 8090
+
 #@ health http://localhost:5180/
 #@ open http://localhost:5180/ voicebot app
 #@ open http://localhost:5180/trace.html trace / audit view
