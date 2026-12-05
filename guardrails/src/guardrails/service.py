@@ -44,6 +44,8 @@ class GuardRequest(BaseModel):
     )
     history: list[str] = Field(default_factory=list, description="Earlier user messages, masked, oldest first.")
     trace_id: str | None = Field(None, description="Request id shared by all modules, passed on unchanged.")
+    context: str | None = Field(None, description="What the caller knows about the conversation, from "
+                                "prompt.toml [contexts]: e.g. bill_shown (the user showed their bill).")
 
 
 def check(request: GuardRequest | dict[str, Any], *, classifier: Classifier | None = None) -> GuardResult:
@@ -64,7 +66,8 @@ def check(request: GuardRequest | dict[str, Any], *, classifier: Classifier | No
             result = _unchecked("apertus_not_configured")
         else:
             try:
-                result = classifier.classify(text, request.lang, request.history)
+                result = (classifier.classify(text, request.lang, request.history, context=request.context)
+                          if request.context else classifier.classify(text, request.lang, request.history))
             except Exception as exc:  # step 3: fail closed. Log the error type only, never text.
                 log.warning("Apertus failed (%s): no verdict, %s", type(exc).__name__,
                             "letting it through (GUARDRAILS_FAIL_OPEN)" if config.FAIL_OPEN else "handing over")

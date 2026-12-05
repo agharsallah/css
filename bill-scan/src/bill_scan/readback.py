@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .extract import BillFields
+from .extract import BillFields, consistency
 
 # field -> label per language. Only these are shown for editing; the rest stay as read.
 LABELS: dict[str, dict[str, str]] = {
@@ -88,9 +88,19 @@ def sentence(f: BillFields, language: str, suggestion: dict[str, Any] | None, in
     text = " ".join(parts).rstrip(",") + "."
     if instruction:
         text += f" {t['ask']} «{instruction}»."
-    if check and not check["matches"]:
+    if consistency(f):  # our reading does not add up: ask to check it, do not judge the statement
+        text += " " + _CHECK_AMOUNTS[language]
+    elif check and not check["matches"]:
         text += " " + t["differs"]
     return f"{text} {t['q']}"
+
+
+_CHECK_AMOUNTS = {
+    "de": "Die gelesenen Beträge ergeben zusammen nicht das Total: bitte prüfen Sie sie.",
+    "fr": "Les montants lus ne donnent pas le total: veuillez les vérifier.",
+    "it": "Gli importi letti non danno il totale: per favore li controlli.",
+    "en": "The amounts read do not add up to the total: please check them.",
+}
 
 
 def apply_edits(f: BillFields, edits: dict[str, Any], suggestion: dict[str, Any] | None,

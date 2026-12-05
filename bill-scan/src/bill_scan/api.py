@@ -86,19 +86,24 @@ def _out(result: TurnResult) -> dict:
 
 @app.post("/v1/bill-scan/confirm")
 def confirm(body: Confirm) -> dict:
-    o = orchestrator()
-    o.speak = body.speak
-    try:
-        return _out(o.confirm(body.scan_id, edits=body.edits, instruction=body.instruction,
-                              accept_suggestion=body.accept_suggestion, channel=body.channel))
+    try:  # speak is per request: the orchestrator is shared between requests
+        return _out(orchestrator().confirm(body.scan_id, edits=body.edits, instruction=body.instruction,
+                                           accept_suggestion=body.accept_suggestion, channel=body.channel,
+                                           speak=body.speak))
     except KeyError as exc:
         raise HTTPException(404, "scan expired or unknown: read the bill again") from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    except (ApertusError, ServiceError) as exc:  # fail closed
+        raise HTTPException(503, f"unavailable: {type(exc).__name__}") from exc
 
 
 @app.post("/v1/bill-scan/turn")
 def turn(body: Turn) -> dict:
-    o = orchestrator()
-    o.speak = body.speak
-    return _out(o.turn(body.session_id, body.text, locale=body.locale, dialect=body.dialect, channel=body.channel))
+    if not body.text.strip():
+        raise HTTPException(422, "empty text")
+    try:
+        return _out(orchestrator().turn(body.session_id, body.text, locale=body.locale, dialect=body.dialect,
+                                        channel=body.channel, speak=body.speak))
+    except (ApertusError, ServiceError) as exc:  # fail closed
+        raise HTTPException(503, f"unavailable: {type(exc).__name__}") from exc

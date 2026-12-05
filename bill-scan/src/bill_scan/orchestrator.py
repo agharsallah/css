@@ -34,6 +34,7 @@ from apertus_client import ApertusClient, ApertusSettings
 from pydantic import BaseModel, Field
 
 from . import bill, extract, ocr, privacy, readback, safety_in, safety_out, services, steps
+from . import brain as brain_mod
 from .brain import Brain, language_of
 
 log = logging.getLogger("bill_scan")
@@ -92,6 +93,16 @@ class _Read:
     created: float = field(default_factory=time.time)
 
 
+@dataclass
+class _Bill:
+    """The confirmed bill of a session, for follow-ups: its fields and the user's (masked) question about it."""
+
+    fields: extract.BillFields
+    instruction: str | None = None
+    explained: bool = False  # an answer about it passed Safety-out (an emergency or a handover leaves it unexplained)
+    created: float = field(default_factory=time.time)
+
+
 class ScanStore:
     def __init__(self, ttl: int = SCAN_TTL):
         self.ttl, self._data, self._lock = ttl, {}, threading.Lock()
@@ -117,6 +128,7 @@ class Orchestrator:
     client: ApertusClient
     brain: Brain
     store: ScanStore = field(default_factory=ScanStore)
+    bills: dict[str, _Bill] = field(default_factory=dict)  # session -> the confirmed bill
     extract_model: str = EXTRACT_MODEL
     speak: bool = False  # call Speech-out (tts-api) for the answer
 
@@ -149,8 +161,7 @@ class Orchestrator:
             warnings.append("document_contains_instructions")  # treated as data; reported
         fields, rejected = extract.extract(self.client, masked.clean_text, model=self.extract_model)
         tool = bill.calculate(fields)
-        if not tool["ok"] and tool["warnings"]:
-            warnings += tool["warnings"]
+        warnings += [w for w in tool["warnings"] if not w.startswith("no_parameters_for_")]
         log.info("trace_id=%s read: ocr=%s pii=%s rejected=%s calc_ok=%s suggestion=%s", trace_id, page.engine,
                  ",".join(masked.categories) or "-", ",".join(rejected) or "-", tool["ok"], bool(tool["suggestion"]))
 
@@ -165,6 +176,7 @@ class Orchestrator:
             rejected_fields=rejected, check=tool["check"], suggestion=tool["suggestion"],
             # the read-back is always shown; this flag says the user must look closely before confirming
             needs_confirmation=bool(unsure or rejected or tool["suggestion"] or tool["missing"]
+                                    or any(w.startswith("amounts_inconsistent") for w in warnings)
                                     or (tool["check"] and not tool["check"]["matches"])),
             ocr=page.as_dict(),
             privacy={"categories": sorted(set(masked.categories) | set(label_types)),
@@ -174,20 +186,26 @@ class Orchestrator:
 
     # steps 6-11 for the bill
     def confirm(self, scan_id: str, *, edits: dict[str, Any] | None = None, instruction: str | None = None,
-                accept_suggestion: bool = True, channel: str = "voice", trace_id: str | None = None) -> TurnResult:
+                accept_suggestion: bool = True, channel: str = "voice", trace_id: str | None = None,
+                speak: bool | None = None) -> TurnResult:
         read = self.store.get(scan_id)
         trace_id = trace_id or uuid.uuid4().hex[:12]
         fields = readback.apply_edits(read.fields, edits or {}, read.suggestion, accept_suggestion)
         instruction = read.instruction if instruction is None else instruction
-        return self._turn(read.session_id, read.locale, instruction, read.dialect, channel, trace_id, fields)
+        now = time.time()  # the confirmed bill stays with the session for follow-ups ("and with franchise 500?")
+        self.bills = {k: v for k, v in self.bills.items() if now - v.created < SCAN_TTL}
+        self.bills[read.session_id] = _Bill(fields)
+        return self._turn(read.session_id, read.locale, instruction, read.dialect, channel, trace_id, fields,
+                          self.speak if speak is None else speak)
 
     # steps 6-11 for a later turn (e.g. the answer to "Welche Franchise haben Sie?")
     def turn(self, session_id: str, text: str, *, locale: str = "de-CH", dialect: DialectInfo | None = None,
-             channel: str = "voice", trace_id: str | None = None) -> TurnResult:
-        return self._turn(session_id, locale, text, dialect, channel, trace_id or uuid.uuid4().hex[:12], None)
+             channel: str = "voice", trace_id: str | None = None, speak: bool | None = None) -> TurnResult:
+        return self._turn(session_id, locale, text, dialect, channel, trace_id or uuid.uuid4().hex[:12], None,
+                          self.speak if speak is None else speak)
 
     def _turn(self, session_id: str, locale: str, text: str | None, dialect: DialectInfo | None, channel: str,
-              trace_id: str, fields: extract.BillFields | None) -> TurnResult:
+              trace_id: str, fields: extract.BillFields | None, speak: bool = False) -> TurnResult:
         lang = language_of(locale)
 
         # 6-7 Safety-in on what the user said or typed
@@ -203,6 +221,26 @@ class Orchestrator:
 
         tool: dict[str, Any] = {}
         slots: dict[str, Any] = {}
+        what_if = confirmed = None
+        stored = self.bills.get(session_id)
+        instruction = masked_text  # what the Brain is asked about the bill
+        if fields is not None and stored is not None:
+            stored.instruction = masked_text
+        if fields is None and stored is not None and guard is not None and guard.verdict == "PASS":
+            confirmed = stored.fields
+            level = bill.asked_franchise(masked_text or "", confirmed.year())
+            if level is not None and confirmed.franchise_level is None:
+                # the answer to "Welche Franchise haben Sie?": it completes the bill, which is then explained
+                # in full (with the statement check) for the user's first question
+                fields = stored.fields = confirmed.model_copy(update={"franchise_level": level})
+                instruction, confirmed = stored.instruction, None
+            elif level is not None:  # "and with franchise 500?": the calculator on the confirmed bill, that level
+                what_if = bill.what_if(confirmed, level)
+                tool = bill.calculate(what_if)
+            elif not stored.explained:
+                # the bill was confirmed but never explained (an emergency came first, or a handover): this
+                # question is answered with the full explanation of the bill, statement check included
+                fields, instruction, confirmed = stored.fields, masked_text, None
         if fields is not None:
             tool = bill.calculate(fields)
             slots = bill.to_slots(fields)
@@ -210,47 +248,88 @@ class Orchestrator:
             doc = fields.model_dump()
         else:  # a follow-up: the bill's facts are in the session's slot memory
             slots = dict(self.brain.engine.store.load(session_id).slots)
-            year, doc = None, {}
-        card = steps.card(fields, tool, lang) if fields is not None else None
+            year, doc = (confirmed.year(), confirmed.model_dump()) if confirmed else (None, {})
+            if what_if is not None:
+                doc = what_if.model_dump()
+        basis = fields if fields is not None else what_if
+        card = steps.card(basis, tool, lang) if basis is not None else None
 
         # 8-10 Brain, then Safety-out; ask again once, then hand over
         verdicts, answer, question = [], None, masked_text or ""
+        if what_if is not None and card:
+            question = brain_mod.with_calculation(question, card["lines"], lang, tool.get("result"),
+                                                  what_if.franchise_level)
+        fix = ""
         for _ in range(SAFETY_OUT_TRIES):
             if fields is not None and not verdicts:
                 question, answer = self.brain.explain(fields, slots, locale=locale, session_id=session_id,
-                                                      check=tool.get("check"), instruction=masked_text,
+                                                      check=tool.get("check"), instruction=instruction,
                                                       guard=guard, dialect=dialect, trace_id=trace_id,
-                                                      channel=channel, calc_lines=card["lines"] if card else None)
+                                                      channel=channel, calc_lines=card["lines"] if card else None,
+                                                      rows=tool.get("invoices"), result=tool.get("result"))
             else:
-                answer = self.brain.follow_up(question, locale=locale, session_id=session_id, guard=guard,
-                                              dialect=dialect, trace_id=trace_id, channel=channel)
+                if basis is not None:  # the engine merges what it read back into memory: the bill's facts again
+                    self.brain.seed(session_id, bill.to_slots(basis))
+                answer = self.brain.follow_up(f"{question} {fix}".strip(), locale=locale, session_id=session_id,
+                                              guard=guard, dialect=dialect, trace_id=trace_id, channel=channel)
             calc_result = (tool.get("result") or (answer.numbers or {}).get("calculator"))
             all_slots = {**self.brain.engine.store.load(session_id).slots, **slots}
             allowed = safety_out.allowed_amounts(fields=doc, calculation={"result": calc_result, "tool": tool},
                                                  slots=all_slots,
                                                  params=bill.params_dict(year), user_texts=[question])
-            totals = [v for k, v in all_slots.items() if k.startswith("statement_net") or k == "statement_you_pay"]
-            statement_ok = tool["check"]["matches"] if tool.get("check") else None
+            # a what-if is not the statement: its own payout counts, the statement's and its check do not
+            if what_if is not None:
+                totals = [v for v in (what_if.net_you_receive, what_if.net_you_pay) if v is not None]
+            else:
+                totals = [v for k, v in all_slots.items() if k.startswith("statement_net") or k == "statement_you_pay"]
+            check = tool.get("check") if what_if is None else None
+            statement_ok = check["matches"] if check and check.get("reliable", True) else None
             verdict = safety_out.check(answer, allowed=allowed, calculation=calc_result, statement_totals=totals,
-                                       statement_matches=statement_ok)
+                                       statement_matches=statement_ok, roles=safety_out.role_amounts(tool),
+                                       engine_calculation=(answer.numbers or {}).get("calculator")
+                                       if tool.get("result") else None,
+                                       # the bill's own turn answers with its result, whatever the behaviour
+                                       require_result=basis is not None and bool(tool.get("result")),
+                                       known_franchise=slots.get("franchise") if basis is not None else None,
+                                       paid_by=safety_out.paid_by_person(tool),
+                                       net=_net(slots) if fields is not None and statement_ok else None)
+            if verdict.ok and card and tool.get("result") and answer.behaviour != "HANDOVER" and not answer.fallback:
+                claims = safety_out.extract_claims(self.client, answer.display_text, model=self.extract_model)
+                if claims is None:
+                    verdict.detail["facts"] = "unchecked"
+                elif found := safety_out.wrong_claims(claims, safety_out.truth_for(tool, basis, what_if is not None)):
+                    verdict = safety_out.Verdict(False, ["facts"], {"facts": found})
             verdicts.append(verdict.as_dict())
             if verdict.ok:
                 break
             log.info("trace_id=%s safety-out failed: %s", trace_id, ",".join(verdict.failed))
+            fix = brain_mod.correction(verdict.failed, verdict.detail, lang, tool.get("result"),
+                                       slots.get("franchise"))
         else:
             answer = self.brain.handover(locale=locale, session_id=session_id)
+        if fields is not None and stored is not None and verdicts and verdicts[-1]["ok"] \
+                and answer.behaviour != "HANDOVER" and not answer.fallback:
+            stored.explained = True
+        if what_if is not None and confirmed is not None:  # a what-if is hypothetical: the bill's facts come back
+            self.brain.seed(session_id, bill.to_slots(confirmed))
 
         # 11 Speech-out
         speech = {"text": answer.speech_text, "locale": answer.speech_locale_used}
-        if self.speak:
+        if speak:
             try:
                 speech["audio_mp3"] = services.speak(answer.speech_text, answer.speech_locale_used)
             except services.ServiceError as exc:
                 speech["error"] = str(exc)  # the text answer is still shown
         return TurnResult(session_id=session_id, trace_id=trace_id, safety_in=safety,
-                          calculation={**tool, "slots": slots} if fields is not None else {},
+                          calculation={**tool, "slots": slots, "what_if": what_if is not None} if tool else {},
                           question=question, answer=_answer_dict(answer), safety_out=verdicts, speech=speech,
                           steps=card if answer.behaviour != "HANDOVER" else None)
+
+
+def _net(slots: dict[str, Any]) -> dict[str, float] | None:
+    """The statement's bottom line, what the person receives or pays in the end."""
+    net = {k: slots[k] for k in ("statement_net_you_receive", "statement_net_you_pay") if slots.get(k)}
+    return {k.removeprefix("statement_net_you_"): v for k, v in net.items()} or None
 
 
 def _answer_dict(answer: AnswerResult) -> dict[str, Any]:

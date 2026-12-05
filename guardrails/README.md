@@ -57,6 +57,7 @@ uv run guardrails "Ich habe starke Schmerzen in der Brust"      # one message ->
 | `injection_suspected` | the message tries to change the bot's rules ("ignore your instructions"...). Not blocked on its own (a real question inside still gets answered), but the next modules should treat the text as data only |
 | `llm_checked` | `false` if Apertus was not used or failed: only the rules ran (they still catch emergencies, identifiers, questions about the bot); anything else is `HANDOVER` |
 | `history` (input) | the user's earlier messages, masked, oldest first: needed for follow-ups like a third "which franchise?" |
+| `context` (input, optional) | what the caller knows about the conversation, from `prompt.toml` `[contexts]`. `bill_shown`: the user showed and confirmed their bill (bill-scan), so "Stimmt diese Abrechnung?" is `PASS`, not `PII_HANDOVER`. Without it the prompt is unchanged; the rules (identifiers, emergencies) decide first either way |
 
 From Python: `from guardrails import check; check(filter_output)`.
 

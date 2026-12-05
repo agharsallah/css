@@ -69,8 +69,11 @@ def _doctr():
         from doctr.models import ocr_predictor
     except ImportError as exc:  # pragma: no cover - depends on the extra
         raise RuntimeError("docTR is not installed: uv sync --extra ocr") from exc
+    # A phone photo is tilted: straighten the page first, so a table row stays one row. Per-word orientation is
+    # off: on a straightened page it only flips words (an IBAN was read upside down).
     return ocr_predictor(det_arch="db_resnet50", reco_arch="crnn_vgg16_bn", pretrained=True,
-                         assume_straight_pages=False, detect_orientation=True)
+                         assume_straight_pages=False, detect_orientation=True, straighten_pages=True,
+                         export_as_straight_boxes=True, disable_crop_orientation=True)
 
 
 def rows(words: list[Word]) -> list[str]:

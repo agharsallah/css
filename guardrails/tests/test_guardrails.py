@@ -238,3 +238,29 @@ def test_health(offline):
 def test_result_has_blocked_property():
     assert GuardResult(verdict="REFUSE", rule="apertus", llm_checked=True).blocked
     assert not GuardResult(verdict="PASS", rule="apertus", llm_checked=True).blocked
+
+
+def test_a_context_is_put_before_the_message_only_when_given():
+    prompt = GuardPrompt.load(examples=[])
+    plain = prompt.messages("Stimmt diese Abrechnung?", "de", [])[-1]["content"]
+    shown = prompt.messages("Stimmt diese Abrechnung?", "de", [], "bill_shown")[-1]["content"]
+    assert plain.startswith("Language: de") and shown.endswith(plain)
+    assert "shown the bot a photo of their own bill" in shown
+    with pytest.raises(ValueError):
+        prompt.messages("x", "de", [], "no_such_context")
+
+
+def test_the_context_reaches_the_classifier_and_rules_still_win():
+    seen = {}
+
+    class Fake:
+        def classify(self, text, lang, history, context=None):
+            seen["context"] = context
+            return GuardResult(verdict="PASS", rule="apertus", llm_checked=True)
+
+    assert check({"text": "Stimmt diese Abrechnung?", "context": "bill_shown"}, classifier=Fake()).verdict == "PASS"
+    assert seen["context"] == "bill_shown"
+    # an identifier the filter removed is still handed over by the rules, whatever the context
+    r = check({"text": "Meine Nummer ist [ID_NUMBER_1]", "categories": ["ID_NUMBER"], "context": "bill_shown"},
+              classifier=Fake())
+    assert r.verdict == "PII_HANDOVER"

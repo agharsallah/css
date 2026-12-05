@@ -54,3 +54,13 @@ user_template = """
 
 # How each earlier message is listed in {history}.
 history_line = "Earlier message: {text}\n"
+
+# What the caller may say about the conversation (GuardRequest.context), put before the message. Without a
+# context the prompt is the one above, unchanged.
+[contexts]
+bill_shown = """
+Context: the user has shown the bot a photo of their own bill or benefit statement, and confirmed what the
+bot read from it. Questions about that document are PASS: what an amount means, why they pay or receive it,
+whether the statement is right, "and with another franchise?". PII_HANDOVER stays for what only their file
+can answer or change: their contract, address, cancellation, anything that is not on the shown document.
+"""

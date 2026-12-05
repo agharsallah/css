@@ -8,6 +8,7 @@ on a number the model invented.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -92,6 +93,45 @@ class BillFields(BaseModel):
         return self.calendar_year
 
 
+# Fields whose number must be printed on a line that names it.
+_FRANCHISE = r"franchise|deductible|franchigia"
+LABELLED = {
+    "franchise_level": _FRANCHISE,
+    "franchise_used_year": _FRANCHISE,
+    "co_payment_used_year": r"selbstbehalt|quote-part|aliquota|co-?payment|kostenbeteiligung|participation",
+    "co_payment_cap": r"max|höchstens|hochstens|plafond|massim|cap\b|limit",
+    "hospital_days": r"tag|tage|jour|giorn|day",
+}
+
+
+def on_labelled_line(number: float, text: str, pattern: str) -> bool:
+    label = re.compile(pattern, re.IGNORECASE)
+    return any(number in numbers_in(line) for line in text.split("\n") if label.search(line))
+
+
+def consistency(f: BillFields) -> list[str]:
+    """Arithmetic a correct reading of a "You receive / You pay" overview satisfies. Each failure is reported on
+    the read-back (the user checks the amounts) and the statement is then not judged right or wrong."""
+    if not f.invoices:
+        return []
+    issues = []
+
+    def differs(a: float | None, b: float) -> bool:
+        return a is not None and abs(a - b) > 0.05
+
+    if differs(f.total_amount, sum(i.amount for i in f.invoices)):
+        issues.append("invoice_rows_do_not_add_up_to_the_total")
+    if differs(f.total_you_receive, sum(i.you_receive or 0 for i in f.invoices)):
+        issues.append("you_receive_rows_do_not_add_up")
+    if differs(f.total_you_pay, sum(i.you_pay or 0 for i in f.invoices)):
+        issues.append("you_pay_rows_do_not_add_up")
+    if f.total_you_receive is not None and f.total_you_pay is not None:
+        net = round(f.total_you_receive - f.total_you_pay, 2)
+        if differs(f.net_you_receive, net) or differs(f.net_you_pay, -net):
+            issues.append("payout_is_not_receive_minus_pay")
+    return issues
+
+
 def system_prompt() -> str:
     return PROMPT_FILE.read_text(encoding="utf-8")
 
@@ -110,9 +150,9 @@ def ground(raw: dict[str, Any], text: str) -> tuple[BillFields, list[str]]:
         except ValueError:
             rejected.append(key)
             continue
-        if number not in numbers:
-            rejected.append(key)
-            continue
+        if number not in numbers or (key in LABELLED and not on_labelled_line(number, text, LABELLED[key])):
+            rejected.append(key)  # not printed, or printed but not next to its label (an invoice amount
+            continue              # is not a franchise just because both are 500)
         clean[key] = int(number) if key in ("calendar_year", "hospital_days") else number
     for key in DATE_FIELDS:
         value = normalise_date(raw.get(key))
@@ -169,7 +209,14 @@ def sanity(clean: dict[str, Any], rejected: list[str]) -> None:
     """Layout rules a model gets wrong: in a "You receive / You pay" overview the column totals are not the
     customer's share or the insurer's payment, and a net of 0 next to a printed net in the other direction is
     not printed: it is a guess."""
-    overview = clean.get("total_you_receive") is not None or clean.get("total_you_pay") is not None
+    # the overview is the layout with "you receive / you pay" per invoice; its totals alone do not make one
+    overview = any(i.you_receive is not None or i.you_pay is not None for i in clean.get("invoices") or [])
+    split = any(clean.get(k) is not None for k in ("customer_share_this_bill", "franchise_this_bill",
+                                                    "co_payment_this_bill", "insurer_pays_this_bill"))
+    if not overview and split:  # a classic statement: "your share" copied into "you pay" is the misread
+        for key in ("total_you_receive", "total_you_pay", "net_you_receive", "net_you_pay"):
+            if clean.pop(key, None) is not None:
+                rejected.append(key)
     if overview:  # no franchise / co-payment columns in this layout: a column total copied there is a misread
         columns = {clean.get(k) for k in ("total_you_pay", "total_you_receive", "net_you_receive",
                                           "net_you_pay")} - {None}

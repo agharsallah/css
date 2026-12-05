@@ -15,7 +15,7 @@ from privacy_filter.models import FilterResult
 
 from bill_scan import bill, extract, orchestrator, privacy, readback, safety_in, safety_out, steps
 from bill_scan.amounts import dates_in, numbers_in, protect
-from bill_scan.brain import Brain, question
+from bill_scan.brain import Brain, correction, question
 from bill_scan.extract import BillFields, Invoice
 from bill_scan.ocr import OcrResult, Word, rows
 
@@ -77,8 +77,9 @@ def test_mask_labels_masks_the_name_everywhere():
     text, found = privacy.mask_labels(OCR_TEXT)
     assert "Anna" not in text
     assert "000 000 001" not in text and "0000 0001" not in text
-    assert "Total 1'200.00" in text
-    assert found == ["ID_NUMBER", "NAME"]
+    assert "Musterweg" not in text and "4000 Musterstadt" not in text
+    assert "Total 1'200.00" in text and "Behandlung: 10.11.2026" in text
+    assert found == ["ADDRESS", "ID_NUMBER", "NAME"]
 
 
 def test_mask_payout_account_and_holder():
@@ -86,6 +87,55 @@ def test_mask_payout_account_and_holder():
                                       "Dear Muster Petra\nTotal CHF 700.00")
     assert "1234567891234" not in text and "Petra" not in text and "CHF 700.00" in text
     assert found == ["IBAN", "NAME"]
+
+
+PHOTO_OCR = """CSS Your direct contact
+6002 Luzern Monday to Friday, 8 - 18 Uhr
+144-44-123/001.50
+Ms
+Petra Muster-Meier
+Musterstrasse 12
+BENEFIT STATEMENT 1000 Lausanne
+Client number of beneficiary: 144-44-123
+Statement number: 1 234567 899
+Billing date: 01.01.2022 Example
+1 Petra Muster-Meier
+Dr. med. Paul Musculus, Berne
+01.01.2022 500.00 180.00 0.00
+Total CHF 700.00 180.00 20.00
+CREDIT SUISSE, 8001 ZUERICH, CH1234567891234567891234, in the name of Muster Petra"""
+
+
+def test_mask_the_css_statement_without_labels():
+    """docTR's text of samples/css_example_statement_photo.jpg: the recipient block has no label."""
+    text, found = privacy.mask_labels(protect(PHOTO_OCR))
+    for value in ("Petra", "Muster", "Musterstrasse", "Lausanne", "144-44-123", "234567", "Musculus",
+                  "1234567891234567891234"):
+        assert value not in text, value
+    assert "01.01.2022 CHF 500.00 CHF 180.00 CHF 0.00" in text and "Billing date: 01.01.2022" in text
+    assert found == ["ADDRESS", "IBAN", "ID_NUMBER", "NAME"]
+
+
+def test_a_number_must_sit_next_to_its_label():
+    text = "Konsultation CHF 500.00\nTotal CHF 500.00"
+    fields, rejected = extract.ground({"total_amount": 500, "franchise_level": 500}, text)
+    assert fields.total_amount == 500 and fields.franchise_level is None and rejected == ["franchise_level"]
+    fields, _ = extract.ground({"franchise_level": 500}, text + "\nFranchise 2026: CHF 500.00 von CHF 500.00")
+    assert fields.franchise_level == 500
+
+
+def test_a_reading_that_does_not_add_up_is_not_used_to_judge_the_statement():
+    f = css_statement(invoices=[Invoice(date="01.01.2022", amount=180, you_receive=0, you_pay=0),
+                                Invoice(date="02.01.2022", amount=200, you_receive=0, you_pay=20)],
+                      total_you_pay=160, net_you_pay=160)
+    issues = extract.consistency(f)
+    assert "invoice_rows_do_not_add_up_to_the_total" in issues and "you_pay_rows_do_not_add_up" in issues
+    tool = bill.calculate(f)
+    assert tool["suggestion"] is None and any(w.startswith("amounts_inconsistent") for w in tool["warnings"])
+    assert "bitte prüfen Sie sie" in readback.sentence(f, "de", None, None, None)
+    tool = bill.calculate(f.model_copy(update={"franchise_level": 300}))
+    assert tool["check"]["reliable"] is False
+    assert extract.consistency(css_statement()) == []
 
 
 def test_ground_drops_values_not_in_the_document():
@@ -108,6 +158,20 @@ def test_overview_column_totals_are_not_the_split():
     assert fields.insurer_pays_this_bill is None and fields.net_you_pay is None  # 0 next to a printed payout
     assert {"co_payment_this_bill", "customer_share_this_bill", "insurer_pays_this_bill"} <= set(rejected)
     assert len(fields.invoices) == 2 and fields.net_you_receive == 160
+
+
+def test_a_classic_statement_is_not_an_overview():
+    # live (synthetic v2): Apertus also put "your share" into "you pay"; that made the statement an overview and
+    # dropped its printed split
+    text = ("Leistung Betrag CHF Franchise CHF Selbstbehalt CHF Vergütung CHF\n"
+            "Total 1'200.00 1'200.00 0.00 0.00\n"
+            "Ihr Anteil in dieser Abrechnung: CHF 1'200.00 (vollständig Franchise)\n"
+            "Vergütung durch Ihre Krankenversicherung: CHF 0.00")
+    raw = {"total_amount": 1200, "customer_share_this_bill": 1200, "franchise_this_bill": 1200,
+           "co_payment_this_bill": 0, "insurer_pays_this_bill": 0, "total_you_pay": 1200}
+    fields, rejected = extract.ground(raw, protect(text))
+    assert fields.customer_share_this_bill == 1200 and fields.insurer_pays_this_bill == 0
+    assert fields.total_you_pay is None and rejected == ["total_you_pay"]
 
 
 # ---------- the calculator tool ----------
@@ -171,7 +235,30 @@ def test_card_explains_the_payout_step_by_step():
     assert lines[0].startswith("Rechnung 1 (01.01.2022) über CHF 500: Franchise CHF 300 + Selbstbehalt 10 %")
     assert "Ihr Anteil CHF 320" in lines[0] and "Sie erhalten CHF 180 zurück" in lines[0]
     assert "Sie bezahlen der CSS CHF 20" in lines[1]
+    assert "Ihr Anteil CHF 20, die Versicherung zahlt CHF 180" in lines[1]  # the insurer still pays most of it
     assert lines[2] == "Auszahlung: CHF 180 − CHF 20 = CHF 160"
+
+
+# ---------- follow-up: "what if my franchise were ...?" ----------
+
+def test_asked_franchise_needs_the_word_and_a_real_level():
+    assert bill.asked_franchise("Und wenn meine Franchise 500 wäre?", 2022) == 500
+    assert bill.asked_franchise("Et avec une franchise de 2500 ?", 2022) == 2500
+    assert bill.asked_franchise("Warum bekomme ich nur 160?", 2022) is None  # no franchise word
+    assert bill.asked_franchise("Franchise 180?", 2022) is None  # not a franchise level
+
+
+def test_what_if_recomputes_the_confirmed_bill():
+    g = bill.what_if(css_statement(franchise_level=300), 500)
+    assert g.franchise_level == 500 and g.customer_share_this_bill is None
+    # invoice 1 (you paid the doctor): all CHF 500 is franchise, nothing back; invoice 2: 10 % of 200 to pay
+    assert [(i.you_receive, i.you_pay) for i in g.invoices] == [(0, 0), (0, 20)]
+    assert (g.total_you_receive, g.total_you_pay, g.net_you_receive, g.net_you_pay) == (0, 20, None, 20)
+    tool = bill.calculate(g)
+    assert tool["result"]["customer"] == 520 and tool["check"]["matches"]
+    lines = steps.card(g, tool, "de")["lines"]
+    assert lines[0].endswith("Sie haben die Rechnung bezahlt, nichts zurück")
+    assert lines[2] == "Sie bezahlen der CSS: CHF 20 − CHF 0 = CHF 20"
 
 
 # ---------- step 5: read-back ----------
@@ -221,6 +308,15 @@ def test_safety_out_passes_a_grounded_answer():
 def test_safety_out_failures(text, kw, failed):
     v = safety_out.check(answer(text), allowed=ALLOWED, calculation=CALC, statement_totals=[160], **kw)
     assert v.failed == failed
+
+
+def test_safety_out_checks_a_clarify_that_calculates():
+    wrong = answer("Mit Franchise 500 erhalten Sie CHF 180 zurück. [1]", behaviour="CLARIFY")
+    v = safety_out.check(wrong, allowed=ALLOWED | {500.0, 520.0}, calculation={"customer": 520},
+                         statement_totals=[20])
+    assert v.failed == ["result"]
+    ask = answer("Welche Franchise haben Sie?", behaviour="CLARIFY", citations=0)
+    assert safety_out.check(ask, allowed=ALLOWED, calculation=CALC, statement_totals=[160]).ok
 
 
 def test_safety_out_needs_a_source():
@@ -276,6 +372,9 @@ def test_question_carries_instruction_invoices_and_calculator():
     q = question(f, bill.to_slots(f), "de", None, "Warum nur 160?", lines)
     assert "Rechnung 1 (01.01.2022): CHF 500, davon erhalte ich CHF 180" in q
     assert "Der Rechner ergibt:" in q and q.endswith("Warum nur 160?")
+    # said, so the Brain's understand step does not read a share on the bill as already paid
+    assert "Vor dieser Rechnung hatte ich dieses Jahr CHF 0 Franchise bezahlt." in q
+    assert "Vor dieser Rechnung hatte ich dieses Jahr CHF 0 Selbstbehalt bezahlt." in q
 
 
 def test_brain_seeds_slots_then_follow_up_clarifies():
@@ -289,10 +388,16 @@ def test_brain_seeds_slots_then_follow_up_clarifies():
 # ---------- the orchestrator, steps 1-11, offline ----------
 
 class FakeClient:
-    def __init__(self, raw: dict):
-        self.raw, self.seen = raw, ""
+    """Apertus for Image-in (the scripted fields) and for Safety-out's facts check (scripted contradictions)."""
+
+    def __init__(self, raw: dict, claims: list[dict] | None = None):
+        self.raw, self.seen, self.facts_seen = raw, "", []
+        self.claims = claims or []
 
     def chat_json(self, messages, **kwargs):
+        if str(kwargs.get("system", "")).startswith("You read one answer"):
+            self.facts_seen.append(messages[-1]["content"])
+            return self.claims.pop(0) if self.claims else {}
         self.seen = messages[-1]["content"]
         return self.raw
 
@@ -376,3 +481,234 @@ def test_rows_keeps_table_rows_together():
     words = [Word("180.00", 0.9, 0.5, 0.401, 0.01), Word("Konsultation", 0.9, 0.1, 0.400, 0.01),
              Word("Total", 0.9, 0.1, 0.45, 0.01)]
     assert rows(words) == ["Konsultation 180.00", "Total"]
+
+
+def test_what_if_question_leads_with_the_result():
+    from bill_scan.brain import with_calculation
+    result = {"bill": 700, "customer": 520, "insurer": 180}
+    q = with_calculation("Und mit Franchise 500?", ["Rechnung 1 ..."], "de", result, 500)
+    assert q.startswith("Und mit Franchise 500? Für die ganze Abrechnung über CHF 700 mit Franchise CHF 500 (dieses "
+                        "Jahr noch nichts bezahlt) ist mein Anteil CHF 520, die Versicherung zahlt CHF 180. "
+                        "Der Rechner ergibt: Rechnung 1")
+
+
+def test_a_second_try_is_told_what_to_fix():
+    result = {"bill": 700, "customer": 520, "insurer": 180}
+    text = correction(["roles", "result"], {"roles": [320.0]}, "de", result)
+    assert text == ("Achtung: CHF 320 ist weder was die Versicherung übernimmt noch was ich zurückerhalte. "
+                    "Das Ergebnis des Rechners für die ganze Abrechnung über CHF 700: mein Anteil CHF 520, "
+                    "die Versicherung zahlt CHF 180.")
+
+
+def test_safety_out_engine_headline_must_be_our_calculation():
+    # live: the engine calculated invoice 1 alone (bill 500) and headlined it as the total
+    text = "Sie zahlen CHF 500, die Krankenkasse übernimmt CHF 0. Sie zahlen CHF 20. [1]"
+    kw = dict(allowed={500.0, 0.0, 20.0, 520.0, 180.0}, calculation={"customer": 520}, statement_totals=[20])
+    one_invoice = {"bill": 500, "customer": 500, "insurer": 0}
+    assert safety_out.check(answer(text), engine_calculation=one_invoice, **kw).failed == ["result"]
+    assert safety_out.check(answer(text), **kw).ok  # without the engine's calculation, CHF 20 satisfied it
+
+
+@pytest.mark.parametrize(("text", "swapped"), [
+    # live Apertus drafts on the CSS example: CHF 320 is the person's share of invoice 1, not the insurer's
+    ("Bei der ersten Rechnung über CHF 500 hat die CSS CHF 320 übernommen (Franchise CHF 300 + 10 % "
+     "Selbstbehalt von CHF 200 = CHF 20).", [320]),
+    ("Sie zahlen CHF 340, die Krankenkasse übernimmt CHF 360.", []),
+    ("Bei der zweiten Rechnung von CHF 200 hat die CSS CHF 180 übernommen und Sie bezahlen der CSS CHF 20.", []),
+    ("La CSS prend en charge CHF 20 de la facture.", [20]),
+    # live French draft: CHF 340 is the person's share, not something they receive
+    ("Le total reçu (CHF 180 + CHF 160) = CHF 340, ce qui correspond à ce qui est indiqué.", [340]),
+    ("Die Auszahlung von CHF 160 ist also CHF 180 minus CHF 20.", []),
+    ("- Vous avez payé CHF 0 → vous recevez CHF 180.", []),
+    ("Sie erhalten CHF 320 zurück.", [320]),
+    ("La caisse vous rembourse CHF 160 au total.", []),  # reimbursing is a payout, not what the insurer covers
+])
+def test_safety_out_roles(text, swapped):
+    tool = bill.calculate(css_statement(franchise_level=300))
+    assert safety_out.wrong_roles(text, safety_out.role_amounts(tool)) == swapped
+
+
+def test_safety_out_roles_fail_the_answer():
+    tool = bill.calculate(css_statement(franchise_level=300))
+    v = safety_out.check(answer("Sie erhalten CHF 160. Die CSS hat CHF 320 übernommen. [1]"), allowed=ALLOWED,
+                         calculation=CALC, statement_totals=[160], roles=safety_out.role_amounts(tool))
+    assert v.failed == ["roles"] and v.detail["roles"] == [320]
+
+
+# ---------- follow-ups on the confirmed bill, offline ----------
+
+def test_the_franchise_answer_completes_the_bill(offline):
+    orch, engine, _, read = run({**GOOD, "franchise_level": None}, instruction="Warum zahle ich so viel?",
+                                drafts=["Welche Franchise haben Sie? [1]",
+                                        "Sie zahlen CHF 570, die Kasse CHF 630. [1]"])
+    first = orch.confirm(read.scan_id)
+    assert not first.calculation.get("ok")
+    t = orch.turn(read.session_id, "Meine Franchise ist 500 Franken.")
+    assert not t.calculation["what_if"] and t.calculation["result"]["customer"] == 570
+    assert t.calculation["check"]["matches"] and t.safety_out[-1]["ok"]
+    # the Brain explains the completed bill for the user's first question
+    assert "Meine Franchise ist CHF 500" in engine.requests[-1].text
+    assert engine.requests[-1].text.endswith("Warum zahle ich so viel?")
+
+
+def test_a_what_if_does_not_change_the_confirmed_bill(offline):
+    orch, engine, _, read = run(GOOD, drafts=["Sie zahlen CHF 570, die Kasse CHF 630. [1]",
+                                              "Sie zahlen CHF 390, die Kasse CHF 810. [1]"])
+    orch.confirm(read.scan_id)
+    t = orch.turn(read.session_id, "Und mit einer Franchise von 300?")
+    assert t.calculation["what_if"] and t.calculation["result"]["customer"] == 390 and t.safety_out[-1]["ok"]
+    assert engine.store.load(read.session_id).slots["franchise"] == 500  # back to the confirmed bill
+
+
+@pytest.mark.parametrize(("text", "asks"), [
+    ("Welche Franchise haben Sie gewählt?", True),
+    ("Wie hoch ist Ihre Franchise genau (CHF 300, CHF 500 …)?", True),
+    ("Nennen Sie mir bitte die Franchise, die Sie gewählt haben.", True),
+    ("Quelle est votre franchise ?", True),
+    ("Haben Sie dieses Jahr bereits etwas an die Franchise bezahlt?", False),
+    ("Die Franchise ist der Betrag, den Sie zuerst selbst zahlen.", False),
+])
+def test_safety_out_sees_a_question_for_the_franchise(text, asks):
+    assert safety_out.asks_franchise(text) is asks
+
+
+def test_the_bill_turn_must_state_its_result():
+    kw = dict(allowed=ALLOWED | {0.0}, calculation=CALC, statement_totals=[160])
+    off_topic = answer("Sie haben dieses Jahr CHF 0 an Franchise bezahlt. [1]", behaviour="ANSWER")
+    assert safety_out.check(off_topic, **kw).ok  # a general follow-up need not
+    assert safety_out.check(off_topic, require_result=True, **kw).failed == ["result"]
+    ask = answer("Welche Franchise haben Sie? Sie erhalten CHF 160. [1]", behaviour="CLARIFY")
+    assert safety_out.check(ask, known_franchise=300, **kw).failed == ["asks_known"]
+
+
+
+def test_safety_out_facts_check_asks_again_then_passes(offline):
+    orch, engine, client, read = run(GOOD, drafts=["Sie zahlen CHF 570, die Kasse CHF 630. Die Kasse hat nichts "
+                                                   "bezahlt. [1]", "Sie zahlen CHF 570, die Kasse CHF 630. [1]"])
+    client.claims = [{"franchise_charged": "no"}]
+    t = orch.confirm(read.scan_id)
+    assert [v["failed"] for v in t.safety_out] == [["facts"], []] and t.answer["behaviour"] == "CALCULATE"
+    assert "Die Kasse hat nichts bezahlt" in client.facts_seen[0]  # the extractor sees the answer only
+    assert ("Das stimmt nicht mit der Berechnung überein: Die Franchise wird hier sehr wohl belastet: CHF 500 "
+            "meines Anteils sind Franchise"
+            in engine.requests[-1].text)
+
+
+def test_safety_out_facts_check_unavailable_keeps_the_checked_answer(offline, monkeypatch):
+    orch, _, _, read = run(GOOD)
+    monkeypatch.setattr(safety_out, "extract_claims", lambda *a, **k: None)
+    t = orch.confirm(read.scan_id)
+    assert t.safety_out == [{"ok": True, "failed": [], "detail": {"facts": "unchecked"}}]
+
+
+
+def _css_truth(franchise: float = 300, what_if: float | None = None):
+    f = css_statement(franchise_level=franchise)
+    g = bill.what_if(f, what_if) if what_if else f
+    return safety_out.truth_for(bill.calculate(g), g, bool(what_if))
+
+
+@pytest.mark.parametrize(("claims", "wrong"), [
+    ({"franchise_charged": "yes", "statement_correct": "yes"}, []),
+    ({"franchise_charged": "unsaid", "statement_correct": "no"},
+     ["statement_correct: the answer says no, right is yes"]),
+    ({"franchise_charged": "no"}, ["franchise_charged: the answer says no, right is yes"]),
+    ({}, []),
+])
+def test_claims_are_compared_with_the_calculator(claims, wrong):
+    assert safety_out.wrong_claims(claims, _css_truth()) == wrong
+
+
+def test_claims_of_a_what_if():
+    # live: "CHF 2'500 Franchise sind höher als die Rechnung, also fällt keine Franchise-Anrechnung an"
+    truth = _css_truth(what_if=2500)
+    assert safety_out.wrong_claims({"franchise_charged": "no"}, truth) == [
+        "franchise_charged: the answer says no, right is yes"]
+    assert "statement_correct" not in truth  # a what-if does not judge the statement
+
+
+def test_safety_out_both_invoices_paid_directly():
+    # live: "Die CSS hat beide Rechnungen direkt beglichen" -- the person paid invoice 1
+    tool = bill.calculate(css_statement(franchise_level=300))
+    assert safety_out.paid_by_person(tool) == [True, False]
+    text = "Die CSS hat beide Rechnungen direkt beglichen. Sie erhalten CHF 160. [1]"
+    v = safety_out.check(answer(text), allowed=ALLOWED, calculation=CALC, statement_totals=[160],
+                         paid_by=safety_out.paid_by_person(tool))
+    assert v.failed == ["roles"] and v.detail["paid_directly"] == "the person paid invoice 1"
+    ok = "Die CSS hat die zweite Rechnung direkt bezahlt. Sie erhalten CHF 160. [1]"
+    assert safety_out.check(answer(ok), allowed=ALLOWED, calculation=CALC, statement_totals=[160],
+                            paid_by=safety_out.paid_by_person(tool)).ok
+
+
+def test_the_retry_hint_for_invoices_paid_directly():
+    from bill_scan.brain import correction
+    assert correction(["roles"], {"paid_directly": "the person paid invoice 1"}, "de", None).startswith(
+        "Nicht alle Rechnungen hat die CSS direkt bezahlt")
+
+
+def test_a_matching_overview_is_told_invoice_by_invoice_in_one_voice():
+    f = css_statement(franchise_level=300)
+    tool = bill.calculate(f)
+    q = question(f, bill.to_slots(f), "de", tool["check"], "Warum nur 160?", steps.card(f, tool, "de")["lines"],
+                 tool["invoices"])
+    assert ("Rechnung 1 (01.01.2022) über CHF 500 habe ich selbst bezahlt. Mein Anteil daran ist CHF 320 (Franchise "
+            "CHF 300 + Selbstbehalt CHF 20), die Versicherung übernimmt CHF 180; ich erhalte CHF 180 zurück.") in q
+    assert "Rechnung 2 (02.01.2022) über CHF 200 hat die CSS direkt bezahlt." in q
+    assert "→" not in q and "Auszahlung: CHF 180 − CHF 20 = CHF 160" in q  # the card's invoice lines are not repeated
+    f = css_statement(franchise_level=1000)  # differs: the statement's own figures and the difference instead
+    tool = bill.calculate(f)
+    q = question(f, bill.to_slots(f), "de", tool["check"], None, steps.card(f, tool, "de")["lines"], tool["invoices"])
+    assert "davon erhalte ich CHF 180" in q and "passt also nicht zu dieser Franchise" in q
+
+
+# ---------- the API ----------
+
+def test_api_speak_is_per_request_and_text_is_required(offline, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from bill_scan import api
+
+    orch, _, _, read = run(GOOD)
+    spoken = []
+    monkeypatch.setattr(orchestrator.services, "speak", lambda text, locale: spoken.append(text) or b"mp3")
+    monkeypatch.setattr(api, "orchestrator", lambda: orch)
+    client = TestClient(api.app)
+    r = client.post("/v1/bill-scan/confirm", json={"scan_id": read.scan_id, "speak": True})
+    assert r.status_code == 200 and r.json()["speech"]["audio_mp3_base64"] and len(spoken) == 1
+    assert orch.speak is False  # a request does not switch speech on for the next one
+    r = client.post("/v1/bill-scan/turn", json={"session_id": read.session_id, "text": "Danke!"})
+    assert r.status_code == 200 and "audio_mp3_base64" not in r.json()["speech"] and len(spoken) == 1
+    assert client.post("/v1/bill-scan/turn", json={"session_id": read.session_id, "text": "   "}).status_code == 422
+    assert client.post("/v1/bill-scan/confirm", json={"scan_id": "nope"}).status_code == 404
+    bad = client.post("/v1/bill-scan/confirm", json={"scan_id": read.scan_id, "edits": {"invoices": []}})
+    assert bad.status_code == 422
+
+
+def test_the_bill_turn_must_state_the_net_of_a_right_statement():
+    kw = dict(allowed=ALLOWED | {0.0}, calculation=CALC, statement_totals=[160], require_result=True)
+    share_only = answer("Ihr Anteil ist CHF 340, die Versicherung zahlt CHF 360. [1]")
+    assert safety_out.check(share_only, **kw).ok  # without a net (a what-if, a statement that is wrong)
+    v = safety_out.check(share_only, net={"receive": 160}, **kw)
+    assert v.failed == ["net"] and v.detail["net"] == {"receive": 160}
+    assert safety_out.check(answer("Ihr Anteil ist CHF 340, Sie erhalten CHF 160. [1]"), net={"receive": 160}, **kw).ok
+    hint = correction(["net"], {"net": {"receive": 160}}, "de", None)
+    assert hint == "Sag auch, was ich unter dem Strich zurückerhalte: CHF 160."
+
+
+def test_a_bill_left_unexplained_is_explained_on_the_next_question(offline):
+    orch, engine, _, read = run(GOOD, instruction="Ich habe Schmerzen in der Brust")
+    first = orch.confirm(read.scan_id)
+    assert first.answer["behaviour"] == "HANDOVER"
+    t = orch.turn(read.session_id, "Danke. Wie viel muss ich zahlen?")
+    assert not t.calculation["what_if"] and t.calculation["result"]["customer"] == 570 and t.safety_out[-1]["ok"]
+    assert engine.requests[-1].text.startswith("Ich habe meine Leistungsabrechnung")  # the bill's facts, in full
+    assert engine.requests[-1].text.endswith("Danke. Wie viel muss ich zahlen?")
+    later = orch.turn(read.session_id, "Was ist eine Franchise?")
+    assert later.calculation == {}  # explained once: now a plain follow-up
+    assert engine.requests[-1].text == "Was ist eine Franchise?"
+
+
+def test_question_states_the_franchise_rule_when_it_is_charged():
+    f = css_statement(franchise_level=300)
+    q = question(f, bill.to_slots(f), "fr", None, result=bill.calculate(f)["result"])
+    assert "Dont CHF 300 de franchise: la franchise, je la paie moi-même jusqu'à ce qu'elle soit atteinte" in q

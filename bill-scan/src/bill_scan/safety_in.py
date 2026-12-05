@@ -29,10 +29,13 @@ class SafetyIn:
 
 
 def check_instruction(text: str, language: str, *, history: list[str] | None = None,
-                      trace_id: str | None = None) -> SafetyIn:
+                      trace_id: str | None = None, bill_shown: bool = True) -> SafetyIn:
+    """bill_shown: the user showed and confirmed a bill, so questions about it are in scope for the guardrails
+    (their context "bill_shown"); a request for their file or contract is still handed over."""
     masked = filter_request({"text": text, "language": language, "trace_id": trace_id})
     verdict = check({"clean_text": masked.clean_text, "categories": masked.categories, "language": language,
-                     "history": history or [], "trace_id": trace_id})
+                     "history": history or [], "trace_id": trace_id,
+                     "context": "bill_shown" if bill_shown else None})
     guard = GuardInfo(verdict=verdict.verdict, injection_suspected=verdict.injection_suspected,
                       emergency_number=verdict.emergency_number, emergency_kind=verdict.emergency_kind)
     return SafetyIn(masked.clean_text, list(masked.categories), guard, verdict.rule,

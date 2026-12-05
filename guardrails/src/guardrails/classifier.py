@@ -85,25 +85,32 @@ class GuardPrompt:
     user_template: str  # contains {history}, {lang} and {text}
     history_line: str  # contains {text}
     examples: list[Example]
+    contexts: dict[str, str] = dataclasses.field(default_factory=dict)  # GuardRequest.context -> text
 
     @classmethod
     def load(cls, path: Path = config.PROMPT_FILE, examples: list[Example] | None = None) -> "GuardPrompt":
         with open(path, "rb") as f:
             data = tomllib.load(f)
         return cls(data["system"].strip(), data["user_template"].strip() + "\n", data["history_line"],
-                   load_examples() if examples is None else examples)
+                   load_examples() if examples is None else examples,
+                   {k: v.strip() for k, v in data.get("contexts", {}).items()})
 
     def user_message(self, text: str, lang: str, history: list[str]) -> str:
         earlier = "".join(self.history_line.format(text=h) for h in history)
         return self.user_template.format(history=earlier, lang=lang, text=text).strip()
 
-    def messages(self, text: str, lang: str, history: list[str]) -> list[dict[str, str]]:
+    def messages(self, text: str, lang: str, history: list[str], context: str | None = None) -> list[dict[str, str]]:
         messages = [{"role": "system", "content": self.system}]
         for ex in self.examples:
             answer = {"verdict": ex.verdict, "emergency_kind": ex.emergency_kind}
             messages.append({"role": "user", "content": self.user_message(ex.text, ex.lang, ex.history)})
             messages.append({"role": "assistant", "content": json.dumps(answer)})
-        messages.append({"role": "user", "content": self.user_message(text, lang, history)})
+        last = self.user_message(text, lang, history)
+        if context:
+            if context not in self.contexts:
+                raise ValueError(f"unknown guardrails context {context!r}")
+            last = f"{self.contexts[context]}\n\n{last}"
+        messages.append({"role": "user", "content": last})
         return messages
 
 
@@ -136,8 +143,8 @@ class ApertusClassifier:
     def configured(self) -> bool:
         return self.client.configured
 
-    def classify(self, text: str, lang: str, history: list[str]) -> GuardResult:
-        messages = self.prompt.messages(text, lang, history)
+    def classify(self, text: str, lang: str, history: list[str], context: str | None = None) -> GuardResult:
+        messages = self.prompt.messages(text, lang, history, context)
         try:
             return parse_verdict(self.client.chat_json(messages, temperature=0, max_tokens=60, system=None))
         except ResponseError:
