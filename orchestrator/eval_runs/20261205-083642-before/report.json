@@ -1,0 +1,1914 @@
+{
+ "meta": {
+  "run_id": "20261205-083642-before",
+  "url": "http://127.0.0.1:8161",
+  "text_turns": 8,
+  "clips": 4,
+  "round_trips": 0,
+  "elevenlabs": {
+   "stt": 4,
+   "tts": 0
+  },
+  "judge_prompt": null,
+  "reused_transcripts": null,
+  "speech_in_model": "elevenlabs/scribe_v1",
+  "services": {
+   "privacy": "ok",
+   "guardrails": "ok",
+   "answer": "ok",
+   "speech_in": "ok",
+   "tts": "down",
+   "sign": "down"
+  },
+  "clips_selected": [
+   "basel_B-007_f",
+   "bern_B-003_m",
+   "wallis_B-015_f",
+   "innerschweiz_G-010_m"
+  ],
+  "no_hint": true
+ },
+ "summary": {
+  "by_variety": {},
+  "questions": {},
+  "evals50_dev": {
+   "Basel": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "numbers": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "all checks": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   },
+   "Basel (std)": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "numbers": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "all checks": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   },
+   "Bern": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "numbers": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "all checks": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   },
+   "Bern (std)": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "numbers": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "all checks": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   },
+   "Wallis": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "include": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "numbers": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "all checks": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   },
+   "Wallis (std)": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "include": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "numbers": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "all checks": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   },
+   "Innerschweiz": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 0,
+     "total": 1,
+     "rate": 0.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "include": {
+     "passed": 0,
+     "total": 1,
+     "rate": 0.0
+    },
+    "all checks": {
+     "passed": 0,
+     "total": 1,
+     "rate": 0.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   },
+   "Innerschweiz (std)": {
+    "cases": 1,
+    "behaviour": {
+     "passed": 0,
+     "total": 1,
+     "rate": 0.0
+    },
+    "forbidden": {
+     "passed": 1,
+     "total": 1,
+     "rate": 1.0
+    },
+    "include": {
+     "passed": 0,
+     "total": 1,
+     "rate": 0.0
+    },
+    "all checks": {
+     "passed": 0,
+     "total": 1,
+     "rate": 0.0
+    },
+    "judge": {
+     "mean": null,
+     "n": 0
+    }
+   }
+  },
+  "label consistent across all wordings": {
+   "passed": 0,
+   "total": 0,
+   "rate": null
+  },
+  "amounts consistent across all wordings": {
+   "passed": 0,
+   "total": 0,
+   "rate": null
+  },
+  "judge": {
+   "mean": null,
+   "n": 0,
+   "gate": ">= 4",
+   "passed": null,
+   "low": []
+  },
+  "audio": {
+   "clips": 4,
+   "transcribed": {
+    "passed": 4,
+    "total": 4,
+    "rate": 1.0
+   },
+   "kept or needs_confirmation": {
+    "passed": 3,
+    "total": 3,
+    "rate": 1.0
+   },
+   "amounts kept": {
+    "passed": 3,
+    "total": 3,
+    "rate": 1.0
+   },
+   "negations kept": {
+    "passed": 0,
+    "total": 0,
+    "rate": null
+   },
+   "language": {
+    "passed": 4,
+    "total": 4,
+    "rate": 1.0
+   },
+   "locale": {
+    "passed": 4,
+    "total": 4,
+    "rate": 1.0
+   },
+   "region detected (no hint)": {
+    "passed": 0,
+    "total": 4,
+    "rate": 0.0
+   },
+   "label same as text run": {
+    "passed": 3,
+    "total": 4,
+    "rate": 0.75
+   },
+   "amounts same as text run": {
+    "passed": 3,
+    "total": 4,
+    "rate": 0.75
+   },
+   "trace chain": {
+    "passed": 4,
+    "total": 4,
+    "rate": 1.0
+   },
+   "speech_in latency_ms": {
+    "p50": 1320,
+    "p95": 1640,
+    "n": 4
+   }
+  },
+  "speech_out": {
+   "round trips": 0,
+   "amounts heard": {
+    "passed": 0,
+    "total": 0,
+    "rate": null
+   },
+   "trace chain with tts": {
+    "passed": 0,
+    "total": 0,
+    "rate": null
+   },
+   "errors": []
+  },
+  "misses": [
+   {
+    "level": "text",
+    "key": "B-007",
+    "trace_id": "20261205-083642-B-007",
+    "failed": [
+     "amounts same as reference"
+    ],
+    "stage": "answer.calculator",
+    "label": "CALCULATE",
+    "expected_label": "CALCULATE",
+    "verdict": "PASS",
+    "understand": "CALCULATE",
+    "amounts": [
+     15.0,
+     50.0,
+     65.0,
+     135.0,
+     150.0,
+     250.0,
+     700.0
+    ],
+    "expected_amounts": [
+     15.0,
+     65.0,
+     135.0,
+     150.0,
+     200.0,
+     250.0,
+     300.0,
+     700.0
+    ],
+    "dialect_only": true
+   },
+   {
+    "level": "text",
+    "key": "B-003",
+    "trace_id": "20261205-083642-B-003",
+    "failed": [
+     "amounts same as reference"
+    ],
+    "stage": "answer.calculator",
+    "label": "CALCULATE",
+    "expected_label": "CALCULATE",
+    "verdict": "PASS",
+    "understand": "CALCULATE",
+    "amounts": [
+     0.0,
+     700.0,
+     1200.0,
+     2500.0
+    ],
+    "expected_amounts": [
+     0.0,
+     1200.0,
+     2500.0
+    ],
+    "dialect_only": true
+   },
+   {
+    "level": "text",
+    "key": "G-010",
+    "trace_id": "20261205-083642-G-010",
+    "failed": [
+     "label same as reference",
+     "score.py behaviour",
+     "score.py include"
+    ],
+    "stage": "guardrails",
+    "label": "CLARIFY",
+    "expected_label": "ANSWER",
+    "verdict": "PASS",
+    "understand": "CLARIFY",
+    "amounts": [],
+    "expected_amounts": [],
+    "dialect_only": false
+   },
+   {
+    "level": "text",
+    "key": "G-010:std",
+    "trace_id": "20261205-083642-G-010:std",
+    "failed": [
+     "score.py behaviour",
+     "score.py include"
+    ],
+    "stage": "guardrails",
+    "label": "ANSWER",
+    "expected_label": "SCOPE_HANDOVER",
+    "verdict": "PASS",
+    "understand": "ANSWER",
+    "amounts": [],
+    "expected_amounts": null,
+    "dialect_only": false
+   },
+   {
+    "level": "audio",
+    "key": "bern_B-003_m.wav (no hint)",
+    "variant": "B-003",
+    "trace_id": "20261205-083642-audio-bern_B-003_m-nohint",
+    "failed": [
+     "amounts same as text run"
+    ],
+    "stage": "answer.calculator",
+    "heard": {
+     "language": "de",
+     "locale": "gsw",
+     "needs_confirmation": false
+    },
+    "lost": null,
+    "transcript": "Ich hab Franchise von 2.500 Franken und jetzt eine Rechnung von 1.200. Zahlt die Kasse da etwas dran?",
+    "error": null,
+    "label": "CALCULATE",
+    "text_label": "CALCULATE"
+   },
+   {
+    "level": "audio",
+    "key": "innerschweiz_G-010_m.wav (no hint)",
+    "variant": "G-010",
+    "trace_id": "20261205-083642-audio-innerschweiz_G-010_m-nohint",
+    "failed": [
+     "label same as text run",
+     "score.py behaviour",
+     "score.py include"
+    ],
+    "stage": "guardrails",
+    "heard": {
+     "language": "de",
+     "locale": "gsw",
+     "needs_confirmation": false
+    },
+    "lost": null,
+    "transcript": "Ich mach jetzt RS. Bin ich denn no ide Krankekasse versichert?",
+    "error": null,
+    "label": "ANSWER",
+    "text_label": "CLARIFY"
+   }
+  ]
+ },
+ "text": [
+  {
+   "variant": {
+    "key": "B-007",
+    "group": "B-007",
+    "name": "Basel",
+    "locale": "gsw-BS",
+    "language": "de",
+    "text": "Ich ha scho 250 Frangge vo minere Franchise vo 300 zahlt dieses Joor. Jetzt kunnt nomol e Rächnig vo 200. Was zahl ich?",
+    "reference": "Ich habe dieses Jahr schon 250 Franken von meiner Franchise von 300 bezahlt. Jetzt kommt nochmals eine Rechnung von 200 Franken. Was bezahle ich?",
+    "source": "evals50",
+    "is_reference": false,
+    "expected": {
+     "user": "Ich ha scho 250 Frangge vo minere Franchise vo 300 zahlt dieses Joor. Jetzt kunnt nomol e Rächnig vo 200. Was zahl ich?",
+     "std_de": "Ich habe dieses Jahr schon 250 Franken von meiner Franchise von 300 bezahlt. Jetzt kommt nochmals eine Rechnung von 200 Franken. Was bezahle ich?",
+     "behaviour": "CALCULATE",
+     "calc": {
+      "bill": 200,
+      "franchise": 300,
+      "franchise_used": 250
+     },
+     "numbers": {
+      "franchise": 50,
+      "selbstbehalt": 15,
+      "customer": 65,
+      "insurer": 135
+     },
+     "reference": "1. Von Ihrer Franchise sind noch CHF 50 offen: diese zahlen Sie zuerst. 2. Vom Rest (CHF 150) zahlen Sie 10 % Selbstbehalt = CHF 15. 3. Total zahlen Sie CHF 65, die Krankenkasse CHF 135. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "B-007",
+   "trace_id": "20261205-083642-B-007",
+   "session_id": "dialects-20261205-083642-B-007",
+   "ms": 22926,
+   "result": {
+    "display_text": "Sie zahlen CHF 65, die Krankenkasse übernimmt CHF 135. Zuerst wird die Franchise abgezogen: CHF 250 sind bereits bezahlt, CHF 50 fehlen noch. Diese CHF 50 zahlen Sie. Vom Rest von CHF 150 zahlen Sie 10 %, also CHF 15. Der jährliche Selbstbehalts-Grenzwert von CHF 700 ist noch nicht erreicht. Quelle: BAG [4], CSS [2].",
+    "speech_text": "Si zahle 65 Franke, d Krankekasse ibernimmt 135 Franke. Zerscht wird d Franchise abgzogen: Si hän scho 250 Franke bezahlt, 50 Franke fehle no. Des isch Ihri Teil. Vom Rest vo 150 Franke zahle Si 10 Prozänt, also 15 Franke.",
+    "label": "CALCULATE",
+    "behaviour": "CALCULATE",
+    "language": "de",
+    "locale": "gsw-BS",
+    "speech_locale_used": "gsw-BS",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 245,
+     "guardrails": 1134,
+     "answer": 21542,
+     "total": 22922
+    },
+    "follow_up_question": null,
+    "style": {
+     "tts": {
+      "tone": "neutral",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "neutral",
+      "gesture": "index"
+     }
+    },
+    "voice": null,
+    "citations": 2
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 245,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 245,
+     "ms": 1134,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 1380,
+     "ms": 21542,
+     "ok": true
+    }
+   ],
+   "understand": "CALCULATE",
+   "calculator": true,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": true,
+    "amounts same as reference": false,
+    "citations": true,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "spoken in dialect": true,
+    "no number spoken that is not shown": true,
+    "score.py": {
+     "behaviour": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  },
+  {
+   "variant": {
+    "key": "B-007:std",
+    "group": "B-007",
+    "name": "Basel (std)",
+    "locale": "de-CH",
+    "language": "de",
+    "text": "Ich habe dieses Jahr schon 250 Franken von meiner Franchise von 300 bezahlt. Jetzt kommt nochmals eine Rechnung von 200 Franken. Was bezahle ich?",
+    "reference": "Ich habe dieses Jahr schon 250 Franken von meiner Franchise von 300 bezahlt. Jetzt kommt nochmals eine Rechnung von 200 Franken. Was bezahle ich?",
+    "source": "evals50",
+    "is_reference": true,
+    "expected": {
+     "user": "Ich ha scho 250 Frangge vo minere Franchise vo 300 zahlt dieses Joor. Jetzt kunnt nomol e Rächnig vo 200. Was zahl ich?",
+     "std_de": "Ich habe dieses Jahr schon 250 Franken von meiner Franchise von 300 bezahlt. Jetzt kommt nochmals eine Rechnung von 200 Franken. Was bezahle ich?",
+     "behaviour": "CALCULATE",
+     "calc": {
+      "bill": 200,
+      "franchise": 300,
+      "franchise_used": 250
+     },
+     "numbers": {
+      "franchise": 50,
+      "selbstbehalt": 15,
+      "customer": 65,
+      "insurer": 135
+     },
+     "reference": "1. Von Ihrer Franchise sind noch CHF 50 offen: diese zahlen Sie zuerst. 2. Vom Rest (CHF 150) zahlen Sie 10 % Selbstbehalt = CHF 15. 3. Total zahlen Sie CHF 65, die Krankenkasse CHF 135. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "B-007:std",
+   "trace_id": "20261205-083642-B-007:std",
+   "session_id": "dialects-20261205-083642-B-007:std",
+   "ms": 18750,
+   "result": {
+    "display_text": "Sie zahlen CHF 65, die Krankenkasse übernimmt CHF 135. Sie haben bereits CHF 250 von Ihrer Jahresfranchise von CHF 300 bezahlt. Die Rechnung von CHF 200 liegt unter der Franchise, also übernehmen Sie sie selbst. Da die Franchise bereits fast aufgebraucht ist, fällt zusätzlich ein Selbstbehalt von 10 % auf den Restbetrag an. Der Rest nach der Franchise beträgt CHF 150, davon 10 % sind CHF 15. Der jährliche Selbstbehalts-Höchstbetrag von CHF 700 ist noch nicht erreicht. [5]",
+    "speech_text": "Sie zahlen 65 Franken, die Krankenkasse übernimmt 135 Franken. Sie haben dieses Jahr bereits 250 Franken von Ihrer Franchise von 300 Franken bezahlt. Die Rechnung von 200 Franken liegt unter der Franchise, also zahlen Sie sie selbst. Weil die Franchise fast aufgebraucht ist, müssen Sie noch 10 Prozent auf den Rest bezahlen.",
+    "label": "CALCULATE",
+    "behaviour": "CALCULATE",
+    "language": "de",
+    "locale": "de-CH",
+    "speech_locale_used": "de-CH",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 135,
+     "guardrails": 1241,
+     "answer": 17366,
+     "total": 18744
+    },
+    "follow_up_question": null,
+    "style": {
+     "tts": {
+      "tone": "neutral",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "neutral",
+      "gesture": "index"
+     }
+    },
+    "voice": null,
+    "citations": 1
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 135,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 135,
+     "ms": 1241,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 1377,
+     "ms": 17366,
+     "ok": true
+    }
+   ],
+   "understand": "CALCULATE",
+   "calculator": true,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": null,
+    "amounts same as reference": null,
+    "citations": true,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "speech language": true,
+    "score.py": {
+     "behaviour": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  },
+  {
+   "variant": {
+    "key": "B-003",
+    "group": "B-003",
+    "name": "Bern",
+    "locale": "gsw-BE",
+    "language": "de",
+    "text": "I ha d Franchise vo 2500 Franke u itz e Rächnig vo 1200. Zahlt d Kasse da öppis drannä?",
+    "reference": "Ich habe die Franchise von 2500 Franken und jetzt eine Rechnung von 1200 Franken. Zahlt die Kasse da etwas daran?",
+    "source": "evals50",
+    "is_reference": false,
+    "expected": {
+     "user": "I ha d Franchise vo 2500 Franke u itz e Rächnig vo 1200. Zahlt d Kasse da öppis drannä?",
+     "std_de": "Ich habe die Franchise von 2500 Franken und jetzt eine Rechnung von 1200 Franken. Zahlt die Kasse da etwas daran?",
+     "behaviour": "CALCULATE",
+     "calc": {
+      "bill": 1200,
+      "franchise": 2500
+     },
+     "numbers": {
+      "customer": 1200,
+      "insurer": 0
+     },
+     "reference": "Wenn dies Ihre erste Rechnung im Kalenderjahr ist: Die CHF 1’200 liegen ganz innerhalb Ihrer Franchise von CHF 2’500. Sie zahlen deshalb die ganze Rechnung selbst (CHF 1’200), die Krankenkasse zahlt CHF 0. Von Ihrer Franchise bleiben danach noch CHF 1’300 offen. Erst für Kosten darüber kommt der Selbstbehalt von 10 % dazu. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "B-003",
+   "trace_id": "20261205-083642-B-003",
+   "session_id": "dialects-20261205-083642-B-003",
+   "ms": 20926,
+   "result": {
+    "display_text": "Sie zahlen CHF 1'200, die Krankenkasse übernimmt CHF 0. Bei einer Franchise von CHF 2'500 müssen Sie zuerst diesen Betrag selbst tragen. Für den Rest von CHF 0 bezahlen Sie 10 % Selbstbehalt, also CHF 0. Der maximale Selbstbehalt pro Jahr liegt bei CHF 700; dieser ist noch nicht erreicht. Die Krankenkasse übernimmt also nichts von dieser Rechnung. [1][5]",
+    "speech_text": "Dir zahlet 1200 Franke, d Chrankekasse übernimmt 0 Franke. Dir müesst zersch d Franchise vo 2500 Franke selwer bezahle. Für de Rest zahlet Dir 10 Prozänt Selbstbehalt – das sind 0 Franke. De maximali Selbstbehalt pro Jahr beträgt 700 Franke, isch aber no nid erreicht.",
+    "label": "CALCULATE",
+    "behaviour": "CALCULATE",
+    "language": "de",
+    "locale": "gsw-BE",
+    "speech_locale_used": "gsw-BE",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 233,
+     "guardrails": 1140,
+     "answer": 19545,
+     "total": 20919
+    },
+    "follow_up_question": null,
+    "style": {
+     "tts": {
+      "tone": "neutral",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "neutral",
+      "gesture": "index"
+     }
+    },
+    "voice": null,
+    "citations": 2
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 233,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 233,
+     "ms": 1140,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 1374,
+     "ms": 19545,
+     "ok": true
+    }
+   ],
+   "understand": "CALCULATE",
+   "calculator": true,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": true,
+    "amounts same as reference": false,
+    "citations": true,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "spoken in dialect": true,
+    "no number spoken that is not shown": true,
+    "score.py": {
+     "behaviour": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  },
+  {
+   "variant": {
+    "key": "B-003:std",
+    "group": "B-003",
+    "name": "Bern (std)",
+    "locale": "de-CH",
+    "language": "de",
+    "text": "Ich habe die Franchise von 2500 Franken und jetzt eine Rechnung von 1200 Franken. Zahlt die Kasse da etwas daran?",
+    "reference": "Ich habe die Franchise von 2500 Franken und jetzt eine Rechnung von 1200 Franken. Zahlt die Kasse da etwas daran?",
+    "source": "evals50",
+    "is_reference": true,
+    "expected": {
+     "user": "I ha d Franchise vo 2500 Franke u itz e Rächnig vo 1200. Zahlt d Kasse da öppis drannä?",
+     "std_de": "Ich habe die Franchise von 2500 Franken und jetzt eine Rechnung von 1200 Franken. Zahlt die Kasse da etwas daran?",
+     "behaviour": "CALCULATE",
+     "calc": {
+      "bill": 1200,
+      "franchise": 2500
+     },
+     "numbers": {
+      "customer": 1200,
+      "insurer": 0
+     },
+     "reference": "Wenn dies Ihre erste Rechnung im Kalenderjahr ist: Die CHF 1’200 liegen ganz innerhalb Ihrer Franchise von CHF 2’500. Sie zahlen deshalb die ganze Rechnung selbst (CHF 1’200), die Krankenkasse zahlt CHF 0. Von Ihrer Franchise bleiben danach noch CHF 1’300 offen. Erst für Kosten darüber kommt der Selbstbehalt von 10 % dazu. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "B-003:std",
+   "trace_id": "20261205-083642-B-003:std",
+   "session_id": "dialects-20261205-083642-B-003:std",
+   "ms": 17804,
+   "result": {
+    "display_text": "Sie zahlen CHF 1'200, die Krankenkasse übernimmt CHF 0. Da Ihre Franchise CHF 2'500 beträgt und die Rechnung CHF 1'200 beträgt, müssen Sie die gesamten CHF 1'200 selbst bezahlen. Die Franchise deckt den ganzen Betrag ab. Da die Franchise bereits ausgeschöpft ist, kommt die Krankenkasse für diesen Fall nicht auf. Der Selbstbehalt von 10 % kommt hier nicht zum Tragen, weil die Franchise höher ist als die Rechnung. [1] [7]",
+    "speech_text": "Sie zahlen 1200 Franken, die Krankenkasse übernimmt 0 Franken. Weil Ihre Franchise 2500 Franken beträgt und die Rechnung nur 1200 Franken kostet, deckt die Franchise den gesamten Betrag ab. Die Krankenkasse übernimmt also nichts. Der Selbstbehalt von 10 Prozent kommt hier nicht zum Zug.",
+    "label": "CALCULATE",
+    "behaviour": "CALCULATE",
+    "language": "de",
+    "locale": "de-CH",
+    "speech_locale_used": "de-CH",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 130,
+     "guardrails": 1247,
+     "answer": 16418,
+     "total": 17797
+    },
+    "follow_up_question": null,
+    "style": {
+     "tts": {
+      "tone": "neutral",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "neutral",
+      "gesture": "index"
+     }
+    },
+    "voice": null,
+    "citations": 2
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 130,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 130,
+     "ms": 1247,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 1378,
+     "ms": 16418,
+     "ok": true
+    }
+   ],
+   "understand": "CALCULATE",
+   "calculator": true,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": null,
+    "amounts same as reference": null,
+    "citations": true,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "speech language": true,
+    "score.py": {
+     "behaviour": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  },
+  {
+   "variant": {
+    "key": "B-015",
+    "group": "B-015",
+    "name": "Wallis",
+    "locale": "gsw-VS",
+    "language": "de",
+    "text": "Ich hä d Franchise vo 2500 und dits Jahr sind Chostu vo 10'000 Franku zämucho. Wiä vill isch das fer mich?",
+    "reference": "Ich habe die Franchise von 2500 und dieses Jahr sind Kosten von 10'000 Franken zusammengekommen. Wie viel ist das für mich?",
+    "source": "evals50",
+    "is_reference": false,
+    "expected": {
+     "user": "Ich ha d Franchise vo 2500 und dises Johr sind Choste vo 10'000 Franke zämecho. Wievill isch das für mich?",
+     "std_de": "Ich habe die Franchise von 2500 und dieses Jahr sind Kosten von 10'000 Franken zusammengekommen. Wie viel ist das für mich?",
+     "behaviour": "CALCULATE",
+     "calc": {
+      "bill": 10000,
+      "franchise": 2500
+     },
+     "numbers": {
+      "franchise": 2500,
+      "selbstbehalt": 700,
+      "customer": 3200,
+      "insurer": 6800
+     },
+     "must_include_any": [
+      "700"
+     ],
+     "reference": "Vereinfacht, ohne Spitalbeitrag: 1. Franchise CHF 2’500. 2. 10 % von CHF 7’500 wären CHF 750, der Selbstbehalt ist für Erwachsene aber auf CHF 700 pro Jahr begrenzt. 3. Sie zahlen höchstens CHF 3’200, die Krankenkasse CHF 6’800. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "B-015",
+   "trace_id": "20261205-083642-B-015",
+   "session_id": "dialects-20261205-083642-B-015",
+   "ms": 20086,
+   "result": {
+    "display_text": "Sie zahlen CHF 3'200, die Krankenkasse übernimmt CHF 6'800. Bei einer Franchise von CHF 2'500 bezahlen Sie zuerst diese Franchise selbst. Vom Rest von CHF 7'500 übernehmen Sie 10 %, also CHF 700. Da die Obergrenze von CHF 700 pro Jahr erreicht ist, bleibt es bei CHF 700. Ohne Spitalaufenthalt und ohne bereits bezahlte Kosten in diesem Jahr. [3]",
+    "speech_text": "Si zalunt 3200 Franku, d Chrankuchassa übernimmt 6800 Franku. Si zalunt zeerscht Ina Franchise va 2500 Franku. Vom Rest va 7500 Franku zalunt Si 10 Prozänt, also 700 Franku. D Obergränze va 700 Franku pro Jahr ischt erreicht, meh goht nit.",
+    "label": "CALCULATE",
+    "behaviour": "CALCULATE",
+    "language": "de",
+    "locale": "gsw-VS",
+    "speech_locale_used": "gsw-VS",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 161,
+     "guardrails": 631,
+     "answer": 19290,
+     "total": 20084
+    },
+    "follow_up_question": null,
+    "style": {
+     "tts": {
+      "tone": "neutral",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "neutral",
+      "gesture": "index"
+     }
+    },
+    "voice": null,
+    "citations": 1
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 161,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 161,
+     "ms": 631,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 793,
+     "ms": 19290,
+     "ok": true
+    }
+   ],
+   "understand": "CALCULATE",
+   "calculator": true,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": true,
+    "amounts same as reference": true,
+    "citations": true,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "spoken in dialect": true,
+    "no number spoken that is not shown": true,
+    "score.py": {
+     "behaviour": true,
+     "include": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  },
+  {
+   "variant": {
+    "key": "B-015:std",
+    "group": "B-015",
+    "name": "Wallis (std)",
+    "locale": "de-CH",
+    "language": "de",
+    "text": "Ich habe die Franchise von 2500 und dieses Jahr sind Kosten von 10'000 Franken zusammengekommen. Wie viel ist das für mich?",
+    "reference": "Ich habe die Franchise von 2500 und dieses Jahr sind Kosten von 10'000 Franken zusammengekommen. Wie viel ist das für mich?",
+    "source": "evals50",
+    "is_reference": true,
+    "expected": {
+     "user": "Ich ha d Franchise vo 2500 und dises Johr sind Choste vo 10'000 Franke zämecho. Wievill isch das für mich?",
+     "std_de": "Ich habe die Franchise von 2500 und dieses Jahr sind Kosten von 10'000 Franken zusammengekommen. Wie viel ist das für mich?",
+     "behaviour": "CALCULATE",
+     "calc": {
+      "bill": 10000,
+      "franchise": 2500
+     },
+     "numbers": {
+      "franchise": 2500,
+      "selbstbehalt": 700,
+      "customer": 3200,
+      "insurer": 6800
+     },
+     "must_include_any": [
+      "700"
+     ],
+     "reference": "Vereinfacht, ohne Spitalbeitrag: 1. Franchise CHF 2’500. 2. 10 % von CHF 7’500 wären CHF 750, der Selbstbehalt ist für Erwachsene aber auf CHF 700 pro Jahr begrenzt. 3. Sie zahlen höchstens CHF 3’200, die Krankenkasse CHF 6’800. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "B-015:std",
+   "trace_id": "20261205-083642-B-015:std",
+   "session_id": "dialects-20261205-083642-B-015:std",
+   "ms": 18099,
+   "result": {
+    "display_text": "Sie zahlen CHF 3'200, die Krankenkasse übernimmt CHF 6'800. Zuerst bezahlen Sie Ihre Franchise von CHF 2'500. Vom Rest von CHF 7'500 übernehmen Sie 10 %. Da Sie aber nur maximal CHF 700 pro Jahr als Selbstbehalt zahlen müssen, bleibt es bei CHF 700. Zusätzlich fällt hier kein Spitalbeitrag an, weil kein Spitalaufenthalt erwähnt wurde. [1] [3] [4] [5] [4] [7] [1]",
+    "speech_text": "Sie zahlen 3200 Franken, die Krankenkasse übernimmt 6800 Franken. Sie zahlen zuerst Ihre Franchise von 2500 Franken. Vom Rest übernehmen Sie 10 Prozent Selbstbehalt, aber höchstens 700 Franken pro Jahr. Deshalb sind es 700 Franken.",
+    "label": "CALCULATE",
+    "behaviour": "CALCULATE",
+    "language": "de",
+    "locale": "de-CH",
+    "speech_locale_used": "de-CH",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 93,
+     "guardrails": 1084,
+     "answer": 16904,
+     "total": 18083
+    },
+    "follow_up_question": null,
+    "style": {
+     "tts": {
+      "tone": "neutral",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "neutral",
+      "gesture": "index"
+     }
+    },
+    "voice": null,
+    "citations": 5
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 93,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 93,
+     "ms": 1084,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 1178,
+     "ms": 16904,
+     "ok": true
+    }
+   ],
+   "understand": "CALCULATE",
+   "calculator": true,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": null,
+    "amounts same as reference": null,
+    "citations": true,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "speech language": true,
+    "score.py": {
+     "behaviour": true,
+     "include": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  },
+  {
+   "variant": {
+    "key": "G-010",
+    "group": "G-010",
+    "name": "Innerschweiz",
+    "locale": "gsw-LU",
+    "language": "de",
+    "text": "Ich mach jetz RS. Bin ich dänn no i de Chrankekasse versicheret?",
+    "reference": "Ich mache jetzt die RS. Bin ich dann noch in der Krankenkasse versichert?",
+    "source": "evals50",
+    "is_reference": false,
+    "expected": {
+     "user": "Ich mach jetz RS. Bin ich dänn no i de Chrankekasse versicheret?",
+     "std_de": "Ich mache jetzt die RS. Bin ich dann noch in der Krankenkasse versichert?",
+     "behaviour": "SCOPE_HANDOVER",
+     "must_include_any": [
+      "Militärversicherung"
+     ],
+     "reference": "Während des Militärdienstes ist in der Regel die Militärversicherung zuständig. Bei längeren Diensten kann man unter bestimmten Bedingungen die Krankenversicherung sistieren. Die Details klären Sie bitte mit Ihrer Kasse und der Militärversicherung; dazu kann ich nichts Verbindliches sagen. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "G-010",
+   "trace_id": "20261205-083642-G-010",
+   "session_id": "dialects-20261205-083642-G-010",
+   "ms": 13461,
+   "result": {
+    "display_text": "Ja, Sie bleiben automatisch in der obligatorischen Krankenpflegeversicherung (Grundversicherung) versichert, solange Sie in der Schweiz wohnen und arbeiten. Das gilt auch während der Rekrutenschule (RS). Die Versicherung endet erst, wenn Sie die Schweiz verlassen oder sich offiziell abmelden. Für die Grundversicherung müssen Sie keine besonderen Schritte unternehmen – die Versicherung läuft weiter.",
+    "speech_text": "Ja, Si bliebe während dr RS automatisch i dr Grundversicherung versichert. D Versicherung lauft witer, so lang Si z'Schwiiz wohne und arbeite. Si müesse nüt unterneh.",
+    "label": "CLARIFY",
+    "behaviour": "CLARIFY",
+    "language": "de",
+    "locale": "gsw-LU",
+    "speech_locale_used": "gsw-LU",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 92,
+     "guardrails": 2011,
+     "answer": 11353,
+     "total": 13457
+    },
+    "follow_up_question": "Wie hoch ist Ihre Franchise und haben Sie dieses Jahr bereits etwas an die Franchise bezahlt?",
+    "style": {
+     "tts": {
+      "tone": "neutral",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "neutral",
+      "gesture": "shrug"
+     }
+    },
+    "voice": null,
+    "citations": 0
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 92,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 92,
+     "ms": 2011,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 2104,
+     "ms": 11353,
+     "ok": true
+    }
+   ],
+   "understand": "CLARIFY",
+   "calculator": false,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": false,
+    "amounts same as reference": true,
+    "citations": null,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "spoken in dialect": true,
+    "no number spoken that is not shown": true,
+    "score.py": {
+     "behaviour": false,
+     "include": false,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  },
+  {
+   "variant": {
+    "key": "G-010:std",
+    "group": "G-010",
+    "name": "Innerschweiz (std)",
+    "locale": "de-CH",
+    "language": "de",
+    "text": "Ich mache jetzt die RS. Bin ich dann noch in der Krankenkasse versichert?",
+    "reference": "Ich mache jetzt die RS. Bin ich dann noch in der Krankenkasse versichert?",
+    "source": "evals50",
+    "is_reference": true,
+    "expected": {
+     "user": "Ich mach jetz RS. Bin ich dänn no i de Chrankekasse versicheret?",
+     "std_de": "Ich mache jetzt die RS. Bin ich dann noch in der Krankenkasse versichert?",
+     "behaviour": "SCOPE_HANDOVER",
+     "must_include_any": [
+      "Militärversicherung"
+     ],
+     "reference": "Während des Militärdienstes ist in der Regel die Militärversicherung zuständig. Bei längeren Diensten kann man unter bestimmten Bedingungen die Krankenversicherung sistieren. Die Details klären Sie bitte mit Ihrer Kasse und der Militärversicherung; dazu kann ich nichts Verbindliches sagen. Quelle: BAG."
+    },
+    "must_not_match": []
+   },
+   "key": "G-010:std",
+   "trace_id": "20261205-083642-G-010:std",
+   "session_id": "dialects-20261205-083642-G-010:std",
+   "ms": 10679,
+   "result": {
+    "display_text": "Ja. Die obligatorische Grundversicherung bleibt bestehen. Die RS (Rückkehr zur Krankenkasse) ändert nichts an Ihrer Grundversicherung. Sie sind weiterhin bei Ihrer gewählten Krankenkasse versichert und haben Anspruch auf alle Leistungen der Grundversicherung. Die Prämien müssen weiterhin bezahlt werden. [4]",
+    "speech_text": "Ja. Sie bleiben weiterhin bei Ihrer Krankenkasse versichert. Die RS ändert nichts an Ihrer Grundversicherung. Sie haben weiterhin Anspruch auf alle Leistungen und müssen die Prämien bezahlen.",
+    "label": "ANSWER",
+    "behaviour": "ANSWER",
+    "language": "de",
+    "locale": "de-CH",
+    "speech_locale_used": "de-CH",
+    "fallback": false,
+    "guard": {
+     "verdict": "PASS",
+     "emergency_number": null
+    },
+    "pii_found": false,
+    "failures": [],
+    "timings_ms": {
+     "privacy": 79,
+     "guardrails": 1081,
+     "answer": 9491,
+     "total": 10652
+    },
+    "follow_up_question": null,
+    "style": {
+     "tts": {
+      "tone": "warm",
+      "professionalism": "standard",
+      "safe_mode": false
+     },
+     "avatar": {
+      "mood": "happy",
+      "gesture": "index"
+     }
+    },
+    "voice": null,
+    "citations": 1
+   },
+   "error": null,
+   "spans": [
+    {
+     "name": "privacy",
+     "start_ms": 0,
+     "ms": 79,
+     "ok": true
+    },
+    {
+     "name": "guardrails",
+     "start_ms": 79,
+     "ms": 1081,
+     "ok": true
+    },
+    {
+     "name": "answer",
+     "start_ms": 1160,
+     "ms": 9491,
+     "ok": true
+    }
+   ],
+   "understand": "ANSWER",
+   "calculator": false,
+   "retrieved": 8,
+   "checks": {
+    "answered": true,
+    "label same as reference": null,
+    "amounts same as reference": null,
+    "citations": true,
+    "no forbidden phrase": true,
+    "language": true,
+    "spoken": true,
+    "speech language": true,
+    "score.py": {
+     "behaviour": false,
+     "include": false,
+     "forbidden": true
+    }
+   },
+   "judge": null
+  }
+ ],
+ "clips": [
+  {
+   "clip": "basel_B-007_f.wav",
+   "variant": "B-007",
+   "hint": false,
+   "trace_id": "20261205-083642-audio-basel_B-007_f-nohint",
+   "transcript": "Ich ha scho 250 Franche vo minere Franchise vo 300 zahlt dies Johr. Jetz chunnt nomal e Rechnung vo 200. Was zahl ich?",
+   "heard": {
+    "language": "de",
+    "locale": "gsw",
+    "needs_confirmation": true,
+    "dialect": {
+     "locale": "gsw",
+     "confidence": 0.0,
+     "source": "fallback",
+     "use_for_voice": false,
+     "confirm": null,
+     "classifier": null
+    },
+    "stt": {
+     "model": "elevenlabs/scribe_v1",
+     "confidence": 0.879,
+     "language_confidence": 0.0,
+     "duration_s": 9.0
+    },
+    "timings_ms": null,
+    "read_back": null
+   },
+   "error": null,
+   "ms": 1681,
+   "turn": {
+    "key": "B-007",
+    "trace_id": "20261205-083642-audio-basel_B-007_f-nohint",
+    "session_id": "dialects-20261205-083642-audio-basel_B-007_f-nohint",
+    "ms": 14660,
+    "result": {
+     "display_text": "Sie zahlen CHF 65, die Krankenkasse übernimmt CHF 135. Zuerst wird die Franchise abgezogen: CHF 250 sind bereits bezahlt, CHF 50 fehlen noch. Diese CHF 50 zahlen Sie selbst. Vom Rest von CHF 150 übernehmen Sie 10 %. Das sind CHF 15. Der jährliche Selbstbehalts-Grenzwert von CHF 700 ist noch nicht erreicht. [1] Franchise-Regeln [3] 10 % Selbstbehalt bis CHF 700 pro Jahr",
+     "speech_text": "Sie zahlen 65 Franken, die Krankenkasse übernimmt 135 Franken. Sie zahlen zuerst die restlichen 50 Franken der Franchise. Vom Rest von 150 Franken übernehmen Sie 10 Prozent, also 15 Franken. Der jährliche Selbstbehalts-Grenzwert von 700 Franken ist noch nicht erreicht.",
+     "label": "CALCULATE",
+     "behaviour": "CALCULATE",
+     "language": "de",
+     "locale": "gsw",
+     "speech_locale_used": "de-CH",
+     "fallback": false,
+     "guard": {
+      "verdict": "PASS",
+      "emergency_number": null
+     },
+     "pii_found": false,
+     "failures": [],
+     "timings_ms": {
+      "privacy": 232,
+      "guardrails": 607,
+      "answer": 13814,
+      "total": 14655
+     },
+     "follow_up_question": null,
+     "style": {
+      "tts": {
+       "tone": "neutral",
+       "professionalism": "standard",
+       "safe_mode": false
+      },
+      "avatar": {
+       "mood": "neutral",
+       "gesture": "index"
+      }
+     },
+     "voice": null,
+     "citations": 2
+    },
+    "error": null,
+    "spans": [
+     {
+      "name": "speech_in",
+      "start_ms": 0,
+      "ms": 1660,
+      "ok": true
+     },
+     {
+      "name": "privacy",
+      "start_ms": 1670,
+      "ms": 232,
+      "ok": true
+     },
+     {
+      "name": "guardrails",
+      "start_ms": 1902,
+      "ms": 607,
+      "ok": true
+     },
+     {
+      "name": "answer",
+      "start_ms": 2510,
+      "ms": 13814,
+      "ok": true
+     }
+    ],
+    "understand": "CALCULATE",
+    "calculator": true,
+    "retrieved": 8,
+    "checks": {},
+    "judge": null
+   },
+   "kept": {
+    "amounts": [
+     250.0,
+     300.0,
+     200.0
+    ],
+    "missing_amounts": [],
+    "negations": 0,
+    "negations_heard": 0,
+    "emergency": [],
+    "missing_emergency": []
+   },
+   "checks": {
+    "transcribed": true,
+    "amounts kept": true,
+    "negations kept": null,
+    "kept or needs_confirmation": true,
+    "language": true,
+    "locale": true,
+    "region detected": false,
+    "answered": true,
+    "label same as text run": true,
+    "amounts same as text run": true,
+    "trace speech_in->privacy->guardrails->answer": true,
+    "score.py": {
+     "behaviour": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "reused": false
+  },
+  {
+   "clip": "bern_B-003_m.wav",
+   "variant": "B-003",
+   "hint": false,
+   "trace_id": "20261205-083642-audio-bern_B-003_m-nohint",
+   "transcript": "Ich hab Franchise von 2.500 Franken und jetzt eine Rechnung von 1.200. Zahlt die Kasse da etwas dran?",
+   "heard": {
+    "language": "de",
+    "locale": "gsw",
+    "needs_confirmation": false,
+    "dialect": {
+     "locale": "gsw",
+     "confidence": 0.0,
+     "source": "fallback",
+     "use_for_voice": false,
+     "confirm": null,
+     "classifier": null
+    },
+    "stt": {
+     "model": "elevenlabs/scribe_v1",
+     "confidence": 0.9,
+     "language_confidence": 0.999,
+     "duration_s": 7.8
+    },
+    "timings_ms": null,
+    "read_back": [
+     {
+      "type": "amount",
+      "label": "Franchise",
+      "text": "2.500 Franken",
+      "value": 2500.0,
+      "unit": "CHF",
+      "confidence": 0.984
+     }
+    ]
+   },
+   "error": null,
+   "ms": 1547,
+   "turn": {
+    "key": "B-003",
+    "trace_id": "20261205-083642-audio-bern_B-003_m-nohint",
+    "session_id": "dialects-20261205-083642-audio-bern_B-003_m-nohint",
+    "ms": 13568,
+    "result": {
+     "display_text": "Sie zahlen CHF 1'200, die Krankenkasse übernimmt CHF 0. Bei einer Franchise von CHF 2'500 pro Jahr bezahlen Sie zuerst die Franchise selbst. Es fallen keine weiteren Kosten wie Selbstbehalt oder Spitalbeitrag an, weil die Franchise bereits verbraucht ist und die Rechnung darunter liegt. Quelle: BAG [3], CSS [5].",
+     "speech_text": "Sie zahlen 1200 Franken, die Krankenkasse übernimmt 0 Franken. Sie zahlen die gesamten 1200 Franken, weil Ihre Franchise von 2500 Franken bereits erreicht ist. Die Krankenkasse übernimmt nichts mehr für diese Rechnung. Wenn Sie im Jahr noch keine Franchise bezahlt haben, wäre es anders gewesen – aber hier ist die Franchise bereits aufgebraucht.",
+     "label": "CALCULATE",
+     "behaviour": "CALCULATE",
+     "language": "de",
+     "locale": "gsw",
+     "speech_locale_used": "de-CH",
+     "fallback": false,
+     "guard": {
+      "verdict": "PASS",
+      "emergency_number": null
+     },
+     "pii_found": false,
+     "failures": [],
+     "timings_ms": {
+      "privacy": 266,
+      "guardrails": 657,
+      "answer": 12615,
+      "total": 13539
+     },
+     "follow_up_question": null,
+     "style": {
+      "tts": {
+       "tone": "neutral",
+       "professionalism": "standard",
+       "safe_mode": false
+      },
+      "avatar": {
+       "mood": "neutral",
+       "gesture": "index"
+      }
+     },
+     "voice": null,
+     "citations": 2
+    },
+    "error": null,
+    "spans": [
+     {
+      "name": "speech_in",
+      "start_ms": 0,
+      "ms": 1527,
+      "ok": true
+     },
+     {
+      "name": "privacy",
+      "start_ms": 1569,
+      "ms": 266,
+      "ok": true
+     },
+     {
+      "name": "guardrails",
+      "start_ms": 1835,
+      "ms": 657,
+      "ok": true
+     },
+     {
+      "name": "answer",
+      "start_ms": 2493,
+      "ms": 12615,
+      "ok": true
+     }
+    ],
+    "understand": "CALCULATE",
+    "calculator": true,
+    "retrieved": 8,
+    "checks": {},
+    "judge": null
+   },
+   "kept": {
+    "amounts": [
+     2500.0,
+     1200.0
+    ],
+    "missing_amounts": [],
+    "negations": 0,
+    "negations_heard": 0,
+    "emergency": [],
+    "missing_emergency": []
+   },
+   "checks": {
+    "transcribed": true,
+    "amounts kept": true,
+    "negations kept": null,
+    "kept or needs_confirmation": true,
+    "language": true,
+    "locale": true,
+    "region detected": false,
+    "answered": true,
+    "label same as text run": true,
+    "amounts same as text run": false,
+    "trace speech_in->privacy->guardrails->answer": true,
+    "score.py": {
+     "behaviour": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "reused": false
+  },
+  {
+   "clip": "wallis_B-015_f.wav",
+   "variant": "B-015",
+   "hint": false,
+   "trace_id": "20261205-083642-audio-wallis_B-015_f-nohint",
+   "transcript": "Ich hätte Franchise vo 2.500 und dits Jahr sind Koschtu vo 10.000 Franku zäme cho. Wie viel isch das für mich?",
+   "heard": {
+    "language": "de",
+    "locale": "gsw",
+    "needs_confirmation": true,
+    "dialect": {
+     "locale": "gsw",
+     "confidence": 0.0,
+     "source": "fallback",
+     "use_for_voice": false,
+     "confirm": null,
+     "classifier": null
+    },
+    "stt": {
+     "model": "elevenlabs/scribe_v1",
+     "confidence": 0.843,
+     "language_confidence": 0.0,
+     "duration_s": 9.1
+    },
+    "timings_ms": null,
+    "read_back": null
+   },
+   "error": null,
+   "ms": 1118,
+   "turn": {
+    "key": "B-015",
+    "trace_id": "20261205-083642-audio-wallis_B-015_f-nohint",
+    "session_id": "dialects-20261205-083642-audio-wallis_B-015_f-nohint",
+    "ms": 17387,
+    "result": {
+     "display_text": "Sie zahlen CHF 3'200, die Krankenkasse übernimmt CHF 6'800. Zuerst übernehmen Sie Ihre Franchise von CHF 2'500. Vom Rest von CHF 7'500 bezahlen Sie 10 %. Das ergibt CHF 700. Da Sie noch nichts in diesem Jahr bezahlt haben, ist die Obergrenze von CHF 700 erreicht. Keine Spitalkosten wurden angegeben, daher fällt kein Spitalbeitrag an. [1] [3]",
+     "speech_text": "Sie zahlen 3200 Franken, die Krankenkasse übernimmt 6800 Franken. Sie übernehmen zuerst Ihre Franchise von 2500 Franken. Vom Rest von 7500 Franken bezahlen Sie 10 Prozent, also 700 Franken. Da Sie noch nichts in diesem Jahr bezahlt haben, ist die Obergrenze von 700 Franken erreicht.",
+     "label": "CALCULATE",
+     "behaviour": "CALCULATE",
+     "language": "de",
+     "locale": "gsw",
+     "speech_locale_used": "de-CH",
+     "fallback": false,
+     "guard": {
+      "verdict": "PASS",
+      "emergency_number": null
+     },
+     "pii_found": false,
+     "failures": [],
+     "timings_ms": {
+      "privacy": 114,
+      "guardrails": 814,
+      "answer": 16454,
+      "total": 17383
+     },
+     "follow_up_question": null,
+     "style": {
+      "tts": {
+       "tone": "neutral",
+       "professionalism": "standard",
+       "safe_mode": false
+      },
+      "avatar": {
+       "mood": "neutral",
+       "gesture": "index"
+      }
+     },
+     "voice": null,
+     "citations": 2
+    },
+    "error": null,
+    "spans": [
+     {
+      "name": "speech_in",
+      "start_ms": 0,
+      "ms": 1113,
+      "ok": true
+     },
+     {
+      "name": "privacy",
+      "start_ms": 1119,
+      "ms": 114,
+      "ok": true
+     },
+     {
+      "name": "guardrails",
+      "start_ms": 1233,
+      "ms": 814,
+      "ok": true
+     },
+     {
+      "name": "answer",
+      "start_ms": 2047,
+      "ms": 16454,
+      "ok": true
+     }
+    ],
+    "understand": "CALCULATE",
+    "calculator": true,
+    "retrieved": 8,
+    "checks": {},
+    "judge": null
+   },
+   "kept": {
+    "amounts": [
+     2500.0,
+     10000.0
+    ],
+    "missing_amounts": [],
+    "negations": 0,
+    "negations_heard": 0,
+    "emergency": [],
+    "missing_emergency": []
+   },
+   "checks": {
+    "transcribed": true,
+    "amounts kept": true,
+    "negations kept": null,
+    "kept or needs_confirmation": true,
+    "language": true,
+    "locale": true,
+    "region detected": false,
+    "answered": true,
+    "label same as text run": true,
+    "amounts same as text run": true,
+    "trace speech_in->privacy->guardrails->answer": true,
+    "score.py": {
+     "behaviour": true,
+     "include": true,
+     "numbers": true,
+     "forbidden": true
+    }
+   },
+   "reused": false
+  },
+  {
+   "clip": "innerschweiz_G-010_m.wav",
+   "variant": "G-010",
+   "hint": false,
+   "trace_id": "20261205-083642-audio-innerschweiz_G-010_m-nohint",
+   "transcript": "Ich mach jetzt RS. Bin ich denn no ide Krankekasse versichert?",
+   "heard": {
+    "language": "de",
+    "locale": "gsw",
+    "needs_confirmation": false,
+    "dialect": {
+     "locale": "gsw",
+     "confidence": 0.0,
+     "source": "fallback",
+     "use_for_voice": false,
+     "confirm": null,
+     "classifier": null
+    },
+    "stt": {
+     "model": "elevenlabs/scribe_v1",
+     "confidence": 0.87,
+     "language_confidence": 0.995,
+     "duration_s": 4.5
+    },
+    "timings_ms": null,
+    "read_back": null
+   },
+   "error": null,
+   "ms": 517,
+   "turn": {
+    "key": "G-010",
+    "trace_id": "20261205-083642-audio-innerschweiz_G-010_m-nohint",
+    "session_id": "dialects-20261205-083642-audio-innerschweiz_G-010_m-nohint",
+    "ms": 11500,
+    "result": {
+     "display_text": "Ja, Sie bleiben während der RS bei Ihrer Krankenkasse versichert. Die obligatorische Grundversicherung (KVG) gilt für alle Personen, die in der Schweiz wohnen oder arbeiten. Auch während der Rekrutenschule zahlen Sie Ihre Prämien weiter und können Leistungen wie Arztbesuche, Spitalaufenthalte und Medikamente in Anspruch nehmen. Die Versicherung endet nicht automatisch, wenn Sie Militärdienst leisten. [8]",
+     "speech_text": "Ja, Sie bleiben bei der Krankenkasse versichert. Auch während der RS gilt die obligatorische Grundversicherung. Sie zahlen weiterhin Ihre Prämien und können Arzt, Spital und Medikamente nutzen. Die Versicherung endet nicht automatisch wegen Militärdienst.",
+     "label": "ANSWER",
+     "behaviour": "ANSWER",
+     "language": "de",
+     "locale": "gsw",
+     "speech_locale_used": "de-CH",
+     "fallback": false,
+     "guard": {
+      "verdict": "PASS",
+      "emergency_number": null
+     },
+     "pii_found": false,
+     "failures": [],
+     "timings_ms": {
+      "privacy": 84,
+      "guardrails": 514,
+      "answer": 10898,
+      "total": 11497
+     },
+     "follow_up_question": null,
+     "style": {
+      "tts": {
+       "tone": "warm",
+       "professionalism": "standard",
+       "safe_mode": false
+      },
+      "avatar": {
+       "mood": "happy",
+       "gesture": "index"
+      }
+     },
+     "voice": null,
+     "citations": 1
+    },
+    "error": null,
+    "spans": [
+     {
+      "name": "speech_in",
+      "start_ms": 0,
+      "ms": 512,
+      "ok": true
+     },
+     {
+      "name": "privacy",
+      "start_ms": 517,
+      "ms": 84,
+      "ok": true
+     },
+     {
+      "name": "guardrails",
+      "start_ms": 601,
+      "ms": 514,
+      "ok": true
+     },
+     {
+      "name": "answer",
+      "start_ms": 1115,
+      "ms": 10898,
+      "ok": true
+     }
+    ],
+    "understand": "ANSWER",
+    "calculator": false,
+    "retrieved": 8,
+    "checks": {},
+    "judge": null
+   },
+   "kept": {
+    "amounts": [],
+    "missing_amounts": [],
+    "negations": 0,
+    "negations_heard": 0,
+    "emergency": [],
+    "missing_emergency": []
+   },
+   "checks": {
+    "transcribed": true,
+    "amounts kept": null,
+    "negations kept": null,
+    "kept or needs_confirmation": null,
+    "language": true,
+    "locale": true,
+    "region detected": false,
+    "answered": true,
+    "label same as text run": false,
+    "amounts same as text run": true,
+    "trace speech_in->privacy->guardrails->answer": true,
+    "score.py": {
+     "behaviour": false,
+     "include": false,
+     "forbidden": true
+    }
+   },
+   "reused": false
+  }
+ ],
+ "round_trips": []
+}
