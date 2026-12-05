@@ -281,10 +281,10 @@ def run(procs: list[Proc], log: Log, stopping: threading.Event) -> int:
     """Start what is not running yet, watch it until `stopping` is set (then stop it), log every exit."""
     started = [p for p in procs if start(p, log)]
     if not started:
-        log.line(None, "nothing to start: every process is already running")
+        log.line(None, "nothing to start: every process is already running or skipped (see above)")
         return 0
-    log.line(None, f"{len(started)} started, {len(procs) - len(started)} left alone; Ctrl-C stops the "
-                   f"{len(started)} started here")
+    log.line(None, f"{len(started)} started, {len(procs) - len(started)} not started (running already or skipped, "
+                   f"see above); Ctrl-C stops the {len(started)} started here")
     reported: set[str] = set()
     try:
         while not stopping.is_set():

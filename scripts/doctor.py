@@ -196,7 +196,7 @@ def version_of(tool: str) -> tuple[str, tuple[int, ...]] | None:
     if not path:
         return None
     try:
-        out = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=15).stdout
+        out = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=15, check=False).stdout
     except (OSError, subprocess.SubprocessError):
         return None
     match = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", out)
