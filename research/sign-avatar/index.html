@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>DSGS signs on the 3D avatar</title>
+<!-- Same three.js version as avatar/ (package.json). Served from the repo root: python -m http.server -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+} }
+</script>
+<style>
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #d9dde1;
+               font-family: "Segoe UI", system-ui, sans-serif; }
+  canvas { display: block; }
+  .label { position: absolute; bottom: 18px; left: 700px; right: 30px; color: #39444d; font-size: 15px; line-height: 1.35; }
+  .label b { color: #1d262d; }
+  .caption { position: absolute; left: 700px; right: 40px; top: 312px; text-align: left; }
+  #inset { position: absolute; left: 700px; top: 40px; width: 320px; height: 240px; background: #141c22; border-radius: 8px; }
+  .inset-label { position: absolute; left: 1036px; top: 44px; width: 220px; color: #39444d; font-size: 14px; line-height: 1.35; }
+  .progress { position: absolute; left: 700px; right: 40px; top: 486px; color: #39444d; font-size: 15px; }
+  .gloss { display: inline-block; font-size: 40px; font-weight: 700; letter-spacing: .04em; color: #fff;
+           background: rgba(20, 28, 34, .82); padding: 4px 18px; border-radius: 8px; min-height: 54px; }
+  .phrase { margin-top: 14px; font-size: 28px; color: #1d262d; min-height: 76px; line-height: 1.3; }
+  .gloss:empty { visibility: hidden; }
+</style>
+</head>
+<body>
+<div class="label"><b>Echte DSGS-Gebärden</b> aus dem Signsuisse-Lexikon (SGB-FSS), Bewegung auf einen 3D-Avatar übertragen.<br>
+Kurzfassung der Antwort A-038 · Reihenfolge nicht von gehörlosen Personen geprüft · Prototyp, Antworten in Gebärdensprache sind noch kein Produktfeature.</div>
+<canvas id="inset" width="320" height="240"></canvas>
+<div class="inset-label">Quelle: Landmarken der Signsuisse-Aufnahme dieser Gebärde (MediaPipe). Der Avatar übernimmt Arme, Handstellung und jedes Fingerglied.</div>
+<div class="caption"><div class="gloss" id="gloss"></div><div class="phrase" id="phrase"></div></div>
+<div class="progress" id="progress"></div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const params = new URLSearchParams(location.search);
+const W = 1280, H = 720;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd9dde1);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(1.2, 2.2, 3); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-2, 1, 2); scene.add(fill);
+const camera = new THREE.PerspectiveCamera(24, W / H, 0.05, 50);
+
+const clip = await (await fetch(params.get("clip") || "clip.json")).json();
+const gltf = await new GLTFLoader().loadAsync(params.get("model") || "/avatar/web/avatars/female.glb");
+const model = gltf.scene;
+scene.add(model);
+model.updateMatrixWorld(true);
+const bone = {};
+model.traverse((o) => { if (o.isBone) bone[o.name] = o; });
+const rest = new Map(Object.values(bone).map((b) => [b, b.quaternion.clone()]));
+const faces = [];
+model.traverse((o) => { if (o.morphTargetDictionary && "eyeBlinkLeft" in o.morphTargetDictionary) faces.push(o); });
+
+// Camera: interpreter framing, from above the head to the hips.
+const wp = (b) => b.getWorldPosition(new THREE.Vector3());
+const head = wp(bone.Head), hips = wp(bone.Hips);
+const centre = new THREE.Vector3(0, hips.y + (head.y - hips.y) * 0.66, head.z);
+camera.position.set(0, centre.y, centre.z + 2.55);
+camera.lookAt(centre);
+camera.setViewOffset(W, H, 290, 0, W, H);  // shift the picture so she stands in the left half
+
+// --- landmarks -> avatar space ---------------------------------------------------------------------------
+// MediaPipe: x, y normalised to the image (y down), z depth (smaller = nearer). The avatar faces +Z, so the
+// signer's left (image right) is +X. x and z are in image widths: multiply by the aspect to get image heights.
+const A = clip.aspect;
+const P = (p, zs) => new THREE.Vector3((p[0] - 0.5) * A, -(p[1] - 0.5), -p[2] * A * zs);
+const POSE_Z = 0.5, HAND_Z = 1.0;  // pose depth is noisy and exaggerated; hand depth is better
+
+// Which stored hand is which: the one whose wrist is nearer the pose wrist (does not trust the labels).
+function hands(f) {
+  const out = {};
+  const pw = { Left: P(f.pose[15], 0), Right: P(f.pose[16], 0) };
+  for (const k of ["left_hand", "right_hand"]) {
+    if (!f[k]) continue;
+    const w = P(f[k][0], 0);
+    const side = w.distanceTo(pw.Left) < w.distanceTo(pw.Right) ? "Left" : "Right";
+    if (!out[side]) out[side] = f[k].map((p) => P(p, HAND_Z));
+  }
+  return out;
+}
+
+// Smooth landmarks over time (centred window) and hold a lost hand for a few frames.
+const N = clip.frames.length;
+// Arm depth from bone lengths: MediaPipe's z for elbows and wrists is unreliable (it pushed the upper arms towards the
+// camera and the hands out to the sides). An arm segment of known length that looks short in the picture points
+// towards or away from the camera: dz = sqrt(L^2 - d^2). Lengths relative to the shoulder width (anthropometric
+// averages); the direction (front/back) still comes from MediaPipe, front when it is unsure.
+const UPPER = 0.85, FORE = 0.75;
+function armDepth(f) {
+  const pose = f.pose.map((p) => P(p, 0));
+  const sw = pose[11].distanceTo(pose[12]);
+  for (const [sh, el, wr] of [[11, 13, 15], [12, 14, 16]]) {
+    for (const [a, b, L] of [[sh, el, UPPER], [el, wr, FORE]]) {
+      const d = Math.hypot(pose[b].x - pose[a].x, pose[b].y - pose[a].y);
+      const dz = Math.sqrt(Math.max(0, (L * sw) ** 2 - d * d));
+      const mp = -(f.pose[b][2] - f.pose[a][2]);  // > 0: b nearer the camera than a
+      pose[b].z = pose[a].z + (mp < -0.15 ? -dz : dz);
+    }
+  }
+  return pose;
+}
+const raw = clip.frames.map((f) => ({ pose: f.pose ? armDepth(f) : null, hands: hands(f) }));
+const HOLD = 5;
+for (const side of ["Left", "Right"]) {
+  let last = -99;
+  for (let i = 0; i < N; i++) {
+    if (raw[i].hands[side]) last = i;
+    else if (i - last <= HOLD && raw[last]) raw[i].hands[side] = raw[last].hands[side];
+  }
+}
+function smooth(i, get, r = 2) {
+  const acc = []; let n = 0;
+  for (let j = Math.max(0, i - r); j <= Math.min(N - 1, i + r); j++) {
+    const v = get(raw[j]); if (!v) continue;
+    v.forEach((p, k) => { (acc[k] ||= new THREE.Vector3()).add(p); }); n++;
+  }
+  return n ? acc.map((p) => p.divideScalar(n)) : null;
+}
+
+// --- retargeting -----------------------------------------------------------------------------------------
+const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion();
+function applyWorld(b, delta) {  // rotate bone b by a world-space rotation
+  b.parent.getWorldQuaternion(_pq);
+  b.getWorldQuaternion(_wq);
+  b.quaternion.copy(_pq.clone().invert().multiply(delta).multiply(_wq));
+  b.updateMatrixWorld(true);
+}
+function aim(b, child, dir) {  // swing b so that b -> child points along dir (world)
+  const u = wp(child).sub(wp(b)).normalize();
+  applyWorld(b, _q.setFromUnitVectors(u, dir.clone().normalize()));
+}
+function basis(x, y) {  // orthonormal frame: x primary, y roughly secondary
+  const X = x.clone().normalize(), Z = new THREE.Vector3().crossVectors(X, y).normalize();
+  const Y = new THREE.Vector3().crossVectors(Z, X);
+  return new THREE.Matrix4().makeBasis(X, Y, Z);
+}
+function orientHand(S, h) {  // wrist: palm direction and palm width
+  const hand = bone[`${S}Hand`];
+  const restM = basis(wp(bone[`${S}HandMiddle1`]).sub(wp(hand)), wp(bone[`${S}HandPinky1`]).sub(wp(bone[`${S}HandIndex1`])));
+  const goalM = basis(h[9].clone().sub(h[0]), h[17].clone().sub(h[5]));
+  const R = new THREE.Quaternion().setFromRotationMatrix(goalM.multiply(restM.invert()));
+  applyWorld(hand, R);
+  // Give half the twist around the forearm to the forearm, so the wrist does not look wrung.
+  const fore = bone[`${S}ForeArm`];
+  const axis = hand.position.clone().normalize();  // forearm -> hand, in forearm space
+  const lq = hand.quaternion.clone();
+  const proj = axis.clone().multiplyScalar(axis.dot(new THREE.Vector3(lq.x, lq.y, lq.z)));
+  const twist = new THREE.Quaternion(proj.x, proj.y, proj.z, lq.w).normalize();
+  const half = new THREE.Quaternion().slerp(twist, 0.5);
+  fore.quaternion.multiply(half); fore.updateMatrixWorld(true);
+  hand.quaternion.premultiply(half.clone().invert()); hand.updateMatrixWorld(true);
+}
+const FINGERS = { Thumb: [1, 2, 3, 4], Index: [5, 6, 7, 8], Middle: [9, 10, 11, 12], Ring: [13, 14, 15, 16], Pinky: [17, 18, 19, 20] };
+function fingers(S, h) {
+  for (const [name, lm] of Object.entries(FINGERS))
+    for (let j = 1; j <= 3; j++)
+      aim(bone[`${S}Hand${name}${j}`], bone[`${S}Hand${name}${j + 1}`], h[lm[j]].clone().sub(h[lm[j - 1]]));
+}
+const POSE = { Left: [11, 13, 15], Right: [12, 14, 16] };
+function solve(i) {
+  for (const [b, q] of rest) b.quaternion.copy(q);
+  // Relaxed arms when a frame has no pose: rotate the upper arms down from the rest (T/A) pose.
+  model.updateMatrixWorld(true);
+  const pose = smooth(i, (r) => r.pose);
+  for (const S of ["Left", "Right"]) {
+    const [sh, el, wr] = POSE[S];
+    if (pose) {
+      aim(bone[`${S}Arm`], bone[`${S}ForeArm`], pose[el].clone().sub(pose[sh]));
+      aim(bone[`${S}ForeArm`], bone[`${S}Hand`], pose[wr].clone().sub(pose[el]));
+    }
+    const h = smooth(i, (r) => r.hands[S], 1);
+    if (h) { orientHand(S, h); fingers(S, h); }
+    else relaxHand(S);
+  }
+}
+function relaxHand(S) {  // a soft, slightly curled hand
+  for (const name of ["Index", "Middle", "Ring", "Pinky"])
+    for (let j = 1; j <= 3; j++) {
+      const b = bone[`${S}Hand${name}${j}`];
+      b.quaternion.multiply(_q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.25)); b.updateMatrixWorld(true);
+    }
+}
+
+// Temporal smoothing of the solved rotations (also eases the jump from rest into a sign).
+const prev = new Map();
+const ALPHA = 0.5;
+function show(i) {
+  solve(i);
+  for (const b of rest.keys()) {
+    const p = prev.get(b);
+    if (p) b.quaternion.copy(p.slerp(b.quaternion, ALPHA));
+    prev.set(b, b.quaternion.clone());
+  }
+  model.updateMatrixWorld(true);
+  const blink = (i % 90) < 4 ? 1 - Math.abs((i % 90) - 1.5) / 2 : 0;  // a blink every 3.6 s
+  for (const m of faces) for (const k of ["eyeBlinkLeft", "eyeBlinkRight"]) m.morphTargetInfluences[m.morphTargetDictionary[k]] = blink;
+  const s = clip.signs.find((x) => i >= x.start - 6 && i < x.end + 6);
+  const ph = clip.signs.find((x) => i >= x.start - 12 && i < x.end + 12);
+  document.getElementById("gloss").textContent = s ? s.gloss : "";
+  const k = s ? clip.signs.indexOf(s) + 1 : 0;
+  document.getElementById("progress").textContent = k ? `Gebärde ${k} von ${clip.signs.length}` : "";
+  drawInset(clip.frames[i]);
+  document.getElementById("phrase").textContent = ph ? ph.phrase : "";
+  renderer.render(scene, camera);
+}
+// The source: the recorded landmarks of this frame, drawn as a small skeleton (what the avatar follows).
+const inset = document.getElementById("inset").getContext("2d");
+const HAND_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+const POSE_LINKS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
+function drawInset(f) {
+  const c = inset, w = 320, h = 240;
+  c.clearRect(0, 0, w, h);
+  if (!f.pose) return;
+  // crop around the upper body: centred below the shoulders, 3.4 shoulder widths across (in image heights)
+  const sw = Math.abs(f.pose[11][0] - f.pose[12][0]) * A, cx = (f.pose[11][0] + f.pose[12][0]) / 2 * A;
+  const cy = (f.pose[11][1] + f.pose[12][1]) / 2 - 0.2 * sw, span = 3.4 * sw;
+  const X = (p) => ((p[0] * A - cx) / span + 0.5) * w, Y = (p) => ((p[1] - cy) / (span * h / w) + 0.5) * h;
+  const line = (a, b, col, wd) => { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(X(a), Y(a)); c.lineTo(X(b), Y(b)); c.stroke(); };
+  POSE_LINKS.forEach(([a, b]) => line(f.pose[a], f.pose[b], "#cbd5e0", 3));
+  c.fillStyle = "#cbd5e0"; c.beginPath(); c.arc(X(f.pose[0]), Y(f.pose[0]), 18, 0, 7); c.fill();
+  for (const [k, col] of [["right_hand", "#4fd1c5"], ["left_hand", "#f6ad55"]])
+    if (f[k]) HAND_LINKS.forEach(([a, b]) => line(f[k][a], f[k][b], col, 2));
+}
+// Debug: angle (degrees) between each solved bone and its landmark target, before temporal smoothing.
+window.debugAngles = (i) => {
+  prev.clear(); solve(i); model.updateMatrixWorld(true);
+  const pose = smooth(i, (r) => r.pose), out = {};
+  const ang = (b, c, d) => Math.round(wp(c).sub(wp(b)).normalize().angleTo(d.clone().normalize()) * 57.3);
+  for (const S of ["Left", "Right"]) {
+    const [sh, el, wr] = POSE[S];
+    out[S + "Arm"] = ang(bone[`${S}Arm`], bone[`${S}ForeArm`], pose[el].clone().sub(pose[sh]));
+    out[S + "Fore"] = ang(bone[`${S}ForeArm`], bone[`${S}Hand`], pose[wr].clone().sub(pose[el]));
+    const h = smooth(i, (r) => r.hands[S], 1);
+    if (!h) continue;
+    out[S + "Palm"] = ang(bone[`${S}Hand`], bone[`${S}HandMiddle1`], h[9].clone().sub(h[0]));
+    out[S + "Across"] = Math.round(wp(bone[`${S}HandPinky1`]).sub(wp(bone[`${S}HandIndex1`])).normalize().angleTo(h[17].clone().sub(h[5]).normalize()) * 57.3);
+    out[S + "Index2"] = ang(bone[`${S}HandIndex2`], bone[`${S}HandIndex3`], h[7].clone().sub(h[6]));
+  }
+  return out;
+};
+window.frameCount = N;
+window.fps = clip.fps;
+window.show = show;
+window.ready = true;
+if (!params.has("capture")) {  // live preview in a browser
+  let i = 0;
+  setInterval(() => { show(i); i = (i + 1) % N; }, 1000 / clip.fps);
+}
+</script>
+</body>
+</html>

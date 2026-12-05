@@ -1,0 +1,5 @@
+# Derived from Signsuisse recordings (SGB-FSS): internal use until they consent. Rebuild with make_clip.py.
+# outputs/a038_dsgs_avatar.mp4 is committed for the team (private repo); do not publish it.
+clip.json
+outputs/frames/
+__pycache__/
