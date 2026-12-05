@@ -78,6 +78,35 @@ def _safe(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9._:\-]", "-", value)[:100]
 
 
+def count_failure(state: RunState, echo: Callable[[str], None]) -> None:
+    """One more turn ended without a result; stop starting new ones at `max_failures` (a service is down)."""
+    state.chain_failures += 1
+    if state.max_failures and state.chain_failures >= state.max_failures and not state.stopped:
+        state.stopped = True
+        echo(f"stopping: {state.chain_failures} turns failed in the chain (--max-failures)")
+
+
+async def run_one_turn(pipeline: Pipeline, case_id: str, turn_no: int, request: TurnRequest, state: RunState,
+                       echo: Callable[[str], None], started: float | None = None) -> TurnOutcome:
+    """One turn through run_turn(), timed (from `started` when an earlier step, e.g. Speech-in, belongs to it),
+    with its trace looked up."""
+    started = time.perf_counter() if started is None else started
+    turn = TurnOutcome(case_id, turn_no, request.trace_id or "", 0)
+    try:
+        turn.result = (await pipeline.run_turn(request)).model_dump(mode="json")
+    except StepError as exc:
+        turn.error = {"step": exc.step, "kind": exc.kind}
+        count_failure(state, echo)
+    turn.ms = int((time.perf_counter() - started) * 1000)
+    record = await pipeline.store.get(turn.trace_id)
+    turn.traced = record is not None
+    turn.apertus_calls = record.apertus_calls if record else 0
+    if record is not None:
+        turn.answer_spans = [{"name": s.name, "ok": s.ok, "detail": s.detail} for s in record.spans
+                             if s.name == "answer" or s.name.startswith("answer.")]
+    return turn
+
+
 async def run_cases(pipeline: Pipeline, cases: list[dict[str, Any]], run_id: str, concurrency: int = 4,
                     max_failures: int = 5, echo: Callable[[str], None] = print) -> tuple[list[CaseOutcome], RunState]:
     """Every case in its own session; at most `concurrency` cases at once; turns of a case in order.
@@ -96,24 +125,7 @@ async def run_cases(pipeline: Pipeline, cases: list[dict[str, Any]], run_id: str
                     break
                 trace_id = _safe(f"{run_id}-{case['id']}-t{index + 1}")
                 request = turn_request(case, index, session_id, trace_id)
-                started = time.perf_counter()
-                turn = TurnOutcome(case["id"], index + 1, trace_id, 0)
-                try:
-                    turn.result = (await pipeline.run_turn(request)).model_dump(mode="json")
-                except StepError as exc:
-                    turn.error = {"step": exc.step, "kind": exc.kind}
-                    state.chain_failures += 1
-                    if max_failures and state.chain_failures >= max_failures and not state.stopped:
-                        state.stopped = True
-                        echo(f"stopping: {state.chain_failures} turns failed in the chain (--max-failures)")
-                turn.ms = int((time.perf_counter() - started) * 1000)
-                record = await pipeline.store.get(trace_id)
-                turn.traced = record is not None
-                turn.apertus_calls = record.apertus_calls if record else 0
-                if record is not None:
-                    turn.answer_spans = [{"name": s.name, "ok": s.ok, "detail": s.detail} for s in record.spans
-                                         if s.name == "answer" or s.name.startswith("answer.")]
-                outcome.turns.append(turn)
+                outcome.turns.append(await run_one_turn(pipeline, case["id"], index + 1, request, state, echo))
             with contextlib.suppress(StepError):  # housekeeping, not part of the score: sessions also expire
                 await pipeline.forget(session_id)
         done += 1

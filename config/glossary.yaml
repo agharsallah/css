@@ -9,6 +9,8 @@
 #                  are added automatically, so a new dialect region is protected without editing this file)
 #   amount_labels  Speech-in read-back (detection-transcription/src/confirm.py): words that say what an
 #                  amount is, matched as prefix or suffix ("Arztrechnung", "Jahresfranchise")
+#   negations      Speech-in read-back (confirm.py) and the orchestrator's Speech-in eval: words that flip a
+#                  sentence; a transcript that lost one changes the answer
 #   stt_prompt     Speech-in: whisper's initial prompt per language. Exact strings, case kept: the WER in
 #                  detection-transcription/technical_report.md was measured with these.
 version: "2026-12-04"
@@ -35,6 +37,12 @@ amount_labels:
   fr: [franchise, quote-part, prime, facture, montant, frais, contribution]
   it: [franchigia, aliquota, premio, fattura, importo, costi]
   en: [deductible, franchise, premium, bill, invoice, amount, cost]
+
+negations:
+  de: [nicht, kein, keine, keinen, keinem, keiner, keines, nie, niemals, nichts]
+  fr: [pas, jamais, rien, aucun, aucune, non]
+  it: [non, mai, niente, nessun, nessuno, nessuna]
+  en: [not, no, never, nothing, "n't"]
 
 stt_prompt:
   de: "Franchise, Selbstbehalt, Prämie, Krankenkasse, CSS, Leistungsabrechnung, Franken, Hausarzt"

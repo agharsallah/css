@@ -26,7 +26,9 @@ def cmd_eval(args: argparse.Namespace) -> None:
                           limit=args.limit, ids=args.ids, max_failures=args.max_failures,
                           concurrency=args.concurrency, name=args.name, judge=not args.no_judge,
                           judge_sample=args.judge_sample,
-                          compare_to=Path(args.compare_to).resolve() if args.compare_to else None)
+                          compare_to=Path(args.compare_to).resolve() if args.compare_to else None,
+                          audio=args.audio, speech_out=args.speech_out,
+                          **({"audio_dir": Path(args.audio_dir).resolve()} if args.audio_dir else {}))
     if args.knowledge_url:
         options.knowledge_url = args.knowledge_url
     out = asyncio.run(run_eval(options))
@@ -80,6 +82,14 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--no-judge", action="store_true", help="skip the Answer: meaningful layer (no judge calls)")
     p.add_argument("--judge-sample", type=int, help="judge at most N generated answers per split")
     p.add_argument("--compare-to", help="run folder to compare every layer metric with (default: the last run)")
+    p.add_argument("--audio", action="store_true",
+                   help="layer Speech-in: the evals50 clips through /v1/transcribe's code, then the chain "
+                        "(the selection options pick cases; both voices of each)")
+    p.add_argument("--audio-dir", help="clips <variety>_<case id>_<m|f>.wav (default: "
+                                       "research/synthetic-dialects/audio/evals50)")
+    p.add_argument("--speech-out", type=int, metavar="K",
+                   help="layer Speech-out: round trip (tts-api -> Speech-in) on K answers per split "
+                        "(default: 10 with --audio, else 0)")
     p.set_defaults(func=cmd_eval)
 
     p = sub.add_parser("judge-calibrate", help="score the dev cases' reference answers with the judge; saves the "

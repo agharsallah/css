@@ -10,6 +10,7 @@ contract is [openapi.json](openapi.json).
 |---|---|---|
 | `POST /v1/speech/stream` | yes | Stream audio as it is synthesized (chunked transfer). Use for live playback. |
 | `POST /v1/speech` | yes | Synthesize everything, then return one file (`Content-Disposition: attachment`). |
+| `POST /v1/speech/timed` | yes | Synthesize everything, return JSON: 16-bit PCM (base64) plus word timings for lip sync. See [Timed speech](#timed-speech-word-timings). |
 | `GET /v1/locales` | yes | Locales with kind, providers, `safe_fallback` and the number of voices usable now. |
 | `GET /v1/voices` | yes | Voices. Query filters: `locale`, `gender`, `professionalism`, `available_only` (default `false`). |
 | `GET /v1/styles` | yes | Tone and professionalism names with descriptions. |
@@ -153,6 +154,29 @@ disconnects, synthesis stops (Piper stops at the next sentence) and the request 
 
 Piper yields audio sentence by sentence, so streaming starts after the first sentence. ElevenLabs streams
 as it synthesizes.
+
+## Timed speech (word timings)
+
+`POST /v1/speech/timed` takes the same `SpeechRequest` (`format` is ignored) and answers once the whole text
+is synthesized, as JSON (`TimedSpeechOut`), for an avatar that moves its mouth with the words:
+
+```json
+{"audio_b64": "<base64 of little-endian 16-bit mono PCM>", "encoding": "pcm_s16le", "sample_rate": 22050,
+ "duration_ms": 2380,
+ "words": ["Si", "zahle", "370", "Franke."], "wtimes": [0, 300, 900, 1300], "wdurations": [200, 500, 300, 700],
+ "wchars": [[0, 100], [300, 400, 500, 600, 700], [900, 1000, 1100], [1300, 1400, 1500, 1600, 1700, 1800, 1900]]}
+```
+
+- `words`, `wtimes` (start, ms), `wdurations` (ms) and `wchars` (each letter's start, ms) come from ElevenLabs'
+  `with-timestamps` call: its character timings (the normalized ones, i.e. the text as spoken) are grouped
+  into words at whitespace (`services/alignment.py`). Punctuation stays with its word.
+- **Piper has no timings:** `words`, `wtimes`, `wdurations` and `wchars` are `null`. Spread the words evenly over
+  `duration_ms` instead.
+- Voice choice, failover (a failover to Piper gives `words: null`), the per-voice loudness correction, the
+  `X-TTS-*` headers and the audit record (`mode: "timed"`) are the same as for the other speech endpoints.
+  Errors are the same problem+json responses.
+- The body is about 1.4 times the size of a WAV file of the same audio; use the stream endpoint when no word
+  timings are needed.
 
 ## Errors
 

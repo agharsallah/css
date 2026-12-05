@@ -18,12 +18,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from . import audio, speech_out
 from .cases import SPLITS
 from .runner import CaseOutcome
 from .scoring import GAP_LAYERS, MAX_GAP, ScoredTurn, failures
 
 
-def _jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
 
@@ -69,12 +70,12 @@ def save_run(run_dir: Path, meta: dict[str, Any], scores: dict[str, Any], outcom
     all_failures = failures(scored)
     for split in SPLITS:
         folder = _split_dir(run_dir, split)
-        _jsonl(folder / "predictions.jsonl", predictions(outcomes, split))
-        _jsonl(folder / "cases.jsonl", case_table(scored, split))
+        write_jsonl(folder / "predictions.jsonl", predictions(outcomes, split))
+        write_jsonl(folder / "cases.jsonl", case_table(scored, split))
         rows = [f for f in all_failures if f["split"] == split]
         if split == "holdout":  # where to look in a later audit, not what failed: holdout is not fixed case by case
             rows = [{k: f[k] for k in ("id", "turn", "type", "trace_id")} for f in rows]
-        _jsonl(folder / "failures.jsonl", rows)
+        write_jsonl(folder / "failures.jsonl", rows)
     report = render(meta, scores, [f for f in all_failures if f["split"] == "dev"], comparison, layer_changes)
     (run_dir / "report.md").write_text(report, encoding="utf-8")
     return report
@@ -207,6 +208,7 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
     lines.append(f"| chain errors | {dev['chain']['errors'] or 0} | {hold['chain']['errors'] or 0} | |")
     lines.append(f"| Apertus calls | {dev['chain']['apertus_calls']} | {hold['chain']['apertus_calls']} | |")
     lines.append("")
+    lines += audio.render(scores) + speech_out.render(scores)
 
     lines += ["## Gates", "", "| Layer | Metric | Gate | dev | holdout |", "|---|---|---|---|---|"]
     for gd, gh in zip(scores["gates"]["dev"], scores["gates"]["holdout"], strict=True):

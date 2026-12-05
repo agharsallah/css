@@ -139,6 +139,14 @@ curl -s http://localhost:8000/v1/speech -D - -o privacy.mp3 \
 # X-TTS-Fallbacks: safe_mode:gsw-BS->de-CH
 ```
 
+Get PCM plus word timings for an avatar's lip sync (`words: null` when Piper spoke):
+
+```bash
+curl -s http://localhost:8000/v1/speech/timed \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Si zahle 370 Franke.", "locale": "gsw-BS"}' | jq '{sample_rate, duration_ms, words, wtimes}'
+```
+
 More examples (JavaScript, Python, error handling): [docs/API.md](docs/API.md).
 
 ## Response headers
@@ -167,20 +175,21 @@ tts-api/
 ├── src/tts_api/
 │   ├── main.py                     app factory: wires settings, catalog, providers, middleware and routes
 │   ├── api/
-│   │   ├── routes_speech.py        POST /v1/speech/stream and POST /v1/speech; writes the audit record
+│   │   ├── routes_speech.py        POST /v1/speech/stream, /v1/speech, /v1/speech/timed; writes the audit record
 │   │   ├── routes_catalog.py       GET /v1/locales, /v1/voices, /v1/styles
 │   │   ├── routes_health.py        GET /healthz (no auth)
 │   │   ├── deps.py                 service container access, API key check and rate limit
 │   │   ├── middleware.py           X-Request-ID handling
 │   │   └── problems.py             RFC 9457 problem+json error responses
 │   ├── services/
-│   │   ├── synthesis.py            request -> plan -> PCM stream, with provider failover
+│   │   ├── synthesis.py            request -> plan -> PCM stream (or PCM + timings), with provider failover
+│   │   ├── alignment.py            character timings -> word timings (words, wtimes, wdurations, wchars)
 │   │   ├── voice_resolver.py       picks the voice and records every fallback
 │   │   ├── style.py                tone + professionalism + speed -> provider parameters
 │   │   └── text.py                 text normalization, length limit, dialect and negation warnings
 │   ├── providers/
 │   │   ├── base.py                 TTSProvider protocol and SynthesisJob
-│   │   ├── elevenlabs.py           ElevenLabs streaming client (raw PCM)
+│   │   ├── elevenlabs.py           ElevenLabs client: streaming (raw PCM) and with-timestamps (PCM + timings)
 │   │   ├── piper.py                Piper SwissDial voices, local, pinned revision, 2 worker threads
 │   │   └── registry.py             the one place that lists provider classes
 │   ├── audio/encoders.py           PCM -> MP3 (LAME, 64 kbps) or WAV, streaming and file modes

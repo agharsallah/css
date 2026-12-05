@@ -3,6 +3,7 @@
     ORCHESTRATOR_PORT=8060
     ORCHESTRATOR_PRIVACY__URL=http://127.0.0.1:8010     ORCHESTRATOR_PRIVACY__TIMEOUT=30
     ORCHESTRATOR_GUARDRAILS__URL=...                     ORCHESTRATOR_ANSWER__TIMEOUT=120
+    ORCHESTRATOR_SPEECH_IN__URL=http://127.0.0.1:8001    ORCHESTRATOR_TTS__URL=...   ORCHESTRATOR_SIGN__URL=...
 
 Only module settings live here (ports, URLs, timeouts, sizes). Locale codes come from css_config.
 """
@@ -44,6 +45,13 @@ class Settings(BaseSettings):
     guardrails: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8020", timeout=30)
     # compose (70B + tools) + dialect + one repair can take a minute on a busy gateway
     answer: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8040", timeout=120)
+    # Voice (step 4). Speech-in: up to 60 s of audio through whisper or Scribe. tts: the time between two audio
+    # chunks (the stream is relayed, not buffered). sign: sign-in and compose (compose may call Apertus).
+    speech_in: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8001", timeout=60, retries=1)
+    tts: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8000", timeout=30)
+    sign: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8050", timeout=30)
+    max_upload_bytes: int = Field(25 * 1024 * 1024, ge=1, description="largest recording /v1/transcribe accepts "
+                                                                       "(Speech-in's own limit)")
     health_timeout: float = Field(2.0, gt=0, description="seconds per service for GET /health")
 
     default_locale: str = Field("de-CH", description="when a turn has no locale or one css_config cannot resolve")
@@ -69,5 +77,6 @@ class Settings(BaseSettings):
         return value if value.is_absolute() else ROOT / value
 
     def services(self) -> dict[str, ServiceSettings]:
-        """Every downstream service by name. Later steps add speech_in, tts and sign here."""
-        return {"privacy": self.privacy, "guardrails": self.guardrails, "answer": self.answer}
+        """Every downstream service by name."""
+        return {"privacy": self.privacy, "guardrails": self.guardrails, "answer": self.answer,
+                "speech_in": self.speech_in, "tts": self.tts, "sign": self.sign}

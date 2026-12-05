@@ -140,3 +140,21 @@ class HealthOut(BaseModel):
     version: str
     catalog_version: str
     providers: dict[str, bool]
+
+
+class TimedSpeechOut(BaseModel):
+    """Audio with word timings, for an avatar's lip sync. One JSON body: the audio is base64, not streamed."""
+
+    audio_b64: str = Field(description="Base64 of little-endian 16-bit mono PCM (no container, no header).")
+    encoding: str = Field("pcm_s16le", description="Always `pcm_s16le`.")
+    sample_rate: int = Field(description="Hz of the PCM, e.g. 22050.")
+    duration_ms: int = Field(description="Length of the audio.")
+    words: list[str] | None = Field(
+        description="The spoken words in order (punctuation stays with its word). `null` when the provider has "
+        "no timings (Piper): spread the words evenly over `duration_ms` instead."
+    )
+    wtimes: list[int] | None = Field(description="Start of each word, ms from the start of the audio.")
+    wdurations: list[int] | None = Field(description="Length of each word, ms.")
+    wchars: list[list[int]] | None = Field(
+        None, description="Start (ms) of each letter of each word, to time mouth shapes inside a word."
+    )

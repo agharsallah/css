@@ -234,23 +234,29 @@ def _judge_metrics(split_scores: dict[str, Any]) -> list[dict[str, Any]]:
             if isinstance(m, dict) and isinstance(m.get("low"), list)]
 
 
-def gate_results(split_scores: dict[str, Any], judge_calibrated: bool = True) -> list[dict[str, Any]]:
+def gate_status(metric: dict[str, Any], test: Callable[[dict[str, Any]], bool]) -> str:
+    """pass | FAIL, or "no data", or reported only when fewer than MIN_CASES_FOR_GATE cases are behind the score."""
+    cases = metric["cases"]  # the cases behind this very score, not the whole run
+    if not metric["total"]:
+        return "no data"
+    if cases < MIN_CASES_FOR_GATE:
+        return ("pass" if test(metric) else "fail") + f" (reported: {cases} cases < {MIN_CASES_FOR_GATE})"
+    return "pass" if test(metric) else "FAIL"
+
+
+def gate_results(split_scores: dict[str, Any], judge_calibrated: bool = True,
+                 gates: tuple[Gate, ...] = GATES) -> list[dict[str, Any]]:
     out = []
-    for gate in GATES:
+    for gate in gates:
         metric = split_scores.get(gate.layer, {}).get(gate.metric)
         if not metric or not metric["total"]:
-            out.append({"layer": gate.layer, "metric": gate.metric, "rule": gate.rule, "status": "no data"})
-            continue
-        cases = metric["cases"]  # the cases behind this very score, not the whole run
-        verdict = "pass" if gate.test(metric) else "fail"
-        if (gate.layer, gate.metric) in JUDGE_GATES and not judge_calibrated:
-            status = f"{verdict} (reported: judge prompt not calibrated)"
+            status = "no data"
+        elif (gate.layer, gate.metric) in JUDGE_GATES and not judge_calibrated:
+            status = ("pass" if gate.test(metric) else "fail") + " (reported: judge prompt not calibrated)"
         elif gate.layer == "retrieval" and metric.get("reference") is None:
             status = "not compared (reported: no knowledge-api eval run found)"
-        elif cases < MIN_CASES_FOR_GATE:
-            status = f"{verdict} (reported: {cases} cases < {MIN_CASES_FOR_GATE})"
         else:
-            status = "pass" if verdict == "pass" else "FAIL"
+            status = gate_status(metric, gate.test)
         out.append({"layer": gate.layer, "metric": gate.metric, "rule": gate.rule, "status": status})
     return out
 

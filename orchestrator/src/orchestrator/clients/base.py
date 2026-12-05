@@ -10,6 +10,7 @@ Rules (the same for every service):
 from __future__ import annotations
 
 import time
+from collections.abc import AsyncIterable, Callable, Mapping
 from typing import Any, Literal, TypeVar
 
 import httpx
@@ -19,6 +20,7 @@ from ..settings import ServiceSettings
 
 ErrorKind = Literal["unreachable", "timeout", "http_4xx", "http_5xx", "bad_response", "cancelled", "internal"]
 M = TypeVar("M", bound=BaseModel)
+Content = bytes | Callable[[], bytes | AsyncIterable[bytes]]
 
 
 class StepError(Exception):
@@ -51,19 +53,29 @@ class ServiceClient:
     """Base of the per-service clients. `step` names the service in errors and traces."""
 
     step: str = "service"
+    health_path: str = "/health"
 
     def __init__(self, http: httpx.AsyncClient, retries: int = 1):
         self.http = http
         self.retries = retries
 
-    async def request(self, method: str, path: str, *, json: Any = None,
-                      timeout: float | None = None) -> httpx.Response:
-        """Send one request; a 2xx response or a StepError. Single place for retry and error mapping, so later
-        steps can add a circuit breaker or a deadline here without touching the clients."""
+    async def request(self, method: str, path: str, *, json: Any = None, content: Content | None = None,
+                      params: Mapping[str, str] | None = None, headers: Mapping[str, str] | None = None,
+                      timeout: float | None = None, stream: bool = False, allow_4xx: bool = False) -> httpx.Response:
+        """Send one request; a 2xx response (or a 4xx with `allow_4xx`, for a proxy) or a StepError. Single place
+        for retry and error mapping, so later steps can add a circuit breaker or a deadline here without touching
+        the clients.
+
+        `content`: raw bytes, or a callable that returns the body for each attempt (a file read again, an upload
+        stream), so a retry never sends a half-read stream. `stream=True`: the body is not read; the caller reads it
+        and must close the response (`aclose`). An error response is closed here."""
         extra: dict[str, Any] = {} if timeout is None else {"timeout": timeout}
         for attempt in range(self.retries + 1):
+            body = content() if callable(content) else content
             try:
-                response = await self.http.request(method, path, json=json, **extra)
+                req = self.http.build_request(method, path, json=json, content=body, params=params,
+                                              headers=headers, **extra)
+                response = await self.http.send(req, stream=stream)
             except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
                 if attempt < self.retries:
                     continue
@@ -72,10 +84,13 @@ class ServiceClient:
                 raise StepError(self.step, "timeout", detail=type(exc).__name__) from exc
             except httpx.TransportError as exc:  # connection dropped mid-request: not retried (may have run)
                 raise StepError(self.step, "unreachable", detail=type(exc).__name__) from exc
-            if response.status_code >= 500:
-                raise StepError(self.step, "http_5xx", status=response.status_code)
-            if response.status_code >= 400:
-                raise StepError(self.step, "http_4xx", status=response.status_code)
+            except httpx.StreamError as exc:  # a one-shot body was already read by an earlier attempt
+                raise StepError(self.step, "unreachable", detail=type(exc).__name__) from exc
+            status = response.status_code
+            if status >= 500 or (status >= 400 and not allow_4xx):
+                if stream:
+                    await response.aclose()
+                raise StepError(self.step, "http_5xx" if status >= 500 else "http_4xx", status=status)
             return response
         raise AssertionError("unreachable")  # pragma: no cover
 
@@ -91,10 +106,10 @@ class ServiceClient:
                             detail=f"{exc.error_count()} validation errors") from exc
 
     async def health(self, timeout: float) -> ServiceHealth:
-        """GET /health within `timeout`. Never raises: a dead service is `down`."""
+        """GET `health_path` within `timeout`. Never raises: a dead service is `down`."""
         started = time.perf_counter()
         try:
-            response = await self.http.get("/health", timeout=timeout)
+            response = await self.http.get(self.health_path, timeout=timeout)
             body = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
         except (httpx.HTTPError, ValueError) as exc:
             return ServiceHealth(status="down", ms=_ms(started), detail={"error": type(exc).__name__})

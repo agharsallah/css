@@ -14,6 +14,7 @@ dependencies = [
     "apertus-client",  # the eval judge (../apertus-client); the turn itself never calls Apertus from here
     # fastapi 0.165's built-in telemetry calls the pre-1.46 logs API (TypeError on every request with 1.46)
     "opentelemetry-api<1.46",
+    "python-multipart>=0.0.20",
 ]
 
 [project.scripts]

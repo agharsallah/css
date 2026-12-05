@@ -7,8 +7,14 @@
     record = trace.finish(result={...})
     store.save(record)                          # memory cache now, file write in a worker thread
 
+Phases: a spoken turn is three HTTP calls with one trace_id: /v1/transcribe (phase `speech_in`), /v1/turn (`turn`),
+/v1/speech (`tts`). Each call writes its own record (the log stays append-only); `store.get(trace_id)` merges them
+into one record: spans on one time line, `phase` "speech_in+turn+tts", the turn's input and result at the top and
+the other phases' under their name.
+
 Files: <traces_dir>/<UTC date>.jsonl. What goes in: names, timings, verdicts, labels, counts, and the masked user
-text only when privacy-filter fully ran (llm_checked). Never audio, never the raw text (decided in E2E_PLAN.md).
+text only when privacy-filter fully ran (llm_checked). Never audio, never the raw text, never the transcript
+(decided in E2E_PLAN.md).
 """
 
 from __future__ import annotations
@@ -51,35 +57,50 @@ class TraceRecord(BaseModel):
     spans: list[Span] = Field(default_factory=list)
     result: dict[str, Any] = Field(default_factory=dict)
     apertus_calls: int = Field(0, description="model calls seen in the spans (privacy, guardrails, answer steps)")
+    phase: str = Field("turn", description="speech_in | turn | tts; merged records: the phases joined with +")
 
 
 class Trace:
-    """Builds the record of one turn while it runs. Not shared between turns."""
+    """Builds the record of one phase (usually one turn) while it runs. Not shared between turns."""
 
-    def __init__(self, trace_id: str, session_id: str | None = None, **input_info: Any):
-        self.trace_id, self.session_id = trace_id, session_id
+    def __init__(self, trace_id: str, session_id: str | None = None, phase: str = "turn", **input_info: Any):
+        self.trace_id, self.session_id, self.phase = trace_id, session_id, phase
         self.started_at = datetime.now(UTC)
         self._t0 = time.perf_counter()
         self.input: dict[str, Any] = dict(input_info)
         self.spans: list[Span] = []
         self.apertus_calls = 0
+        self._open: dict[int, float] = {}  # id(span) -> perf_counter at its start
 
     def _offset(self) -> int:
         return int((time.perf_counter() - self._t0) * 1000)
 
     @contextmanager
     def span(self, name: str, **detail: Any) -> Iterator[Span]:
-        span = Span(name=name, start_ms=self._offset(), detail=dict(detail))
-        started = time.perf_counter()
+        span = self.begin(name, **detail)
         try:
             yield span
         except BaseException as exc:  # recorded, then re-raised: CancelledError included
+            self.end(span, exc)
+            raise
+        self.end(span)
+
+    def begin(self, name: str, **detail: Any) -> Span:
+        """Open a span that cannot live in one `with` block (a stream relayed after the handler returned)."""
+        span = Span(name=name, start_ms=self._offset(), detail=dict(detail))
+        self._open[id(span)] = time.perf_counter()
+        return span
+
+    def end(self, span: Span, exc: BaseException | None = None) -> None:
+        """Close a span from `begin`: its duration, and the error kind when `exc` is given. Once only."""
+        started = self._open.pop(id(span), None)
+        if started is None:
+            return
+        if exc is not None:
             span.ok = False
             span.error = _error_kind(exc)
-            raise
-        finally:
-            span.ms = int((time.perf_counter() - started) * 1000)
-            self.spans.append(span)
+        span.ms = int((time.perf_counter() - started) * 1000)
+        self.spans.append(span)
 
     def add_children(self, parent: str, steps: Iterable[TraceStep]) -> None:
         """answer-engine's trace.steps as child spans of `parent`, offsets from the parent's start. A step with its own
@@ -110,15 +131,46 @@ class Trace:
         return TraceRecord(trace_id=self.trace_id, session_id=self.session_id,
                            started_at=self.started_at.isoformat(timespec="milliseconds"), total_ms=self._offset(),
                            ok=ok, input=self.input, spans=list(self.spans), result=result or {},
-                           apertus_calls=self.apertus_calls)
+                           apertus_calls=self.apertus_calls, phase=self.phase)
 
 
 def _error_kind(exc: BaseException) -> str:
     if isinstance(exc, StepError):
         return exc.kind
-    if isinstance(exc, asyncio.CancelledError):
+    if isinstance(exc, (asyncio.CancelledError, GeneratorExit)):  # GeneratorExit: a relayed stream was abandoned
         return "cancelled"
     return type(exc).__name__
+
+
+def merge(records: list[TraceRecord]) -> TraceRecord:
+    """The phases of one trace_id as one record. Top-level spans move onto the first phase's time line (children
+    stay relative to their parent). The turn's input and result stay at the top level, as for a typed turn; the
+    other phases' are kept under their phase name. `ok` is the turn's when there is one (a failed speech phase
+    after a good answer is an error in its own span, not a failed turn), else every phase's."""
+    if len(records) == 1:
+        return records[0]
+    records = sorted(records, key=lambda r: r.started_at)
+    base = datetime.fromisoformat(records[0].started_at)
+    spans: list[Span] = []
+    inputs: dict[str, Any] = {}
+    results: dict[str, Any] = {}
+    total = 0
+    for r in records:
+        shift = int((datetime.fromisoformat(r.started_at) - base).total_seconds() * 1000)
+        spans += [s if s.parent else s.model_copy(update={"start_ms": s.start_ms + shift}) for s in r.spans]
+        total = max(total, shift + r.total_ms)
+        if r.phase == "turn":
+            inputs.update(r.input)
+            results.update(r.result)
+        else:
+            inputs[r.phase] = r.input
+            results[r.phase] = r.result
+    turns = [r for r in records if r.phase == "turn"]
+    return TraceRecord(trace_id=records[0].trace_id,
+                       session_id=next((r.session_id for r in records if r.session_id), None),
+                       started_at=records[0].started_at, total_ms=total, ok=all(r.ok for r in turns or records),
+                       input=inputs, spans=spans, result=results, apertus_calls=sum(r.apertus_calls for r in records),
+                       phase="+".join(r.phase for r in records))
 
 
 def _child_detail(step: TraceStep) -> dict[str, Any]:
@@ -135,13 +187,14 @@ class TraceStore:
     def __init__(self, directory: Path, cache_size: int = 1000):
         self.directory = directory
         self.cache_size = cache_size
-        self._cache: OrderedDict[str, TraceRecord] = OrderedDict()
+        self._cache: OrderedDict[str, list[TraceRecord]] = OrderedDict()  # trace_id -> its phases, in order
         self._lock = threading.Lock()  # one writer at a time: lines never interleave
         self._pending: set[asyncio.Future[None]] = set()
 
     def save(self, record: TraceRecord) -> None:
+        """Keep one phase of a trace (a later phase with the same trace_id is added to it, never replaces it)."""
         if self.cache_size:
-            self._cache[record.trace_id] = record
+            self._cache.setdefault(record.trace_id, []).append(record)
             self._cache.move_to_end(record.trace_id)
             while len(self._cache) > self.cache_size:
                 self._cache.popitem(last=False)
@@ -155,15 +208,20 @@ class TraceStore:
         task.add_done_callback(self._pending.discard)
 
     async def flush(self) -> None:
-        """Wait for every pending file write (shutdown, tests, end of an eval run)."""
+        """Wait for every pending file write (shutdown, tests, end of an eval run). A batch leaves the pending set
+        before it is awaited, so a finished write is never waited on again, whenever its done-callback runs."""
         while self._pending:
-            await asyncio.gather(*list(self._pending), return_exceptions=True)
+            batch = list(self._pending)
+            self._pending.difference_update(batch)
+            await asyncio.gather(*batch, return_exceptions=True)
 
     async def get(self, trace_id: str) -> TraceRecord | None:
-        if (record := self._cache.get(trace_id)) is not None:
-            return record
+        """Every phase of the trace, merged (see `merge`); None if unknown."""
+        if records := self._cache.get(trace_id):
+            return merge(records)
         await self.flush()
-        return await asyncio.to_thread(self._find, trace_id)
+        records = await asyncio.to_thread(self._find, trace_id)
+        return merge(records) if records else None
 
     def _file_for(self, record: TraceRecord) -> Path:
         return self.directory / f"{record.started_at[:10]}.jsonl"
@@ -175,15 +233,25 @@ class TraceStore:
             with self._file_for(record).open("a", encoding="utf-8") as fh:
                 fh.write(line)
 
-    def _find(self, trace_id: str) -> TraceRecord | None:
+    def _find(self, trace_id: str) -> list[TraceRecord]:
+        """Every line of `trace_id`, newest day first. The phases of one trace are minutes apart: after the first
+        file with a match, only the day before is read too (a trace across midnight)."""
         if not self.directory.is_dir():
-            return None
+            return []
         needle = f'"trace_id":{json.dumps(trace_id)}'
+        found: list[TraceRecord] = []
+        files_after_match = None
         for path in sorted(self.directory.glob("*.jsonl"), reverse=True):  # newest day first
+            if files_after_match is not None:
+                files_after_match += 1
+                if files_after_match > 1:
+                    break
             with path.open(encoding="utf-8") as fh:
                 for line in fh:
                     if needle in line:
                         record = TraceRecord.model_validate_json(line)
                         if record.trace_id == trace_id:
-                            return record
-        return None
+                            found.append(record)
+            if found and files_after_match is None:
+                files_after_match = 0
+        return found
