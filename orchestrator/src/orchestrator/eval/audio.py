@@ -121,8 +121,9 @@ def select_clips(audio_dir: Path, cases: list[dict[str, Any]], split: str = "all
 
 
 async def run_clips(pipeline: Pipeline, voice: VoiceService, clips: list[Clip], checker: Checker, run_id: str,
-                    concurrency: int = 4, max_failures: int = 5, echo: Callable[[str], None] = print
-                    ) -> tuple[list[CaseOutcome], list[ClipOutcome], RunState]:
+                    concurrency: int = 4, max_failures: int = 5, echo: Callable[[str], None] = print,
+                    chain: bool = True) -> tuple[list[CaseOutcome], list[ClipOutcome], RunState]:
+    """`chain=False` (`eval --full`, where the text run already scores the chain): transcribe and check only."""
     state = RunState(max_failures=max_failures)
     gate = asyncio.Semaphore(concurrency)
     done = 0
@@ -136,7 +137,7 @@ async def run_clips(pipeline: Pipeline, voice: VoiceService, clips: list[Clip], 
         async with gate:
             if not state.stopped:
                 await _speak_and_turn(pipeline, voice, clip, case, heard, outcome, session_id, base, checker, state,
-                                      echo)
+                                      echo, chain)
             with contextlib.suppress(StepError):
                 await pipeline.forget(session_id)
         done += 1
@@ -152,7 +153,7 @@ async def run_clips(pipeline: Pipeline, voice: VoiceService, clips: list[Clip], 
 
 async def _speak_and_turn(pipeline: Pipeline, voice: VoiceService, clip: Clip, case: dict[str, Any],
                           heard: ClipOutcome, outcome: CaseOutcome, session_id: str, base: str, checker: Checker,
-                          state: RunState, echo: Callable[[str], None]) -> None:
+                          state: RunState, echo: Callable[[str], None], chain: bool = True) -> None:
     data = clip.path.read_bytes()
     started = time.perf_counter()
     try:
@@ -171,6 +172,8 @@ async def _speak_and_turn(pipeline: Pipeline, voice: VoiceService, clip: Clip, c
                    "dialect_source": result.dialect.source, "stt_confidence": result.stt.confidence}
     heard.transcript = result.text
     heard.check = checker.check(clip.reference, result.text, clip.language)
+    if not chain:
+        return
     request = TurnRequest(text=result.text, locale=result.locale, session_id=session_id, trace_id=heard.trace_id,
                           input_mode="voice", dialect=DialectHint(locale=result.dialect.locale,
                                                                   confidence=result.dialect.confidence))
@@ -237,7 +240,8 @@ def add_scores(scores: dict[str, Any], outcomes: list[ClipOutcome]) -> None:
         scores[split]["speech_in"] = score([o for o in outcomes if o.clip.split == split])
         metric = scores[split]["speech_in"][GATE_METRIC]
         scores["gates"][split].append({"layer": "speech_in", "metric": GATE_METRIC, "rule": "= 100 %",
-                                       "status": gate_status(metric, lambda m: m["passed"] == m["total"])})
+                                       "status": gate_status(metric, lambda m: m["passed"] == m["total"]),
+                                       "absolute": True})
 
 
 def failure_rows(outcomes: list[ClipOutcome], split: str) -> list[dict[str, Any]]:

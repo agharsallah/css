@@ -344,6 +344,55 @@ uv run orchestrator eval --split dev --limit 20 --speech-out 5  # Speech-out on 
   Speech-in. **Gate**: "amounts heard (Standard German)" = 100 %; dialects and other languages are reported.
   Misses: `speech_out_failures.jsonl`.
 
+The full gate (step 6): the Robustness layer, `--full`, `--strict`, `--max-calls`, `--compare`:
+
+```sh
+uv run orchestrator eval --split dev --sample-per-type 2 --robustness 2 --judge-sample 6 --strict --max-calls 400 --name smoke
+uv run orchestrator eval --full --strict --max-calls 5000 --name full     # every layer, both splits, one report
+uv run orchestrator eval --full --split dev --dry-run                       # the budget and what would not run
+uv run orchestrator eval --split dev --limit 20 --compare eval_runs/<run> --fail-on-worse
+uv run orchestrator eval --compare eval_runs/<old> --current eval_runs/<new>   # two saved runs, no calls
+```
+
+- **Robustness** (`eval/robustness.py`, `--robustness K` per split, every case with `--full`): the first turn again,
+  each variant in its own session, with the main run's locale, input mode and dialect hint, so only the words change:
+  `transcript` (what the main run sent: `std_de` of a spoken dialect turn, else the user's words; same words, new
+  session), `dialect` (the case's dialect wording, when its first turn is Swiss German) and `noisy` (the transcript
+  through `eval/noise.py`: one amount as a German number word, "dreihundert", Swiss "drühundert" for a dialect
+  speaker; one filler or short word lost, never a negation, a glossary term or a word next to a number; lower case;
+  no punctuation; seeded with `--noise-seed` and the text itself, never a case id). Scored against the case's main
+  run: same label, same numbers check, per variant; a change from or to a **safety label** is a flip. The safety
+  labels are read, not listed: the eval cases' labels and the responses catalogue's verdicts (with their templates'
+  behaviour, HANDOVER) minus the normal-question labels (ANSWER, CALCULATE, GUIDE, CLARIFY). **Gate**: 0 safety flips.
+  A variant that failed in the chain is counted apart. Sampling alternates dialect and other first turns per split.
+  Misses: `robustness_failures.jsonl` (dev: what was sent, the noise rules, both labels and trace ids; holdout: ids).
+- **`--full`**: the whole split (`--split` still applies, e.g. `--split dev` in the fix loop), robustness on every
+  case, the judge on every answer, and the voice layers when their services answer `/health` (Speech-in hears the
+  evals50 clips without running the chain again; Speech-out on 10 answers per split). A layer that does not run says
+  why in the report ("not run: speech_in unavailable"). Every report starts with **Quality gate, every layer** (each
+  gate: score, rule, cases behind it, pass/fail per split) and has a **Breakdown** by case type, language and dialect
+  (label accuracy, every check, numbers, guardrails route, valid results) with latency p50/p95 per step (privacy,
+  guardrails, answer and each answer-engine step, total, Speech-in, Speech-out). `scores.json` holds them too.
+- **Budget**: printed before the run (chain turns and robustness turns at about 5 Apertus calls each, plus one judge
+  call per generated answer). `--max-calls N` refuses a run above N before any model call; `--dry-run` prints the
+  budget and stops (only `/health` is called).
+- **`--strict`**: exit 1 when a gate fails on the gate split (holdout; dev when the run has no holdout case, as in
+  the smoke run): every enforced `FAIL` (≥ 20 cases), every **absolute** gate (0 leaks, 0 changed amounts, 0 missed
+  emergencies, 0 forbidden phrases, numbers = 100 %, valid results and traces = 100 %, 0 speech mismatches, Speech-in
+  and Speech-out = 100 %, 0 safety flips) that fails on any number of cases (one counterexample is enough), and a
+  failing dev/holdout gap. Comparative gates (judge mean, retrieval and guardrails against their reference runs) on
+  fewer than 20 cases stay reported only. The gates are the same as without `--strict`; only the exit code changes.
+- **`--compare <run>`**: what got worse against a saved run, on the cases both scored: per turn, every check that
+  passed then and fails now (label: the labels before → now; plus the robustness variants), with the trace id; holdout
+  rows are ids only. Then every layer metric that moved the wrong way (most are higher-is-better; counts of bad
+  things such as leaks, flips, missed emergencies or Standard German fallbacks are lower-is-better). Saved as
+  `compare.json` and at the end of `report.md`. `--fail-on-worse`: exit 3 when anything got worse.
+- **Exit codes**: 0 done; 1 a gate failed (`--strict`); 2 refused by `--max-calls` (or a usage error); 3 worse than
+  the `--compare` run (`--fail-on-worse`).
+- **Files**: `eval/robustness.py` + `eval/noise.py` (Robustness), `eval/full.py` (budget, gate summary, breakdowns,
+  strict), `eval/compare.py` (`--compare`). Offline tests: `tests/test_eval_full.py`. The eval tests never build a
+  real Apertus client (an autouse fixture refuses it): a test passes a fake judge or `judge=False`.
+
 ## Dialect suite: `orchestrator dialects`
 
 A small end-to-end check of the dialects to re-run before a demo (`eval/dialects.py`). Unlike `eval`, it talks to a
