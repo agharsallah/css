@@ -58,6 +58,10 @@ For each run:
 | 5 | 3 | 2 | fail, needs a person | holdout: 8 of 18 metrics below baseline, all from one turn (C-010 t2); answer label gap 0.178 > 0.10 (baseline gap already 0.11) | 2 (step total 5 of 6; holdout used) | settings bug fixed; dev 0 of 18 metrics worse; commit `98e7ea5` |
 | 6 | 5 | 1 | pass | none (3 fix rounds: SSE read stopped at `result`; `.stage` class clash with the sign panel; phone overflow at 390 px; plus the avatar demo's path guard after the pnpm switch) | 0 | browser scenarios driven with Playwright + headless Chrome; merged (`c66ce2a`) |
 | 7 | 3 | 3 | pass | none (3 fix rounds, round 3 reverted) | 2 (1 dev + 1 holdout, as decided) | holdout 0 of 18 metrics below baseline; label gap 0.076; commit `4da7da1` |
+| 8 | 6 (part A) | 1 | pass | none (fix: turns kept running after a client disconnect) | 0 | failure matrix, deadline, breakers, trace list; `847c101` |
+| 9 | 6 (part B) | 1 | pass | none (2 fix rounds) | 0 | `web/trace.html`, Playwright smoke (7 tests); `7d3b76f` |
+| 10 | 6 (part C) | 1 | pass | none | 2 (dev, small) | robustness, `--full`, `--strict`, `--compare`; eval tests made paid judge calls, fixed; `545ef0c` |
+| 11 | 4 (user request: dialects) | – | done, partly good | label consistency dialect vs Standard German 4/10 questions | – (own suite) | Speech-in on ElevenLabs only; `orchestrator dialects`; 3 fix rounds; `504e5d4` |
 
 ## Decisions (already made, do not reopen)
 
@@ -427,6 +431,21 @@ Bugs will show up in the existing modules once they run together. Handle them th
   built and tested offline but never run (0 eval runs). Needs a person: run Speech-in somewhere reachable, then
   `orchestrator eval --audio --split dev`, then `--split holdout` once. Note: Bash commands containing the word
   "eval" were refused inside the subagent's worktree; run the eval from the main checkout.
+- User request (2026-12-05), `504e5d4`: Speech-in can run without any local model: `STT_BACKEND=scribe-only` (ElevenLabs
+  Scribe transcribes and identifies the language; region from the dialect hint, else `gsw` with `use_for_voice:
+  false`; the person decided ElevenLabs is the STT endpoint and only a few synthetic clips are sent). New suite
+  `orchestrator dialects` (themed set of `research/synthetic-dialects`: 10 questions × 5 varieties + references; the
+  evals50 dev wordings; 12 clips + 3 speech-out round trips). Run `20261205-044016-dialects-fix2`: audio 12/12 clips
+  transcribed with the right language and locale, amounts kept or confirmation asked 10/10, trace complete 12/12,
+  Speech-in p50 0.9 s; speech-out amounts heard 2/3 (bern_02_f lost a "0" in TTS); citations, forbidden phrases and
+  spoken numbers 100 %; judge 4.73; evals50 dialect behaviour 22/30. Weak: the label differs between dialect and
+  Standard German wording on 6 of 10 themed questions (q05 dialect → CLARIFY, q06 CALCULATE without franchise →
+  CLARIFY); out-of-scope questions pass the guardrails (G-002, G-010, G-017). Fix rules: (1) guardrails restate a
+  Swiss German message in Standard German before judging it (dialect "heavy bleeding" had passed); (2) an amount said
+  in words ("tuusigzwöihundert", "deux mille six cents") counts as said for the slots; (3) the understand prompt reads
+  dialect for its meaning, keeps CLARIFY for a personal amount that cannot be computed and GUIDE for a choice.
+  With Scribe-only, the Done-when "Basel clip returns `gsw-BS`" holds only with the dialect hint: region detection
+  needs the dialect classifier (whisper embeddings), so that item still needs a person.
 
 ---
 
@@ -484,6 +503,15 @@ Bugs will show up in the existing modules once they run together. Handle them th
 
 **Notes**
 
+- Parts A, B, C (pass): A `847c101` failure matrix as tests (fix rule: a turn runs only while its client is connected;
+  a `cancelled` span), per-turn deadline 60 s, a circuit breaker per service (3 failures / 20 s / half-open trial, in
+  `/health`), `GET /v1/traces?session_id=` from a bounded index, `orchestrator traces prune`; live: answer-engine
+  stopped → `service_unavailable`, then `circuit_open` (answer span 0 ms), recovery without restart. B `7d3b76f`
+  `web/trace.html` (waterfall, session list) and `pnpm test:e2e` (7 Playwright tests, faked orchestrator, ~7 s).
+  C `545ef0c` Robustness layer (transcript / dialect / seeded noisy variants; gate 0 safety flips), `eval --full`
+  (voice layers only when /health answers), `--strict` (exit 1), `--max-calls` (exit 2), `--compare` (exit 3 with
+  `--fail-on-worse`). C found the eval tests made real paid judge calls in the main checkout (38.9 s → 2 s after the
+  fix). Open: the full gate run, `make`, `Procfile`, docs.
 - Attempt 1 (pass, merged `c66ce2a`): `web/` (Vite + strict TypeScript, no framework, tokens only: the build fails on a
   colour or spacing literal in `src`; talks only to the orchestrator; Vite proxy target from `WEB_API_PROXY_TARGET`).
   Typed input, push to talk (needs_confirmation → review), review first (low-confidence words underlined, read-back
