@@ -108,6 +108,12 @@ class Memory(BaseModel):
     max_cited: int = 20
 
 
+class CacheSettings(BaseModel):
+    enabled: bool = True
+    ttl_seconds: int = 3600  # sources change rarely; a new prompt or corpus version restarts the server anyway
+    max_entries: int = 2000
+
+
 class Checks(BaseModel):
     enabled: list[str] = Field(
         default_factory=lambda: ["schema", "citations", "numbers", "forbidden", "parity", "length", "speech_format",
@@ -138,6 +144,10 @@ class LocaleSettings(BaseModel):
 class Server(BaseModel):
     host: str = "127.0.0.1"
     port: int = 8040
+    # requests wait on Apertus (I/O), not on the CPU: one thread per request in flight. Starlette's default of 40
+    # capped a worker at ~13 requests/s with 3 s per answer (loadtest/README.md)
+    threads: int = 256
+    workers: int = 1
 
 
 class TraceSettings(BaseModel):
@@ -174,6 +184,7 @@ class Settings(BaseSettings):
     retrieval: Retrieval = Field(default_factory=Retrieval)
     speech: Speech = Field(default_factory=Speech)
     memory: Memory = Field(default_factory=Memory)
+    cache: CacheSettings = Field(default_factory=CacheSettings)
     checks: Checks = Field(default_factory=Checks)
     calculator: Calculator = Field(default_factory=Calculator)
     prompts: Prompts = Field(default_factory=Prompts)

@@ -40,3 +40,13 @@ def test_delete_session(make_engine):
 def test_health(make_engine):
     body = client(make_engine, FakeGateway()).get("/health").json()
     assert body["status"] == "ok" and body["knowledge"]["status"] == "ok" and body["llm_configured"]
+
+
+def test_timeline(make_engine):
+    c = client(make_engine, FakeGateway())
+    r = c.post("/v1/timeline", json={"franchise": 2500, "bills": [{"amount": 800}, {"amount": 4000}]})
+    assert r.status_code == 200
+    body = r.json()
+    assert [row["phase_after"] for row in body["rows"]] == ["franchise", "co_payment"]
+    assert body["totals"]["customer"] == 2500 + 230
+    assert c.post("/v1/timeline", json={"franchise": 300, "bills": []}).status_code == 422

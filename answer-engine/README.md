@@ -129,6 +129,11 @@ quote-part de 10 %, au maximum CHF 700 par an pour les adultes [1]."), `speech_t
 700 francs par an …"), `speech_locale_used: fr-CH`, `numbers.calculator: null`. Both examples in full:
 [docs/API.md](docs/API.md#example-1-calculation-in-basel-german).
 
+Each answer also has `sentences`: the display text sentence by sentence, each `sourced` (with the citation and the
+passage that backs it), `calculated` (amounts from the calculator) or `general` (⚠ simplified). A UI shows a ✓
+that opens the passage, or a ⚠. `POST /v1/timeline` runs the calculator over a year of bills for the "my year"
+chart. Both are in [docs/API.md](docs/API.md), and both are shown in [mycss-widget](../mycss-widget).
+
 Downstream: send `speech_text` to tts-api with `locale = speech_locale_used` (and `input_variety=standard` when it
 is not a `gsw-*` code); show `display_text` with the `citations` as source cards.
 
@@ -208,6 +213,8 @@ only from css_config.
 | `prompts.fewshot_per_behaviour` | 1 | few-shot answers per compose prompt |
 | `locale.default` | de-CH | for an unknown locale |
 | `server.host` / `port` | 127.0.0.1 / 8040 | |
+| `server.threads` / `workers` | 256 / 1 | requests in flight per process (each waits on Apertus); uvicorn worker processes |
+| `cache.enabled` / `ttl_seconds` / `max_entries` | true / 3600 / 2000 | answer cache for frequent first questions ([docs/API.md](docs/API.md#answer-cache-and-capacity)) |
 | `trace.include_prompt_versions` | true | |
 
 ## Memory
@@ -347,7 +354,9 @@ end to end and the option when latency matters more (set `models.compose` and `m
 | [engine.py](src/answer_engine/engine.py) | `AnswerEngine`: the pipeline, templates, memory update |
 | [steps.py](src/answer_engine/steps.py) | model steps: understand, compose, repair, dialect, summarize; trace recording |
 | [evidence.py](src/answer_engine/evidence.py) | numbered sources, data wrapping, the compose tools |
-| [calculator.py](src/answer_engine/calculator.py) | KVG cost split; parameters from `config/cost_sharing.yaml` |
+| [calculator.py](src/answer_engine/calculator.py) | KVG cost split; parameters from `config/cost_sharing.yaml`; `year_timeline` for "my year" |
+| [support.py](src/answer_engine/support.py) | per-sentence support: sourced / calculated / general, with the backing passage |
+| [cache.py](src/answer_engine/cache.py) | answer cache for frequent first questions (LRU + TTL) |
 | [checks.py](src/answer_engine/checks.py) | deterministic post-checks |
 | [textutil.py](src/answer_engine/textutil.py) | number parsing, TTS normalisation, display cleanup |
 | [knowledge.py](src/answer_engine/knowledge.py) | knowledge-api client (contract), static fact-sheet backend |

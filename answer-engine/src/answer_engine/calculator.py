@@ -194,3 +194,56 @@ def from_slots(params: CostParams, slots: dict[str, Any]) -> CostShare:
     if "multimed" in str(slots.get("insurance_model") or "").lower():
         args["multimed"] = True
     return cost_share(params, **args)
+
+
+# ---------- "my year": several bills across one calendar year ----------
+
+PHASES = ("franchise", "co_payment", "cap_reached")
+
+
+def year_timeline(
+    params: CostParams,
+    bills: list[dict[str, Any]],
+    franchise: float,
+    age_group: Literal["adult", "child"] = "adult",
+    multimed: bool = False,
+) -> dict[str, Any]:
+    """Run the calculator bill after bill through one calendar year (in date order): the franchise is used up
+    first, then 10 % co-payment applies, then the yearly cap is reached and the insurer pays the rest.
+
+    bills: [{"amount": 180, "date": "2026-02-10", "label": "GP"}, ...] (date and label optional). Each row
+    carries what was paid on that bill and the running totals, so a chart can draw the year."""
+    rows: list[dict[str, Any]] = []
+    franchise_paid = co_paid = customer_total = insurer_total = 0.0
+    ordered = sorted(enumerate(bills), key=lambda ib: (str(ib[1].get("date") or ""), ib[0]))
+    for i, b in ordered:
+        share = cost_share(params, bill=float(b["amount"]), franchise=franchise, franchise_already_paid=franchise_paid,
+                           co_payment_already_paid=co_paid, age_group=age_group,
+                           hospital_days=int(b.get("hospital_days") or 0), multimed=multimed)
+        franchise_paid += share.franchise_part
+        co_paid += share.co_payment
+        customer_total += share.customer
+        insurer_total += share.insurer
+        phase = ("franchise" if share.franchise_remaining_after > 0
+                 else "cap_reached" if share.co_payment_cap_remaining_after == 0 else "co_payment")
+        rows.append({
+            "index": i, "date": b.get("date"), "label": b.get("label"), "bill": _clean(share.bill),
+            "franchise_part": _clean(share.franchise_part), "co_payment": _clean(share.co_payment),
+            "hospital_contribution": _clean(share.hospital_contribution),
+            "customer": _clean(share.customer), "insurer": _clean(share.insurer),
+            "franchise_used": _clean(franchise_paid), "co_payment_used": _clean(co_paid),
+            "customer_total": _clean(customer_total), "insurer_total": _clean(insurer_total),
+            "phase_after": phase,
+        })
+    cap = share.co_payment_cap if rows else (
+        params.co_payment_cap_child if age_group == "child"
+        else params.co_payment_cap_multimed_adult if multimed else params.co_payment_cap_adult)
+    return {
+        "year": params.year, "franchise": _clean(franchise), "co_payment_cap": _clean(cap),
+        "co_payment_rate": params.co_payment_rate, "rows": rows,
+        "max_out_of_pocket": _clean(franchise + cap),  # without hospital contributions
+        "totals": {"bills": _clean(sum(r["bill"] for r in rows)), "customer": _clean(customer_total),
+                   "insurer": _clean(insurer_total), "franchise_used": _clean(franchise_paid),
+                   "co_payment_used": _clean(co_paid)},
+        "sources": list(params.sources),
+    }

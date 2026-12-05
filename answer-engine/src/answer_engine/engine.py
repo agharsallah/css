@@ -30,6 +30,7 @@ from css_config import glossary
 
 from . import calculator as calc
 from .budget import Budgeter
+from .cache import AnswerCache
 from .checks import (
     CheckContext,
     ComposedAnswer,
@@ -63,6 +64,7 @@ from .steps import (
     summarize,
     understand,
 )
+from .support import annotate
 from .textutil import (
     clean_display,
     drop_restatements,
@@ -124,6 +126,8 @@ class AnswerEngine:
         self.speech_rules = load_speech_rules(settings.path(settings.checks.speech_file))
         self.dialect_markers = load_dialect_markers(settings.path(settings.checks.dialect_markers_file))
         self.protected_terms = protected_terms()
+        c = settings.cache
+        self.cache = AnswerCache(c.ttl_seconds, c.max_entries) if c.enabled else None
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None) -> AnswerEngine:
@@ -154,13 +158,31 @@ class AnswerEngine:
             result = self._template(turn, guard.verdict, label=guard.verdict,
                                     emergency_number=guard.emergency_number or "144")
             return self._finish(turn, result)
+        key = self._cache_key(turn)
+        if key is not None and (hit := self.cache.get(key)) is not None:
+            hit.session_id = request.session_id
+            trace.steps.append(TraceStep(name="cache", ok=True, detail={"hit": True}))
+            state.remember_sources([CitedSource(id=c.id, content_id=c.content_id, title=c.title, url=c.url)
+                                    for c in hit.citations], self.settings.memory.max_cited)
+            return self._finish(turn, hit)
         try:
             result = self._pipeline(turn)
+            if key is not None:
+                self.cache.put(key, result)
         except (ApertusError, KnowledgeError) as exc:
             log.warning("fail closed: %s", type(exc).__name__)
             trace.fail_reason = f"{type(exc).__name__}"
             result = self._template(turn, "error", label="HANDOVER")
         return self._finish(turn, result)
+
+    def _cache_key(self, turn: _Turn) -> tuple[str, str, str] | None:
+        """A key only when the answer can depend on nothing but the question (see cache.py)."""
+        req, st = turn.request, turn.state
+        if self.cache is None or (req.guard and (req.guard.verdict != "PASS" or req.guard.injection_suspected)):
+            return None
+        if st.turns or st.slots or st.summary or st.pending_question:
+            return None
+        return AnswerCache.key(req.text, turn.loc.code, req.channel)
 
     def forget(self, session_id: str) -> bool:
         return self.store.delete(session_id)
@@ -277,6 +299,7 @@ class AnswerEngine:
             follow_up_question=answer.follow_up_question if final_behaviour == "CLARIFY" else None,
             next_step=next_step, uncertainty=answer.uncertainty or None, language=loc.language, locale=loc.code,
             speech_locale_used=speech_locale, checks=results, session_id=req.session_id,
+            sentences=annotate(answer.display_text, evidence, tool_log.calculations, cited),
         )
 
     def _prefetch(self, run: StepRunner, queries: list[str], lang: str, exclude: list[str]) -> list:

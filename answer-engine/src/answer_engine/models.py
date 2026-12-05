@@ -46,6 +46,28 @@ class AnswerRequest(BaseModel):
     channel: Literal["voice", "text"] = "voice"
 
 
+class TimelineBill(BaseModel):
+    amount: float = Field(..., ge=0, le=1_000_000)
+    date: str | None = Field(None, max_length=32, description="ISO date; bills are taken in date order")
+    label: str | None = Field(None, max_length=80, description="e.g. 'GP', 'physio' (never a name)")
+    hospital_days: int = Field(0, ge=0, le=365)
+
+
+class TimelineRequest(BaseModel):
+    bills: list[TimelineBill] = Field(..., min_length=1, max_length=100)
+    franchise: float = Field(..., ge=0, le=5000)
+    age_group: Literal["adult", "child"] = "adult"
+    multimed: bool = False
+
+
+class SentenceSupport(BaseModel):
+    text: str = Field(..., description="The sentence as displayed, without [n] markers")
+    status: Literal["sourced", "calculated", "general"]
+    sources: list[int] = Field(default_factory=list, description="Citation numbers that back it")
+    passage: str | None = Field(None, description="The excerpt of the source that backs it, for a click")
+    overlap: float = Field(0, description="Share of its content words found in that source (0-1)")
+
+
 class Citation(BaseModel):
     n: int
     title: str
@@ -102,6 +124,8 @@ class AnswerResult(BaseModel):
     locale: str
     speech_locale_used: str
     checks: list[CheckResult] = Field(default_factory=list)
+    sentences: list[SentenceSupport] = Field(default_factory=list,
+                                             description="Per displayed sentence: sourced / calculated / general")
     trace: Trace = Field(default_factory=Trace)
     session_id: str | None = None
     fallback: bool = Field(False, description="True when a templated message was returned instead of a generated one")

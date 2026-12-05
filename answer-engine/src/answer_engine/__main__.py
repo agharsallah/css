@@ -83,7 +83,8 @@ def cmd_serve(args: argparse.Namespace) -> None:
 
     settings = load_settings()
     uvicorn.run("answer_engine.api:app_factory", factory=True, host=args.host or settings.server.host,
-                port=args.port or settings.server.port, reload=args.reload)
+                port=args.port or settings.server.port, reload=args.reload,
+                workers=None if args.reload else settings.server.workers)
 
 
 def cmd_eval(args: argparse.Namespace) -> None:

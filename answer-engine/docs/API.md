@@ -6,8 +6,9 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | Method | Path | |
 |---|---|---|
 | `POST` | `/v1/answer` | answer one customer turn |
+| `POST` | `/v1/timeline` | "my year": the cost calculator bill after bill, for the chart (no LLM) |
 | `DELETE` | `/v1/sessions/{session_id}` | forget a conversation now (204; 404 if unknown or expired) |
-| `GET` | `/health` | `{"status": "ok"\|"degraded", "llm_configured", "knowledge": {...}, "models", "memory", "prompt_version"}` |
+| `GET` | `/health` | `{"status": "ok"\|"degraded", "llm_configured", "knowledge": {...}, "models", "memory", "prompt_version", "cache": {entries, hits, misses} \| null}` |
 
 ## POST /v1/answer
 
@@ -38,6 +39,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `uncertainty` | assumptions / caveats (e.g. "noch keine Kosten in diesem Jahr") or null |
 | `language`, `locale` | written language (`de`/`fr`/`it`/`en`), resolved request locale |
 | `speech_locale_used` | the locale to send to tts-api: the dialect, or its `safe_fallback` (`de-CH`) when the dialect check failed, the dialect is off, confidence is low, or the message is a safety template |
+| `sentences` | `[{text, status, sources, passage, overlap}]`: `display_text` split into sentences (markers removed), each with how it is backed. `sourced`: it carries a citation marker, or at least half of its content words are in a cited passage; `sources` are the citation numbers, `passage` the excerpt to show on click. `calculated`: its amounts are all calculator values. `general`: neither, i.e. general or simplified wording (show ⚠) |
 | `checks` | `[{name, ok, detail, severity}]`: the deterministic post-checks (see README "Safety checks") |
 | `trace` | `{trace_id, steps: [{name, ms, model, ok, usage, detail}], tool_calls, retrieved_ids, prompt_versions, usage, total_ms, fail_reason}`. No user text |
 | `session_id` | echoed |
@@ -106,6 +108,38 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
 - Apertus or knowledge-api down, timeouts, quota: **not** an HTTP error. The answer is the localized "I can't answer
   reliably right now, please contact an advisor" template (`fallback: true`, `trace.fail_reason` says why).
   The Brain never returns an ungrounded answer.
+
+## POST /v1/timeline
+
+"My year": the same calculator as the answers, run bill after bill through one calendar year (in date order):
+the franchise is used up first, then 10 % co-payment applies, then the yearly cap is reached and the insurer pays
+the rest. Pure computation, a few ms, no LLM and no memory.
+
+Request: `{"bills": [{"amount": 180, "date": "2026-01-20", "label": "Hausarzt", "hospital_days": 0}, …],
+"franchise": 1500, "age_group": "adult" | "child", "multimed": false}`. 1–100 bills; `date` and `label` optional
+(undated bills come first); a label is a kind of care, never a name. An invalid franchise → 422.
+
+Response:
+
+| Field | |
+|---|---|
+| `year`, `franchise`, `co_payment_cap`, `co_payment_rate` | the parameters used (config/cost_sharing.yaml) |
+| `rows[]` | one per bill in date order: `index` (its place in the request), `date`, `label`, `bill`, `franchise_part`, `co_payment`, `hospital_contribution`, `customer`, `insurer`, running `franchise_used`, `co_payment_used`, `customer_total`, `insurer_total`, and `phase_after`: `franchise` \| `co_payment` \| `cap_reached` |
+| `max_out_of_pocket` | franchise + co-payment cap (hospital contributions come on top) |
+| `totals` | `{bills, customer, insurer, franchise_used, co_payment_used}` |
+| `sources` | ids of the BAG / CSS pages the parameters were checked against |
+
+Example: franchise 1500 and seven bills worth CHF 8600 in total → the customer pays 2200 (1500 + 700), CSS 6400;
+`phase_after` is `cap_reached` from the seventh bill on. The widget in [mycss-widget](../../mycss-widget) draws it.
+
+## Answer cache and capacity
+
+A first question (no conversation yet, guard `PASS`, no injection suspicion) is answered from an in-process
+cache when the same question (normalised: case, spacing, punctuation) in the same locale was answered before
+(`cache.ttl_seconds` 3600, `cache.max_entries` 2000). Only generated `ANSWER`/`GUIDE` results without hard check
+failures are stored, never templates or calculations with the customer's own amounts. A hit is marked in the trace
+(step `cache`). FastAPI runs each request in a thread that waits on Apertus, so `server.threads` (256) and
+`server.workers` set the concurrency. The measurements are in [loadtest/README.md](../../loadtest/README.md).
 
 ## Retrieval contract used (knowledge-api)
 

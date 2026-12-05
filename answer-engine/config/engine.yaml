@@ -98,3 +98,8 @@ server:
 
 trace:
   include_prompt_versions: true
+
+cache:                    # answers to frequent first questions (no conversation yet, guard PASS); see support/cache docs
+  enabled: true
+  ttl_seconds: 3600
+  max_entries: 2000

@@ -81,3 +81,21 @@ def test_model_view_states_the_cap_explicitly():
     assert "is NOT reached" in status and "do not say there is no cap" in status
     big = for_model(cost_share(PARAMS, bill=20000, franchise=300).as_dict())
     assert "IS reached" in big["co_payment_cap_status"]
+
+
+def test_year_timeline_walks_franchise_then_co_payment_then_cap():
+    from answer_engine.calculator import year_timeline
+    bills = [{"amount": 3000, "date": "2026-06-01", "label": "hospital"},
+             {"amount": 180, "date": "2026-02-10", "label": "GP"},
+             {"amount": 500, "date": "2026-03-15"},
+             {"amount": 9000, "date": "2026-09-01"},
+             {"amount": 400, "date": "2026-11-20"}]
+    t = year_timeline(PARAMS, bills, franchise=300)
+    rows = t["rows"]
+    assert [r["bill"] for r in rows] == [180, 500, 3000, 9000, 400]  # date order
+    assert rows[0]["franchise_part"] == 180 and rows[0]["phase_after"] == "franchise"
+    assert rows[1]["franchise_part"] == 120 and rows[1]["co_payment"] == 38 and rows[1]["phase_after"] == "co_payment"
+    assert rows[3]["phase_after"] == "cap_reached" and rows[3]["co_payment_used"] == 700
+    assert rows[4]["customer"] == 0 and rows[4]["insurer"] == 400  # after the cap the insurer pays everything
+    assert t["totals"]["customer"] == 1000 == t["max_out_of_pocket"]
+    assert t["totals"]["customer"] + t["totals"]["insurer"] == t["totals"]["bills"]
