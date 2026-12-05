@@ -7,6 +7,7 @@ changes one service's behaviour by replacing its responder, or takes it down wit
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from collections.abc import Callable
@@ -41,20 +42,24 @@ def guard_emergency(body: dict[str, Any]) -> dict[str, Any]:
 
 def answer_result(body: dict[str, Any], display: str = "Die Franchise ist der Betrag, den Sie zuerst zahlen, "
                                                           "danach 10 % Selbstbehalt [1].",
-                  behaviour: str = "ANSWER") -> dict[str, Any]:
-    """Like answer-engine: a generated answer for PASS, the catalogue's template (and its style) for a verdict."""
+                  behaviour: str = "ANSWER", template_step: bool = False) -> dict[str, Any]:
+    """Like answer-engine: a generated answer for PASS, the catalogue's template (and its style) for a verdict.
+    `template_step`: the template's trace step `{"name": "template", "detail": {"key": ...}}`, as answer-engine
+    records it (off by default: older tests read "no steps" as "a template")."""
     verdict = (body.get("guard") or {}).get("verdict", "PASS")
     templated = verdict != "PASS"
     number = (body.get("guard") or {}).get("emergency_number")
     locale = locales.get(locales.resolve(body.get("locale")) or "de-CH")
     if templated:
-        template = responses.get(responses.key_for(verdict), locale.language, emergency_number=number)
+        key = responses.key_for(verdict)
+        template = responses.get(key, locale.language, emergency_number=number)
         display, speech, style = template.display, template.speech, template.style
         next_step = {"type": template.next_step.type, "label": template.next_step.label}
     else:
         speech, style = display.replace(" [1]", ""), responses.behaviour_style(behaviour)
         next_step = {"type": "advisor", "label": "CSS Beratung"}
-    steps = [] if templated else [
+    named = [{"name": "template", "ms": 0, "detail": {"key": key}}] if templated and template_step else []
+    steps = named if templated else [
         {"name": "understand", "ms": 900, "model": "apertus-v1-5-8b", "usage": {"total_tokens": 300}},
         {"name": "retrieve", "ms": 120, "detail": {"queries": 2, "backend": "http"}},
         {"name": "compose", "ms": 4000, "model": "apertus-v1-5-70b",
@@ -72,6 +77,58 @@ def answer_result(body: dict[str, Any], display: str = "Die Franchise ist der Be
         "trace": {"trace_id": body.get("trace_id"), "steps": steps, "tool_calls": ["search_knowledge"],
                   "usage": {"total_tokens": 900}, "total_ms": 5020, "fail_reason": None},
         "session_id": body.get("session_id"), "fallback": templated, "style": style.as_dict()}
+
+
+def answer_error(body: dict[str, Any], fail_reason: str) -> dict[str, Any]:
+    """answer-engine failing closed on its own (engine.py): Apertus or knowledge-api down -> the `error` template,
+    label HANDOVER, `trace.fail_reason` = the exception type (answer-engine/tests/test_engine.py proves that side)."""
+    locale = locales.get(locales.resolve(body.get("locale")) or "de-CH")
+    template = responses.get("error", locale.language)
+    return {"behaviour": template.behaviour, "label": "HANDOVER", "speech_text": template.speech,
+            "display_text": template.display, "citations": [], "numbers": {}, "follow_up_question": None,
+            "next_step": {"type": template.next_step.type, "label": template.next_step.label}, "uncertainty": None,
+            "language": locale.language, "locale": locale.code,
+            "speech_locale_used": locale.safe_fallback if locale.is_dialect else locale.code, "checks": [],
+            "trace": {"trace_id": body.get("trace_id"), "fail_reason": fail_reason, "total_ms": 40,
+                      "steps": [{"name": "understand", "ms": 30, "ok": fail_reason != "UnavailableError"},
+                                {"name": "template", "ms": 0, "detail": {"key": "error"}}]},
+            "session_id": body.get("session_id"), "fallback": True, "style": template.style.as_dict()}
+
+
+class FakeClock:
+    """A monotonic clock that moves only when told (circuit breakers, deadlines): no sleeping in tests."""
+
+    def __init__(self, now: float = 1000.0):
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+class Hang:
+    """An async MockTransport handler that never answers: `started` is set when the call arrives, `cancelled` says
+    whether the orchestrator cancelled the call (a deadline, a client that went away)."""
+
+    def __init__(self) -> None:
+        self.started = asyncio.Event()
+        self.cancelled = False
+        self.calls = 0
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.calls += 1
+        self.started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            self.cancelled = True
+            raise
+        raise AssertionError("never answers")  # pragma: no cover
+
+    def transport(self) -> httpx.MockTransport:
+        return httpx.MockTransport(self)
 
 
 def transcript(request: httpx.Request, text: str = "Ich habe eine Rechnung von 1000 Franken, meine Franchise ist 300.",

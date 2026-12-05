@@ -52,6 +52,19 @@ def cmd_judge_calibrate(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def cmd_traces_prune(args: argparse.Namespace) -> None:
+    from .settings import Settings
+    from .trace_files import prune
+
+    directory = Path(args.dir).resolve() if args.dir else Settings().traces_dir
+    result = prune(directory, args.days, dry_run=args.dry_run)
+    verb = "would remove" if args.dry_run else "removed"
+    for f in result.removed:
+        print(f"{verb} {f.path}")
+    print(f"{verb} {len(result.removed)} file(s), {result.bytes_removed / 1e6:.1f} MB, days before "
+          f"{result.cutoff.isoformat()}; kept {len(result.kept)} in {directory}")
+
+
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     if hasattr(sys.stdout, "reconfigure"):
@@ -98,11 +111,26 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--sample-per-type", type=int, help="first K dev cases of each type")
     p.set_defaults(func=cmd_judge_calibrate)
 
+    p = sub.add_parser("traces", help="the trace files (traces/<date>.jsonl)")
+    traces = p.add_subparsers(dest="traces_command", required=True)
+    p = traces.add_parser("prune", help="delete the trace files of days more than N days before today (UTC)")
+    p.add_argument("--days", type=_non_negative, required=True, help="keep today and the N days before it")
+    p.add_argument("--dry-run", action="store_true", help="only print what would be removed")
+    p.add_argument("--dir", help="trace folder (default: the settings' traces_dir, orchestrator/traces)")
+    p.set_defaults(func=cmd_traces_prune)
+
     args = parser.parse_args(argv)
     try:
         args.func(args)
     except KeyboardInterrupt:
         sys.exit(130)
+
+
+def _non_negative(value: str) -> int:
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be 0 or more")
+    return number
 
 
 if __name__ == "__main__":

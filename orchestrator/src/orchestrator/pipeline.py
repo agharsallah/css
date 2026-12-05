@@ -7,6 +7,8 @@ policy.py: a failed step never ends the turn without a reviewed message.
 
 from __future__ import annotations
 
+import asyncio
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -20,6 +22,7 @@ from .clients.guardrails import GuardRequest, GuardResult
 from .clients.privacy import FilterResult
 from .models import DialectHint, GuardSummary, StepFailure, TurnRequest, TurnResult
 from .policy import Policy
+from .resilience import Clock, Deadline, turn_deadline
 from .sessions import SessionHistory
 from .settings import Settings
 from .trace import Trace, TraceStore
@@ -43,14 +46,22 @@ def new_id() -> str:
 
 class Pipeline:
     def __init__(self, services: Services, store: TraceStore, history: SessionHistory, settings: Settings,
-                 policy: Policy | None = None):
+                 policy: Policy | None = None, clock: Clock = time.monotonic):
         self.services, self.store, self.history, self.settings = services, store, history, settings
         self.policy = policy or Policy()
+        self.clock = clock
 
     # ---------------------------------------------------------------------------------------------------- turn
     async def run_turn(self, request: TurnRequest, on_stage: StageCallback | None = None) -> TurnResult:
         """The answer, or the reviewed message policy.py chooses when a step blocked or failed (`failures` says
-        which). The trace is saved either way; only a cancelled turn raises."""
+        which). The trace is saved either way; only a cancelled turn raises.
+
+        The whole turn has `settings.turn_deadline` seconds: every service call is limited to the time left, the
+        call in flight when it passes is cancelled, and that step fails with `deadline` (resilience.py)."""
+        with turn_deadline(Deadline(self.settings.turn_deadline, self.clock)):
+            return await self._run_turn(request, on_stage)
+
+    async def _run_turn(self, request: TurnRequest, on_stage: StageCallback | None) -> TurnResult:
         trace_id = request.trace_id or new_id()
         session_id = request.session_id or new_id()
         locale = self.resolve_locale(request.locale)
@@ -79,7 +90,9 @@ class Pipeline:
                 answer = await _attempt(failed, self.answer(trace, masked, locale, session_id, guard, dialect, channel))
                 if answer is None:
                     answer = self.policy.answer_failed(guard, locale, session_id, failed[-1])
-        except BaseException as exc:
+        except BaseException as exc:  # cancelled (the client went away) or a bug: the trace is still written
+            if isinstance(exc, asyncio.CancelledError):
+                trace.cancelled()
             self.store.save(trace.finish(ok=False, result={"error": _error_info(exc)}))
             raise
 
@@ -96,7 +109,7 @@ class Pipeline:
             "behaviour": result.behaviour, "label": result.label, "fallback": result.fallback,
             "verdict": guard.verdict, "pii_found": result.pii_found, "citations": len(result.citations),
             "speech_locale_used": result.speech_locale_used, "style": result.style.model_dump(),
-            "failures": [f.model_dump() for f in result.failures]}))
+            "template": template_key(answer), "failures": [f.model_dump() for f in result.failures]}))
         return result
 
     # --------------------------------------------------------------------------------------------------- steps
@@ -172,6 +185,16 @@ async def _attempt[T](failed: list[StepError], step: Awaitable[T]) -> T | None:
     except StepError as exc:
         failed.append(exc)
         return None
+
+
+def template_key(answer: AnswerResult) -> str | None:
+    """The config/responses.yaml key of a templated answer (answer-engine's or policy.py's `template` step), or
+    None for a generated one."""
+    if not answer.fallback:
+        return None
+    step = next((s for s in answer.trace.steps if s.name == "template"), None)
+    key = step.detail.get("key") if step else None
+    return key if isinstance(key, str) else None
 
 
 def _error_info(exc: BaseException) -> dict[str, object]:
