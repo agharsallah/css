@@ -35,25 +35,19 @@ optional settings. Keys never go into a committed file; the `.env` files are git
 
 ```sh
 make doctor                                  # keys (names only), hosted knowledge-api, Apertus, ports, uv/pnpm
-pnpm install                                 # node packages (web, avatar, tokens, sign frontend)
-make dev                                     # every service + web; open http://localhost:5180
-make health                                  # the orchestrator's view of every service
+pnpm install                                 # node packages (web, avatar, tokens, sign frontend, devdash)
+make up                                      # everything, a status table, the dashboards in the browser
 ```
 
-`make doctor` prints one line per check with how to fix it; it exits 1 on a failure. `make dev` starts every
-process of the [Procfile](Procfile) (uv installs each module's environment on its first start, so the first run
-takes a few minutes) and says in one line why it skips one:
+`make doctor` prints one line per check with how to fix it; it exits 1 on a failure. `make up` runs it again in
+short form, starts every process of the [Procfile](Procfile) (uv installs each module's environment on its first
+start, so the first run takes a few minutes), waits until each answers, prints one table and opens the dashboards.
+Two skips are normal on a teammate laptop, each with its reason in the table:
 
-- `knowledge`: not started, answer-engine uses the hosted knowledge-api (`KNOWLEDGE_API_URL`);
-- `speech_in`: not started when no ElevenLabs key is set.
+- `knowledge`: answer-engine uses the hosted knowledge-api (`KNOWLEDGE_API_URL`), no local one needed;
+- `speech_in`: only when no ElevenLabs key is set.
 
-| Port | Process | | Port | Process |
-|---|---|---|---|---|
-| 8000 | tts-api | | 8040 | answer-engine |
-| 8001 | Speech-in | | 8050 | sign-api |
-| 8010 | privacy-filter | | 8060 | orchestrator (the only one the browser talks to) |
-| 8020 | guardrails | | 5180 | web |
-| 8030 | knowledge-api (only with the tunnel) | | | |
+Ports, dashboards, options, stopping (Ctrl-C or `make down`) and logs: [README, "Run everything"](README.md#-run-everything).
 
 ## 4. Is retrieval hosted or offline?
 
@@ -68,7 +62,7 @@ answer-engine waits 30 s before trying knowledge-api again (`retrieval.fallback_
 |---|---|
 | `make doctor`: knowledge-api search HTTP 401 | the key in `answer-engine/.env` is wrong or has quotes/spaces; ask for it again |
 | Answers cite only a handful of generic BAG pages | `static-fallback`: see the trace's `fallback_reason`, then `make doctor` |
-| `port … taken by a program that is not this service` | another app uses the port: stop it, or `make dev SKIP=<name>` |
+| `port … is used by another program` | another app uses the port: stop it, or `make up SKIP=<name>` |
 | Speech-in 503 | no ElevenLabs key, or ElevenLabs refused it |
 
 The hosted knowledge-api, its key and how to rotate it: [knowledge-api/README.md](knowledge-api/README.md#hosted-on-the-vps).

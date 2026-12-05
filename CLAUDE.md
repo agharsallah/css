@@ -21,7 +21,7 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `ui-design-token/` | CSS brand tokens (colours, MuseoSans, spacing, motion) as CSS/TS/JSON. |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
 | `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
-| `Makefile`, `Procfile`, `scripts/` | Root commands: `make dev` / `check` / `health` / `eval-smoke` / `eval` (below). `scripts/` = their stdlib-only helpers, tested by `python3 -m unittest discover -s scripts/tests`. |
+| `Makefile`, `Procfile`, `scripts/` | Root commands: `make up` / `down` / `open` / `dev` / `check` / `health` / `eval-smoke` / `eval` (below); the Procfile is the one list of processes, ports and dashboards. `scripts/` = their stdlib-only helpers, tested by `python3 -m unittest discover -s scripts/tests`. |
 
 ## Shared configuration: the rule
 
@@ -69,6 +69,9 @@ locales.dialect_codes()              # Swiss German regions
 ## Commands
 
 ```bash
+make up            # whole system: doctor, every process (Procfile), status table, dashboards in the browser (NO_OPEN=1)
+make down          # stop what make up / make dev started (pids in .run/), nothing else
+make open          # open the dashboards again: app, trace view, devdash, API docs, guardrails-eval, sign app
 make doctor        # is this laptop ready? keys (names only), knowledge-api, Apertus, ports (SETUP.md)
 make dev           # every service + web on its default port, one prefixed log (Procfile; leaves running ones alone)
 make check         # every module's tests and lints, offline, in parallel; fails if any fails (~15 s warm)
@@ -100,7 +103,8 @@ scripts/speech-in.sh                                            # Speech-in on :
 - tts-api Docker: `docker build --build-context repo-config=../config -t tts-api .` (from `tts-api/`).
 - uv modules depend on css-config with `[tool.uv.sources] css-config = { path = "../config", editable = true }`.
 - Heavy models (whisper, Nemotron, dialect classifiers) run on Hugging Face Jobs, not on this laptop.
-- `make dev` runs `scripts/dev.py`: stop one service (to see the failure matrix) and the rest keep running; bring it
+- `make up` = `scripts/up.py` (also `./run.sh`) on top of `scripts/dev.py`; both write each process's output to
+  `logs/<name>.log` (git-ignored, read by devdash). `make dev` runs `scripts/dev.py`: stop one service (to see the failure matrix) and the rest keep running; bring it
   back with `python3 scripts/dev.py <name>`. `make dev ONLY="privacy guardrails"`, `make dev SKIP=speech_in`.
 - Evals spend Apertus calls (printed first; `--max-calls` refuses a run above it) and, for the voice layers,
   ElevenLabs credits (`--audio-limit`, `--speech-out-limit`). Work on `dev`; holdout is scored once per step.

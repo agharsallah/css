@@ -12,6 +12,9 @@ health endpoints. It never writes a file, never calls anything but `GET /health`
 
 ## Run it
 
+`make up` at the repo root starts devdash (backend `devdash`, frontend `devdash_web` in the Procfile) with everything
+else and opens it. Alone:
+
 ```bash
 cd devdash/server && uv run devdash serve           # :8070, reads the repo it lives in
 cd devdash/web && pnpm install && pnpm dev          # :5190, open http://127.0.0.1:5190
@@ -96,8 +99,10 @@ of the root README (`orchestrator`, `answer`, `guardrails`, `privacy`, `knowledg
 Any line format works: JSON lines (`level`/`levelname`/`severity`, `msg`/`message`/`event`, `ts`/`time`/`timestamp`), uvicorn
 (`INFO:     127.0.0.1 - "GET /health HTTP/1.1" 200`), Python logging (`2026-12-05 10:00:00,123 ERROR name: text`) and
 plain text (level guessed from the words). A `Traceback (most recent call last):` block belongs to the line before it.
-Today no module writes there (see the proposals); `uv run orchestrator serve 2>&1 | tee ../logs/orchestrator.log` is
-enough for one service.
+`make up` and `make dev` write them: every process they start gets `logs/<name>.log` (its Procfile name, e.g.
+`orchestrator`, `devdash_web`; the previous run's file becomes `<name>.log.1`, 10 MB cap), with the runner's own lines
+(started, ready, exited with code N) as timestamped lines. A service started by hand writes nothing there;
+`uv run orchestrator serve 2>&1 | tee ../logs/orchestrator.log` is enough for one.
 
 ## Settings (env, prefix `DEVDASH_`)
 
@@ -135,9 +140,8 @@ waterfall, compares two eval runs, and appends a trace (`devdash demo-append`) t
 
 ## Proposed changes to other modules (not made here)
 
-1. **Logs to files.** `make dev` (`scripts/dev.py`) could tee each service's output into `logs/<service>.log`
-   (and `.gitignore` gets `logs/`). The Logs view and the log half of the Errors view would fill without anything
-   else; today they stay empty.
+1. **Logs to files.** Done: `make up` / `make dev` (`scripts/dev.py`) write each process's output to
+   `logs/<service>.log`, and `logs/` is git-ignored.
 2. **Breaker counters in the orchestrator's `/health`.** devdash counts breaker openings only while it runs; the
    orchestrator could report `opened_total` and `last_opened_at` per service.
 3. **Uptime and version in every `/health`.** `started_at` and the git commit of the running process would show
