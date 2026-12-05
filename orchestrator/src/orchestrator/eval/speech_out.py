@@ -137,7 +137,8 @@ def add_scores(scores: dict[str, Any], trips: list[RoundTrip]) -> None:
         scores[split]["speech_out"] = score([t for t in trips if t.split == split])
         metric = scores[split]["speech_out"][GATE_METRIC]
         scores["gates"][split].append({"layer": "speech_out", "metric": GATE_METRIC, "rule": "= 100 %",
-                                       "status": gate_status(metric, lambda m: m["passed"] == m["total"])})
+                                       "status": gate_status(metric, lambda m: m["passed"] == m["total"]),
+                                       "absolute": True})
 
 
 def failure_rows(trips: list[RoundTrip], split: str) -> list[dict[str, Any]]:

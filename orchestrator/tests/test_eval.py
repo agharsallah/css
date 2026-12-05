@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from orchestrator.eval import EvalOptions, run_eval
+from orchestrator.eval import judge as judge_module
 from orchestrator.eval.cases import load_cases, select, split_of
 from orchestrator.eval.judge import Judge
 from orchestrator.eval.layers import PASS_LABELS, check_mask, check_route, load_guard_reference
@@ -16,6 +17,18 @@ from orchestrator.eval.layers import PASS_LABELS, check_mask, check_route, load_
 from fakes import FakeJudgeClient, answer_result, guard_emergency, guard_pass, masked
 
 pytestmark = pytest.mark.anyio
+
+
+class _NoApertus:
+    """Offline tests never build a real Apertus client: the judge must be a fake (or off)."""
+
+    def __init__(self, *_args, **_kwargs):
+        raise AssertionError("an offline test built a real ApertusClient: pass judge=... or EvalOptions(judge=False)")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_apertus(monkeypatch):
+    monkeypatch.setattr(judge_module, "ApertusClient", _NoApertus)
 
 EVALS = Path(__file__).resolve().parents[2] / "Evals"
 SCORER = EVALS / "score.py"
@@ -303,7 +316,7 @@ async def test_run_scores_the_privacy_and_guardrails_layers(tmp_path, settings, 
     settings.guard_eval_runs_dir = tmp_path / "runs"
     write_guard_runs(settings.guard_eval_runs_dir, rows)
     out = await run_eval(EvalOptions(data=data, scorer=SCORER, name="layers"), settings,
-                         smart_chain(chain).transports(), echo=lambda _m: None)
+                         smart_chain(chain).transports(), echo=lambda _m: None, judge=offline_judge())
     scores = out["scores"]
     assert scores["guard_reference"] == "new-hybrid"
     for split in ("dev", "holdout"):
@@ -326,7 +339,7 @@ async def test_a_lost_term_and_an_under_block_are_failures_with_their_trace(tmp_
     chain.privacy = lambda body: masked(body) | {"clean_text": body["text"].replace("Franchise", "[OTHER_1]")}
     chain.guardrails = guard_pass  # the emergency gets through
     out = await run_eval(EvalOptions(data=data, scorer=SCORER, name="bad"), settings, chain.transports(),
-                         echo=lambda _m: None)
+                         echo=lambda _m: None, judge=offline_judge())
     dev = out["scores"]["dev"]
     assert dev["privacy"]["terms changed by masking"]["passed"] == 3
     assert dev["guardrails"]["missed emergencies"] == {"passed": 1, "total": 1, "rate": 1.0, "cases": 1}

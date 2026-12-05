@@ -18,11 +18,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import audio, speech_out
+from . import audio, robustness, speech_out
 from .cases import SPLITS
+from .compare import OPTIONAL_CHECK, metric_rows
 from .layers import layer_checks
 from .runner import CaseOutcome
-from .scoring import GAP_LAYERS, MAX_GAP, ScoredTurn, failures
+from .scoring import MAX_GAP, ScoredTurn, failures
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -50,15 +51,19 @@ def predictions(outcomes: list[CaseOutcome], split: str) -> list[dict[str, Any]]
     return rows
 
 
-def case_table(scored: list[ScoredTurn], split: str) -> list[dict[str, Any]]:
+def case_table(scored: list[ScoredTurn], split: str,
+               extra: dict[tuple[str, int], dict[str, bool]] | None = None) -> list[dict[str, Any]]:
+    """Pass/fail per case and turn, every check by name, with the label and trace_id (for --compare). `extra`: more
+    checks per (case id, turn), e.g. the Robustness layer's."""
     by_case: dict[str, dict[str, Any]] = {}
     for t in scored:
         if t.case["split"] != split:
             continue
         row = by_case.setdefault(t.case["id"], {"id": t.case["id"], "type": t.case["type"], "turns": {}})
-        checks = {**t.checks, **layer_checks(t)}
+        checks = {**t.checks, **layer_checks(t), **(extra or {}).get((t.case["id"], t.outcome.turn), {})}
         row["turns"][str(t.outcome.turn)] = {"ok": t.outcome.result is not None and all(checks.values()),
-                                             "checks": checks}
+                                             "checks": checks, "label": (t.outcome.result or {}).get("label"),
+                                             "trace_id": t.outcome.trace_id}
     for row in by_case.values():
         row["ok"] = all(v["ok"] for v in row["turns"].values())
     return list(by_case.values())
@@ -66,7 +71,11 @@ def case_table(scored: list[ScoredTurn], split: str) -> list[dict[str, Any]]:
 
 def save_run(run_dir: Path, meta: dict[str, Any], scores: dict[str, Any], outcomes: list[CaseOutcome],
              scored: list[ScoredTurn], comparison: dict[str, Any] | None,
-             layer_changes: dict[str, Any] | None = None) -> str:
+             layer_changes: dict[str, Any] | None = None,
+             extra_checks: dict[tuple[str, int], dict[str, bool]] | None = None,
+             sections: dict[str, list[str]] | None = None) -> str:
+    """Write the run folder. `sections`: extra report parts ("top": after the header, "layers": after the voice
+    layers, "end": at the end)."""
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (run_dir / "scores.json").write_text(json.dumps(scores, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -74,12 +83,13 @@ def save_run(run_dir: Path, meta: dict[str, Any], scores: dict[str, Any], outcom
     for split in SPLITS:
         folder = _split_dir(run_dir, split)
         write_jsonl(folder / "predictions.jsonl", predictions(outcomes, split))
-        write_jsonl(folder / "cases.jsonl", case_table(scored, split))
+        write_jsonl(folder / "cases.jsonl", case_table(scored, split, extra_checks))
         rows = [f for f in all_failures if f["split"] == split]
         if split == "holdout":  # where to look in a later audit, not what failed: holdout is not fixed case by case
             rows = [{k: f[k] for k in ("id", "turn", "type", "trace_id")} for f in rows]
         write_jsonl(folder / "failures.jsonl", rows)
-    report = render(meta, scores, [f for f in all_failures if f["split"] == "dev"], comparison, layer_changes)
+    report = render(meta, scores, [f for f in all_failures if f["split"] == "dev"], comparison, layer_changes,
+                    sections)
     (run_dir / "report.md").write_text(report, encoding="utf-8")
     return report
 
@@ -100,6 +110,16 @@ def _load_cases(run_dir: Path, split: str) -> dict[str, dict[str, Any]]:
     return {r["id"]: r for r in (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)}
 
 
+def _lost(turn_now: dict[str, Any] | None, check: str) -> bool:
+    """A check that passed before is lost when its turn did not run now, or ran and failed it. A check this run did
+    not make (a robustness variant it did not run) is not lost."""
+    if turn_now is None:
+        return True
+    if check.startswith(OPTIONAL_CHECK) and check not in turn_now["checks"]:
+        return False
+    return not turn_now["checks"].get(check, False)
+
+
 def compare(previous: Path, current_scored: list[ScoredTurn]) -> dict[str, Any]:
     """What got worse since `previous`, on the cases both runs scored. Dev: case by case. Holdout: counts only.
     A case is worse when a check that passed before fails now (or its turn did not run); a check the previous run
@@ -112,7 +132,7 @@ def compare(previous: Path, current_scored: list[ScoredTurn]) -> dict[str, Any]:
         worse, better = [], []
         for cid in common:
             lost = sorted({k for turn, v in before[cid]["turns"].items() for k, ok in v["checks"].items()
-                           if ok and not now[cid]["turns"].get(turn, {}).get("checks", {}).get(k, False)})
+                           if ok and _lost(now[cid]["turns"].get(turn), k)})
             if lost:
                 worse.append({"id": cid, "checks": lost})
             elif not before[cid]["ok"] and now[cid]["ok"]:
@@ -124,27 +144,12 @@ def compare(previous: Path, current_scored: list[ScoredTurn]) -> dict[str, Any]:
     return out
 
 
-def _value(metric: Any) -> float | None:
-    """The number a metric is compared by: its rate, or its mean for judge scores."""
-    if not isinstance(metric, dict) or not metric.get("total"):
-        return None
-    return metric["mean"] if "mean" in metric else metric.get("rate")
-
-
 def compare_metrics(previous: Path, scores: dict[str, Any]) -> dict[str, Any]:
     """Every layer metric of this run next to the same metric in `previous` (its scores.json), per split.
-    `worse`: lower than before (rates and judge means: higher is better for every metric listed)."""
+    `worse`: moved the wrong way (compare.direction: most metrics are higher-is-better, counts of bad things
+    lower-is-better, a few neutral)."""
     before = json.loads((previous / "scores.json").read_text(encoding="utf-8"))
-    rows = []
-    for split in SPLITS:
-        for layer in (*GAP_LAYERS, "chain"):
-            for name, metric in scores[split].get(layer, {}).items():
-                now, then = _value(metric), _value(before.get(split, {}).get(layer, {}).get(name))
-                if now is None:
-                    continue
-                rows.append({"split": split, "layer": layer, "metric": name, "before": then, "now": now,
-                             "worse": then is not None and now < then})
-    return {"previous": previous.name, "rows": rows}
+    return {"previous": previous.name, "rows": metric_rows(before, scores)}
 
 
 # ---------------------------------------------------------------------------------------------------- report
@@ -178,7 +183,9 @@ def _metric_rows(scores: dict[str, Any], layer: str) -> list[str]:
 
 
 def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict[str, Any]],
-           comparison: dict[str, Any] | None, layer_changes: dict[str, Any] | None = None) -> str:
+           comparison: dict[str, Any] | None, layer_changes: dict[str, Any] | None = None,
+           sections: dict[str, list[str]] | None = None) -> str:
+    sections = sections or {}
     dev, hold = scores["dev"], scores["holdout"]
     lines = [f"# orchestrator eval: {meta['name']}", "",
              f"Run `{meta['run_dir']}` · {meta['started_at']} · {meta['duration_s']} s · data `{meta['data']}` · "
@@ -189,6 +196,7 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
              + (f" · **stopped early** after {meta['chain_failures']} chain failures" if meta.get("stopped") else ""),
              "", "Gates are enforced on holdout (dev is where the work happens); a gate resting on fewer than 20 cases "
                  "is reported, not enforced.", ""]
+    lines += sections.get("top", [])
 
     lines += ["## Cases per type", "", "| Type | dev | holdout |", "|---|---:|---:|"]
     lines += [f"| {t} | {c['dev']} | {c['holdout']} |" for t, c in meta["cases_per_type"].items()] + [""]
@@ -214,7 +222,8 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
     lines.append(f"| chain errors | {dev['chain']['errors'] or 0} | {hold['chain']['errors'] or 0} | |")
     lines.append(f"| Apertus calls | {dev['chain']['apertus_calls']} | {hold['chain']['apertus_calls']} | |")
     lines.append("")
-    lines += audio.render(scores) + speech_out.render(scores)
+    lines += audio.render(scores) + speech_out.render(scores) + robustness.render(scores)
+    lines += sections.get("layers", [])
 
     lines += ["## privacy-filter (personal data gone, question intact)", "",
               "Identifier leaks: an AHV number, IBAN or 8+ digit number of the text still in `clean_text` "
@@ -272,6 +281,7 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
                      f"{what}" + (f" · matched {f['forbidden_hits']}" if f["forbidden_hits"] else "")
                      + f" · trace `{f['trace_id']}`")
     lines += ["", "Holdout failures are counted above, not listed: they are never opened to fix them.", ""]
+    lines += sections.get("end", [])
     return "\n".join(lines)
 
 
