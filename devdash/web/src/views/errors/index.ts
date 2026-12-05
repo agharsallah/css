@@ -12,7 +12,7 @@ import { setLayout, setTitle } from "../../lib/shell.ts";
 import { on } from "../../lib/sse.ts";
 
 const ORIGINS: [string, string][] = [["", "All"], ["trace", "From traces"], ["log", "From logs"]];
-const SOURCES: [string, string][] = [["", "All turns"], ["live", "Live"], ["eval", "Eval"], ["dialects", "Dialect suite"]];
+const SOURCES: [string, string][] = [["", "All turns"], ["live", "Live"], ["mcp", "MCP"], ["eval", "Eval"], ["dialects", "Dialect suite"]];
 
 function seg(options: [string, string][], current: string, key: string, label: string): HTMLElement {
   return h("div", { class: "seg", role: "group", "aria-label": label }, options.map(([v, l]) =>

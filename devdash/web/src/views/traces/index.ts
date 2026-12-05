@@ -14,7 +14,7 @@ import { on } from "../../lib/sse.ts";
 
 export const FACETS: FacetDef[] = [
   { key: "status", label: "Status", options: [["ok", "ok"], ["degraded", "degraded"], ["error", "error"], ["failed", "degraded or error"]] },
-  { key: "source", label: "Source", options: [["live", "live turns"], ["eval", "eval runs"], ["dialects", "dialect suite"]] },
+  { key: "source", label: "Source", options: [["live", "live turns"], ["mcp", "MCP clients"], ["eval", "eval runs"], ["dialects", "dialect suite"]] },
   { key: "verdict", label: "Verdict" },
   { key: "label", label: "Label" },
   { key: "template", label: "Template" },

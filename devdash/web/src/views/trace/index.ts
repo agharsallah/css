@@ -78,6 +78,7 @@ export function mount(root: HTMLElement, route: Route) {
       h("dl", { class: "facts" },
         fact("Started", dateTime(s.started_ms)), fact("Duration", ms(s.total_ms)), fact("Phases", s.phase),
         fact("Input", `${s.input_mode ?? "–"}${s.locale ? ` in ${s.locale}` : ""}`), fact("Dialect", s.dialect ?? "none"),
+        fact("Client", s.client ?? (s.source === "live" ? "web app" : "–")),
         fact("Verdict", pill(s.verdict ?? "–")), fact("Guard rule", s.guard_rule ?? "–"), fact("Label", pill(s.label ?? "–")),
         fact("Template", s.template ?? "generated"), fact("Spoken in", s.speech_locale ?? "–"),
         fact("Privacy", s.pii_found ? `masked: ${s.pii_categories.join(", ") || "yes"}` : "nothing found"),

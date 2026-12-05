@@ -89,7 +89,7 @@ class HealthSource(Source):
                 if before != br.get("state"):
                     changed.append(f"breaker:{svc}")
                 self.breakers[svc] = br
-        statuses = [r["status"] for n, r in self.current.items() if n != "web"]
+        statuses = [r["status"] for n, r in self.current.items() if n not in ("web", "mcp")]  # entrances
         self.overall = "ok" if all(s == "ok" for s in statuses) else "down" if all(
             s == "down" for s in statuses) else "degraded"
         self.checked_at = now

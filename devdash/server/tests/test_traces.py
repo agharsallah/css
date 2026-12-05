@@ -174,3 +174,30 @@ def test_live_trace_is_published(client: Any, repo: dict[str, Any]) -> None:
     refresh(client, "traces")
     topic, data = sub.queue.get_nowait()
     assert topic == "trace" and data["trace_id"] == "live-pub" and data["status"] == "ok"
+
+
+def test_mcp_turns_are_their_own_source_with_their_client(make_settings: Any, repo: dict[str, Any]) -> None:
+    """A turn asked through mcp-server (session `mcp-…`, input.client) is audited like any turn, filed under `mcp`,
+    names its client, and runs along its own entrance edge of the service map."""
+    import random
+    from datetime import UTC, datetime
+
+    from devdash.demo import trace_record
+    from devdash.sources.trace_model import classify_session
+    from devdash.sources.traces import TraceFilter, compute_service_map
+
+    assert classify_session("mcp-3f2a")[0] == "mcp" and classify_session("conv-1")[0] == "live"
+    src = make_source(make_settings())
+    asyncio.run(src.refresh())
+    rec = trace_record("mcp-t1", "mcp-3f2a", datetime.now(UTC), rng=random.Random(2), text="Was ist die Franchise?")
+    rec["input"]["client"] = "mcp:claude-code/2.1.0"
+    with (repo["trace_dir"] / f"{rec['started_at'][:10]}.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    asyncio.run(src.refresh())
+    row = src.rows["mcp-t1"]
+    assert (row.source, row.client) == ("mcp", "mcp:claude-code/2.1.0")
+    assert row.summary()["client"] == "mcp:claude-code/2.1.0"
+    assert [r.trace_id for r in src.select(TraceFilter(source="mcp"))] == ["mcp-t1"]
+    edges = {(e["from"], e["to"]): e for e in compute_service_map(list(src.rows.values()))["edges"]}
+    assert edges[("mcp", "orchestrator")]["calls"] == 1
+    assert edges[("browser", "orchestrator")]["calls"] == len(src.rows) - 1

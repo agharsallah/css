@@ -38,6 +38,7 @@ def default_services() -> dict[str, ServiceSpec]:
         "tts": s(url="http://127.0.0.1:8000", health_path="/healthz", label="tts-api", port=8000, role="speech out"),
         "sign": s(url="http://127.0.0.1:8050", label="sign-api", port=8050, role="sign language in"),
         "web": s(url="http://127.0.0.1:5180", health_path="/", label="web app", port=5180, role="the voicebot UI"),
+        "mcp": s(url="http://127.0.0.1:8090", label="mcp-server", port=8090, role="MCP clients (Claude)"),
     }
 
 

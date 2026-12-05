@@ -1,4 +1,4 @@
-/** The architecture as a live map: browser -> orchestrator -> privacy-filter -> guardrails -> answer-engine ->
+/** The architecture as a live map: browser (or an MCP client through mcp-server) -> orchestrator -> privacy-filter -> guardrails -> answer-engine ->
  * knowledge-api / Apertus, plus Speech-in, tts-api and sign-api. Nodes take their colour from /health (and the
  * orchestrator's breaker per service); edges carry the traffic and p95 of the selected range from the traces. A trace
  * arriving live runs along its path once. */
@@ -12,7 +12,8 @@ interface NodeDef { id: string; label: string; sub: string; x: number; y: number
 const W = 150;
 const H = 46;
 const NODES: NodeDef[] = [
-  { id: "browser", label: "web app", sub: "browser :5180", x: 10, y: 160, health: "web" },
+  { id: "browser", label: "web app", sub: "browser :5180", x: 10, y: 110, health: "web" },
+  { id: "mcp", label: "MCP clients", sub: "mcp-server :8090", x: 10, y: 210, health: "mcp" },
   { id: "orchestrator", label: "orchestrator", sub: ":8060", x: 215, y: 160, health: "orchestrator" },
   { id: "speech_in", label: "Speech-in", sub: ":8001", x: 445, y: 10, health: "speech_in" },
   { id: "privacy", label: "privacy-filter", sub: ":8010", x: 445, y: 70, health: "privacy" },
@@ -23,7 +24,7 @@ const NODES: NodeDef[] = [
   { id: "apertus", label: "Apertus", sub: "8B + 70B, CSCS", x: 690, y: 100 },
   { id: "knowledge", label: "knowledge-api", sub: ":8030 corpus", x: 690, y: 220, health: "knowledge" },
 ];
-const PATH_OF_TRACE = ["browser>orchestrator", "orchestrator>privacy", "orchestrator>guardrails", "orchestrator>answer", "answer>knowledge", "answer>apertus"];
+const PATH_OF_TRACE = ["orchestrator>privacy", "orchestrator>guardrails", "orchestrator>answer", "answer>knowledge", "answer>apertus"];
 
 function anchor(n: NodeDef, side: "l" | "r"): [number, number] {
   return [side === "l" ? n.x : n.x + W, n.y + H / 2];
@@ -37,7 +38,7 @@ export function serviceMap(onNode: (id: string, healthName?: string) => void) {
   const nodeLayer = s("g");
   svg.append(edgeLayer, nodeLayer);
 
-  const edgeKeys = ["browser>orchestrator", "orchestrator>speech_in", "orchestrator>privacy", "orchestrator>guardrails", "orchestrator>answer", "orchestrator>tts", "orchestrator>sign", "answer>knowledge", "answer>apertus", "guardrails>apertus", "privacy>apertus"];
+  const edgeKeys = ["browser>orchestrator", "mcp>orchestrator", "orchestrator>speech_in", "orchestrator>privacy", "orchestrator>guardrails", "orchestrator>answer", "orchestrator>tts", "orchestrator>sign", "answer>knowledge", "answer>apertus", "guardrails>apertus", "privacy>apertus"];
   for (const key of edgeKeys) {
     const [a, b] = key.split(">") as [string, string];
     const na = byId.get(a);
@@ -118,12 +119,13 @@ export function serviceMap(onNode: (id: string, healthName?: string) => void) {
   };
 
   const pulse = (row: TraceRow) => {
-    const keys = PATH_OF_TRACE.filter((k) => {
+    const entrance = row.source === "mcp" ? "mcp>orchestrator" : "browser>orchestrator";
+    const keys = [entrance, ...PATH_OF_TRACE.filter((k) => {
       const to = k.split(">")[1] ?? "";
       if (to === "knowledge") return "answer.retrieve" in row.steps;
       if (to === "apertus") return row.apertus_calls > 0;
-      return to === "orchestrator" || to in row.steps;
-    });
+      return to in row.steps;
+    })];
     if ("speech_in" in row.steps) keys.push("orchestrator>speech_in");
     if ("tts" in row.steps) keys.push("orchestrator>tts");
     keys.forEach((k, i) => {

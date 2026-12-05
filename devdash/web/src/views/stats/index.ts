@@ -37,7 +37,7 @@ export function mount(root: HTMLElement, route: Route) {
     const pick = (key: string) => (value: string) => {
       if ((TRACE_FILTERS as readonly string[]).includes(key) || key === "status") navigate("/traces", { [key]: value === "none" ? null : value, range: query.get("range") });
     };
-    const sourceSeg = h("div", { class: "seg", role: "group", "aria-label": "Turns" }, [["", "All turns"], ["live", "Live"], ["eval", "Eval"], ["dialects", "Dialect suite"]].map(([v, l]) =>
+    const sourceSeg = h("div", { class: "seg", role: "group", "aria-label": "Turns" }, [["", "All turns"], ["live", "Live"], ["mcp", "MCP"], ["eval", "Eval"], ["dialects", "Dialect suite"]].map(([v, l]) =>
       h("button", { type: "button", "aria-pressed": (query.get("source") ?? "") === v ? "true" : "false", onclick: () => navigate("/stats", { source: v || null, range: query.get("range") }) }, l)));
     const stepTable = h("table", { class: "t" },
       h("thead", null, h("tr", null, h("th", null, "Step"), h("th", { class: "num" }, "Calls"), h("th", { class: "num" }, "p50"), h("th", { class: "num" }, "p95"), h("th", { class: "num" }, "p99"), h("th", { class: "num" }, "Slowest"), h("th", null, "p95 against the whole turn"))),

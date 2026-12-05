@@ -12,6 +12,7 @@ export interface TraceRow {
   status: Status;
   phase: string;
   input_mode: string | null;
+  client: string | null; // input.client: who sent the turn (mcp-server: "mcp:<client>/<version>")
   locale: string | null;
   dialect: string | null;
   verdict: string | null;

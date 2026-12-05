@@ -16,7 +16,7 @@ export function mount(root: HTMLElement, route: Route) {
   const bar = filterBar({
     query, data: {}, placeholder: "Search session id or masked text",
     facets: [
-      { key: "source", label: "Source", options: [["live", "live turns"], ["eval", "eval runs"], ["dialects", "dialect suite"]] },
+      { key: "source", label: "Source", options: [["live", "live turns"], ["mcp", "MCP clients"], ["eval", "eval runs"], ["dialects", "dialect suite"]] },
       { key: "status", label: "Status", options: [["failed", "with a failed or degraded turn"]] },
     ],
   });

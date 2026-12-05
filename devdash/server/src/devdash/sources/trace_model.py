@@ -26,10 +26,12 @@ def split_of(case_id: str) -> str:
 
 
 def classify_session(session_id: str | None) -> tuple[str, str | None, bool]:
-    """(source, case id, holdout) of a session id: live turns, eval runs, the dialect suite."""
+    """(source, case id, holdout) of a session id: live turns, eval runs, the dialect suite, and turns asked through
+    mcp-server (an MCP client such as Claude: sessions `mcp-<id>`)."""
     if not session_id:
         return "live", None, False
-    source = "eval" if session_id.startswith("eval-") else "dialects" if session_id.startswith("dialects-") else "live"
+    source = ("eval" if session_id.startswith("eval-") else "dialects" if session_id.startswith("dialects-")
+              else "mcp" if session_id.startswith("mcp-") else "live")
     m = _EVAL_CASE.match(session_id)
     case_id = m.group(1) if m else None
     return source, case_id, bool(case_id and split_of(case_id) == "holdout")
@@ -59,6 +61,7 @@ class Row:
     ok: bool = True
     phases: list[str] = field(default_factory=list)
     input_mode: str | None = None
+    client: str | None = None  # input.client: who sent the turn (mcp-server: "mcp:<client>/<version>")
     locale: str | None = None
     dialect: str | None = None
     verdict: str | None = None
@@ -108,7 +111,8 @@ class Row:
         return {
             "trace_id": self.trace_id, "session_id": self.session_id, "started_at": ms_to_iso(self.started_ms),
             "started_ms": self.started_ms, "total_ms": self.total_ms, "ok": self.ok, "status": self.status,
-            "phase": "+".join(self.phases), "input_mode": self.input_mode, "locale": self.locale,
+            "phase": "+".join(self.phases), "input_mode": self.input_mode, "client": self.client,
+            "locale": self.locale,
             "dialect": self.dialect, "verdict": self.verdict, "label": self.label, "behaviour": self.behaviour,
             "template": self.template, "fallback": self.fallback, "pii_found": self.pii_found,
             "pii_categories": list(self.pii_categories), "guard_rule": self.guard_rule, "citations": self.citations,
@@ -149,6 +153,7 @@ def merge_phase(row: Row, rec: dict[str, Any], loc: Loc) -> bool:
     if phase == "turn":
         row.ok = ok
         row.input_mode = as_str(info.get("input_mode")) or row.input_mode
+        row.client = as_str(info.get("client"))
         row.locale = as_str(info.get("locale"))
         dialect = info.get("dialect")
         row.dialect = as_str(dialect.get("locale")) if isinstance(dialect, dict) else row.dialect

@@ -79,7 +79,7 @@ def filter_params(
     since: str | None = Query(None, description="15m, 24h, 7d, an ISO time or epoch ms"),
     until: str | None = None, session: str | None = None, verdict: str | None = None, label: str | None = None,
     template: str | None = None, input_mode: str | None = None, locale: str | None = None,
-    dialect: str | None = None, source: str | None = Query(None, description="live, eval, dialects"),
+    dialect: str | None = None, source: str | None = Query(None, description="live, mcp, eval, dialects"),
     behaviour: str | None = None, status: str | None = Query(None, description="ok, degraded, error, failed"),
     failure: str | None = Query(None, description="a failure kind: timeout, circuit_open, KnowledgeError..."),
     min_ms: int | None = None, q: str | None = Query(None, description="text search over masked text and ids"),
@@ -435,7 +435,8 @@ def compute_stats(rows: list[Row], f: TraceFilter, n_buckets: int, cost_per_1k: 
 
 # The architecture's edges, and how a trace shows traffic on each: (from, to, span or rule)
 EDGES = (
-    ("browser", "orchestrator", "total"),
+    ("browser", "orchestrator", "total"),  # the web app's turns
+    ("mcp", "orchestrator", "mcp_total"),  # turns asked by an MCP client through mcp-server
     ("orchestrator", "speech_in", "speech_in"),
     ("orchestrator", "privacy", "privacy"),
     ("orchestrator", "guardrails", "guardrails"),
@@ -453,7 +454,7 @@ def compute_service_map(rows: list[Row]) -> dict[str, Any]:
     lat: dict[str, list[int]] = defaultdict(list)
     errs: Counter[str] = Counter()
     for r in rows:
-        lat["total"].append(r.total_ms)
+        lat["mcp_total" if r.source == "mcp" else "total"].append(r.total_ms)
         for k, ms in r.steps.items():
             lat[k].append(ms)
         for name in {e.split(":", 1)[0] for e in r.errors}:
@@ -465,8 +466,10 @@ def compute_service_map(rows: list[Row]) -> dict[str, Any]:
     edges = []
     for src, dst, key in EDGES:
         p = pcts(lat.get(key, []))
-        err_key = "answer" if key == "total" else key
-        edges.append({"from": src, "to": dst, "calls": p["n"], "p50": p["p50"], "p95": p["p95"],
-                      "errors": errs.get(err_key, 0) if key != "total" else sum(1 for r in rows if not r.ok)})
+        if key in ("total", "mcp_total"):  # an entrance edge: its turns that ended in an error
+            errors = sum(1 for r in rows if not r.ok and (r.source == "mcp") == (key == "mcp_total"))
+        else:
+            errors = errs.get(key, 0)
+        edges.append({"from": src, "to": dst, "calls": p["n"], "p50": p["p50"], "p95": p["p95"], "errors": errors})
     return {"turns": len(rows), "edges": edges,
             "apertus_calls": sum(r.apertus_calls for r in rows), "tokens": sum(r.tokens for r in rows)}
