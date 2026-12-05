@@ -72,24 +72,19 @@ Teammates without an SSH key do not run knowledge-api: answer-engine calls the h
 | | |
 |---|---|
 | URL | `https://knowledge.38-242-217-131.sslip.io` (`/v1/*` needs `X-API-Key`; `/health` is open: status, dependency booleans, model name; everything else 404) |
-| Key | `KNOWLEDGE_API_KEY` in `/etc/knowledge-api/knowledge-api.env` on the server (root:knowledgeapi, 640): `ssh -p 3333 root@38.242.217.131 grep KNOWLEDGE_API_KEY /etc/knowledge-api/knowledge-api.env`. Hand it over privately; teammates put it in `answer-engine/.env` |
-| Process | systemd unit `knowledge-api` ([deploy/knowledge-api.service](deploy/knowledge-api.service)), user `knowledgeapi`, `127.0.0.1:8030`, `MemoryMax=3G`, `CPUQuota=200%` (≈1.7 GB resident) |
-| Code | `/srv/knowledge-api/app/{knowledge-api,config}` (rsync of this checkout, root-owned, read-only to the service), venv `/srv/knowledge-api/venv` (`uv sync --frozen`, CPython 3.14.6 of the server), model cache `/srv/knowledge-api/models` |
-| Corpus credentials | not copied: [deploy/start.sh](deploy/start.sh) maps the read-only login and Qdrant from the Ansible-managed `/etc/bagcorpus/bagcorpus.env` (`BAGCORPUS_READ_DATABASE_URL`, `BAGCORPUS_QDRANT_*`) and drops the other `BAGCORPUS_*` variables |
-| Proxy | nginx site `/etc/nginx/sites-available/knowledge-api` ([deploy/nginx-knowledge-api.conf](deploy/nginx-knowledge-api.conf)): Let's Encrypt cert `knowledge-api` (certbot webroot, renewed by the certbot timer), 10 req/s per IP (burst 30, then 429), 16 KB bodies, requests without `X-API-Key` refused at nginx (401) |
-| Firewall | unchanged: 80/443 were already open; Postgres and Qdrant stay on 127.0.0.1 |
+| Key | `KNOWLEDGE_API_KEY` in `answer-engine/.env`. Its source of truth is `vault_knowledge_api_key` in the vps-contabo Ansible vault (written to `/etc/knowledge-api/knowledge-api.env` on the server). Ask the server's owner; it is handed over privately |
+| Deployed by | Ansible role `knowledge_api` in the vps-contabo repository ([runbook](https://github.com/agharsallah/vps-contabo/blob/main/docs/runbooks/knowledge-api.md)): code synced from a css checkout next to vps-contabo (`knowledge-api/` + `config/`), `uv sync --frozen`, systemd unit `knowledge-api` (user `knowledgeapi`, `127.0.0.1:8030`, `MemoryMax=3G`, `CPUQuota=200%`), nginx with a Let's Encrypt certificate, 10 req/s per IP (burst 30), 16 KB bodies |
+| Corpus credentials | not copied: the role's launcher takes the read-only login and Qdrant from the bag corpus env file on the server |
 
-```sh
-knowledge-api/deploy/deploy.sh                # redeploy this checkout (idempotent): rsync, uv sync, unit, nginx, checks
-knowledge-api/deploy/deploy.sh --check        # health, 401 without/with a wrong key, 200 with the key
-knowledge-api/deploy/deploy.sh --rotate-key   # new key; then give it to every teammate (answer-engine/.env)
-ssh -p 3333 root@38.242.217.131 journalctl -u knowledge-api -f            # logs (lengths and timings, never queries)
-ssh -p 3333 root@38.242.217.131 tail -f /var/log/nginx/access.log         # requests through the proxy
-```
+Redeploy (from vps-contabo's `ansible/`, with this repo checked out next to it):
 
-The deploy script needs the SSH key of `make tunnel`. After the corpus secrets are rotated with Ansible
-(`make apply TAGS=bag_corpus` in vps-contabo), restart the service: `systemctl restart knowledge-api`. The server is
-otherwise managed from the vps-contabo repository; this service is deployed from here and is not in its roles yet.
+    make check TAGS=knowledge_api    # dry run: the diff, and whether it would restart
+    make apply TAGS=knowledge_api    # sync this checkout, uv sync, settings, unit, nginx, smoke checks
+
+A restart is a ~12 s gap while the model loads, so the role restarts only when the code, dependencies or settings
+changed, and only after the new release answered `/health` and a keyed search on a second port. Rotate the key:
+new key into the vault (`make vault-edit`), `make apply TAGS=knowledge_runtime`, then give the new key to every
+teammate. Logs: `ssh -p 3333 root@38.242.217.131 journalctl -u knowledge-api -f` (lengths and timings, never queries).
 
 ## How ranking works
 
