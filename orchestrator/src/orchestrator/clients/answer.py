@@ -130,6 +130,25 @@ class AnswerResult(BaseModel):
     session_id: str | None = None
     fallback: bool = False
     style: ResponseStyle | None = None  # optional: an answer-engine without it gets the behaviour's style (policy)
+    speech_text_standard: str | None = None  # the Standard German speech before the dialect (for POST /v1/dialect)
+
+
+class DialectRequest(BaseModel):
+    """answer-engine POST /v1/dialect: an answer's Standard German speech -> the same in a dialect."""
+
+    text: str
+    locale: str
+    trace_id: str | None = None
+
+
+class DialectResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    speech_text: str
+    locale: str
+    speech_locale_used: str
+    checks: list[CheckResult] = []
+    trace: AnswerTrace = AnswerTrace()
 
 
 class AnswerClient(ServiceClient):
@@ -137,6 +156,9 @@ class AnswerClient(ServiceClient):
 
     async def answer(self, request: AnswerRequest) -> AnswerResult:
         return await self.post_model("/v1/answer", request, AnswerResult)
+
+    async def dialect(self, request: DialectRequest) -> DialectResult:
+        return await self.post_model("/v1/dialect", request, DialectResult)
 
     async def forget(self, session_id: str) -> bool:
         """True if answer-engine knew the session, False if it was unknown or expired (404)."""

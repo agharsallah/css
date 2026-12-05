@@ -1,4 +1,5 @@
-"""POST /v1/transcribe (recording -> transcript) and POST /v1/speech (answer -> audio). See voice/service.py."""
+"""POST /v1/transcribe (recording -> transcript), POST /v1/speech (answer -> audio) and POST /v1/respeak (an answer in
+the dialect the caller chose afterwards). See voice/service.py."""
 
 from __future__ import annotations
 
@@ -11,6 +12,8 @@ from starlette.datastructures import UploadFile
 
 from ..pipeline import new_id
 from ..voice import (
+    RespeakRequest,
+    RespeakResult,
     SpeechRequest,
     TimedSpeechResult,
     TranscribeHints,
@@ -113,3 +116,22 @@ async def speech(request: Request, body: Annotated[SpeechRequest, Depends(json_b
     except VoiceError as exc:
         return voice_error(exc, body.trace_id, body.session_id)
     return StreamingResponse(stream, media_type=stream.media_type, headers=stream.headers)
+
+
+@router.post(
+    "/v1/respeak", response_model=RespeakResult,
+    summary="Speak an answer again in the dialect the caller chose afterwards (answer-engine /v1/dialect)",
+    description="The caller corrected the detected dialect after the answer (the UI's dialect widget). Send the "
+    "answer's `speech_text_standard` and the chosen `locale`: answer-engine renders it in that dialect with the same "
+    "checks as a turn (numbers, terms, negations) and falls back to Standard German when they fail. Then call "
+    "/v1/speech with the returned `speech_text`, `speech_locale_used` and `trace_id`. answer-engine down: 503 "
+    "`service_unavailable`.",
+    responses={503: {"model": VoiceErrorBody, "description": "service_unavailable"}},
+    openapi_extra={"requestBody": {"required": True, "content": {
+        "application/json": {"schema": RespeakRequest.model_json_schema()}}}})
+async def respeak(request: Request, body: Annotated[RespeakRequest, Depends(json_body(RespeakRequest))]) -> Any:
+    body = body.model_copy(update={"trace_id": body.trace_id or new_id()})
+    try:
+        return await _voice(request).respeak(body)
+    except VoiceError as exc:
+        return voice_error(exc, body.trace_id, body.session_id)

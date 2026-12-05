@@ -13,13 +13,19 @@ InputMode = Literal["voice", "text", "sign"]
 ID_PATTERN = r"^[A-Za-z0-9._:\-]{1,128}$"
 
 
+DialectSource = Literal["picker", "user", "classifier", "text", "language", "none"]
+
+
 class DialectHint(BaseModel):
-    """Speech-in's dialect detection, passed on to answer-engine."""
+    """Speech-in's dialect detection (or the caller's own choice), passed on to answer-engine."""
 
     model_config = ConfigDict(extra="ignore")
 
     locale: str | None = None
     confidence: float | None = Field(None, ge=0, le=1)
+    source: DialectSource | None = Field(None, description="who chose the region: picker / user (the caller, in the "
+                                                           "UI), classifier (audio) or text (the transcript's words; "
+                                                           "Speech-in's `dialect.source`), language, none")
 
 
 class TurnRequest(BaseModel):
@@ -45,8 +51,11 @@ class VoiceChoice(BaseModel):
                                             "confident); picked: the UI picker's region; fallback: Standard German "
                                             "although the caller speaks Swiss German (see reason); standard: a "
                                             "standard locale (fr-CH, de-CH, ...)")
-    reason: str = Field(description="one line, English, for the trace and the audit view (not for the caller)")
-    confidence: float | None = Field(None, description="the classifier's confidence when source is detected")
+    reason: str = Field(description="one line, English, for the trace and the audit view (not for the caller): "
+                                    "'detected (text, 0.86): ...', 'picked by you: ...', 'fallback: ...'")
+    confidence: float | None = Field(None, description="the detector's confidence when source is detected")
+    method: Literal["classifier", "text"] | None = Field(None, description="detected: how (the audio classifier or "
+                                                                            "the words of the transcript)")
 
 
 class GuardSummary(BaseModel):
@@ -88,6 +97,10 @@ class TurnResult(BaseModel):
                                                     "(service_unavailable, the verdict's, HANDOVER's)")
     voice: VoiceChoice | None = Field(None, description="spoken turns (input_mode voice): which voice speaks the "
                                                         "answer and why (detected / picked / fallback / standard)")
+    speech_text_standard: str | None = Field(None, description="spoken turns: the answer's speech in Standard German "
+                                                               "(before any dialect). Send it to /v1/respeak to hear "
+                                                               "the same answer in another dialect; null for "
+                                                               "reviewed templates (never re-rendered)")
 
 
 class TurnError(BaseModel):
@@ -109,6 +122,7 @@ class LocaleInfo(BaseModel):
     code: str
     id: str
     label: str
+    name: str = Field("", description="the long name of config/locales.yaml, e.g. 'Bärndütsch (Bern)'")
     language: str
     kind: str
 

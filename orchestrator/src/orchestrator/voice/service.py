@@ -3,6 +3,8 @@
     transcribe()   recording -> Speech-in -> transcript + locale    (trace phase `speech_in`, span `speech_in`)
     open_speech()  answer text -> tts-api stream, relayed chunk by chunk, never buffered   (phase `tts`, span `tts`)
     speak_timed()  answer text -> tts-api PCM + word timings, for the avatar               (phase `tts`, span `tts`)
+    respeak()      an answer's Standard German speech -> the same in the dialect the caller chose afterwards
+                   (answer-engine /v1/dialect; phase `respeak`, span `dialect`; then /v1/speech with its trace_id)
 
 The same trace_id runs through /v1/transcribe, /v1/turn and /v1/speech, so one trace shows
 speech_in -> privacy -> guardrails -> answer -> tts. Logged: durations, locales, confidences, sizes, voices.
@@ -24,13 +26,24 @@ import httpx
 from css_config import locales
 
 from ..clients import Services
+from ..clients.answer import DialectRequest
 from ..clients.base import Content, StepError
 from ..clients.speech_in import SpeechInResult
 from ..clients.tts import TtsRequest, tts_headers
+from ..models import VoiceChoice
 from ..pipeline import Pipeline, new_id
 from ..settings import Settings
 from ..trace import Span, Trace, TraceStore
-from .models import HTTP_STATUS, SpeechRequest, TimedSpeechResult, TranscribeHints, TranscribeResult, VoiceCode
+from .models import (
+    HTTP_STATUS,
+    RespeakRequest,
+    RespeakResult,
+    SpeechRequest,
+    TimedSpeechResult,
+    TranscribeHints,
+    TranscribeResult,
+    VoiceCode,
+)
 
 
 class VoiceError(Exception):
@@ -153,6 +166,41 @@ class VoiceService:
                                  provider=headers.get("x-tts-provider"), voice=headers.get("x-tts-voice"),
                                  trace_id=trace.trace_id, session_id=trace.session_id)
 
+    async def respeak(self, request: RespeakRequest) -> RespeakResult:
+        """The caller corrected the dialect after the answer: answer-engine renders the same answer's Standard German
+        speech in that dialect (same checks, same fallback). Its own trace (phase `respeak`) records the locale it
+        is in, so /v1/speech with this trace_id may speak the dialect. Logged: locales, checks, lengths; no text."""
+        code = self.pipeline.resolve_locale(request.locale).code
+        loc = locales.get(code)
+        trace = Trace(request.trace_id or new_id(), request.session_id, phase="respeak", input_mode="voice",
+                      locale=code, chars=len(request.text))
+        try:
+            with trace.span("dialect", locale=code) as span:
+                rendered = await self.services.answer.dialect(DialectRequest(text=request.text, locale=code,
+                                                                             trace_id=trace.trace_id))
+                span.detail.update(speech_locale_used=rendered.speech_locale_used,
+                                   failed_checks=[c.name for c in rendered.checks if not c.ok],
+                                   service_ms=rendered.trace.total_ms)
+            trace.add_children("dialect", rendered.trace.steps)
+        except StepError as exc:
+            raise self._failed(trace, VoiceError("service_unavailable", exc.step, exc.kind, exc.status)) from exc
+        except BaseException as exc:
+            self.store.save(trace.finish(ok=False, result={"error": {"kind": type(exc).__name__}}))
+            raise
+        spoken = rendered.speech_locale_used
+        if not loc.is_dialect:
+            voice = VoiceChoice(locale=code, speech_locale=spoken, dialect=False, source="standard",
+                                reason=f"standard locale {code}")
+        elif spoken == code and code != locales.unknown_dialect():
+            voice = VoiceChoice(locale=code, speech_locale=spoken, dialect=True, source="picked",
+                                reason=f"picked by you: {code} chosen in the UI after the answer")
+        else:
+            voice = VoiceChoice(locale=code, speech_locale=spoken, dialect=False, source="fallback",
+                                reason=f"the {code} version failed its checks: Standard German")
+        self.store.save(trace.finish(ok=True, result={"speech_locale_used": spoken, "voice": voice.model_dump()}))
+        return RespeakResult(speech_text=rendered.speech_text, locale=code, speech_locale_used=spoken, voice=voice,
+                             trace_id=trace.trace_id, session_id=request.session_id)
+
     # -------------------------------------------------------------------------------------------- internals
     async def _turn_result(self, trace_id: str | None) -> dict[str, Any]:
         """The result this turn recorded in its trace (speech_locale_used, voice, ...), or {} without a turn."""
@@ -205,13 +253,16 @@ class SpeechStream:
 
 def _speech_in_detail(result: SpeechInResult) -> dict[str, object]:
     """What of Speech-in's answer goes into the trace: no text, no words."""
-    guess = result.dialect.classifier or {}
+    guess, read, suggested = result.dialect.classifier or {}, result.dialect.text or {}, result.dialect.suggested or {}
     return {"language": result.language, "locale": result.locale, "dialect_confidence": result.dialect.confidence,
             "dialect_source": result.dialect.source, "use_for_voice": result.dialect.use_for_voice,
             "dialect_confirm": result.dialect.confirm, "classifier_locale": guess.get("locale"),
             "classifier_confidence": guess.get("confidence"), "classifier_region_validated": guess.get(
-                "region_validated"), "stt_ms": result.timings_ms.get("stt"),
-            "dialect_ms": result.timings_ms.get("dialect"),
+                "region_validated"), "text_locale": read.get("locale"), "text_confidence": read.get("confidence"),
+            "text_region_validated": read.get("region_validated"), "text_standard": read.get("standard"),
+            "suggested_locale": suggested.get("locale"), "suggested_confidence": suggested.get("confidence"),
+            "suggested_source": suggested.get("source"), "stt_ms": result.timings_ms.get("stt"),
+            "dialect_ms": result.timings_ms.get("dialect"), "dialect_text_ms": result.timings_ms.get("dialect_text"),
             "stt_confidence": result.stt.confidence, "language_confidence": result.stt.language_confidence,
             "duration_s": result.stt.duration_s, "model": result.stt.model,
             "needs_confirmation": result.needs_confirmation, "words": len(result.words),

@@ -398,3 +398,126 @@ def test_french_says_standard_and_typed_turns_have_no_voice(api):
     assert turn["voice"]["source"] == "standard"
     typed = api.post("/v1/turn", json={"text": "Was ist die Franchise?", "locale": "gsw-BS"}).json()
     assert typed["voice"] is None
+
+
+# --------------------------------------------------------------- the region read from the words, and the caller's own
+def text_detected(locale: str = "gsw-BS", confidence: float = 0.86):
+    from fakes import transcript
+
+    def respond(request):
+        body = transcript(request, locale=locale)
+        if not request.url.params.get("dialect"):
+            body["dialect"] = {"locale": locale, "label": "Basel", "id": "Basel-gsw-BS", "confidence": confidence,
+                               "source": "text", "use_for_voice": True, "confirm": True, "classifier": None,
+                               "text": {"locale": locale, "confidence": confidence, "region_validated": True,
+                                        "standard": 0.05}, "suggested": None}
+        return body
+
+    return respond
+
+
+def test_a_region_read_from_the_transcript_is_detected_text(api, chain):
+    chain.speech_in = text_detected()
+    heard = upload(api, trace_id="text-1").json()
+    assert heard["dialect"]["source"] == "text" and heard["dialect"]["text"]["locale"] == "gsw-BS"
+    turn = voice_turn(api, heard)
+    v = turn["voice"]
+    assert (v["source"], v["method"], v["confidence"], v["dialect"]) == ("detected", "text", 0.86, True)
+    assert v["reason"].startswith("detected (text, 0.86)")
+    trace = api.get("/v1/traces/text-1").json()
+    detail = next(s for s in trace["spans"] if s["name"] == "speech_in")["detail"]
+    assert detail["text_locale"] == "gsw-BS" and detail["text_confidence"] == 0.86
+    assert detail["dialect_source"] == "text" and heard["text"] not in json.dumps(detail)  # never the transcript
+
+
+def test_an_unsure_region_comes_back_as_a_suggestion_and_says_so(api, chain):
+    from fakes import answer_result, transcript
+
+    def unsure(request):
+        body = transcript(request, locale="gsw")
+        body["dialect"] = {"locale": "gsw", "label": "Swiss German", "id": "Swiss German-gsw", "confidence": 0.0,
+                           "source": "none", "use_for_voice": False, "confirm": False, "classifier": None,
+                           "text": {"locale": "gsw-BE", "confidence": 0.41, "region_validated": False,
+                                    "standard": 0.3},
+                           "suggested": {"locale": "gsw-BE", "label": "Bern", "id": "Bern-gsw-BE",
+                                         "confidence": 0.41, "source": "text"}}
+        return body
+
+    chain.speech_in = unsure
+    chain.answer = lambda body: {**answer_result(body), "speech_locale_used": "de-CH"}
+    heard = upload(api, trace_id="unsure-1").json()
+    assert heard["dialect"]["suggested"] == {"locale": "gsw-BE", "label": "Bern", "id": "Bern-gsw-BE",
+                                             "confidence": 0.41, "source": "text"}
+    turn = voice_turn(api, heard)
+    assert turn["voice"]["source"] == "fallback" and "suggested gsw-BE (text, 0.41)" in turn["voice"]["reason"]
+    detail = next(s for s in api.get("/v1/traces/unsure-1").json()["spans"] if s["name"] == "speech_in")["detail"]
+    assert (detail["suggested_locale"], detail["suggested_source"]) == ("gsw-BE", "text")
+
+
+def test_the_callers_own_choice_says_picked_by_you(api, chain):
+    chain.speech_in = text_detected()  # Speech-in heard Basel, the caller says Bern
+    heard = upload(api, trace_id="user-1").json()
+    turn = voice_turn(api, {**heard, "locale": "gsw-BE"},
+                      dialect={"locale": "gsw-BE", "confidence": 1.0, "source": "user"})
+    assert turn["voice"]["source"] == "picked" and turn["voice"]["speech_locale"] == "gsw-BE"
+    assert turn["voice"]["reason"].startswith("picked by you") and turn["voice"]["method"] is None
+    [sent] = [b for b in chain.bodies("answer", "/v1/answer")]
+    assert sent["locale"] == "gsw-BE" and sent["dialect"]["locale"] == "gsw-BE"
+
+
+def test_spoken_turns_carry_the_standard_speech_typed_ones_do_not(api):
+    heard = upload(api, trace_id="std-1").json()
+    turn = voice_turn(api, heard)
+    assert turn["speech_text_standard"] == turn["speech_text"]  # the fake answers in Standard German
+    typed = api.post("/v1/turn", json={"text": "Was ist die Franchise?", "locale": "gsw-BS"}).json()
+    assert typed["speech_text_standard"] is None
+
+
+def test_config_lists_each_locale_with_its_long_name(api):
+    from css_config import locales
+
+    by_code = {loc["code"]: loc for loc in api.get("/v1/config").json()["locales"]}
+    assert by_code["gsw-BE"]["name"] == locales.get("gsw-BE").name and by_code["gsw-BE"]["label"] == "Bern"
+
+
+# ------------------------------------------------------------------------- an answer again, in the corrected dialect
+def test_respeak_renders_the_answer_in_the_chosen_dialect_and_speech_may_speak_it(api, chain):
+    out = api.post("/v1/respeak", json={"text": "Sie zahlen 370 Franken.", "locale": "Bern", "session_id": "s1",
+                                        "trace_id": "re-1"}).json()
+    assert out["speech_text"] == "[gsw-BE] Sie zahlen 370 Franken." and out["speech_locale_used"] == "gsw-BE"
+    assert out["voice"]["source"] == "picked" and out["voice"]["reason"].startswith("picked by you")
+    assert out["trace_id"] == "re-1" and out["session_id"] == "s1"
+    [sent] = chain.bodies("answer", "/v1/dialect")
+    assert sent == {"text": "Sie zahlen 370 Franken.", "locale": "gsw-BE", "trace_id": "re-1"}
+
+    api.post("/v1/speech", json={"text": out["speech_text"], "locale": out["speech_locale_used"], "trace_id": "re-1"})
+    [tts] = chain.bodies("tts", "/v1/speech/stream")
+    assert (tts["locale"], tts["input_variety"]) == ("gsw-BE", "dialect")
+    trace = api.get("/v1/traces/re-1").json()
+    names = [s["name"] for s in trace["spans"]]
+    assert names[:2] == ["dialect", "dialect.dialect"] and "tts" in names and trace["apertus_calls"] == 1
+    assert "370 Franken" not in json.dumps(trace)  # no text in the trace
+
+
+def test_respeak_that_fails_its_checks_is_spoken_in_standard_german(api, chain):
+    chain.answer_dialect = lambda body: {"speech_text": body["text"], "locale": body["locale"],
+                                         "speech_locale_used": "de-CH",
+                                         "checks": [{"name": "dialect_fallback", "ok": False, "severity": "soft"}]}
+    out = api.post("/v1/respeak", json={"text": "Sie zahlen 370 Franken.", "locale": "gsw-VS",
+                                        "trace_id": "re-2"}).json()
+    assert out["speech_locale_used"] == "de-CH" and out["voice"]["source"] == "fallback"
+    api.post("/v1/speech", json={"text": out["speech_text"], "locale": "gsw-VS", "trace_id": "re-2"})
+    [tts] = chain.bodies("tts", "/v1/speech/stream")
+    assert (tts["locale"], tts["input_variety"]) == ("de-CH", "standard")  # never a dialect it did not render
+
+
+def test_respeak_with_answer_engine_down_is_service_unavailable(api, chain):
+    chain.down.add("answer")
+    r = api.post("/v1/respeak", json={"text": "Sie zahlen 370 Franken.", "locale": "gsw-BE", "trace_id": "re-3"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "service_unavailable"
+    assert api.get("/v1/traces/re-3").json()["ok"] is False
+
+
+def test_respeak_validation(api):
+    assert api.post("/v1/respeak", json={"text": "", "locale": "gsw-BE"}).status_code == 422
+    assert api.post("/v1/respeak", json={"text": "x"}).status_code == 422

@@ -8,7 +8,7 @@ from css_config import locales
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..clients.speech_in import SpeechInResult
-from ..models import ID_PATTERN
+from ..models import ID_PATTERN, VoiceChoice
 
 # Stable codes for a failed voice step. The UI shows the localized text of the code (config/responses.yaml through
 # css_config.responses): never an English message, never a stack trace.
@@ -102,6 +102,28 @@ class SpeechRequest(BaseModel):
     timed: bool = Field(False, description="true: JSON with PCM and word timings (avatar); false: audio stream")
     gender: Literal["female", "male", "any"] = "any"
     format: Literal["mp3", "wav"] = Field("mp3", description="audio stream format (ignored when timed)")
+
+
+class RespeakRequest(BaseModel):
+    """POST /v1/respeak: the caller corrected the dialect after an answer; speak the same answer in the new one."""
+
+    text: str = Field(..., min_length=1, max_length=4000, description="the answer's `speech_text_standard`")
+    locale: str = Field(..., description="the dialect the caller chose (any spelling css_config resolves)")
+    session_id: str | None = Field(None, pattern=ID_PATTERN)
+    trace_id: str | None = Field(None, pattern=ID_PATTERN, description="a new id (one per re-speak); generated if "
+                                                                       "missing. Send it with the result to /v1/speech")
+
+
+class RespeakResult(BaseModel):
+    """The text to send to /v1/speech, with that call's trace_id and `speech_locale_used` as its locale."""
+
+    speech_text: str
+    locale: str = Field(description="the dialect asked for (resolved)")
+    speech_locale_used: str = Field(description="what speech_text is in: the dialect, or its safe fallback (de-CH) "
+                                                "when the rendering failed its checks")
+    voice: VoiceChoice
+    trace_id: str
+    session_id: str | None = None
 
 
 class TimedSpeechResult(BaseModel):

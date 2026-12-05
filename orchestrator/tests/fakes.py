@@ -76,7 +76,20 @@ def answer_result(body: dict[str, Any], display: str = "Die Franchise ist der Be
         "checks": [{"name": "schema", "ok": True}],
         "trace": {"trace_id": body.get("trace_id"), "steps": steps, "tool_calls": ["search_knowledge"],
                   "usage": {"total_tokens": 900}, "total_ms": 5020, "fail_reason": None},
-        "session_id": body.get("session_id"), "fallback": templated, "style": style.as_dict()}
+        "session_id": body.get("session_id"), "fallback": templated, "style": style.as_dict(),
+        "speech_text_standard": None if templated or body.get("channel") == "text" else speech}
+
+
+def dialect_result(body: dict[str, Any]) -> dict[str, Any]:
+    """answer-engine's /v1/dialect: the text 'rendered' (marked) in the dialect asked for; gsw and standard: as is."""
+    code = body["locale"]
+    dialect = code.startswith("gsw-")
+    return {"speech_text": f"[{code}] {body['text']}" if dialect else body["text"], "locale": code,
+            "speech_locale_used": code if dialect else "de-CH" if code.startswith("gsw") else code,
+            "checks": [{"name": "dialect_parity", "ok": True, "severity": "soft"}] if dialect else [],
+            "trace": {"trace_id": body.get("trace_id"), "total_ms": 900,
+                      "steps": [{"name": "dialect", "ms": 900, "model": "apertus-v1-5-70b", "ok": True}]
+                      if dialect else []}}
 
 
 def answer_error(body: dict[str, Any], fail_reason: str) -> dict[str, Any]:
@@ -175,6 +188,7 @@ class FakeChain:
         self.privacy: Responder = masked
         self.guardrails: Responder = guard_pass
         self.answer: Responder = answer_result
+        self.answer_dialect: Responder = dialect_result  # answer-engine POST /v1/dialect
         self.speech_in: Callable[[httpx.Request], dict[str, Any] | httpx.Response] = transcript
         self.tts_chunks: list[bytes] = list(AUDIO_CHUNKS)
         self.tts_timed: Responder = timed_speech
@@ -221,7 +235,8 @@ class FakeChain:
                     self.sessions.discard(sid)
                     return httpx.Response(204)
                 return httpx.Response(404, json={"detail": "unknown or expired session"})
-            responder = getattr(self, service)
+            responder = self.answer_dialect if (service, request.url.path) == ("answer", "/v1/dialect") else \
+                getattr(self, service)
             if service == "answer" and body and body.get("session_id"):
                 self.sessions.add(body["session_id"])
             out = responder(body or {})

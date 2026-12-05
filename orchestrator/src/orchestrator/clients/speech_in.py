@@ -21,10 +21,14 @@ class SpeechInDialect(BaseModel):
     label: str = ""
     id: str = ""
     confidence: float = 0.0
-    source: str = ""  # picker (the UI's hint) | classifier | language | none (gsw: region unknown)
+    source: str = ""  # picker (the UI's hint) | classifier | text | language | none (gsw: region unknown)
     use_for_voice: bool = False
     confirm: bool = False  # the region was detected, not picked: the UI may ask the caller to confirm it
     classifier: dict[str, Any] | None = None  # what the classifier heard: {locale, confidence, region_validated}
+    # what the text dialect ID read: {locale, confidence, region_validated, standard}
+    text: dict[str, Any] | None = None
+    # region unknown: the best guess {locale, label, id, confidence, source} for the UI to preselect (never the voice)
+    suggested: dict[str, Any] | None = None
 
 
 class SpeechInStt(BaseModel):
@@ -65,4 +69,5 @@ class SpeechInClient(ServiceClient):
 
     def health_detail(self, body: dict[str, Any]) -> dict[str, Any]:
         return {k: body[k] for k in ("model", "stt_backend", "dialect_classifier", "dialect_classifier_validated",
-                                     "dialect_regions_validated", "dialect_status") if k in body}
+                                     "dialect_regions_validated", "dialect_status", "dialect_text",
+                                     "dialect_text_regions_validated") if k in body}

@@ -102,7 +102,7 @@ class Pipeline:
 
         voice = None
         if request.input_mode == "voice":
-            voice = voice_choice(locale.code, await self.speech_in_detail(trace_id), answer)
+            voice = voice_choice(locale.code, await self.speech_in_detail(trace_id), answer, request.dialect)
             trace.input["voice_source"] = voice.source
         result = TurnResult(
             voice=voice,
@@ -113,7 +113,8 @@ class Pipeline:
             trace_id=trace_id, session_id=session_id,
             guard=GuardSummary(verdict=guard.verdict, emergency_number=guard.emergency_number),
             pii_found=masked is not None and masked.pii_found, timings_ms=trace.timings(),
-            style=self.policy.style(answer), failures=[StepFailure(step=e.step, kind=e.kind) for e in failed])
+            style=self.policy.style(answer), failures=[StepFailure(step=e.step, kind=e.kind) for e in failed],
+            speech_text_standard=answer.speech_text_standard if request.input_mode == "voice" else None)
         self.store.save(trace.finish(ok=not failed, result={
             "behaviour": result.behaviour, "label": result.label, "fallback": result.fallback,
             "verdict": guard.verdict, "pii_found": result.pii_found, "citations": len(result.citations),
@@ -205,29 +206,44 @@ async def _attempt[T](failed: list[StepError], step: Awaitable[T]) -> T | None:
         return None
 
 
-def voice_choice(locale: str, speech_in: dict[str, object] | None, answer: AnswerResult) -> VoiceChoice:
-    """Which voice speaks a spoken turn and why. Who chose the region: Speech-in's classifier when its span says so
-    for this very locale (it reports a region only when validated and confident), else the UI (picker or a typed
-    locale). Whether it is spoken as dialect: answer-engine's speech_locale_used (it falls back to Standard German
-    when the region is unknown or the dialect version fails its checks)."""
+DETECTORS = {"classifier": "Speech-in's dialect classifier heard", "text": "Speech-in read in the transcript's words"}
+
+
+def voice_choice(locale: str, speech_in: dict[str, object] | None, answer: AnswerResult,
+                 hint: DialectHint | None = None) -> VoiceChoice:
+    """Which voice speaks a spoken turn and why. Who chose the region: Speech-in's audio classifier or its text dialect
+    ID when its span says so for this very locale (each reports a region only when validated and confident), else
+    the caller (the picker, or a correction in the UI). Whether it is spoken as dialect: answer-engine's
+    speech_locale_used (it falls back to Standard German when the region is unknown or the dialect version fails its
+    checks)."""
     loc, spoken = locales.get(locale), answer.speech_locale_used
     if not loc.is_dialect:
         return VoiceChoice(locale=locale, speech_locale=spoken, dialect=False, source="standard",
                            reason=f"standard locale {locale}")
-    detected = bool(speech_in) and speech_in.get("dialect_source") == "classifier" and speech_in.get("locale") == locale
+    method = speech_in.get("dialect_source") if speech_in else None
+    detected = method in DETECTORS and bool(speech_in) and speech_in.get("locale") == locale
+    if hint is not None and hint.source in ("picker", "user"):
+        detected = False  # the caller's own choice for this turn wins over what Speech-in reported
     confidence = speech_in.get("dialect_confidence") if detected and speech_in else None
     confidence = float(confidence) if isinstance(confidence, (int, float)) else None
     if spoken == locale and locale != locales.unknown_dialect():
         if detected:
             return VoiceChoice(locale=locale, speech_locale=spoken, dialect=True, source="detected",
-                               confidence=confidence, reason=f"Speech-in's dialect classifier heard {locale} "
-                                                             f"({confidence or 0:.2f}, a validated region)")
+                               confidence=confidence, method=method,  # type: ignore[arg-type]
+                               reason=f"detected ({method}, {confidence or 0:.2f}): {DETECTORS[str(method)]} "
+                                      f"{locale}, a validated region")
         return VoiceChoice(locale=locale, speech_locale=spoken, dialect=True, source="picked",
-                           reason=f"{locale} chosen in the UI (dialect picker)")
+                           reason=f"picked by you: {locale} chosen in the UI")
     if locale == locales.unknown_dialect():
         guess = speech_in.get("classifier_locale") if speech_in else None
-        why = (f"the classifier was unsure ({guess}, {speech_in.get('classifier_confidence')})" if guess and speech_in
-               else "no picker and no dialect classifier")
+        suggested = speech_in.get("suggested_locale") if speech_in else None
+        if guess and speech_in:
+            why = f"the classifier was unsure ({guess}, {speech_in.get('classifier_confidence')})"
+        elif suggested and speech_in:
+            why = (f"suggested {suggested} ({speech_in.get('suggested_source')}, "
+                   f"{speech_in.get('suggested_confidence')}), not confirmed")
+        else:
+            why = "no picker and no dialect detected"
         reason = f"Swiss German, region unknown ({why}): Standard German"
     elif answer.fallback:
         reason = "a reviewed template answered: Standard German"

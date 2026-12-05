@@ -8,6 +8,7 @@
     DELETE /v1/sessions/{id}        forget a conversation (here and in answer-engine)
     POST   /v1/transcribe           recording -> transcript (Speech-in)          routes/speech.py
     POST   /v1/speech               answer -> audio stream or PCM + word timings  routes/speech.py
+    POST   /v1/respeak              an answer again, in the dialect chosen after it routes/speech.py
     *      /v1/sign/*               sign-api relay (sign-in, compose, vocabulary) routes/sign.py
 """
 
@@ -103,7 +104,8 @@ def create_app(settings: Settings | None = None,
         services = await pipeline(request).services.health()
         up = {name: s.status != "down" for name, s in services.items()}
         return ConfigInfo(
-            locales=[LocaleInfo(code=loc.code, id=loc.id, label=loc.label, language=loc.language, kind=loc.kind)
+            locales=[LocaleInfo(code=loc.code, id=loc.id, label=loc.label, name=loc.name, language=loc.language,
+                                kind=loc.kind)
                      for loc in locales.load()],
             default_locale=settings.default_locale,
             features={"text": all(up[n] for n in ("privacy", "guardrails", "answer")),

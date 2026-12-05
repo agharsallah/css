@@ -45,6 +45,7 @@ The three services must run for a live turn (`uv run privacy-filter serve`, `uv 
 | `DELETE` | `/v1/sessions/{session_id}` | forget a conversation here and in answer-engine (204; 404 if unknown) |
 | `POST` | `/v1/transcribe` | recording -> transcript, language, dialect (Speech-in) |
 | `POST` | `/v1/speech` | answer -> audio stream, or 16-bit PCM + word timings with `timed: true` (tts-api) |
+| `POST` | `/v1/respeak` | the last answer's speech again in another dialect, after the caller corrected it (answer-engine `/v1/dialect`) |
 | `POST`/`GET` | `/v1/sign/{sign-in,compose,vocabulary,health}` | relay to sign-api (also `/v1/sign/v1/...`) |
 
 ### POST /v1/turn
@@ -58,7 +59,7 @@ Request (the body is read as JSON whatever its Content-Type, so `curl -d` works)
 | `session_id` | optional | one per conversation (the UI creates it); generated if missing |
 | `trace_id` | optional | one per turn; generated if missing |
 | `input_mode` | `text` (default) \| `voice` \| `sign` | `channel` for answer-engine: `voice` for voice, `text` otherwise |
-| `dialect` | optional | Speech-in's `{locale, confidence}`, passed on to answer-engine |
+| `dialect` | optional | `{locale, confidence, source}`: Speech-in's detection (`source: classifier \| text`) or the caller's choice (`source: picker \| user`), passed on to answer-engine |
 
 What each service gets: privacy-filter `{text, lang, trace_id}`; guardrails the masked text, `lang`,
 `pii_categories`, `history` (the session's last 6 masked user messages) and `trace_id`; answer-engine the masked
@@ -75,14 +76,17 @@ which voice will speak the answer and why, for the UI and the trace view (typed 
 
 | `source` | when | example `reason` |
 |---|---|---|
-| `detected` | Speech-in's classifier found a validated region (`dialect.source: classifier`) and the answer was rendered in it | `Speech-in's dialect classifier heard gsw-BS (0.91, a validated region)` |
-| `picked` | the region came from the UI picker (or a typed locale) and was rendered | `gsw-BE chosen in the UI (dialect picker)` |
-| `fallback` | Swiss German but region unknown, or the region was not rendered (dialect check failed twice, a reviewed template, dialect off) | `Swiss German, region unknown (no picker and no dialect classifier): Standard German` |
+| `detected` | Speech-in found a validated region, from the audio (`dialect.source: classifier`) or from the transcript's words (`text`), and the answer was rendered in it; `method` says which | `detected (text, 0.86): Speech-in read in the transcript's words gsw-BS, a validated region` |
+| `picked` | the region came from the caller (hint `source: picker \| user`, or a typed locale) and was rendered | `picked by you: gsw-BE chosen in the UI` |
+| `fallback` | Swiss German but region unknown, or the region was not rendered (dialect check failed twice, a reviewed template, dialect off) | `Swiss German, region unknown (suggested gsw-BE (text, 0.4), not confirmed): Standard German` |
 | `standard` | not Swiss German (de-CH, fr-CH, it-CH, en) | `standard locale fr-CH` |
 
-The trace keeps it: `input.voice_source` on the turn, the `speech_in` span's detail has `dialect_source`,
-`dialect_confirm`, `classifier_locale`, `classifier_confidence`, `classifier_region_validated`, `stt_ms`,
-`dialect_ms`, and the `tts` span `voice_source`.
+Voice turns also carry `speech_text_standard` (the Standard German speech before any dialect rendering), which
+`/v1/respeak` takes. The trace keeps it: `input.voice_source` on the turn, the `speech_in` span's detail has
+`dialect_source`, `dialect_confirm`, `classifier_locale`, `classifier_confidence`, `classifier_region_validated`,
+`text_locale`, `text_confidence`, `text_region_validated`, `text_standard`, `suggested_locale`,
+`suggested_confidence`, `suggested_source`, `stt_ms`, `dialect_ms`, `dialect_text_ms` (never the transcript), and the
+`tts` span `voice_source`.
 
 A failed step does **not** fail the turn: it ends in a reviewed, localized message from `config/responses.yaml`
 (see *Safety-in policy*), HTTP 200, `fallback: true`, and `failures` names the step and `kind` (one of
@@ -165,16 +169,19 @@ multipart field `audio` + form fields, or the raw body (`Content-Type: audio/...
 `max_upload_bytes` (25 MB): 422. Response: Speech-in's body (`text`, `language`, `locale`, `dialect`, `stt`,
 `needs_confirmation`, `words`, `read_back`, `timings_ms`) plus `trace_id`, `session_id`. What the UI can use:
 
-- `dialect: {locale, label, id, confidence, use_for_voice, source, confirm, classifier}`. `source`: `picker` (the
-  hint; always wins), `classifier` (Speech-in's laptop classifier, a validated region above 0.7), `language`
-  (French, Italian, …), `none` (Swiss German, region unknown: `locale: gsw`). `confirm: true` = a detected region
-  the UI may confirm in one tap ("Basel erkannt – stimmt das?"); `classifier` = the raw guess
-  `{locale, confidence, region_validated}` even when it was not used (e.g. offer that region in the picker).
+- `dialect: {locale, label, id, confidence, use_for_voice, source, confirm, classifier, text, suggested}`. `source`:
+  `picker` (the hint; always wins), `classifier` (Speech-in's audio classifier, a validated region above 0.7),
+  `text` (Speech-in's text dialect ID read the region in the transcript's words: a validated region above 0.7; see
+  [detection-transcription/README.md](../detection-transcription/README.md)), `language` (French, Italian, …),
+  `none` (Swiss German, region unknown: `locale: gsw`). `confirm: true` = a detected region the UI may confirm in
+  one tap ("Bärndütsch erkannt"); `classifier` / `text` = each detector's raw guess
+  `{locale, confidence, region_validated}` even when it was not used; `suggested` = the best guess
+  `{locale, label, id, confidence, source}` when the region is unknown, for the UI to preselect (never the voice).
 - `read_back: {items: [{type: amount|date|…, text, read, value, unit, label}], prompt, uncertain}`: `text` is what
   was said, `read` the natural form ("1'500 Franken", "30. November"), `prompt` the sentence to show or speak
   ("Zur Kontrolle: Franchise 1'500 Franken. Stimmt das so?"). Spelled-out amounts before a unit come back as digits
   ("Null Franke" -> "0 Franke").
-- `timings_ms: {stt, dialect}` (scribe-only).
+- `timings_ms: {stt, dialect, dialect_text}` (scribe-only).
 
 `/v1/speech` body `{text, locale, style, trace_id, session_id, timed, gender, format}`: `text` is the answer's
 `speech_text`, `locale` its `speech_locale_used`, `style` its `style` (only `style.tts`: tone, professionalism,
@@ -184,6 +191,12 @@ safe_mode). **Dialect rule:** a Swiss German dialect is spoken (`input_variety: 
 `audio/wav` with `format: wav`) with its `X-TTS-*` headers; no buffering. `timed: true`: JSON from tts-api's
 `/v1/speech/timed`: `{audio_b64 (pcm_s16le), sample_rate, duration_ms, words, wtimes, wdurations, wchars, locale,
 input_variety, provider, voice}`; `words: null` when the voice has no timings (Piper).
+
+`/v1/respeak` body `{text, locale, session_id, trace_id}`: `text` is the answer's `speech_text_standard`, `locale`
+the dialect the caller chose after the answer. answer-engine's `/v1/dialect` renders it (same checks and fallback as a
+turn); the result `{speech_text, locale, speech_locale_used, voice, trace_id, session_id}` goes to `/v1/speech` with
+its `trace_id` (a trace of phase `respeak`, so the dialect rule above holds). answer-engine down: 503
+`service_unavailable`.
 
 Failures: `{"error": {"code", "step", "kind", "status", "trace_id", "session_id"}}` with a stable `code` the UI
 localizes:
