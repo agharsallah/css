@@ -14,17 +14,43 @@ The README diagram "One question, step by step" is the inspiration, not a spec t
 
 Order: 1 first. Then 2, 3 and 4 can run in parallel (they touch different modules). Then 5, then 6.
 
+Box states: `[ ]` open · `[x]` done · `[!]` blocked (a limit was reached; needs a person).
+
+## Loop limits (change the numbers here)
+
+```yaml
+max_attempts_per_step: 3      # subagent runs on one step before it is marked [!]
+max_fix_rounds_per_attempt: 3 # inside one run: fix -> re-run checks, at most this often
+max_same_failure: 2           # the same check failing with the same cause this often = stop trying that fix
+max_total_runs: 20            # subagent runs for the whole plan
+max_eval_runs_per_step: 6     # runs of `orchestrator eval` (each costs Apertus budget)
+holdout_runs_per_step: 1      # the holdout split is scored once, at the end of a step
+max_dev_holdout_gap: 0.10     # dev score minus holdout score, per layer; more = overfitting
+on_limit: stop                # stop = mark [!] and end the loop | skip = mark [!] and go on with steps that do not depend on it
+```
+
 ## How to loop on this file
 
 For each run:
 
-1. Read this file. Pick the first unchecked step whose earlier steps are checked (2, 3, 4 may run together).
-2. Give a subagent: "Do Step N of `E2E_PLAN.md`. Read the sections *Decisions*, *Rules* and *Step N* first."
-3. The subagent implements, runs the step's "Done when" commands (tests **and** the eval layers of that
-   step), and reports the real output and scores.
-4. If every check passes: tick the box, add one line under "Notes" at the end of the step (what changed, what
-   was left out). If not: leave the box open and write the blocker under "Notes".
-5. Stop when all six boxes are ticked.
+1. Read this file. Stop if all six boxes are `[x]`, if `max_total_runs` is used up in the run log, or if no
+   open step can start (its earlier steps are `[!]`). Otherwise pick the first `[ ]` step whose earlier steps
+   are `[x]` (2, 3 and 4 may run together).
+2. Give a subagent: "Do Step N of `E2E_PLAN.md`. Read *Loop limits*, *Decisions*, *Quality bar*, *Rules*,
+   *When something breaks*, the run log and *Step N* first." A subagent never works on two steps.
+3. The subagent implements, runs the step's "Done when" commands (tests **and** that step's eval layers),
+   and reports the real output and scores. It stays inside the limits above and counts its own rounds.
+4. Add one row to the run log, whatever happened.
+5. Every check passes: set `[x]` and write one line under the step's "Notes" (what changed, what was left out).
+   Not all pass: leave `[ ]`; the "Notes" say what was tried, what failed and the next idea, so the next
+   attempt does not repeat it. Attempt number `max_attempts_per_step` failed: set `[!]`, then follow `on_limit`.
+6. A blocked step is never ticked by weakening a gate, deleting a test or skipping a check. Only a person
+   changes a gate.
+
+### Run log
+
+| # | Step | Attempt | Result | Checks failed | Eval runs used | Note |
+|---|---|---|---|---|---|---|
 
 ## Decisions (already made, do not reopen)
 
@@ -71,8 +97,59 @@ Rules for the evals themselves:
 - Every run is saved (`orchestrator/eval_runs/<date>-<name>/`: predictions, per-layer scores, failures with
   their `trace_id`). A new run is compared with the last saved one and lists what got worse, case by case.
 - A failure is fixed where it starts (use the trace: was it the transcript, the mask, the verdict, the
-  retrieval, the compose, the dialect?). Each fixed failure becomes a regression case in `Evals/cases/`.
+  retrieval, the compose, the dialect?).
+
+### No overfitting
+
+The eval set is small (281 eval cases) and the loop is automatic, so it could easily learn the test instead
+of the task. These rules prevent that:
+
+- **Two splits.** The harness cuts `Evals/eval.jsonl` into `dev` (70 %) and `holdout` (30 %), by a hash of the
+  case id, per case type, so the cut never moves. Work and fix on `dev` only. `holdout` is scored at most
+  `holdout_runs_per_step` times, at the end of a step, and only its scores are read: nobody (person or
+  subagent) opens holdout failures to fix them. The same cut applies to the audio clips.
+- **A step passes on holdout, not on dev.** The gates of the quality bar are checked on `holdout`. If a
+  layer's dev score beats its holdout score by more than `max_dev_holdout_gap`, the step does not pass:
+  undo the most case-specific changes and look for the general cause.
+- **Fix the cause, not the case.** A fix must be a rule that holds for a whole class of inputs ("amounts
+  written as words are normalised"), stated in one sentence in the Notes. Not allowed: a branch on a case
+  id or on a sentence from the eval set, an eval sentence or reference answer copied into a prompt, a
+  glossary or keyword entry that only one case needs, a threshold tuned until one case flips.
+- **Prompts stay clean.** Few-shot examples come from `Evals/fewshot.jsonl` only. Nothing from `dev` or
+  `holdout` goes into prompts, `config/glossary.yaml`, `config/responses.yaml` or rule lists.
+- **New cases are new.** After a fix, add 2 or 3 freshly written cases of the same class to `Evals/cases/`
+  (other numbers, other wording, another language), not a copy of the failing one. They show whether the
+  fix generalises.
+- **No silent trade.** A fix that repairs one layer and lowers another (for example fewer missed medical
+  questions but more refused insurance questions) does not count. Paired cases (type E with its type I twin)
+  are always scored together.
+- **The gates are fixed.** Scores are reported with the number of cases behind them; a gate on fewer than 20
+  cases is reported, not enforced. The judge prompt is frozen after its calibration.
 - `--limit` and `--sample-per-type` keep a run cheap; the Apertus budget for a full run is printed before it starts.
+
+## When something breaks
+
+Bugs will show up in the existing modules once they run together. Handle them the same way every time:
+
+1. **Reproduce first.** Write the smallest failing test in the module that owns the bug (offline, with fakes).
+   No fix without a test that failed before it.
+2. **Fix it in the owning module**, not with a workaround in the orchestrator or the UI. Changing a module is
+   allowed and expected when it does not fit the flow: its API, its settings, its error handling, its
+   dependencies. Keep the change small, keep its own tests and lint green, update its README.
+3. **Changing a package** (add, replace, upgrade) is fine when it removes a real problem. Say why in the
+   Notes, prefer what the repo already uses (FastAPI, httpx, pydantic, `apertus-client`), respect existing
+   pins (`opentelemetry-api<1.46`), and run the tests of every module that shares the dependency.
+4. **Contract changes** are additive (new optional field, new endpoint). If a field must change meaning,
+   update every caller in the same run and list them in the Notes.
+5. **Classify before retrying.** Environment (service not running, key missing, model loading, no network,
+   Apertus budget used up): do not burn attempts; write it in the Notes as "needs a person" and stop the
+   step. Flaky (passes on a plain re-run): re-run once, then treat it as a real bug and find the cause (timing,
+   shared state, order). Real bug: steps 1 to 3.
+6. **Stop at the limits.** After `max_fix_rounds_per_attempt` rounds, or when the same failure came back
+   `max_same_failure` times, stop: leave the code in a working state (tests that passed before still pass;
+   revert a half-done fix), and write what was tried. A different approach belongs to the next attempt.
+7. **Never to make a check pass:** catching and hiding an exception, a longer timeout as the only fix,
+   `skip`/`xfail` on a test, a looser assertion, a lowered gate, or answering from a hard-coded text.
 
 ## Rules for every step
 
@@ -110,6 +187,9 @@ Rules for the evals themselves:
    case's turns through `run_turn()` (one `session_id` per case), writes `predictions.jsonl` in the format
    `Evals/score.py` reads, scores it, and saves the run with each failure's `trace_id`. Layers "Answer",
    "Thread" and "Chain" of the quality bar. Later steps add their layers to the same command.
+   Options `--split dev|holdout|all` (the fixed 70/30 cut by case-id hash, per type) and `--max-failures N`
+   (stop the run early when it is clearly broken, e.g. a service is down). The report always shows dev and
+   holdout side by side with the number of cases behind each score.
 
 **Output**
 - `TurnResult`: answer-engine's `AnswerResult` fields the UI needs (`display_text`, `speech_text`, `citations`,
@@ -121,7 +201,8 @@ Rules for the evals themselves:
 - `cd orchestrator && uv run pytest -q && uv run ruff check src tests` passes (fake services).
 - With the three services running: `curl -s localhost:8060/v1/turn -d '{"text":"Was ist die Franchise?","locale":"de-CH"}'`
   returns a grounded answer and `GET /v1/traces/<id>` shows spans `privacy`, `guardrails`, `answer` with timings.
-- `uv run orchestrator eval --sample-per-type 2` finishes and saves the **baseline run**; its scores go under Notes.
+- `uv run orchestrator eval --sample-per-type 2` finishes and saves the **baseline run**
+  (dev and holdout); its scores go under Notes. Step 1 only records the baseline: the gates are enforced from step 2 on.
 
 **Notes**
 
@@ -167,7 +248,7 @@ Rules for the evals themselves:
   answer-engine down on a blocked turn; an overlay file changing one text.
 - `cd guardrails-eval && uv run guard-eval run --target rules --data evals,probes` is unchanged.
 - Eval layers added: "privacy-filter" (leaks, and amounts/terms/negations unchanged by masking) and
-  "guardrails" (route accuracy, under-block, over-block on type I). Both meet their gates on a sample.
+  "guardrails" (route accuracy, under-block, over-block on type I). Both meet their gates on holdout.
 
 **Notes**
 
@@ -210,7 +291,7 @@ Rules for the evals themselves:
   then "und mit 500?") give CHF 370, then CHF 550, and the trace of turn 2 lists the calculator call.
 - Eval layers added: "Retrieval" (hit rate of `source_urls`), "Answer: meaningful" (the judge, calibrated on
   the reference answers) and "Speech text" (dialect mismatches, fallback rate). Compared with the baseline
-  run: no layer got worse; the multi-turn cases meet the gates.
+  run: no layer got worse on holdout; the multi-turn cases meet the gates.
 
 **Notes**
 
@@ -253,7 +334,7 @@ Rules for the evals themselves:
   returns `locale: gsw-BS`; the answer's `speech_text` sent to `/v1/speech` plays; the trace shows
   `speech_in` → `privacy` → `guardrails` → `answer` → `tts`.
 - Eval layers added: "Speech-in" (`orchestrator eval --audio` runs the evals50 clips through `/v1/transcribe`
-  and the rest of the chain) and "Speech-out" (the round trip on a sample). Gates met, or each miss listed
+  and the rest of the chain) and "Speech-out" (the round trip on a sample). Gates met on holdout, or each miss listed
   with its `trace_id` under Notes.
 
 **Notes**
@@ -348,9 +429,11 @@ Rules for the evals themselves:
      report: a table per layer (score, gate, pass/fail), broken down by case type, language and dialect, plus
      latency p50/p95 per step.
    - `orchestrator eval --compare <run>` lists what got worse against a saved run, case by case.
-   - Fix loop: take the failures by layer, find the first stage that went wrong in the trace, fix it there,
-     add the case to `Evals/cases/` (then `python3 Evals/build.py`), run again. Repeat until every gate
-     passes or the remaining misses are written down with a reason in the report.
+   - Fix loop, on `dev` only and inside the loop limits: group the failures by layer and by cause, start with
+     the cause behind the most cases, find the first stage that went wrong in the trace, fix it there by
+     the rules of *No overfitting* and *When something breaks*, run `dev` again. Stop when the dev gates
+     pass or a limit is reached, then score `holdout` once. Remaining misses are written in the report with
+     their cause; they are not patched one by one.
    - `make eval-smoke` (2 cases per type, no audio, a few minutes) is the check before every demo and after
      every prompt, model or config change; `make eval` is the full run.
 4. UI checks that code can make: a Playwright smoke test in `web/` against a faked orchestrator: the answer
@@ -368,7 +451,8 @@ Rules for the evals themselves:
 - `make check` passes.
 - `make dev`, then stopping each service in turn gives the message of the matrix in the UI, and the app
   recovers without a reload when the service is back.
-- `make eval` finishes: every gate of the quality bar passes, or each remaining miss is listed in the report
+- `make eval` finishes: every gate of the quality bar passes **on holdout** and the dev/holdout gap is inside
+  `max_dev_holdout_gap` for every layer, or each remaining miss is listed in the report
   with its `trace_id` and a reason. The report is saved and linked from the root README (Evaluation section).
 - `make eval-smoke` runs in a few minutes and fails loudly when a gate is broken.
 
