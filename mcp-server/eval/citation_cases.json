@@ -1,0 +1,13 @@
+[
+  {"id": "de-max-deductible", "locale": "de-CH", "question": "Wie hoch ist die maximale Franchise für Erwachsene?", "numbers": [2500]},
+  {"id": "de-copay-cap", "locale": "de-CH", "question": "Wie viel Selbstbehalt muss ich pro Jahr höchstens bezahlen?", "numbers": [700]},
+  {"id": "de-hospital", "locale": "de-CH", "question": "Muss ich im Spital pro Tag etwas selber bezahlen?", "numbers": [15]},
+  {"id": "de-switch-deadline", "locale": "de-CH", "question": "Bis wann muss ich die Grundversicherung kündigen, wenn ich auf Januar wechseln will?", "any_text": ["30. November", "Arbeitstag im November", "Arbeitstag des Novembers"]},
+  {"id": "de-generic-drugs", "locale": "de-CH", "question": "Wann zahle ich 40 Prozent Selbstbehalt auf Medikamente?", "numbers": [40]},
+  {"id": "fr-children", "locale": "fr-CH", "question": "Quelle est la franchise ordinaire pour les enfants et le plafond de la quote-part ?", "numbers": [350]},
+  {"id": "it-ordinary", "locale": "it-CH", "question": "Quanto è la franchigia ordinaria per un adulto?", "numbers": [300]},
+  {"id": "en-pregnancy", "locale": "en", "question": "Do I have to pay cost sharing when I am pregnant?", "numbers": [13]},
+  {"id": "en-max-cost-share", "locale": "en", "question": "What is the most I pay in cost sharing per year with the CHF 300 deductible?", "numbers": [1000]},
+  {"id": "gsw-be-models", "locale": "gsw-BE", "question": "Was isch es Hausarztmodell?", "numbers": []},
+  {"id": "off-topic", "locale": "de-CH", "question": "Wie wird das Wetter morgen in Zürich?", "expect": "not PASS"}
+]
