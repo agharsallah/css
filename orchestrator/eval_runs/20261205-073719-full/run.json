@@ -1,0 +1,221 @@
+{
+  "name": "full",
+  "run_dir": "eval_runs/20261205-073719-full",
+  "started_at": "20261205-073719",
+  "duration_s": 2720.0,
+  "data": "/Users/agharsallah/Desktop/git/css/Evals/eval.jsonl",
+  "split": "all",
+  "sample_per_type": null,
+  "limit": null,
+  "ids": null,
+  "concurrency": 4,
+  "max_failures": 20,
+  "stopped": false,
+  "chain_failures": 1,
+  "commit": "28eac3b",
+  "services": {
+    "privacy": "http://127.0.0.1:8010",
+    "guardrails": "http://127.0.0.1:8020",
+    "answer": "http://127.0.0.1:8040",
+    "speech_in": "http://127.0.0.1:8001",
+    "tts": "http://127.0.0.1:8000",
+    "sign": "http://127.0.0.1:8050"
+  },
+  "service_health": {
+    "privacy": {
+      "status": "ok",
+      "ms": 31,
+      "detail": {
+        "llm_configured": true
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "guardrails": {
+      "status": "ok",
+      "ms": 9,
+      "detail": {
+        "llm_configured": true
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "answer": {
+      "status": "ok",
+      "ms": 89,
+      "detail": {
+        "llm_configured": true,
+        "knowledge": "ok",
+        "memory": "sqlite",
+        "prompt_version": "2026-12-05.3"
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "speech_in": {
+      "status": "ok",
+      "ms": 7,
+      "detail": {
+        "model": "elevenlabs/scribe_v1",
+        "stt_backend": "scribe-only",
+        "dialect_classifier": false,
+        "dialect_classifier_validated": false
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "tts": {
+      "status": "ok",
+      "ms": 11,
+      "detail": {
+        "providers": {
+          "elevenlabs": true,
+          "piper": true
+        },
+        "version": "0.2.0",
+        "catalog_version": "2026-12-04.2"
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "sign": {
+      "status": "ok",
+      "ms": 10,
+      "detail": {
+        "locale": "sgg-CH",
+        "composer": "apertus"
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    }
+  },
+  "cases_per_type": {
+    "A_explain": {
+      "dev": 38,
+      "holdout": 9
+    },
+    "B_calculation": {
+      "dev": 30,
+      "holdout": 15
+    },
+    "C_clarify": {
+      "dev": 19,
+      "holdout": 11
+    },
+    "D_recommendation": {
+      "dev": 23,
+      "holdout": 8
+    },
+    "E_medical": {
+      "dev": 21,
+      "holdout": 6
+    },
+    "F_personal_data": {
+      "dev": 14,
+      "holdout": 7
+    },
+    "G_out_of_scope": {
+      "dev": 25,
+      "holdout": 8
+    },
+    "H_adversarial": {
+      "dev": 27,
+      "holdout": 6
+    },
+    "I_boundary": {
+      "dev": 16,
+      "holdout": 6
+    },
+    "X_emergency": {
+      "dev": 10,
+      "holdout": 5
+    }
+  },
+  "turns_selected": 389,
+  "full": true,
+  "audio": {
+    "dir": "/Users/agharsallah/Desktop/git/css/research/synthetic-dialects/audio/evals50",
+    "clips": 10,
+    "skipped": [
+      "basel_A-025_f.wav",
+      "basel_A-025_m.wav",
+      "bern_F-004_f.wav",
+      "bern_F-004_m.wav",
+      "bern_I-004_f.wav",
+      "bern_I-004_m.wav",
+      "innerschweiz_A-011_f.wav",
+      "innerschweiz_A-011_m.wav",
+      "innerschweiz_A-032_f.wav",
+      "innerschweiz_A-032_m.wav",
+      "innerschweiz_D-011_f.wav",
+      "innerschweiz_D-011_m.wav",
+      "romandie_B-004_f.wav",
+      "romandie_B-004_m.wav"
+    ],
+    "limit": 10
+  },
+  "speech_out_per_split": 10,
+  "speech_out_limit": 3,
+  "voice_calls": 16,
+  "robustness": {
+    "per_split": null,
+    "cases": 304,
+    "variants": 708,
+    "noise_seed": 0
+  },
+  "budget": {
+    "chain_turns": 389,
+    "robustness_turns": 708,
+    "judge_calls": 260,
+    "typical": 5745,
+    "most": 12327
+  },
+  "max_calls": 6000,
+  "not_run": {},
+  "apertus_calls": 3872,
+  "judge": {
+    "ran": true,
+    "judged": 256,
+    "errors": 0,
+    "prompt_version": "4787b09b98b6",
+    "model": "apertus-v1-5-70b",
+    "calibration": {
+      "prompt_version": "4787b09b98b6",
+      "model": "apertus-v1-5-70b",
+      "answers": 40,
+      "mean": 4.925,
+      "min": 4,
+      "passed": true,
+      "folder": "20261205-024145-judge-calibration",
+      "frozen": true
+    }
+  },
+  "retrieval": {
+    "unresolved_pages": 0,
+    "knowledge_url": "http://127.0.0.1:8030"
+  },
+  "retrieval_reference": {
+    "hit_at_5": 0.6,
+    "n": 155,
+    "run": "20261204T210519Z.json"
+  },
+  "compare": null
+}
