@@ -16,6 +16,9 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |
 | `knowledge-api/` | Retrieval tool for the answering LLM: hybrid search over the BAG + css.ch corpus (`POST /v1/search`, port 8030). uv. See [knowledge-api/README.md](knowledge-api/README.md). |
 | `sign-language/` | Sign language in: `backend/` = **sign-api** (`POST /v1/sign-in`, port 8050; MediaPipe landmarks → signs → German, uv), `frontend/` = front-camera web app (pnpm, Vite). DSGS first. See [sign-language/README.md](sign-language/README.md). |
+| `web/` | The voicebot app (port 5180): avatar stage, conversation, one input bar (keyboard, push-to-talk / review-first voice, sign panel). Vite + strict TypeScript, no framework, tokens only. Talks only to the orchestrator (`/api` proxy). See [web/README.md](web/README.md). |
+| `avatar/` | 3D avatar (TalkingHead/three.js): `web/avatar.js` = `createAvatar(el) → {listen, think, speak, stop}` (used by `web/`), `web/app.js` = demo page. `.glb` files are git-ignored. |
+| `ui-design-token/` | CSS brand tokens (colours, MuseoSans, spacing, motion) as CSS/TS/JSON. |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
 | `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
 
@@ -74,6 +77,7 @@ cd orchestrator && uv run orchestrator eval --sample-per-type 2          # live 
 cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
 cd sign-language/backend && uv run pytest -q && uv run ruff check src tests   # `uv run sign-api serve` = :8050
 cd sign-language/frontend && pnpm install && pnpm build                 # `pnpm dev` = :5173, proxies to :8050
+cd web && pnpm install && pnpm build        # token lint + typecheck + build; `pnpm dev` = :5180 (WEB_API_PROXY_TARGET, default :8060)
 cd detection-transcription && pip install -r requirements.txt   # installs ../config too
 ```
 

@@ -186,6 +186,9 @@ One folder per module, each with its own README, tests and API. Shared values (l
 | [`config/`](config/README.md) | **css-config**: locale codes, insurance glossary, STT prompts | Python library + YAML | validated at startup |
 | [`Evals/`](Evals/README.md) | **Eval set**: 327 synthetic cases across 13 languages, behaviour labels, scorer | `build.py` · `score.py` | standard library only |
 | [`guardrails-eval/`](guardrails-eval/README.md) | Test bench + dashboard for the guardrails (under-block / over-block) | CLI · `:8765` | uv |
+| [`orchestrator/`](orchestrator/README.md) | **Chain**: one traced turn through privacy-filter, guardrails, answer-engine; voice and sign relays | `POST /v1/turn` (SSE) · `:8060` | FastAPI, httpx |
+| [`web/`](web/README.md) | **The app**: avatar, conversation, input bar (voice, keyboard, sign language) | `:5180`, talks only to the orchestrator | Vite + TypeScript, no framework |
+| [`avatar/`](avatar/README.md) | 3D avatar (TalkingHead) with lip sync, mood and gestures; `web/avatar.js` is reusable | demo page | three.js |
 | [`ui-design-token/`](ui-design-token/README.md) | CSS brand tokens: colours, MuseoSans, spacing, motion | JSON · CSS · TS · Tailwind | W3C DTCG |
 | [`research/`](research/) | Architecture, STT/TTS benchmarks, synthetic dialects, Q&A notes | Markdown + recorded runs | — |
 
@@ -193,7 +196,8 @@ One folder per module, each with its own README, tests and API. Shared values (l
 
 ## 🚀 Quick start
 
-**Prerequisites:** Python 3.12+, [uv](https://docs.astral.sh/uv/), pnpm (for the sign-language web app), and an Apertus key.
+**Prerequisites:** Python 3.12+, [uv](https://docs.astral.sh/uv/), pnpm (for the web apps: one workspace,
+`pnpm-workspace.yaml`), and an Apertus key.
 
 **1. Set the Apertus key once.** Every module finds it (the `.env` is git-ignored):
 
@@ -217,8 +221,13 @@ cd knowledge-api   && uv run knowledge-api serve                                
 cd answer-engine   && uv run answer-engine serve                                        # :8040
 cd tts-api         && uv run uvicorn --factory tts_api.main:app_factory --app-dir src     # :8000
 cd sign-language/backend && uv run sign-api serve                                       # :8050
-cd sign-language/frontend && pnpm install && pnpm dev                                   # :5173
+cd orchestrator    && uv run orchestrator serve                                         # :8060 (the browser talks only to it)
+cd web             && pnpm install && pnpm dev                                          # :5180 the voicebot app
 ```
+
+Open http://localhost:5180: avatar, conversation and one input bar (keyboard, push-to-talk or review-first voice,
+sign language). Without Speech-in, `pnpm dev:mock` fakes `/v1/transcribe` for trying the voice input (dev only,
+see [web/README.md](web/README.md)). The sign-language app on its own: `cd sign-language/frontend && pnpm dev` (:5173).
 
 > Each service has a `/docs` page with its OpenAPI UI. The scraping pipeline needs Python 3.14 and its own Postgres + Qdrant (see its README).
 > Heavy models (whisper, Nemotron, dialect classifiers) run on Hugging Face Jobs, not on a laptop.
@@ -296,6 +305,9 @@ flowchart LR
 ├── knowledge-api/             Retrieval over the BAG + css.ch corpus
 ├── scrapping-pipeline/        Corpus crawler and indexer
 ├── tts-api/                   Speech-out
+├── orchestrator/              The chain: one traced turn, voice and sign relays
+├── web/                       The voicebot app (avatar, conversation, input bar)
+├── avatar/                    3D avatar module + demo page
 ├── apertus-client/            Shared Apertus client
 ├── config/                    css-config: locales, glossary
 ├── Evals/                     Synthetic eval set + scorer

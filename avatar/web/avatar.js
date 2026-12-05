@@ -1,0 +1,196 @@
+// A reusable 3D avatar: TalkingHead (three.js) with the studio look, hair, skin and film rendering of this folder,
+// and lip sync from word timings. The demo page (app.js) and the voicebot app (web/) both use it.
+//
+//   const avatar = await createAvatar(el, { characters: found, character: "f" });
+//   avatar.listen();                      // the user speaks: eye contact, neutral face
+//   avatar.think();                       // the answer is being prepared
+//   await avatar.speak({ audio, words, wtimes, wdurations, style, lang });   // resolves when done or stopped
+//   avatar.stop();                        // barge-in: stop speaking and every gesture at once
+//
+// audio is an AudioBuffer (pcmToAudioBuffer() makes one from 16-bit PCM). words null: the words of `text` are
+// spread over the audio's length (spreadWords()). style: { mood, gesture, later?, after?, serious?, anim? }.
+import { TalkingHead } from "talkinghead";
+import { LipsyncDe } from "talkinghead/lipsync-de.mjs";
+import { LipsyncEn } from "talkinghead/lipsync-en.mjs";
+import { LipsyncFr } from "talkinghead/lipsync-fr.mjs";
+import { HEAD_LIGHT_OPTIONS, applyLook, startIdleLife, studioLights } from "./look.js";
+import { applyHair } from "./hair.js";
+import { applySkin } from "./skin.js";
+import { applyRender } from "./render.js";
+import { speakWithLipsync } from "./lipsync.js";
+
+export { characters, animations, exists, findCharacters, findAnimations, webglAvailable } from "./characters.js";
+
+// TalkingHead's lip-sync languages; others use the closest one (Italian is read with English rules).
+const LIPSYNC_LANG = { de: "de", fr: "fr", en: "en", it: "en" };
+const lipsyncLang = (lang) => LIPSYNC_LANG[(lang || "de").slice(0, 2)] || "de";
+
+// 16-bit little-endian mono PCM (base64) -> AudioBuffer
+export function pcmToAudioBuffer(audioCtx, b64, sampleRate) {
+  const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+  const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  const buf = audioCtx.createBuffer(1, Math.max(1, pcm.length), sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  return buf;
+}
+
+// A voice without word timings (Piper): spread the words over the audio, each in proportion to its letters,
+// with a short pause between words. Good enough for lip sync; the mouth still follows the loudness.
+export function spreadWords(text, durationMs) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  if (!words.length || !(durationMs > 0)) return { words: [], wtimes: [], wdurations: [] };
+  const weight = words.map((w) => w.length + 2);
+  const total = weight.reduce((a, b) => a + b, 0);
+  const wtimes = [], wdurations = [];
+  let t = 0;
+  for (const w of weight) {
+    const d = (durationMs * w) / total;
+    wtimes.push(Math.round(t));
+    wdurations.push(Math.max(1, Math.round(d * 0.85)));
+    t += d;
+  }
+  return { words, wtimes, wdurations };
+}
+
+export async function createAvatar(el, opts = {}) {
+  const {
+    audioCtx = new AudioContext(),
+    characters: found,          // { id: {url, baseline, retarget} } from findCharacters()
+    bodies = {},                // { id: "F" | "M" }
+    character,                  // which one to show first (default: the first found)
+    animations: anims = {},     // { talking, thinking, greeting } urls that exist
+    talkingAnimFor = () => false,  // (style) => use the talking body animation for this answer
+    fx = true,                  // film rendering, skin and eye shading
+    hair = true,                // the hair shading (false: the painted hair as it was)
+    lipsync = "a2f",            // "a2f" (when the answer has it) | "letters" | "old" (TalkingHead's own)
+    emphasis = 1,               // brows, nods, blinks on stressed syllables (0: off)
+    onProgress = () => {},      // (percent) while a model loads
+    isBusy = () => false,       // extra "busy" check for the idle movements (e.g. a question clip playing)
+  } = opts;
+  if (!found || !Object.keys(found).length) throw new Error("no avatar file");
+
+  const head = new TalkingHead(el, {
+    audioCtx,
+    lipsyncModules: [],          // loaded below, statically: bundlers cannot follow TalkingHead's dynamic import
+    lipsyncLang: "de",
+    cameraView: "upper",
+    avatarMood: "neutral",
+    cameraZoomEnable: true,
+    modelFPS: 30,
+    avatarIdleHeadMove: 0.6,
+    ...HEAD_LIGHT_OPTIONS,
+  });
+  head.lipsync.de = new LipsyncDe();
+  head.lipsync.en = new LipsyncEn();
+  head.lipsync.fr = new LipsyncFr();
+
+  let current = null;
+  const extras = {};    // the hair and skin controls of the shown character (for trying values in the console)
+  let speaking = null;  // { done(), run } of the answer being spoken
+  let run = 0;
+
+  async function show(id) {
+    const f = found[id];
+    if (!f) throw new Error(`no file for avatar ${id}`);
+    await head.showAvatar(
+      { url: f.url, body: bodies[id] || "F", avatarMood: "neutral", lipsyncLang: "de", baseline: f.baseline,
+        retarget: f.retarget },
+      (ev) => { if (ev.lengthComputable) onProgress(Math.round((100 * ev.loaded) / ev.total)); },
+    );
+    applyLook(head);
+    extras.hair = hair ? applyHair(head, id, studioLights()) : undefined;
+    if (fx) {
+      extras.skin = applySkin(head, studioLights());
+      applyRender(head);
+    }
+    current = id;
+  }
+
+  function stop() {
+    run++;
+    head.stopSpeaking();
+    head.stopGesture(300);
+    head.stopAnimation();
+    head.setMood("neutral");
+    speaking?.done();
+    speaking = null;
+  }
+
+  function listen() {
+    stop();
+    head.makeEyeContact(15000);
+  }
+
+  function think({ gesture = "🤔" } = {}) {
+    if (speaking) stop();
+    head.setMood("neutral");
+    if (gesture) head.playGesture(gesture, 1.4);
+    if (anims.thinking) head.playAnimation(anims.thinking, null, 2);
+  }
+
+  // speech: { audio: AudioBuffer, words?, wtimes?, wdurations?, wchars?, a2f?, text?, style, lang }
+  function speak(speech) {
+    if (speaking) stop();  // a new answer replaces the one being spoken (a gesture started just before stays)
+    const mine = ++run;
+    const style = { mood: "neutral", ...(speech.style || {}) };
+    const lang = lipsyncLang(speech.lang);
+    const buffer = speech.audio;
+    const timed = speech.words?.length ? speech : { ...speech, ...spreadWords(speech.text, buffer.duration * 1000) };
+    const total = timed.wtimes.length ? timed.wtimes.at(-1) + timed.wdurations.at(-1) : buffer.duration * 1000;
+    const markers = [], mtimes = [];
+    // With a Mixamo talking animation the body moves on its own; otherwise TalkingHead's hand gestures.
+    const bodyAnim = anims.talking && style.anim !== false && talkingAnimFor(style) ? anims.talking : null;
+    if (!bodyAnim && style.later && total > 7000) {  // a second gesture halfway through a long answer
+      markers.push(() => head.playGesture(style.later, 2.5, true));
+      mtimes.push(Math.round(total * 0.45));
+    }
+    return new Promise((resolve) => {
+      speaking = { done: resolve };
+      head.setMood(style.mood);
+      head.speakMarker(() => {
+        if (mine !== run) return;
+        if (bodyAnim) head.playAnimation(bodyAnim, null, total / 1000);
+        else if (style.gesture) head.playGesture(style.gesture, style.serious ? 3.5 : 2.5);
+        head.makeEyeContact(total);
+      });
+      if (lipsync === "old") {
+        head.speakAudio({ audio: buffer, words: timed.words, wtimes: timed.wtimes, wdurations: timed.wdurations,
+                          markers, mtimes }, { lipsyncLang: lang });
+      } else {
+        speakWithLipsync(head, timed, buffer, lang, markers, mtimes, lipsync, emphasis);
+      }
+      head.speakMarker(() => {
+        if (mine !== run) return;
+        if (bodyAnim) head.stopAnimation();
+        head.setMood("neutral");
+        if (style.after) head.playGesture(style.after, 2);
+        speaking = null;
+        resolve();
+      });
+    });
+  }
+
+  await show(character && found[character] ? character : Object.keys(found)[0]);
+  const stopIdle = startIdleLife(head, () => head.isSpeaking || isBusy());
+  const onVisibility = () => (document.hidden ? head.stop() : head.start());
+  document.addEventListener("visibilitychange", onVisibility);
+
+  return {
+    head,
+    audioCtx,
+    extras,
+    get character() { return current; },
+    show: async (id) => { stop(); await show(id); },
+    listen,
+    think,
+    speak,
+    stop,
+    dispose() {
+      stop();
+      stopIdle();
+      document.removeEventListener("visibilitychange", onVisibility);
+      head.dispose();
+    },
+  };
+}
