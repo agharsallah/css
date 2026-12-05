@@ -1,0 +1,19 @@
+:host { display: block; min-block-size: 100vh; background: var(--css-color-surface-page); }
+.banner {
+  margin: 0; padding: var(--css-space-1) var(--css-space-4); text-align: center; font-size: 0.78rem;
+  background: var(--css-color-status-warning-bg); color: var(--css-color-text-primary);
+}
+.top {
+  display: flex; align-items: center; gap: var(--css-space-8); padding: var(--css-space-4) var(--css-space-8);
+  background: var(--css-color-surface-card); box-shadow: var(--css-shadow-sm);
+}
+.brand { font-weight: 700; color: var(--css-color-brand-primary); font-size: 1.1rem; }
+nav { display: flex; gap: var(--css-space-6); }
+nav a { color: var(--css-color-text-secondary); font-size: 0.92rem; cursor: default; }
+main { max-inline-size: 1040px; margin: 0 auto; padding: var(--css-space-10) var(--css-space-8); }
+h1 { margin: 0 0 var(--css-space-6); font-weight: 300; font-size: 2rem; color: var(--css-color-brand-primary); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--css-space-5); }
+.card { background: var(--css-color-surface-card); border-radius: var(--css-radius-md); box-shadow: var(--css-shadow-card); padding: var(--css-space-5); }
+.card h2 { margin: 0; font-size: 0.85rem; font-weight: 500; color: var(--css-color-text-secondary); }
+.card p { margin: var(--css-space-1) 0 0; font-size: 0.85rem; color: var(--css-color-text-muted); }
+.card .big { font-size: 1.5rem; color: var(--css-color-brand-primary); font-weight: 500; }

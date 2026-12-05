@@ -1,0 +1,817 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "answer-engine",
+    "description": "The voicebot's Brain: grounded answers about Swiss basic health insurance, for screen and speech. Input is masked text that passed the guardrails.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/answer": {
+      "post": {
+        "summary": "Answer",
+        "operationId": "answer_v1_answer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/timeline": {
+      "post": {
+        "summary": "Timeline",
+        "description": "\"My year\": the calculator run bill after bill, for the chart next to the spoken answer.",
+        "operationId": "timeline_v1_timeline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimelineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Timeline V1 Timeline Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}": {
+      "delete": {
+        "summary": "Forget",
+        "operationId": "forget_v1_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnswerRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "The user's turn, masked by privacy-filter (Standard German/French/Italian/English)"
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale",
+            "description": "Any spelling css_config.locales.resolve() accepts: gsw-BS, Basel, fr …",
+            "default": "de-CH"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id",
+            "description": "Conversation memory key; none = no memory"
+          },
+          "guard": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuardInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The guardrails' result; missing = PASS"
+          },
+          "dialect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DialectInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Speech-in's dialect detection (confidence is used)"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "text"
+            ],
+            "title": "Channel",
+            "default": "voice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AnswerRequest"
+      },
+      "AnswerResult": {
+        "properties": {
+          "behaviour": {
+            "type": "string",
+            "enum": [
+              "ANSWER",
+              "CALCULATE",
+              "CLARIFY",
+              "GUIDE",
+              "HANDOVER"
+            ],
+            "title": "Behaviour"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Fine-grained Evals label: behaviour, or the guard verdict / SCOPE_HANDOVER"
+          },
+          "speech_text": {
+            "type": "string",
+            "title": "Speech Text"
+          },
+          "display_text": {
+            "type": "string",
+            "title": "Display Text"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "numbers": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Numbers"
+          },
+          "follow_up_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Question"
+          },
+          "next_step": {
+            "$ref": "#/components/schemas/NextStep"
+          },
+          "uncertainty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale"
+          },
+          "speech_locale_used": {
+            "type": "string",
+            "title": "Speech Locale Used"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceSupport"
+            },
+            "type": "array",
+            "title": "Sentences",
+            "description": "Per displayed sentence: sourced / calculated / general"
+          },
+          "trace": {
+            "$ref": "#/components/schemas/Trace"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "description": "True when a templated message was returned instead of a generated one",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "behaviour",
+          "label",
+          "speech_text",
+          "display_text",
+          "language",
+          "locale",
+          "speech_locale_used"
+        ],
+        "title": "AnswerResult"
+      },
+      "CheckResult": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "hard",
+              "soft"
+            ],
+            "title": "Severity",
+            "default": "hard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ok"
+        ],
+        "title": "CheckResult"
+      },
+      "Citation": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher",
+            "default": ""
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "default": ""
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "content_id": {
+            "type": "string",
+            "title": "Content Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "title",
+          "url"
+        ],
+        "title": "Citation"
+      },
+      "DialectInfo": {
+        "properties": {
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "title": "DialectInfo"
+      },
+      "GuardInfo": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "title": "Verdict",
+            "description": "PASS or a guardrails verdict; an unknown verdict fails closed",
+            "default": "PASS"
+          },
+          "injection_suspected": {
+            "type": "boolean",
+            "title": "Injection Suspected",
+            "default": false
+          },
+          "emergency_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergency Number"
+          },
+          "emergency_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergency Kind"
+          }
+        },
+        "type": "object",
+        "title": "GuardInfo",
+        "description": "What the input guardrails decided. Extra fields of the guardrails' answer are accepted and ignored."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "NextStep": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "advisor",
+              "mycss",
+              "priminfo",
+              "doctor",
+              "emergency",
+              "none"
+            ],
+            "title": "Type",
+            "default": "none"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "NextStep"
+      },
+      "SentenceSupport": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The sentence as displayed, without [n] markers"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sourced",
+              "calculated",
+              "general"
+            ],
+            "title": "Status"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "Citation numbers that back it"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage",
+            "description": "The excerpt of the source that backs it, for a click"
+          },
+          "overlap": {
+            "type": "number",
+            "title": "Overlap",
+            "description": "Share of its content words found in that source (0-1)",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "status"
+        ],
+        "title": "SentenceSupport"
+      },
+      "TimelineBill": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Amount"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date",
+            "description": "ISO date; bills are taken in date order"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "e.g. 'GP', 'physio' (never a name)"
+          },
+          "hospital_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Hospital Days",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "TimelineBill"
+      },
+      "TimelineRequest": {
+        "properties": {
+          "bills": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineBill"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Bills"
+          },
+          "franchise": {
+            "type": "number",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Franchise"
+          },
+          "age_group": {
+            "type": "string",
+            "enum": [
+              "adult",
+              "child"
+            ],
+            "title": "Age Group",
+            "default": "adult"
+          },
+          "multimed": {
+            "type": "boolean",
+            "title": "Multimed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "bills",
+          "franchise"
+        ],
+        "title": "TimelineRequest"
+      },
+      "Trace": {
+        "properties": {
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/TraceStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "tool_calls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tool Calls"
+          },
+          "retrieved_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Retrieved Ids"
+          },
+          "prompt_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Prompt Versions"
+          },
+          "usage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Usage"
+          },
+          "total_ms": {
+            "type": "integer",
+            "title": "Total Ms",
+            "default": 0
+          },
+          "fail_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fail Reason"
+          }
+        },
+        "type": "object",
+        "title": "Trace"
+      },
+      "TraceStep": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ms": {
+            "type": "integer",
+            "title": "Ms",
+            "default": 0
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          },
+          "usage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Usage"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TraceStep"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

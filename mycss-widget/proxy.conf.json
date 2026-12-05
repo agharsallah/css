@@ -1,0 +1,4 @@
+{
+  "/voicebot/answer": { "target": "http://127.0.0.1:8040", "pathRewrite": { "^/voicebot/answer": "" }, "changeOrigin": true },
+  "/voicebot/tts": { "target": "http://127.0.0.1:8000", "pathRewrite": { "^/voicebot/tts": "" }, "changeOrigin": true }
+}

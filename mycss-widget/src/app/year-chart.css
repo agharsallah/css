@@ -1,0 +1,22 @@
+:host { display: block; }
+svg { inline-size: 100%; block-size: auto; display: block; font-family: var(--css-font-family-sans); }
+
+.band.franchise { fill: var(--css-color-surface-tint-blue); }
+.band.co_payment { fill: var(--css-color-surface-tint-cyan); }
+.band.cap_reached { fill: var(--css-color-status-success-bg); }
+.band-label { font-size: 8.5px; fill: var(--css-color-text-secondary); }
+
+.grid { stroke: var(--css-color-border-input); stroke-dasharray: 3 3; stroke-width: 0.7; }
+.tick { font-size: 8.5px; fill: var(--css-color-text-muted); }
+
+.area { fill: var(--css-color-brand-primary); opacity: 0.08; }
+.line { fill: none; stroke: var(--css-color-brand-primary); stroke-width: 2; stroke-linejoin: round; }
+
+.point { cursor: pointer; outline: none; }
+.point circle { stroke: var(--css-color-surface-card); stroke-width: 1.5; transition: r var(--css-duration-fast); }
+.point circle.franchise { fill: var(--css-color-brand-primary); }
+.point circle.co_payment { fill: var(--css-color-brand-interactive); }
+.point circle.cap_reached { fill: var(--css-color-status-success); }
+.point.selected circle, .point:focus-visible circle { r: 6.5; stroke: var(--css-color-ai-accent); stroke-width: 2; }
+
+.detail { margin: var(--css-space-2) 0 0; font-size: 0.84rem; line-height: 1.45; }

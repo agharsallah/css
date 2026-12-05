@@ -1,0 +1,30 @@
+:host { display: block; }
+
+.answer { margin: 0; line-height: 1.55; }
+
+.sentence.general { text-decoration: underline dotted var(--css-color-status-warning); text-underline-offset: 3px; }
+
+.mark {
+  display: inline-grid; place-items: center;
+  inline-size: 1.25rem; block-size: 1.25rem; margin-inline-start: 2px;
+  border: 0; border-radius: var(--css-radius-full); cursor: pointer;
+  font: 500 0.72rem/1 var(--css-font-family-sans); vertical-align: 0.1em;
+  transition: transform var(--css-duration-fast) var(--css-easing-standard);
+}
+.mark:hover { transform: scale(1.15); }
+.mark:focus-visible { outline: none; box-shadow: var(--css-focus-ring-ai); }
+.mark.sourced { background: var(--css-color-status-success-bg); color: var(--css-color-status-success); }
+.mark.calculated { background: var(--css-color-surface-tint-blue); color: var(--css-color-brand-primary); }
+.mark.general { background: var(--css-color-status-warning-bg); color: var(--css-color-text-primary); }
+
+.passage {
+  margin-block: var(--css-space-2); padding: var(--css-space-3);
+  border-inline-start: 3px solid var(--css-color-ai-accent); border-radius: var(--css-radius-sm);
+  background: var(--css-color-surface-card); font-size: 0.86rem; display: grid; gap: var(--css-space-2);
+}
+.passage blockquote { margin: 0; font-style: italic; color: var(--css-color-text-secondary); }
+.source { color: var(--css-color-brand-interactive); font-weight: 500; }
+.hint { color: var(--css-color-text-muted); font-size: 0.78rem; }
+
+.citations { margin: var(--css-space-2) 0 0; padding-inline-start: 0; list-style: none; font-size: 0.78rem; }
+.citations a { color: var(--css-color-text-secondary); }

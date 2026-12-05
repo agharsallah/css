@@ -1,0 +1,79 @@
+@if (!open()) {
+  <button type="button" class="launcher" (click)="open.set(true)" aria-label="Assistent öffnen">
+    <span aria-hidden="true">✦</span> Fragen zur Versicherung?
+  </button>
+} @else {
+  <section class="panel" role="dialog" aria-modal="false" aria-labelledby="vb-title">
+    <header>
+      <div>
+        <h2 id="vb-title">Versicherungs-Assistent</h2>
+        <p class="sub">Prototyp · Antworten mit Quellen</p>
+      </div>
+      <label class="locale">
+        <span class="sr">Sprache</span>
+        <select [value]="locale()" (change)="locale.set($any($event.target).value)">
+          @for (l of locales(); track l.code) {
+            <option [value]="l.code" [selected]="l.code === locale()">{{ l.label }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="close" (click)="open.set(false)" aria-label="Assistent schliessen">×</button>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" [attr.aria-selected]="tab() === 'chat'" (click)="tab.set('chat')">Fragen</button>
+      <button role="tab" [attr.aria-selected]="tab() === 'year'" (click)="tab.set('year')">Mein Jahr</button>
+    </nav>
+
+    @if (tab() === 'chat') {
+      <div class="log" #log aria-live="polite">
+        @if (!turns().length) {
+          <p class="hello">Grüezi! Fragen Sie zu Franchise, Selbstbehalt, Prämien oder einer Rechnung.</p>
+          <div class="chips">
+            @for (s of suggestions; track s) {
+              <button type="button" class="chip" (click)="send(s)">{{ s }}</button>
+            }
+          </div>
+        }
+        @for (t of turns(); track $index; let i = $index) {
+          @if (t.role === 'user') {
+            <div class="bubble user">{{ t.text }}</div>
+          } @else if (t.answer; as a) {
+            <div class="bubble bot">
+              <vb-answer [answer]="a" />
+              <div class="actions">
+                <button type="button" class="chip small" (click)="speak(i, a)" [attr.aria-pressed]="speaking() === i">
+                  {{ speaking() === i ? '■ Stopp' : '▶ Anhören' }}
+                </button>
+                @if (a.numbers.calculator) {
+                  <button type="button" class="chip small" (click)="tab.set('year')">Mein Jahr ansehen</button>
+                }
+                @if (a.next_step.type !== 'none' && a.next_step.label) {
+                  <span class="next">→ {{ a.next_step.label }}</span>
+                }
+              </div>
+              @if (t.demo) { <p class="demo">Demo-Antwort: Dienst nicht erreichbar.</p> }
+            </div>
+          } @else {
+            <div class="bubble bot error" role="alert">{{ t.text }}</div>
+          }
+        }
+        @if (busy()) { <div class="bubble bot typing" aria-label="Antwort wird erstellt"><span></span><span></span><span></span></div> }
+      </div>
+
+      <form class="composer" (submit)="$event.preventDefault(); send()">
+        <label class="sr" for="vb-input">Ihre Frage</label>
+        <textarea id="vb-input" rows="2" maxlength="1000" placeholder="Ihre Frage …" [value]="draft()"
+                  (input)="draft.set($any($event.target).value)" (keydown)="onKey($event)"></textarea>
+        <button type="submit" class="send" [disabled]="busy() || !draft().trim()">Senden</button>
+      </form>
+      <p class="legend">
+        <span class="m ok">✓</span> belegt (antippen: Quelle) · <span class="m calc">=</span> berechnet ·
+        <span class="m gen">⚠</span> allgemein ·
+        <button type="button" class="link" (click)="newConversation()">Neues Gespräch</button>
+      </p>
+    } @else {
+      <div class="year"><vb-year-panel [startFranchise]="lastFranchise()" /></div>
+    }
+  </section>
+}

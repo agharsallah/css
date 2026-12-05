@@ -1,0 +1,6 @@
+/* CSS design tokens of this repo (../ui-design-token): colours, MuseoSans, radii, shadows, motion. */
+@import "../../ui-design-token/css/index.css";
+@import "../../ui-design-token/css/base.css";
+
+html, body { margin: 0; }
+body { font-family: var(--css-font-family-sans); color: var(--css-color-text-primary); }

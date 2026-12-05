@@ -1,0 +1,178 @@
+{
+ "request": {
+  "bills": [
+   {
+    "amount": 180,
+    "date": "2026-01-20",
+    "label": "Hausarzt"
+   },
+   {
+    "amount": 240,
+    "date": "2026-02-14",
+    "label": "Apotheke"
+   },
+   {
+    "amount": 950,
+    "date": "2026-03-02",
+    "label": "MRI"
+   },
+   {
+    "amount": 420,
+    "date": "2026-04-18",
+    "label": "Physiotherapie"
+   },
+   {
+    "amount": 2600,
+    "date": "2026-06-11",
+    "label": "Spital ambulant"
+   },
+   {
+    "amount": 310,
+    "date": "2026-08-05",
+    "label": "Hausarzt"
+   },
+   {
+    "amount": 3900,
+    "date": "2026-10-22",
+    "label": "Operation"
+   }
+  ],
+  "franchise": 1500,
+  "age_group": "adult",
+  "multimed": false
+ },
+ "response": {
+  "year": 2026,
+  "franchise": 1500,
+  "co_payment_cap": 700,
+  "co_payment_rate": 0.1,
+  "rows": [
+   {
+    "index": 0,
+    "date": "2026-01-20",
+    "label": "Hausarzt",
+    "bill": 180,
+    "franchise_part": 180,
+    "co_payment": 0,
+    "hospital_contribution": 0,
+    "customer": 180,
+    "insurer": 0,
+    "franchise_used": 180,
+    "co_payment_used": 0,
+    "customer_total": 180,
+    "insurer_total": 0,
+    "phase_after": "franchise"
+   },
+   {
+    "index": 1,
+    "date": "2026-02-14",
+    "label": "Apotheke",
+    "bill": 240,
+    "franchise_part": 240,
+    "co_payment": 0,
+    "hospital_contribution": 0,
+    "customer": 240,
+    "insurer": 0,
+    "franchise_used": 420,
+    "co_payment_used": 0,
+    "customer_total": 420,
+    "insurer_total": 0,
+    "phase_after": "franchise"
+   },
+   {
+    "index": 2,
+    "date": "2026-03-02",
+    "label": "MRI",
+    "bill": 950,
+    "franchise_part": 950,
+    "co_payment": 0,
+    "hospital_contribution": 0,
+    "customer": 950,
+    "insurer": 0,
+    "franchise_used": 1370,
+    "co_payment_used": 0,
+    "customer_total": 1370,
+    "insurer_total": 0,
+    "phase_after": "franchise"
+   },
+   {
+    "index": 3,
+    "date": "2026-04-18",
+    "label": "Physiotherapie",
+    "bill": 420,
+    "franchise_part": 130,
+    "co_payment": 29,
+    "hospital_contribution": 0,
+    "customer": 159,
+    "insurer": 261,
+    "franchise_used": 1500,
+    "co_payment_used": 29,
+    "customer_total": 1529,
+    "insurer_total": 261,
+    "phase_after": "co_payment"
+   },
+   {
+    "index": 4,
+    "date": "2026-06-11",
+    "label": "Spital ambulant",
+    "bill": 2600,
+    "franchise_part": 0,
+    "co_payment": 260,
+    "hospital_contribution": 0,
+    "customer": 260,
+    "insurer": 2340,
+    "franchise_used": 1500,
+    "co_payment_used": 289,
+    "customer_total": 1789,
+    "insurer_total": 2601,
+    "phase_after": "co_payment"
+   },
+   {
+    "index": 5,
+    "date": "2026-08-05",
+    "label": "Hausarzt",
+    "bill": 310,
+    "franchise_part": 0,
+    "co_payment": 31,
+    "hospital_contribution": 0,
+    "customer": 31,
+    "insurer": 279,
+    "franchise_used": 1500,
+    "co_payment_used": 320,
+    "customer_total": 1820,
+    "insurer_total": 2880,
+    "phase_after": "co_payment"
+   },
+   {
+    "index": 6,
+    "date": "2026-10-22",
+    "label": "Operation",
+    "bill": 3900,
+    "franchise_part": 0,
+    "co_payment": 380,
+    "hospital_contribution": 0,
+    "customer": 380,
+    "insurer": 3520,
+    "franchise_used": 1500,
+    "co_payment_used": 700,
+    "customer_total": 2200,
+    "insurer_total": 6400,
+    "phase_after": "cap_reached"
+   }
+  ],
+  "max_out_of_pocket": 2200,
+  "totals": {
+   "bills": 8600,
+   "customer": 2200,
+   "insurer": 6400,
+   "franchise_used": 1500,
+   "co_payment_used": 700
+  },
+  "sources": [
+   "bag_premiums_copay",
+   "bag_faq_costs",
+   "bag_optional_deductibles",
+   "css_multimed"
+  ]
+ }
+}

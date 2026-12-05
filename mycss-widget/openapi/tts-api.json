@@ -1,0 +1,1331 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CSS Voice TTS API",
+    "description": "\nText-to-speech for the CSS voicebot: **Swiss German dialects** (Basel, Bern, Wallis, Luzern, Zürich, Aargau,\nGraubünden, St. Gallen), **Swiss Standard German**, **Standard German**, **French**, **Italian** and **English**.\n\n* **Stream** (`POST /v1/speech/stream`) for live playback, or **download** (`POST /v1/speech`) a complete file.\n* Choose **locale**, **gender**, **tone** and **professionalism**. Every compromise is reported in `X-TTS-*` headers.\n* Dialect locales expect **dialect text** (Swiss German has no standard spelling). For safety-critical sentences\n  set `safe_mode=true` to speak Swiss Standard German instead.\n* Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.\n\nProvider choice is evidence-based (`research/testing-tts/REPORT.md`): ElevenLabs `eleven_v4` was the most\nintelligible in every dialect; Piper SwissDial is the local, non-commercial fallback.\n",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/speech/jobs": {
+      "post": {
+        "tags": [
+          "Speech"
+        ],
+        "summary": "Start speech in the background",
+        "description": "Returns at once with a job id; poll `GET /v1/speech/jobs/{id}`, then fetch `audio_url`. The same text with the same settings is served from the audio cache (`cached: true`, status `done` immediately). Invalid requests fail here, before a job exists.",
+        "operationId": "start_job_v1_speech_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, unknown locale, no matching voice, empty or too long text",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The TTS provider failed (after failover, when provider=auto)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No enabled provider for this request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/speech/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "Speech"
+        ],
+        "summary": "Status of a speech job",
+        "operationId": "job_status_v1_speech_jobs__job_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, unknown locale, no matching voice, empty or too long text",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The TTS provider failed (after failover, when provider=auto)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No enabled provider for this request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/speech/jobs/{job_id}/audio": {
+      "get": {
+        "tags": [
+          "Speech"
+        ],
+        "summary": "The audio of a finished job",
+        "operationId": "job_audio_v1_speech_jobs__job_id__audio_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, unknown locale, no matching voice, empty or too long text",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The TTS provider failed (after failover, when provider=auto)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No enabled provider for this request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/speech/stream": {
+      "post": {
+        "tags": [
+          "Speech"
+        ],
+        "summary": "Stream speech (low latency)",
+        "description": "Starts sending audio as soon as the first chunk is synthesized (chunked transfer). Use for live playback in the voicebot. Errors before the first chunk return problem+json (after trying the next provider when `provider=auto`); an error after streaming started ends the stream early and is audited.",
+        "operationId": "stream_speech_v1_speech_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Audio. Response headers say which voice/provider was used and any fallback or warning.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Correlation id (also in the audit log)",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Provider": {
+                "description": "elevenlabs | piper",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Voice": {
+                "description": "Catalog voice id used",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Locale-Requested": {
+                "description": "Locale from the request",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Locale-Spoken": {
+                "description": "Locale actually spoken (differs with safe_mode)",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Fallbacks": {
+                "description": "Compromises made, e.g. gender:female->male; provider_failed:x",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Warnings": {
+                "description": "Non-blocking quality/safety warnings",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "description": "Download endpoint only: attachment; filename=...",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, unknown locale, no matching voice, empty or too long text",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The TTS provider failed (after failover, when provider=auto)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No enabled provider for this request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/speech": {
+      "post": {
+        "tags": [
+          "Speech"
+        ],
+        "summary": "Download speech (complete file)",
+        "description": "Synthesizes the whole text, then returns it as a file download (`Content-Disposition: attachment`). WAV files carry an exact length header.",
+        "operationId": "download_speech_v1_speech_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Audio. Response headers say which voice/provider was used and any fallback or warning.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Correlation id (also in the audit log)",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Provider": {
+                "description": "elevenlabs | piper",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Voice": {
+                "description": "Catalog voice id used",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Locale-Requested": {
+                "description": "Locale from the request",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Locale-Spoken": {
+                "description": "Locale actually spoken (differs with safe_mode)",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Fallbacks": {
+                "description": "Compromises made, e.g. gender:female->male; provider_failed:x",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Warnings": {
+                "description": "Non-blocking quality/safety warnings",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "description": "Download endpoint only: attachment; filename=...",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, unknown locale, no matching voice, empty or too long text",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The TTS provider failed (after failover, when provider=auto)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No enabled provider for this request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/locales": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Languages and Swiss German dialects",
+        "operationId": "list_locales_v1_locales_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LocaleOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Locales V1 Locales Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/voices": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Voices, filterable",
+        "operationId": "list_voices_v1_voices_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "e.g. gsw-BE",
+              "title": "Locale"
+            },
+            "description": "e.g. gsw-BE"
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Gender"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gender"
+            }
+          },
+          {
+            "name": "professionalism",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Professionalism"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Professionalism"
+            }
+          },
+          {
+            "name": "available_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only voices usable with the current configuration",
+              "default": false,
+              "title": "Available Only"
+            },
+            "description": "Only voices usable with the current configuration"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VoiceOut"
+                  },
+                  "title": "Response List Voices V1 Voices Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/styles": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Tones and professionalism levels",
+        "operationId": "list_styles_v1_styles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StyleOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health and provider status (no auth)",
+        "description": "200 when at least one provider is enabled, 503 (`degraded`) when none is, so container healthchecks fail for an instance that cannot synthesize anything.",
+        "operationId": "health_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No provider enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AudioFormat": {
+        "type": "string",
+        "enum": [
+          "mp3",
+          "wav"
+        ],
+        "title": "AudioFormat"
+      },
+      "Gender": {
+        "type": "string",
+        "enum": [
+          "female",
+          "male",
+          "any"
+        ],
+        "title": "Gender"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "catalog_version": {
+            "type": "string",
+            "title": "Catalog Version"
+          },
+          "providers": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "catalog_version",
+          "providers"
+        ],
+        "title": "HealthOut"
+      },
+      "InputVariety": {
+        "type": "string",
+        "enum": [
+          "dialect",
+          "standard"
+        ],
+        "title": "InputVariety"
+      },
+      "JobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "queued | running | done | error"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "description": "The audio came from the cache (no synthesis)",
+            "default": false
+          },
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url",
+            "description": "GET it when status is done"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "JobOut"
+      },
+      "LocaleOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Repo-wide locale code from config/locales.yaml, e.g. `gsw-BS`."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Short name, e.g. `Basel`."
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "`<label>-<code>`, e.g. `Basel-gsw-BS`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`standard` or `dialect`."
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "safe_fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Safe Fallback"
+          },
+          "available_voices": {
+            "type": "integer",
+            "title": "Available Voices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "id",
+          "name",
+          "language",
+          "kind",
+          "providers",
+          "safe_fallback",
+          "available_voices"
+        ],
+        "title": "LocaleOut"
+      },
+      "Professionalism": {
+        "type": "string",
+        "enum": [
+          "casual",
+          "standard",
+          "professional"
+        ],
+        "title": "Professionalism"
+      },
+      "ProviderChoice": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "elevenlabs",
+          "piper"
+        ],
+        "title": "ProviderChoice"
+      },
+      "SpeechRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Text to speak. For `gsw-*` locales, write it in the dialect."
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale",
+            "description": "Language or Swiss German dialect code, e.g. `de-CH`, `fr-CH`, `gsw-BE`. The authoritative list is `GET /v1/locales` (driven by config/catalog.yaml).",
+            "default": "de-CH",
+            "examples": [
+              "gsw-BE"
+            ]
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender",
+            "description": "Voice category.",
+            "default": "any"
+          },
+          "tone": {
+            "$ref": "#/components/schemas/Tone",
+            "description": "Emotional tone. Details: `GET /v1/styles`.",
+            "default": "neutral"
+          },
+          "professionalism": {
+            "$ref": "#/components/schemas/Professionalism",
+            "description": "Register: picks a suitable voice and adjusts delivery.",
+            "default": "standard"
+          },
+          "voice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Id",
+            "description": "Force a catalog voice (see `GET /v1/voices`). Overrides gender/professionalism."
+          },
+          "speed": {
+            "type": "number",
+            "maximum": 1.3,
+            "minimum": 0.7,
+            "title": "Speed",
+            "description": "Speaking rate multiplier, applied on top of the tone.",
+            "default": 1.0
+          },
+          "format": {
+            "$ref": "#/components/schemas/AudioFormat",
+            "description": "Audio container.",
+            "default": "mp3"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderChoice",
+            "description": "Force a provider. `auto` follows the locale's routing.",
+            "default": "auto"
+          },
+          "input_variety": {
+            "$ref": "#/components/schemas/InputVariety",
+            "description": "For dialect locales: is `text` already written in dialect (`dialect`) or Standard German (`standard`)? Standard German read by a dialect voice is not dialect; the API warns about it.",
+            "default": "dialect"
+          },
+          "safe_mode": {
+            "type": "boolean",
+            "title": "Safe Mode",
+            "description": "Speak dialect requests in Swiss Standard German instead. Use for safety-critical sentences (privacy refusals, handovers, amounts): dialect synthesis lost a negation in testing.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SpeechRequest",
+        "description": "What to say and how to say it.",
+        "examples": [
+          {
+            "format": "mp3",
+            "gender": "female",
+            "locale": "gsw-BE",
+            "professionalism": "standard",
+            "text": "Zersch zahlet Dir d Franchise, und när no zäh Prozänt Säubschtbehaut.",
+            "tone": "warm"
+          },
+          {
+            "locale": "gsw-BS",
+            "professionalism": "professional",
+            "safe_mode": true,
+            "text": "Bitte nennen Sie mir keine Versichertennummer. Ich verbinde Sie mit einer Beraterin.",
+            "tone": "serious"
+          },
+          {
+            "gender": "male",
+            "locale": "fr-CH",
+            "text": "Bonjour, comment puis-je vous aider ?"
+          }
+        ]
+      },
+      "StyleOut": {
+        "properties": {
+          "tones": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tones"
+          },
+          "professionalism": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Professionalism"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tones",
+          "professionalism"
+        ],
+        "title": "StyleOut"
+      },
+      "Tone": {
+        "type": "string",
+        "enum": [
+          "neutral",
+          "warm",
+          "calm",
+          "cheerful",
+          "empathetic",
+          "serious"
+        ],
+        "title": "Tone"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VoiceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "gender": {
+            "type": "string",
+            "title": "Gender"
+          },
+          "registers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Registers"
+          },
+          "locales": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locales"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "commercial_use": {
+            "type": "boolean",
+            "title": "Commercial Use"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "Enabled by configuration and licence policy right now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "provider",
+          "gender",
+          "registers",
+          "locales",
+          "licence",
+          "commercial_use",
+          "available"
+        ],
+        "title": "VoiceOut"
+      },
+      "Problem": {
+        "description": "RFC 9457 problem details.",
+        "properties": {
+          "type": {
+            "examples": [
+              "https://docs.tts-api.local/problems/unknown-locale"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "examples": [
+              "Unknown locale"
+            ],
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "examples": [
+              422
+            ],
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "examples": [
+              "Unknown locale 'gsw-XX'. Supported: de-CH, ..."
+            ],
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "examples": [
+              "/v1/speech"
+            ],
+            "title": "Instance",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Same value as the X-Request-ID header",
+            "title": "Request Id"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Field errors (validation problems only)",
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance"
+        ],
+        "title": "Problem",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "description": "Client API key (required when auth is enabled).",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Speech",
+      "description": "Synthesize audio: stream or download."
+    },
+    {
+      "name": "Catalog",
+      "description": "Discover locales, voices, tones and professionalism levels."
+    },
+    {
+      "name": "Health",
+      "description": "Liveness and provider status."
+    }
+  ]
+}
