@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://css-voicebot.local/extra_generation/visual.schema.json",
+  "title": "Visual",
+  "description": "One educational visual that goes with an answer: a chart or a short slide deck. The LLM writes it, the UI draws it. Every text is plain text (never HTML). Limits keep the output small and readable on a phone.",
+  "oneOf": [{ "$ref": "#/$defs/ChartVisual" }, { "$ref": "#/$defs/SlidesVisual" }],
+  "$defs": {
+    "Text": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "ShortText": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "Unit": {
+      "description": "How values are written: CHF 1'200, 10 %, or a plain number.",
+      "enum": ["CHF", "%", "none"]
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "url"],
+      "properties": {
+        "title": { "$ref": "#/$defs/ShortText" },
+        "url": { "type": "string", "pattern": "^https://", "maxLength": 300 }
+      }
+    },
+    "Common": {
+      "description": "Fields every visual has.",
+      "type": "object",
+      "required": ["version", "locale", "title", "alt"],
+      "properties": {
+        "version": { "const": 1 },
+        "locale": { "type": "string", "description": "A code from config/locales.yaml (de-CH, fr-CH, gsw-BE, ...)." },
+        "title": { "$ref": "#/$defs/ShortText" },
+        "alt": {
+          "type": "string", "minLength": 1, "maxLength": 400,
+          "description": "What the visual shows, in words: for screen readers and for the voice answer."
+        },
+        "sources": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/Source" } }
+      }
+    },
+    "Reference": {
+      "description": "A horizontal line at a value, e.g. the CHF 700 co-payment cap.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "label"],
+      "properties": { "value": { "type": "number" }, "label": { "$ref": "#/$defs/ShortText" } }
+    },
+    "Series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "values"],
+      "properties": {
+        "name": { "$ref": "#/$defs/ShortText" },
+        "values": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "number" } }
+      }
+    },
+    "BarChart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "unit", "categories", "series"],
+      "properties": {
+        "type": { "const": "bar" },
+        "unit": { "$ref": "#/$defs/Unit" },
+        "x_label": { "$ref": "#/$defs/ShortText" },
+        "y_label": { "$ref": "#/$defs/ShortText" },
+        "categories": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/$defs/ShortText" } },
+        "series": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/Series" } },
+        "stacked": { "type": "boolean", "default": false },
+        "highlight": { "$ref": "#/$defs/ShortText", "description": "A category to emphasise (one of categories)." },
+        "references": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/Reference" } }
+      }
+    },
+    "LineChart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "unit", "categories", "series"],
+      "properties": {
+        "type": { "const": "line" },
+        "unit": { "$ref": "#/$defs/Unit" },
+        "x_label": { "$ref": "#/$defs/ShortText" },
+        "y_label": { "$ref": "#/$defs/ShortText" },
+        "categories": { "type": "array", "minItems": 2, "maxItems": 12, "items": { "$ref": "#/$defs/ShortText" } },
+        "series": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/Series" } },
+        "highlight": { "$ref": "#/$defs/ShortText" },
+        "references": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/Reference" } }
+      }
+    },
+    "DonutChart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "unit", "segments"],
+      "properties": {
+        "type": { "const": "donut" },
+        "unit": { "$ref": "#/$defs/Unit" },
+        "segments": {
+          "type": "array", "minItems": 2, "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value"],
+            "properties": { "label": { "$ref": "#/$defs/ShortText" }, "value": { "type": "number", "minimum": 0 } }
+          }
+        },
+        "center_label": { "$ref": "#/$defs/ShortText", "description": "Short text in the hole, e.g. \"CHF 1'000\"." }
+      }
+    },
+    "Chart": {
+      "oneOf": [{ "$ref": "#/$defs/BarChart" }, { "$ref": "#/$defs/LineChart" }, { "$ref": "#/$defs/DonutChart" }]
+    },
+    "ChartVisual": {
+      "allOf": [{ "$ref": "#/$defs/Common" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["kind", "chart"],
+      "properties": {
+        "kind": { "const": "chart" },
+        "subtitle": { "$ref": "#/$defs/Text" },
+        "chart": { "$ref": "#/$defs/Chart" },
+        "takeaway": { "$ref": "#/$defs/Text", "description": "The one thing to remember, under the chart." }
+      }
+    },
+    "Say": {
+      "type": "string", "maxLength": 400,
+      "description": "Optional: what the voice says on this slide (speech_text style, no symbols)."
+    },
+    "Slide": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["layout", "heading"],
+          "properties": {
+            "layout": { "const": "title" }, "heading": { "$ref": "#/$defs/ShortText" },
+            "subheading": { "$ref": "#/$defs/Text" }, "say": { "$ref": "#/$defs/Say" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["layout", "heading", "bullets"],
+          "properties": {
+            "layout": { "const": "bullets" }, "heading": { "$ref": "#/$defs/ShortText" },
+            "bullets": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/$defs/Text" } },
+            "say": { "$ref": "#/$defs/Say" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["layout", "heading", "steps"],
+          "properties": {
+            "layout": { "const": "steps" }, "heading": { "$ref": "#/$defs/ShortText" },
+            "steps": {
+              "type": "array", "minItems": 2, "maxItems": 4,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["title", "text"],
+                "properties": { "title": { "$ref": "#/$defs/ShortText" }, "text": { "$ref": "#/$defs/Text" } }
+              }
+            },
+            "say": { "$ref": "#/$defs/Say" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["layout", "heading", "value", "caption"],
+          "properties": {
+            "layout": { "const": "stat" }, "heading": { "$ref": "#/$defs/ShortText" },
+            "value": { "type": "string", "minLength": 1, "maxLength": 20, "description": "Already written out: \"CHF 370\"." },
+            "caption": { "$ref": "#/$defs/Text" }, "say": { "$ref": "#/$defs/Say" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["layout", "heading", "left", "right"],
+          "properties": {
+            "layout": { "const": "compare" }, "heading": { "$ref": "#/$defs/ShortText" },
+            "left": { "$ref": "#/$defs/Column" }, "right": { "$ref": "#/$defs/Column" },
+            "say": { "$ref": "#/$defs/Say" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["layout", "heading", "chart"],
+          "properties": {
+            "layout": { "const": "chart" }, "heading": { "$ref": "#/$defs/ShortText" },
+            "chart": { "$ref": "#/$defs/Chart" }, "caption": { "$ref": "#/$defs/Text" },
+            "say": { "$ref": "#/$defs/Say" }
+          }
+        }
+      ]
+    },
+    "Column": {
+      "type": "object", "additionalProperties": false, "required": ["title", "points"],
+      "properties": {
+        "title": { "$ref": "#/$defs/ShortText" },
+        "points": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/Text" } }
+      }
+    },
+    "SlidesVisual": {
+      "allOf": [{ "$ref": "#/$defs/Common" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["kind", "slides"],
+      "properties": {
+        "kind": { "const": "slides" },
+        "slides": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/Slide" } }
+      }
+    }
+  }
+}

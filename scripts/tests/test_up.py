@@ -36,6 +36,7 @@ EXPECTED_PAGES = [
     ("sign-language app", "http://localhost:5173/"),
     ("corpus scraping dashboard", "https://corpus.ionloft.com/"),
     ("qdrant dashboard (key filled)", "http://127.0.0.1:8095/dashboard"),
+    ("visual playground (charts and slides)", "http://localhost:5185/"),
 ]
 
 

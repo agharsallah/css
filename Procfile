@@ -23,6 +23,9 @@ knowledge: cd knowledge-api && exec uv run knowledge-api serve
 #@ health http://127.0.0.1:8040/health
 answer: cd answer-engine && exec uv run answer-engine serve
 
+#@ health http://127.0.0.1:8045/health
+visual: cd extra_generation && exec uv run extra-generation serve
+
 #@ health http://127.0.0.1:8050/health
 sign: cd sign-language/backend && exec uv run sign-api serve
 
@@ -57,3 +60,7 @@ sign_web: cd sign-language/frontend && exec pnpm dev --port 5173 --strictPort
 #@ open https://corpus.ionloft.com/ corpus scraping dashboard
 #@ open http://127.0.0.1:8095/dashboard qdrant dashboard (key filled)
 qdrant_ui: exec python3 scripts/qdrant_ui.py
+
+#@ health http://localhost:5185/
+#@ open http://localhost:5185/ visual playground (charts and slides)
+visual_web: cd extra_generation/web && exec pnpm dev

@@ -21,6 +21,7 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `avatar/` | 3D avatar (TalkingHead/three.js): `web/avatar.js` = `createAvatar(el) → {listen, think, speak, stop}` (used by `web/`), `web/app.js` = demo page. `.glb` files are git-ignored. |
 | `ui-design-token/` | CSS brand tokens (colours, MuseoSans, spacing, motion) as CSS/TS/JSON. |
 | `Amine_prompt_injection/` | Amine's contributions, kept in one folder: `video/` (2-minute presentation film, transcript, subtitles; Remotion), `sign-language-frontend/` (token redesign of the sign app, a standalone copy), `gallery/` and `talking/` (avatar picker, Wan2.2-S2V talking heads). See [Amine_prompt_injection/README.md](Amine_prompt_injection/README.md). |
+| `extra_generation/` | Optional Brain module: educational visuals (a chart or a few slides) to go with an answer. `POST /v1/visual` (port 8045, `{text, locale, form, data}` → `{ok, visual, reason, trace}`): Apertus 8B writes the Visual JSON from the prompt in `prompts/` (one Markdown section per form, `manifest.yaml`), checked like the UI checks it, every number from the input, then judged by its own guard (`guard.py`: rules, then Apertus 70B, `guard/prompt.toml`, scored by `extra-generation guard-eval` on `guard/cases.jsonl`; does not use `guardrails/`), up to two repair rounds within 25 s; no check = no visual. 1.6-4 s per visual; a repeated request is cached. Contract = `schema/visual.schema.json`; `web/` = the renderer (`renderVisual(el, json)`, validated, tokens only) and a playground on port 5185. uv. See [extra_generation/README.md](extra_generation/README.md), [docs/API.md](extra_generation/docs/API.md). |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
 | `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
 | `Makefile`, `Procfile`, `scripts/` | Root commands: `make up` / `down` / `open` / `dev` / `check` / `health` / `eval-smoke` / `eval` (below); the Procfile is the one list of processes, ports and dashboards. `scripts/` = their stdlib-only helpers, tested by `python3 -m unittest discover -s scripts/tests`. |
@@ -96,6 +97,9 @@ cd orchestrator && uv run orchestrator eval --full --split dev --dry-run  # the 
 cd mcp-server && uv run pytest -q && uv run ruff check src tests      # offline; `uv run css-mcp` = stdio, `css-mcp http` = :8090/mcp
 cd mcp-server && uv run css-mcp verify                                  # live: citations vs the corpus and live pages (11 turns)
 cd orchestrator && uv run orchestrator dialects --no-audio              # dialect suite against :8060 (no ElevenLabs call)
+cd extra_generation && uv run pytest -q && uv run ruff check src tests   # offline; `uv run extra-generation serve` = :8045
+cd extra_generation && uv run extra-generation generate "..." --form donut  # one visual with Apertus; `prompt` = print it, no call
+cd extra_generation/web && pnpm install && pnpm build && pnpm check:examples   # `pnpm dev` = :5185 playground
 cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
 cd sign-language/backend && uv run pytest -q && uv run ruff check src tests   # `uv run sign-api serve` = :8050
 cd sign-language/frontend && pnpm install && pnpm build                 # `pnpm dev` = :5173, proxies to :8050

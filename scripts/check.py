@@ -54,6 +54,7 @@ JOBS: tuple[Job, ...] = (
     Job("answer-engine", "answer-engine", (PYTEST, RUFF)),
     Job("orchestrator", "orchestrator", (PYTEST, RUFF)),
     Job("mcp-server", "mcp-server", (PYTEST, RUFF)),
+    Job("extra-generation", "extra_generation", (PYTEST, RUFF)),
     Job("sign-api", "sign-language/backend", (PYTEST, RUFF)),
     Job("devdash", "devdash/server", (PYTEST, RUFF)),
     Job("speech-in", "detection-transcription", (SPEECH_IN_TESTS,)),
@@ -62,6 +63,7 @@ JOBS: tuple[Job, ...] = (
     Job("web", "web", ("pnpm build", "pnpm test:e2e"), needs_pnpm_install=True),
     Job("sign-frontend", "sign-language/frontend", ("pnpm build",), needs_pnpm_install=True),
     Job("devdash-web", "devdash/web", ("pnpm build",), needs_pnpm_install=True),
+    Job("extra-generation-web", "extra_generation/web", ("pnpm build", "pnpm check:examples"), needs_pnpm_install=True),
 )
 
 
@@ -108,9 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         parser.error(f"unknown job(s): {', '.join(unknown)}; known: {', '.join(by_name)}")
     jobs = [by_name[n] for n in args.names] if args.names else list(JOBS)
+    width = max(16, *(len(j.name) for j in JOBS))
     if args.list:
         for job in jobs:
-            print(f"{job.name:16} (cd {job.cwd} && {' && '.join(job.commands)})")
+            print(f"{job.name:{width}} (cd {job.cwd} && {' && '.join(job.commands)})")
         return 0
 
     log_dir = Path(tempfile.mkdtemp(prefix="css-check-"))
@@ -128,16 +131,16 @@ def main(argv: list[str] | None = None) -> int:
         for future in as_completed(futures):
             outcome = future.result()
             outcomes.append(outcome)
-            print(f"{'PASS' if outcome.ok else 'FAIL'}  {outcome.job.name:16} {outcome.seconds:6.1f} s", flush=True)
+            print(f"{'PASS' if outcome.ok else 'FAIL'}  {outcome.job.name:{width}} {outcome.seconds:6.1f} s", flush=True)
 
     failed = [o for o in outcomes if not o.ok]
     for o in failed:
         print(f"\n---- {o.job.name}: `{o.failed_command}` failed (cd {o.job.cwd}); last {args.tail} lines of {o.log}")
         print(tail(o.log, args.tail))
     order = {j.name: i for i, j in enumerate(JOBS)}
-    print("\njob              result  seconds")
+    print(f"\n{'job':{width}} result  seconds")
     for o in sorted(outcomes, key=lambda o: order[o.job.name]):
-        print(f"{o.job.name:16} {'pass' if o.ok else 'FAIL':6} {o.seconds:8.1f}")
+        print(f"{o.job.name:{width}} {'pass' if o.ok else 'FAIL':6} {o.seconds:8.1f}")
     total = time.perf_counter() - started
     print(f"\n{len(outcomes) - len(failed)}/{len(outcomes)} jobs passed in {total:.0f} s; logs: {log_dir}")
     return 1 if failed else 0

@@ -1,0 +1,64 @@
+{
+  "kind": "slides",
+  "version": 1,
+  "locale": "de-CH",
+  "title": "So funktioniert die Kostenbeteiligung",
+  "alt": "Fünf Folien: was Franchise und Selbstbehalt sind, das Beispiel einer Rechnung von 1000 Franken, und wann eine tiefe oder hohe Franchise passt.",
+  "slides": [
+    {
+      "layout": "title",
+      "heading": "Wer zahlt Ihre Arztrechnung?",
+      "subheading": "Franchise, Selbstbehalt und Maximum in drei Schritten",
+      "say": "Ich zeige Ihnen kurz, wer Ihre Arztrechnung bezahlt."
+    },
+    {
+      "layout": "steps",
+      "heading": "Drei Schritte pro Jahr",
+      "steps": [
+        { "title": "Franchise", "text": "Die ersten Kosten im Jahr zahlen Sie selbst, bis Ihre Franchise erreicht ist." },
+        { "title": "Selbstbehalt", "text": "Danach zahlen Sie 10 % der Kosten, den Rest zahlt die Versicherung." },
+        { "title": "Maximum", "text": "Der Selbstbehalt ist auf CHF 700 im Jahr begrenzt (Kinder CHF 350)." }
+      ],
+      "say": "Zuerst zahlen Sie die Franchise. Danach zehn Prozent Selbstbehalt. Der Selbstbehalt ist auf siebenhundert Franken im Jahr begrenzt."
+    },
+    {
+      "layout": "stat",
+      "heading": "Beispiel: Rechnung über CHF 1'000",
+      "value": "CHF 370",
+      "caption": "zahlen Sie bei Franchise CHF 300: CHF 300 Franchise und CHF 70 Selbstbehalt.",
+      "say": "Bei einer Rechnung von tausend Franken und einer Franchise von dreihundert zahlen Sie dreihundertsiebzig Franken."
+    },
+    {
+      "layout": "chart",
+      "heading": "So teilt sich die Rechnung auf",
+      "chart": {
+        "type": "donut",
+        "unit": "CHF",
+        "segments": [
+          { "label": "Franchise (Sie)", "value": 300 },
+          { "label": "Selbstbehalt (Sie)", "value": 70 },
+          { "label": "CSS übernimmt", "value": 630 }
+        ],
+        "center_label": "CHF 1'000"
+      },
+      "caption": "Die CSS übernimmt CHF 630."
+    },
+    {
+      "layout": "compare",
+      "heading": "Tiefe oder hohe Franchise?",
+      "left": {
+        "title": "Tiefe Franchise (CHF 300)",
+        "points": ["Höhere Prämie", "Weniger Kosten bei Krankheit", "Passt bei regelmässigen Arztbesuchen"]
+      },
+      "right": {
+        "title": "Hohe Franchise (CHF 2'500)",
+        "points": ["Tiefere Prämie", "Mehr Kosten bei Krankheit", "Passt, wenn Sie selten zum Arzt gehen"]
+      },
+      "say": "Eine tiefe Franchise lohnt sich, wenn Sie oft zum Arzt gehen. Eine hohe, wenn Sie selten gehen."
+    }
+  ],
+  "sources": [
+    { "title": "BAG: Kostenbeteiligung", "url": "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung" },
+    { "title": "BAG: Wahlfranchisen", "url": "https://www.bag.admin.ch/de/krankenversicherung-wahlfranchisen" }
+  ]
+}

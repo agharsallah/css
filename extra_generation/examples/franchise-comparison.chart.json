@@ -1,0 +1,25 @@
+{
+  "kind": "chart",
+  "version": 1,
+  "locale": "de-CH",
+  "title": "Was Sie bei CHF 2'000 Arztkosten selbst zahlen",
+  "subtitle": "Franchise plus 10 % Selbstbehalt auf den Rest, ohne Prämie",
+  "alt": "Balkendiagramm. Bei 2000 Franken Arztkosten im Jahr zahlen Sie mit Franchise 300 selbst 470 Franken, mit 500 sind es 650, mit 1000 sind es 1100, mit 1500 sind es 1550, mit 2000 und 2500 sind es 2000 Franken.",
+  "chart": {
+    "type": "bar",
+    "unit": "CHF",
+    "x_label": "Franchise",
+    "y_label": "Selbst bezahlt",
+    "categories": ["300", "500", "1'000", "1'500", "2'000", "2'500"],
+    "series": [
+      { "name": "Franchise", "values": [300, 500, 1000, 1500, 2000, 2000] },
+      { "name": "Selbstbehalt 10 %", "values": [170, 150, 100, 50, 0, 0] }
+    ],
+    "stacked": true,
+    "highlight": "300"
+  },
+  "takeaway": "Bei hohen Arztkosten zahlen Sie mit einer tiefen Franchise weniger selbst. Die Prämie ist dafür höher.",
+  "sources": [
+    { "title": "BAG: Wahlfranchisen", "url": "https://www.bag.admin.ch/de/krankenversicherung-wahlfranchisen" }
+  ]
+}

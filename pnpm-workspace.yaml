@@ -5,3 +5,4 @@ packages:
   - sign-language/frontend
   - avatar
   - devdash/web
+  - extra_generation/web

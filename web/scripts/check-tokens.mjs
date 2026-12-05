@@ -6,8 +6,9 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));  // pathname would give /C:/... on Windows
 const dir = join(root, process.argv[2] ?? "src");
 
 const COLOR_FN = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\s*\(/i;

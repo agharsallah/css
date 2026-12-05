@@ -1,0 +1,47 @@
+{
+  "kind": "slides",
+  "version": 1,
+  "locale": "de-CH",
+  "title": "Was passiert mit Ihrer Arztrechnung?",
+  "alt": "Vier Folien: wie eine Arztrechnung abgerechnet wird, der Unterschied zwischen Tiers garant und Tiers payant, und worauf Sie achten sollten.",
+  "slides": [
+    {
+      "layout": "title",
+      "heading": "Was passiert mit Ihrer Arztrechnung?",
+      "subheading": "Vom Arztbesuch bis zur Abrechnung, in drei Schritten",
+      "say": "Ich zeige Ihnen kurz, was mit Ihrer Arztrechnung passiert."
+    },
+    {
+      "layout": "steps",
+      "heading": "Drei Schritte",
+      "steps": [
+        { "title": "Rechnung", "text": "Ihre Ärztin oder Ihr Arzt stellt die Leistungen in Rechnung." },
+        { "title": "Abrechnung", "text": "Die Versicherung prüft die Rechnung und zieht Franchise und Selbstbehalt ab." },
+        { "title": "Ihr Anteil", "text": "Sie erhalten eine Abrechnung, die zeigt, was Sie selbst bezahlen." }
+      ],
+      "say": "Zuerst kommt die Rechnung. Dann prüft die Versicherung sie. Am Schluss sehen Sie auf der Abrechnung, was Sie selbst bezahlen."
+    },
+    {
+      "layout": "compare",
+      "heading": "Wer schickt die Rechnung?",
+      "left": {
+        "title": "Tiers garant",
+        "points": ["Die Rechnung kommt zu Ihnen", "Sie bezahlen sie", "Sie reichen sie ein und erhalten den Anteil der Versicherung"]
+      },
+      "right": {
+        "title": "Tiers payant",
+        "points": ["Die Rechnung geht direkt an die Versicherung", "Die Versicherung bezahlt", "Sie erhalten eine Rechnung für Ihren Anteil"]
+      },
+      "say": "Beim Tiers garant bezahlen Sie zuerst und reichen die Rechnung ein. Beim Tiers payant bezahlt die Versicherung direkt."
+    },
+    {
+      "layout": "bullets",
+      "heading": "Gut zu wissen",
+      "bullets": [
+        "Prüfen Sie, ob die Rechnung nur Leistungen enthält, die Sie erhalten haben.",
+        "Reichen Sie Rechnungen ein, auch wenn Ihre Franchise noch nicht erreicht ist.",
+        "Bei Fragen zur Abrechnung hilft Ihnen die CSS gerne weiter."
+      ]
+    }
+  ]
+}

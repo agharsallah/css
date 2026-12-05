@@ -1,0 +1,49 @@
+{
+  "kind": "chart",
+  "version": 1,
+  "locale": "de-CH",
+  "title": "Ihr Jahr: was Sie bisher selbst bezahlt haben",
+  "subtitle": "Franchise CHF 300, Erwachsene",
+  "alt": "Liniendiagramm. Bis Februar haben Sie 200 Franken selbst bezahlt, bis April 330, bis Juni 420, bis August 670, ab Oktober 1000 Franken. Mehr zahlen Sie im Jahr nicht: 300 Franchise und höchstens 700 Selbstbehalt.",
+  "chart": {
+    "type": "line",
+    "unit": "CHF",
+    "x_label": "Monat",
+    "y_label": "Selbst bezahlt (kumuliert)",
+    "categories": [
+      "Feb",
+      "Apr",
+      "Jun",
+      "Aug",
+      "Okt",
+      "Dez"
+    ],
+    "series": [
+      {
+        "name": "Ihr Anteil",
+        "values": [
+          200,
+          330,
+          420,
+          670,
+          1000,
+          1000
+        ]
+      }
+    ],
+    "highlight": "Okt",
+    "references": [
+      {
+        "value": 1000,
+        "label": "Maximum: Franchise + CHF 700"
+      }
+    ]
+  },
+  "takeaway": "Ab Oktober zahlt die Grundversicherung alles: Sie haben Ihr Maximum erreicht.",
+  "sources": [
+    {
+      "title": "BAG: Kostenbeteiligung",
+      "url": "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung"
+    }
+  ]
+}

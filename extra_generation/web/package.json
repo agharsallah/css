@@ -1,0 +1,26 @@
+{
+  "name": "extra-generation-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Renders the extra_generation Visual JSON (chart or slides). Playground on :5185.",
+  "exports": {
+    ".": "./src/visual.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "pnpm run lint:tokens && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint:tokens": "node ../../web/scripts/check-tokens.mjs ../extra_generation/web/src",
+    "check:examples": "node scripts/check-examples.mjs"
+  },
+  "dependencies": {
+    "@css-voicebot/ui-design-token": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "chart",
+  "version": 1,
+  "locale": "de-CH",
+  "title": "Ihre Rechnung über CHF 1'000",
+  "alt": "Ringdiagramm. Von 1000 Franken zahlen Sie 300 Franken Franchise und 70 Franken Selbstbehalt, zusammen 370. Die CSS übernimmt 630 Franken.",
+  "chart": {
+    "type": "donut",
+    "unit": "CHF",
+    "segments": [
+      { "label": "Franchise (Sie)", "value": 300 },
+      { "label": "Selbstbehalt (Sie)", "value": 70 },
+      { "label": "CSS übernimmt", "value": 630 }
+    ],
+    "center_label": "CHF 1'000"
+  },
+  "takeaway": "Sie zahlen CHF 370, die CSS übernimmt CHF 630."
+}
