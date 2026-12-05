@@ -6,9 +6,11 @@ import { ApiFailure, fromErrorBody, fromResponse, toFailure, type FailureCode } 
 import { readSse } from "./sse";
 import type {
   ConfigInfo,
+  SessionTraces,
   SpeechRequest,
   Stage,
   TimedSpeech,
+  TraceRecord,
   TranscribeHints,
   TranscribeResult,
   TurnRequest,
@@ -101,9 +103,22 @@ export class OrchestratorClient {
     }
   }
 
-  /** The audit view of one turn (Step 6 adds a page for it; until then the JSON trace). */
-  traceUrl(traceId: string): string {
-    return `${this.base}/v1/traces/${encodeURIComponent(traceId)}`;
+  /** The audit page of one turn (trace.html: its waterfall, and the other turns of its conversation). */
+  traceUrl(traceId: string, sessionId?: string | null): string {
+    return traceViewUrl(traceId, sessionId);
+  }
+
+  /** One turn's trace, its phases merged. Unknown id: ApiFailure with `status: 404`. */
+  async trace(traceId: string, signal?: AbortSignal): Promise<TraceRecord> {
+    const res = await this.call(`/v1/traces/${encodeURIComponent(traceId)}`, { signal }, "service_unavailable");
+    return (await res.json()) as TraceRecord;
+  }
+
+  /** The turns of one conversation, newest first (an unknown session: an empty list). */
+  async traces(sessionId: string, limit = 50, signal?: AbortSignal): Promise<SessionTraces> {
+    const query = new URLSearchParams({ session_id: sessionId, limit: String(limit) });
+    const res = await this.call(`/v1/traces?${query}`, { signal }, "service_unavailable");
+    return (await res.json()) as SessionTraces;
   }
 
   /** Forget a conversation (here and in answer-engine). Best effort: a new session id is used anyway. */
@@ -118,6 +133,15 @@ function extension(type: string): string {
   if (type.includes("ogg")) return "ogg";
   if (type.includes("wav")) return "wav";
   return "bin";
+}
+
+/** The audit page's address (a second page of this app, next to index.html): `?trace_id=` opens one turn,
+ * `?session_id=` lists the conversation's turns. Relative, so it works under any base path. */
+export function traceViewUrl(traceId?: string | null, sessionId?: string | null): string {
+  const query = new URLSearchParams();
+  if (traceId) query.set("trace_id", traceId);
+  if (sessionId) query.set("session_id", sessionId);
+  return `trace.html?${query}`;
 }
 
 /** Ids: one session per conversation (the UI keeps it), one trace per turn. Same alphabet as the orchestrator's. */

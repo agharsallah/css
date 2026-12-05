@@ -143,7 +143,7 @@ export class Controller {
       this.lastLocale = result.locale;
       this.lastLanguage = result.language;
       this.d.onLanguage(this.language);
-      conversation.answer(result, { traceUrl: api.traceUrl(result.trace_id),
+      conversation.answer(result, { traceUrl: api.traceUrl(result.trace_id, result.session_id),
                                     retry: result.failures.length ? again : undefined });
       // signed questions are answered as text only; typed ones are read out (unless the sound is off)
       const speak = mode !== "sign" && !settings.get().muted && speechTextOf(result) !== "";
@@ -166,7 +166,7 @@ export class Controller {
     } catch (e) {
       if (isAbort(e) || ctrl.signal.aborted) return;
       const code = e instanceof ApiFailure ? e.code : "service_unavailable";
-      conversation.failure(this.message(code), { retry: again, traceUrl: api.traceUrl(traceId) });
+      conversation.failure(this.message(code), { retry: again, traceUrl: api.traceUrl(traceId, this.sessionId) });
       machine.send({ type: "FAIL" });
       avatar.idle();
     }
