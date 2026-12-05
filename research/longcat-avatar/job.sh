@@ -6,7 +6,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 SEGMENTS=${SEGMENTS:-7}        # 25 fps: 3.72 s + 3.2 s per extra segment; 7 covers the 22.1 s answer
 RESOLUTION=${RESOLUTION:-480p}
-INPUT=${INPUT:-a038}           # inputs/$INPUT.json
+INPUT=${INPUT:-a038}           # inputs/$INPUT.json; several, separated by spaces
 NAME=${NAME:-${INPUT}_${RESOLUTION}}
 t0=$(date +%s); stamp() { echo "[$(( $(date +%s) - t0 ))s] $*"; }
 
@@ -44,13 +44,18 @@ for d in base_model whisper-large-v3 vocal_separator scheduler; do
 done
 du -sh weights/* weights/LongCat-Video-Avatar-1.6/*
 
-stamp "render: $SEGMENTS segments, $RESOLUTION"
-torchrun --nproc_per_node=1 run_demo_avatar_single_audio_to_video.py --context_parallel_size=1 \
-  --checkpoint_dir=weights/LongCat-Video-Avatar-1.6 --stage_1=ai2v --input_json="/work/inputs/$INPUT.json" \
-  --use_distill --lora_path loraB/lora.safetensors --model_type avatar-v1.6 --mix_steps=4 --mix_alpha=1.0 \
-  --resolution="$RESOLUTION" --num_segments="$SEGMENTS" --output_dir=/out
-ls -la /out
-
-stamp "upload"
-hf upload "$REPO" /out "outputs/$NAME" --repo-type dataset
+# INPUT may list several inputs ("greeting_f greeting_m"): one job, the setup paid once. Each is uploaded as soon
+# as it is done, to outputs/<input>_<resolution> (NAME only names a single input).
+for inp in $INPUT; do
+  name=$NAME; [ "$INPUT" = "$inp" ] || name="${inp}_${RESOLUTION}"
+  stamp "render $inp: $SEGMENTS segments, $RESOLUTION"
+  rm -rf /out
+  torchrun --nproc_per_node=1 run_demo_avatar_single_audio_to_video.py --context_parallel_size=1 \
+    --checkpoint_dir=weights/LongCat-Video-Avatar-1.6 --stage_1=ai2v --input_json="/work/inputs/$inp.json" \
+    --use_distill --lora_path loraB/lora.safetensors --model_type avatar-v1.6 --mix_steps=4 --mix_alpha=1.0 \
+    --resolution="$RESOLUTION" --num_segments="$SEGMENTS" --output_dir=/out
+  ls -la /out
+  stamp "upload $inp"
+  hf upload "$REPO" /out "outputs/$name" --repo-type dataset
+done
 stamp "done"
