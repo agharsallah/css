@@ -1,0 +1,30 @@
+# The generation prompt, put together per requested form. Edit the .md files, not the code (docs/PROMPT.md).
+#
+#   system:  the sections of the system prompt, in order, for each form the caller may ask for
+#   user:    the user message (the answer, the question, the numbers, what to make)
+#   repair:  the follow-up message when the JSON was rejected (the errors, "send it again, whole")
+#   examples: the reference files the form sections insert with {{ example("<key>") }}, from ../examples/
+#             (they pass the validator: `pnpm check:examples`, `uv run pytest`). slides: a deck without amounts,
+#             used when the caller sends no DATA (else the model copies the reference bill); slides_with_data: one
+#             with a stat and a chart slide, used when it does.
+#
+# The version goes into every result's trace (with a hash of the files used): bump it when the meaning changes.
+version: "1.0"
+
+system:
+  auto:   [role.md, rules.md, choose.md, forms/bar.md, forms/line.md, forms/donut.md, forms/slides.md, output.md]
+  chart:  [role.md, rules.md, choose.md, forms/bar.md, forms/line.md, forms/donut.md, output.md]
+  bar:    [role.md, rules.md, forms/bar.md, output.md]
+  line:   [role.md, rules.md, forms/line.md, output.md]
+  donut:  [role.md, rules.md, forms/donut.md, output.md]
+  slides: [role.md, rules.md, forms/slides.md, forms/bar.md, forms/line.md, forms/donut.md, output.md]
+
+user: user.md
+repair: repair.md
+
+examples:
+  bar: franchise-comparison.chart
+  line: year-progress.chart
+  donut: bill-split.chart
+  slides: doctor-bill.slides
+  slides_with_data: cost-sharing.slides
