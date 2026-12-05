@@ -149,12 +149,12 @@ export function buildRig(container, c) {
 
   const mouth = el("g", { transform: `translate(${f(m.cx)} ${f(m.cy)})` }, person);
   const upperLip = el("path", {
-    fill: upperCol, "fill-opacity": lipped ? 1 : 0.26,
+    fill: upperCol, "fill-opacity": lipped ? 1 : 0,
     stroke: lipped ? lipRim : "none", "stroke-width": f(1.3 * faceScale), "stroke-opacity": 0.5,
     "stroke-linejoin": "round",
   }, mouth);
   const lowerLip = el("path", {
-    fill: lowerCol, "fill-opacity": lipped ? 1 : 0.45,
+    fill: lowerCol, "fill-opacity": lipped ? 1 : 0,
     stroke: lipped ? lipRim : "none", "stroke-width": f(1.3 * faceScale), "stroke-opacity": 0.5,
     "stroke-linejoin": "round",
   }, mouth);
@@ -176,6 +176,12 @@ export function buildRig(container, c) {
     fill: "none", stroke: lipped ? mix(lowerCol, col.line, 0.45) : mix(col.skin, col.line, 0.38),
     "stroke-width": f(2.0 * faceScale), "stroke-linecap": "round",
   }, mouth);
+
+  // no coloured lips (Luca): the sheet draws a line and, under it, a small separate lower lip with a dark top
+  // edge (art/prepare.py measures it: `mouth.lip`); drawn here so it moves down with the jaw
+  const lipC = m.lip && !lipped ? el("path", { fill: col.lower }, mouth) : null;
+  const lipCEdge = lipC ? el("path", { fill: "none", stroke: col.line, "stroke-width": f(2.4 * faceScale),
+                                       "stroke-linecap": "round" }, mouth) : null;
 
   // thought dots, up beside the head
   const dots = el("g", { opacity: 0 }, svg);
@@ -247,7 +253,10 @@ export function buildRig(container, c) {
     const openHwBase = hw0 + (50 * faceScale - hw0) * op * 0.45;
     const hw = openHwBase * (0.86 + 0.14 * wide) * (1 - 0.5 * round) * (1 + 0.04 * smile);
     const mid = clamp(p.mouthSide, -1, 1) * hw0 * 0.12;
-    const cyC = -smile * (smile >= 0 ? 6.5 : 10) * faceScale;  // gentle lift on smile, clearer dip on concern
+    // the portrait's own curve (its corners sit higher than the middle), then the smile: a gentle lift, a clearer
+    // dip on concern
+    const cyC = -(m.curve ?? 0) * 0.85 * (1 - 0.5 * op) * (smile < 0 ? 0.4 : 1)
+      - smile * (smile >= 0 ? 6.5 : 10) * faceScale;
     const Hm = 45 * faceScale;                                 // full open height, proportional to face size
     const sag = smile * 3.8 * faceScale * (1 - op);            // closed smile dips softly below the corners
     const yT = -op * Hm * (0.19 + 0.2 * round) + sag;
@@ -326,7 +335,17 @@ export function buildRig(container, c) {
     const uw = hw * 0.32;
     const uy = botY + 3.5 * faceScale;
     under.setAttribute("d", `M${f(mid - uw)} ${f(uy)} Q${f(mid)} ${f(uy + 2.5 * faceScale)} ${f(mid + uw)} ${f(uy)}`);
-    under.setAttribute("opacity", f((lipped ? 0.38 : 0.46) * (1 - 0.72 * op)));
+    under.setAttribute("opacity", f(lipC ? 0 : (lipped ? 0.38 : 0.46) * (1 - 0.72 * op)));
+    if (lipC) {
+      const L2 = m.lip, chw = L2.hw * (1 - 0.25 * round) * (1 + 0.08 * wide - 0.08);
+      // closed: the sheet's gap under the line; opening: the lip closes up under the opening's lower edge
+      const top = yB + L2.dy * Math.max(0.12, 1 - op * 2.6) + op * 1.5 * faceScale, ch = L2.h * (1 - 0.15 * op);
+      lipC.setAttribute("d", `M${f(mid - chw)} ${f(top)} Q${f(mid)} ${f(top + ch * 0.35)} ${f(mid + chw)} ${f(top)} ` +
+        `Q${f(mid + chw * 0.55)} ${f(top + ch * 1.15)} ${f(mid)} ${f(top + ch * 1.15)} ` +
+        `Q${f(mid - chw * 0.55)} ${f(top + ch * 1.15)} ${f(mid - chw)} ${f(top)} Z`);
+      lipCEdge.setAttribute("opacity", f(clamp(1 - op * 4, 0, 1)));   // open: the opening's outline is its edge
+      lipCEdge.setAttribute("d", `M${f(mid - chw * 0.92)} ${f(top + 0.6)} Q${f(mid)} ${f(top + ch * 0.35)} ${f(mid + chw * 0.92)} ${f(top + 0.6)}`);
+    }
 
     // thought dots
     const th = clamp(p.think, 0, 1);

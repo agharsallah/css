@@ -129,12 +129,37 @@ def prepare(name: str, img: Image.Image, spec: dict) -> dict:
     labm, nm = ndimage.label(darkm)
     touch = set(np.unique(labm[ell & darkm])) - {0}
     strokes = np.isin(labm, list(touch))
+    # the mouth line itself (the biggest stroke): where the seam really is, how far it curves up at the corners
+    sizes_m = ndimage.sum(darkm, labm, range(1, nm + 1))
+    main = max(touch, key=lambda i: sizes_m[i - 1])
+    ly, lx = np.nonzero(labm == main)
+    lx0, lx1 = lx.min(), lx.max()
+    centre = np.abs(lx - (lx0 + lx1) / 2) < (lx1 - lx0) * 0.08
+    ends = (lx < lx0 + (lx1 - lx0) * 0.1) | (lx > lx1 - (lx1 - lx0) * 0.1)
+    seam_y = float(np.median(ly[centre]))
+    curve = max(0.0, seam_y - float(np.median(ly[ends])))
+    seam_x = (lx0 + lx1) / 2
+    lower_col = None
     if spec.get("stubble"):
         # a beard around the mouth: paint out only the mouth's own lines (the long strokes), not the hairs beside
         # them, so the beard stays the drawing's own; a whole ellipse would leave a smooth patch in it
-        sizes_m = ndimage.sum(darkm, labm, range(1, nm + 1))
         big = [i for i in touch if sizes_m[i - 1] > 150]
-        mouth_mask = ndimage.binary_dilation(np.isin(labm, big), iterations=3)
+        mouth_mask = ndimage.binary_dilation(np.isin(labm, big), iterations=5)
+        # the small lower lip under the line: its own colour, painted out too (the rig draws it, moving)
+        below = (np.abs(xx - seam_x) < (lx1 - lx0) * 0.4) & (yy > seam_y + 8) & (yy < seam_y + ry * 1.6)
+        # the lip is darker and redder than the light skin around it; the beard's hairs are darker still
+        ref = np.median(rgb[below], axis=0)
+        redder = (rgb[..., 0] - rgb[..., 1]) > (ref[0] - ref[1]) + 6
+        lip = below & redder & (lum(rgb) < lum(ref) - 14) & (lum(rgb) > 110)
+        labl, nl = ndimage.label(lip)
+        if nl:
+            szl = ndimage.sum(lip, labl, range(1, nl + 1))
+            crescent = labl == (np.argmax(szl) + 1)
+            cy_, cx_ = np.nonzero(crescent)
+            lower_col = np.median(rgb[crescent], axis=0)
+            lip_info = {"dy": float(cy_.min() - seam_y), "h": float(cy_.max() - cy_.min()),
+                        "hw": float((cx_.max() - cx_.min()) / 2)}
+            mouth_mask |= ndimage.binary_dilation(crescent, iterations=4)
     else:
         mouth_mask = ell | ndimage.binary_dilation(strokes, iterations=4)
     paint |= mouth_mask
@@ -184,9 +209,11 @@ def prepare(name: str, img: Image.Image, spec: dict) -> dict:
         "brows": out_brows,
         "eyes": [{k: (round(v * s, 2) if isinstance(v, float) or isinstance(v, (int, np.floating)) else v)
                   for k, v in e.items()} for e in eyes],
-        "mouth": {"cx": round(cx * s, 2), "cy": round(cy * s, 2), "w": round(rx * 2 * s * 0.86, 2)},
+        "mouth": {"cx": round(seam_x * s, 2), "cy": round(seam_y * s, 2), "w": round(rx * 2 * s * 0.86, 2),
+                  "curve": round(curve * s, 2),
+                  **({"lip": {k: round(v * s, 2) for k, v in lip_info.items()}} if lower_col is not None else {})},
         "colors": {"line": hexc(line), "lips": hexc(np.median(lipsel, axis=0)), "upper": hexc(np.median(upper, axis=0)),
-                   "lower": hexc(np.median(lower, axis=0)), "skin": hexc(np.median(skinring, axis=0))},
+                   "lower": hexc(lower_col if lower_col is not None else np.median(lower, axis=0)), "skin": hexc(np.median(skinring, axis=0))},
     }
     return anchors
 

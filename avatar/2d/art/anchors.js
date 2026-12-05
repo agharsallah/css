@@ -37,9 +37,10 @@ export const ART = {
       }
     ],
     "mouth": {
-      "cx": 309.4,
-      "cy": 461.81,
-      "w": 97.0
+      "cx": 305.97,
+      "cy": 464.1,
+      "w": 97.0,
+      "curve": 9.14
     },
     "colors": {
       "line": "#4f201c",
@@ -85,9 +86,10 @@ export const ART = {
       }
     ],
     "mouth": {
-      "cx": 340.5,
-      "cy": 440.41,
-      "w": 129.23
+      "cx": 335.3,
+      "cy": 442.81,
+      "w": 129.23,
+      "curve": 11.99
     },
     "colors": {
       "line": "#3c130d",
@@ -133,15 +135,21 @@ export const ART = {
       }
     ],
     "mouth": {
-      "cx": 351.34,
-      "cy": 451.6,
-      "w": 118.65
+      "cx": 350.94,
+      "cy": 437.17,
+      "w": 118.65,
+      "curve": 7.22,
+      "lip": {
+        "dy": 20.86,
+        "h": 11.23,
+        "hw": 21.66
+      }
     },
     "colors": {
       "line": "#4c1f15",
       "lips": "#e4ae7f",
       "upper": "#e4ae7f",
-      "lower": "#e4ad7e",
+      "lower": "#c17d5f",
       "skin": "#d0a07a"
     }
   }

@@ -26,8 +26,9 @@ uv run --with numpy --with scipy --with pillow python avatar/2d/art/prepare.py
 
 Per character it cuts the portrait out of the sheet's background, lifts the brows out as their own images (they
 move), paints the brows and the mouth out of the portrait (a smooth fill from the skin around them; around Luca's
-beard only the mouth's own lines, so the beard stays the drawing's), finds the eyes (the eye white) and samples the colours the drawn parts need: the lids'
-skin, the lips, the line. It writes `<id>.webp`, `<id>-brow-l|r.webp` and `anchors.js` (positions in the
+beard only the mouth's own lines and his small lower lip, so the beard stays the drawing's), finds the eyes (the eye white) and samples the colours the drawn parts need: the lids'
+skin, the lips, the line. The mouth is anchored on the sheet's own line (its seam and how far its corners curve up); Luca's lower lip
+is measured (gap, size, colour) and drawn by the rig, moving with the jaw. It writes `<id>.webp`, `<id>-brow-l|r.webp` and `anchors.js` (positions in the
 portrait's pixels). The boxes it starts from (brows, eyes, mouth) are at the top of the script: a new sheet = new
 boxes.
 
