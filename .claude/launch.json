@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "avatar",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["avatar/server.py"],
+      "port": 8030
+    }
+  ]
+}

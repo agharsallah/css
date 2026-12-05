@@ -3,9 +3,9 @@ a2f/.venv/
 __pycache__/
 # The two avatars (female.glb, male.glb) and the cached answers (cache/) are in git, so a clone runs as is.
 # Not in git: the CC0 placeholder (downloaded, see README) and the stylised test versions.
-web/avatars/mpfb.glb
-web/avatars/*_toon.glb
+#web/avatars/mpfb.glb
+#web/avatars/*_toon.glb
 # Mixamo: only the breathing idle is used. The repo is private; Mixamo files may not be shared outside the
 # team, so idle.fbx must come out before the repo is ever made public.
-web/animations/*.fbx
-!web/animations/idle.fbx
+#web/animations/*.fbx
+#!web/animations/idle.fbx

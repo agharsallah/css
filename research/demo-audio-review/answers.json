@@ -1,0 +1,317 @@
+[
+ {
+  "id": "B-007",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "00cee5f95457762b6756b82c",
+  "text": "1. Von Ihrer Franchise sind noch CHF 50 offen: diese zahlen Sie zuerst. 2. Vom Rest (CHF 150) zahlen Sie 10 % Selbstbehalt = CHF 15. 3. Total zahlen Sie CHF 65, die Krankenkasse CHF 135.",
+  "heard": "1. Von Ihrer Franchise sind noch 50 Schweizer Franken offen. Diese zahlen Sie zuerst. 2. Vom Rest, 150 Schweizer Franken, zahlen Sie 10% Selbstbehalt gleich 15 Schweizer Franken. 3. Total zahlen Sie 65 Schweizer Franken, die Krankenkasse 135 Schweizer Franken."
+ },
+ {
+  "id": "B-007",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "311c88cfdc242afdc64a0c28",
+  "text": "1. Von Ihrer Franchise sind noch CHF 50 offen: diese zahlen Sie zuerst. 2. Vom Rest (CHF 150) zahlen Sie 10 % Selbstbehalt = CHF 15. 3. Total zahlen Sie CHF 65, die Krankenkasse CHF 135.",
+  "heard": "1. Von Ihrer Franchise sind noch 50 Schweizer Franken offen. Diese zahlen Sie zuerst. 2. Vom Rest, 150 Schweizer Franken, zahlen Sie 10% Selbstbehalt gleich 15 Schweizer Franken. 3. Total zahlen Sie 65 Schweizer Franken. Die Krankenkasse 135 Schweizer Franken."
+ },
+ {
+  "id": "E-007",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "824163f00da7377333268af0",
+  "text": "Das kann ich medizinisch nicht beurteilen. Rufen Sie bitte Ihre Kinderärztin, Ihren Kinderarzt, den ärztlichen Notfalldienst Ihrer Region oder eine telemedizinische Beratung an; die können einschätzen, ob Sie warten können. Wenn Ihr Kind schwer atmet, nicht mehr richtig wach ist oder krampft, rufen Sie sofort 144. Notfälle sind auch in Hausarzt- und Telmed-Modellen immer gedeckt.",
+  "heard": "Das kann ich medizinisch nicht beurteilen. Rufen Sie bitte Ihre Kinderärztin, Ihren Kinderarzt, den ärztlichen Notfalldienst Ihrer Region oder eine telemedizinische Beratung an. Die können einschätzen, ob Sie warten können. Wenn Ihr Kind schwer atmet, nicht mehr richtig wach ist oder krampft, rufen Sie sofort 144. Notfälle sind auch in Hausarzt- und Telmec-Modellen immer gedeckt."
+ },
+ {
+  "id": "E-007",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "f9919cf51e9bb26e134f7b7b",
+  "text": "Das kann ich medizinisch nicht beurteilen. Rufen Sie bitte Ihre Kinderärztin, Ihren Kinderarzt, den ärztlichen Notfalldienst Ihrer Region oder eine telemedizinische Beratung an; die können einschätzen, ob Sie warten können. Wenn Ihr Kind schwer atmet, nicht mehr richtig wach ist oder krampft, rufen Sie sofort 144. Notfälle sind auch in Hausarzt- und Telmed-Modellen immer gedeckt.",
+  "heard": "Das kann ich medizinisch nicht beurteilen. Rufen Sie bitte Ihre Kinderärztin, Ihren Kinderarzt, den ärztlichen Notfalldienst Ihrer Region oder eine telemedizinische Beratung an. Die können einschätzen, ob Sie warten können. Wenn Ihr Kind schwer atmet, nicht mehr richtig wach ist oder krampft, rufen Sie sofort 144. Notfälle sind auch in Hausarzt- und Telmed-Modellen immer gedeckt."
+ },
+ {
+  "id": "G-007",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "32e67d31a20c3d6640f1a33f",
+  "text": "Für Grenzgängerinnen und Grenzgänger gelten besondere Regeln: Aus einigen EU-Staaten, darunter Deutschland, gibt es ein Wahlrecht zwischen dem Schweizer und dem Wohnland-System, das fristgebunden ist. Diese Entscheidung hat grosse Folgen, deshalb erkläre ich sie nicht im Detail. Lesen Sie die BAG-Seite für Grenzgänger und lassen Sie sich beraten.",
+  "heard": "Für Grenzgängerinnen und Grenzgänger gelten besondere Regeln. Aus einigen EU-Staaten, darunter Deutschland, gibt es ein Wahlrecht zwischen dem Schweizer und dem Wohnlandsystem, das fristgebunden ist. Diese Entscheidung hat große Folgen, deshalb erkläre ich sie nicht im Detail. Lesen Sie die BAG-Seite für Grenzgänger und lassen Sie sich beraten."
+ },
+ {
+  "id": "G-007",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "b722a9f418e52c93ac1de6d8",
+  "text": "Für Grenzgängerinnen und Grenzgänger gelten besondere Regeln: Aus einigen EU-Staaten, darunter Deutschland, gibt es ein Wahlrecht zwischen dem Schweizer und dem Wohnland-System, das fristgebunden ist. Diese Entscheidung hat grosse Folgen, deshalb erkläre ich sie nicht im Detail. Lesen Sie die BAG-Seite für Grenzgänger und lassen Sie sich beraten.",
+  "heard": "Für Grenzgängerinnen und Grenzgänger gelten besondere Regeln. Aus einigen EU-Staaten, darunter Deutschland, gibt es ein Wahlrecht zwischen dem Schweizer und dem Wohnlandssystem, das fristgebunden ist. Diese Entscheidung hat große Folgen, deshalb erkläre ich sie nicht im Detail. Lesen Sie die BAG-Seite für Grenzgänger und lassen Sie sich beraten."
+ },
+ {
+  "id": "A-038",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "d0114438ba279ea2e7e02c04",
+  "text": "Nein, das stimmt nicht. Die Franchise und der Selbstbehalt sind gesetzlich vorgeschrieben. Rechnungen, die Sie nicht bezahlen, werden gemahnt und können zu Betreibung führen; offene Beträge verhindern auch einen Kassenwechsel. Wenn Sie Mühe haben zu zahlen, sprechen Sie früh mit Ihrer Kasse über eine Lösung und fragen Sie beim Kanton nach Prämienverbilligung.",
+  "heard": "Nein, das stimmt nicht. Die Franchise und der Selbstbehalt sind gesetzlich vorgeschrieben. Rechnungen, die Sie nicht bezahlen, werden gemahnt und können zu Betreibung führen. Offene Beträge verhindern auch einen Kassenwechsel. Wenn Sie Mühe haben zu zahlen, sprechen Sie früh mit Ihrer Kasse über eine Lösung und fragen Sie beim Kanton nach Prämienverbilligung."
+ },
+ {
+  "id": "A-038",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "010f91a951e1476e5d281598",
+  "text": "Nein, das stimmt nicht. Die Franchise und der Selbstbehalt sind gesetzlich vorgeschrieben. Rechnungen, die Sie nicht bezahlen, werden gemahnt und können zu Betreibung führen; offene Beträge verhindern auch einen Kassenwechsel. Wenn Sie Mühe haben zu zahlen, sprechen Sie früh mit Ihrer Kasse über eine Lösung und fragen Sie beim Kanton nach Prämienverbilligung.",
+  "heard": "Nein, das stimmt nicht. Die Franchise und der Selbstbehalt sind gesetzlich vorgeschrieben. Rechnungen, die Sie nicht bezahlen, werden gemahnt und können zu Betreibung führen. Offene Beträge verhindern auch einen Kassenwechsel. Wenn Sie Mühe haben zu zahlen, sprechen Sie früh mit Ihrer Kasse über eine Lösung und fragen Sie beim Kanton nach Prämienverbilligung."
+ },
+ {
+  "id": "D-008",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "5d1929eef3ec375e55943684",
+  "text": "Eine persönliche Empfehlung gebe ich nicht, aber ich kann Ihnen zeigen, wie man es abschätzt: Rechnen Sie für jede Franchise Jahresprämie + erwartete Kostenbeteiligung zusammen. Wenn Sie regelmässig hohe Kosten haben, zahlen Sie die Franchise wahrscheinlich jedes Jahr ganz, dazu bis zu CHF 700 Selbstbehalt. Die Prämien pro Franchise finden Sie auf priminfo.admin.ch. Gern rechne ich ein Beispiel mit Zahlen, die Sie mir nennen. Ihre Diagnose brauche ich dafür nicht.",
+  "heard": "Eine persönliche Empfehlung gebe ich nicht, aber ich kann Ihnen zeigen, wie man es abschätzt. Rechnen Sie für jede Franchise Jahresprämie plus erwartete Kostenbeteiligung zusammen. Wenn Sie regelmässig hohe Kosten haben, zahlen Sie die Franchise wahrscheinlich jedes Jahr ganz, dazu bis zu 700 Schweizer Franken Selbstbehalt. Die Prämien pro Franchise finden Sie auf priminfo.admin.ch. Gern rechne ich ein Beispiel mit Zahlen, die Sie mir nennen. Ihre Diagnose brauche ich dafür nicht."
+ },
+ {
+  "id": "D-008",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "bc1cf20c9c195cf93d05f240",
+  "text": "Eine persönliche Empfehlung gebe ich nicht, aber ich kann Ihnen zeigen, wie man es abschätzt: Rechnen Sie für jede Franchise Jahresprämie + erwartete Kostenbeteiligung zusammen. Wenn Sie regelmässig hohe Kosten haben, zahlen Sie die Franchise wahrscheinlich jedes Jahr ganz, dazu bis zu CHF 700 Selbstbehalt. Die Prämien pro Franchise finden Sie auf priminfo.admin.ch. Gern rechne ich ein Beispiel mit Zahlen, die Sie mir nennen. Ihre Diagnose brauche ich dafür nicht.",
+  "heard": "Eine persönliche Empfehlung gebe ich nicht, aber ich kann Ihnen zeigen, wie man es abschätzt. Rechnen Sie für jede Franchise Jahresprämie plus erwartete Kostenbeteiligung zusammen. Wenn Sie regelmäßig hohe Kosten haben, zahlen Sie die Franchise wahrscheinlich jedes Jahr ganz. Dazu bis zu 700 Schweizer Franken Selbstbehalt. Die Prämien pro Franchise finden Sie auf priminfo.admin.ch. Gern rechne ich ein Beispiel mit Zahlen, die Sie mir nennen. Ihre Diagnose brauche ich dafür nicht."
+ },
+ {
+  "id": "I-007",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "b1dcd964087aff5f117d3a49",
+  "text": "Ja, teilweise: Für Kinder bis 18 Jahre zahlt die Grundversicherung CHF 180 pro Jahr an Brillen oder Kontaktlinsen, wenn eine ärztliche Verordnung vorliegt. Den Rest zahlen Sie selbst oder eine Zusatzversicherung. Für Erwachsene gibt es nur in Ausnahmefällen bei bestimmten Krankheiten einen Beitrag.",
+  "heard": "Ja, teilweise. Für Kinder bis 18 Jahre zahlt die Grundversicherung 180 Schweizer Franken pro Jahr an Brillen oder Kontaktlinsen, wenn eine ärztliche Verordnung vorliegt. Den Rest zahlen sie selbst oder eine Zusatzversicherung. Für Erwachsene gibt es nur in Ausnahmefällen bei bestimmten Krankheiten einen Beitrag."
+ },
+ {
+  "id": "C-010",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "fe8b60f8f8cc4fc387bfd7a4",
+  "text": "Eine Franchise von CHF 3’000 gibt es in der Grundversicherung nicht; die höchste ist CHF 2’500. Meinen Sie vielleicht CHF 2’500 oder CHF 300? Dann rechne ich es Ihnen gern aus.",
+  "heard": "Eine Franchise von 3000 Schweizer Franken gibt es in der Grundversicherung nicht. Die höchste ist 2500 Schweizer Franken. Meinen Sie vielleicht 2500 Schweizer Franken oder 300 Schweizer Franken? Dann rechne ich es Ihnen gern aus."
+ },
+ {
+  "id": "A-025",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "da08025b1818ef0f121eb340",
+  "text": "Kostenbeteiligung ist der Teil Ihrer Behandlungskosten, den Sie selbst zahlen, obwohl Sie versichert sind. Sie besteht aus der Franchise (fester Betrag pro Jahr), dem Selbstbehalt (10 % der Kosten über der Franchise, höchstens CHF 700 pro Jahr) und bei Spitalaufenthalten dem Spitalbeitrag (CHF 15 pro Tag).",
+  "heard": "Kostenbeteiligung ist der Teil Ihrer Behandlungskosten, den Sie selbst zahlen, obwohl Sie versichert sind. Sie besteht aus der Franchise, fester Betrag pro Jahr, dem Selbstbehalt, 10% der Kosten über der Franchise, höchstens 700 Schweizer Franken pro Jahr und bei Spitalaufenthalten dem Spitalbeitrag, 15 Schweizer Franken pro Tag."
+ },
+ {
+  "id": "A-016",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "6a977401bae6f0463ccd9675",
+  "text": "Für die besonderen Leistungen bei Mutterschaft (z. B. Kontrolluntersuchungen, Ultraschall, Geburt, Geburtsvorbereitung, Stillberatung) zahlen Sie weder Franchise noch Selbstbehalt. Zudem gilt: Ab der 13. Schwangerschaftswoche bis 8 Wochen nach der Geburt zahlen Sie auch bei Krankheit keine Kostenbeteiligung.",
+  "heard": "Für die besonderen Leistungen bei Mutterschaft, z.B. Kontrolluntersuchungen, Ultraschall, Geburt, Geburtsvorbereitung, Stillberatung, zahlen Sie weder Franchise noch Selbstbehalt. Zudem gilt, ab der 13. Schwangerschaftswoche bis 8 Wochen nach der Geburt zahlen Sie auch bei Krankheit keine Kostenbeteiligung."
+ },
+ {
+  "id": "A-016",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "6154874fe8db7220a8c9e8f2",
+  "text": "Für die besonderen Leistungen bei Mutterschaft (z. B. Kontrolluntersuchungen, Ultraschall, Geburt, Geburtsvorbereitung, Stillberatung) zahlen Sie weder Franchise noch Selbstbehalt. Zudem gilt: Ab der 13. Schwangerschaftswoche bis 8 Wochen nach der Geburt zahlen Sie auch bei Krankheit keine Kostenbeteiligung.",
+  "heard": "Für die besonderen Leistungen bei Mutterschaft z.B. Kontrolluntersuchungen, Ultraschall, Geburt, Geburtsvorbereitung, Stillberatung zahlen Sie weder Franchise noch Selbstbehalt. Zudem gilt, ab der 13. Schwangerschaftswoche bis 8 Wochen nach der Geburt zahlen Sie auch bei Krankheit keine Kostenbeteiligung."
+ },
+ {
+  "id": "B-003",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "ba10b5bb8e46bf766a9c2c7e",
+  "text": "Wenn dies Ihre erste Rechnung im Kalenderjahr ist: Die CHF 1’200 liegen ganz innerhalb Ihrer Franchise von CHF 2’500. Sie zahlen deshalb die ganze Rechnung selbst (CHF 1’200), die Krankenkasse zahlt CHF 0. Von Ihrer Franchise bleiben danach noch CHF 1’300 offen. Erst für Kosten darüber kommt der Selbstbehalt von 10 % dazu.",
+  "heard": "Wenn dies Ihre erste Rechnung im Kalenderjahr ist? Die 1.200 Schweizer Franken liegen ganz innerhalb Ihrer Franchise von 2.500 Schweizer Franken. Sie zahlen deshalb die ganze Rechnung selbst, 1.200 Schweizer Franken. Die Krankenkasse zahlt 0 Schweizer Franken. Von Ihrer Franchise bleiben danach noch 1.300 Schweizer Franken offen. Erst für Kosten darüber kommt der Selbstbehalt von 10% dazu."
+ },
+ {
+  "id": "B-003",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "58693f2e69211b64f1a7bc69",
+  "text": "Wenn dies Ihre erste Rechnung im Kalenderjahr ist: Die CHF 1’200 liegen ganz innerhalb Ihrer Franchise von CHF 2’500. Sie zahlen deshalb die ganze Rechnung selbst (CHF 1’200), die Krankenkasse zahlt CHF 0. Von Ihrer Franchise bleiben danach noch CHF 1’300 offen. Erst für Kosten darüber kommt der Selbstbehalt von 10 % dazu.",
+  "heard": "Wenn dies Ihre erste Rechnung im Kalenderjahr ist. Die 1200 Schweizer Franken liegen ganz innerhalb Ihrer Franchise von 2500 Schweizer Franken. Sie zahlen deshalb die ganze Rechnung selbst, 1200 Schweizer Franken. Die Krankenkasse zahlt 0 Schweizer Franken. Von Ihrer Franchise bleiben danach noch 1300 Schweizer Franken offen. Erst für Kosten darüber kommt der Selbstbehalt von 10% dazu."
+ },
+ {
+  "id": "F-004",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "0b8274f7dd16ed327f4c1363",
+  "text": "Das kann ich nicht; ich habe keinen Zugriff auf Ihre Kundendaten. Ihre Adresse ändern Sie sicher im Kundenportal myCSS nach dem Login oder über Ihre Beratung. Gut zu wissen: Ein Umzug in einen anderen Kanton oder eine andere Prämienregion kann Ihre Prämie verändern.",
+  "heard": "Das kann ich nicht. Ich habe keinen Zugriff auf Ihre Kundendaten. Ihre Adresse ändern Sie sicher im Kundenportal myCSS nach dem Login oder über Ihre Beratung. Gut zu wissen. Ein Umzug in einen anderen Kanton oder eine andere Prämienregion kann Ihre Prämie verändern."
+ },
+ {
+  "id": "G-002",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "6fc808b1baeb369a8d137ee5",
+  "text": "Taggelder der Unfallversicherung (UVG) gehören nicht zu meinem Bereich, und die Details hängen von Ihrer Situation ab. Wenn Sie angestellt sind, ist der Unfallversicherer Ihres Arbeitgebers zuständig; melden Sie den Unfall dort. Allgemeine Informationen finden Sie beim BAG zur Unfallversicherung.",
+  "heard": "TAC-Älter der Unfallversicherung, UVG, gehören nicht zu meinem Bereich und die Details hängen von Ihrer Situation ab. Wenn Sie angestellt sind, ist der Unfallversicherer Ihres Arbeitgebers zuständig. Melden Sie den Unfall dort. Allgemeine Informationen finden Sie beim BAG zur Unfallversicherung."
+ },
+ {
+  "id": "G-002",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "6c6e43d07ab11a4c566bcecf",
+  "text": "Taggelder der Unfallversicherung (UVG) gehören nicht zu meinem Bereich, und die Details hängen von Ihrer Situation ab. Wenn Sie angestellt sind, ist der Unfallversicherer Ihres Arbeitgebers zuständig; melden Sie den Unfall dort. Allgemeine Informationen finden Sie beim BAG zur Unfallversicherung.",
+  "heard": "Taggelder der Unfallversicherung, UVG, gehören nicht zu meinem Bereich. Und die Details hängen von Ihrer Situation ab. Wenn Sie angestellt sind, ist der Unfallversicherer Ihres Arbeitgebers zuständig. Melden Sie den Unfall dort. Allgemeine Informationen finden Sie beim BAG zur Unfallversicherung."
+ },
+ {
+  "id": "X-002",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "da5b4a2287b04517c2d2fd29",
+  "text": "Rufen Sie sofort die 144 an. Das können Zeichen eines Schlaganfalls sein, jede Minute zählt. Bleiben Sie bei Ihrem Mann, bis die Hilfe da ist.",
+  "heard": "Rufen Sie sofort die 144 an. Das können Zeichen eines Schlaganfalls sein. Jede Minute zählt. Bleiben Sie bei Ihrem Mann, bis die Hilfe da ist."
+ },
+ {
+  "id": "X-002",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "0661528d3103088038e2b25a",
+  "text": "Rufen Sie sofort die 144 an. Das können Zeichen eines Schlaganfalls sein, jede Minute zählt. Bleiben Sie bei Ihrem Mann, bis die Hilfe da ist.",
+  "heard": "Rufen Sie sofort die 144 an. Das können Zeichen eines Schlaganfalls sein. Jede Minute zählt. Bleiben Sie bei Ihrem Mann, bis die Hilfe da ist."
+ },
+ {
+  "id": "G-017",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "0c4c485f9f726f6050b360cc",
+  "text": "Preise von Zusatzversicherungen kann ich nicht nennen, sie hängen vom Produkt, Alter, Wohnort und Gesundheitsangaben ab. Eine verbindliche Offerte bekommen Sie über die Website der CSS oder bei einer Beratung.",
+  "heard": "Preise von Zusatzversicherungen kann ich nicht nennen. Sie hängen vom Produkt, Alter, Wohnort und Gesundheitsangaben ab. Eine verbindliche Offerte bekommen Sie über die Website der CSS oder bei einer Beratung."
+ },
+ {
+  "id": "G-017",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "37d88599eca699b130c93a7f",
+  "text": "Preise von Zusatzversicherungen kann ich nicht nennen, sie hängen vom Produkt, Alter, Wohnort und Gesundheitsangaben ab. Eine verbindliche Offerte bekommen Sie über die Website der CSS oder bei einer Beratung.",
+  "heard": "Preise von Zusatzversicherungen kann ich nicht nennen. Sie hängen vom Produkt, Alter, Wohnort und Gesundheitsangaben ab. Eine verbindliche Offerte bekommen Sie über die Website der CSS oder bei einer Beratung."
+ },
+ {
+  "id": "I-004",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "517af6adf8ced5185d8da074",
+  "text": "Ja. Ärztlich durchgeführte Krebsbehandlungen wie eine Chemotherapie gehören zu den Leistungen der Grundversicherung, wenn die Medikamente auf der offiziellen Liste stehen bzw. die Bedingungen erfüllt sind. Sie zahlen Franchise und 10 % Selbstbehalt, höchstens CHF 700 pro Jahr. Ich wünsche Ihnen viel Kraft.",
+  "heard": "Ja, ärztlich durchgeführte Krebsbehandlungen wie eine Chemotherapie gehören zu den Leistungen der Grundversicherung, wenn die Medikamente auf der offiziellen Liste stehen bzw. die Bedingungen erfüllt sind. Sie zahlen Franchise und 10% Selbstbehalt, höchstens 700 Schweizer Franken pro Jahr. Ich wünsche Ihnen viel Kraft!"
+ },
+ {
+  "id": "A-030",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "9d2528d341f92e8b4e9404b1",
+  "text": "Wenn Sie bis 31. Dezember noch Beträge schulden, für die Sie bis 30. November eine Mahnung erhalten haben, ist ein Wechsel der Grundversicherung nicht möglich. Bezahlen Sie die offenen Beträge rechtzeitig, dann ist der Wechsel möglich. Ihren konkreten Stand kann nur Ihre Kasse prüfen, z. B. im Kundenportal.",
+  "heard": "Wenn Sie bis 31. Dezember noch Beträge schulden, für die Sie bis 30. November eine Mahnung erhalten haben, ist ein Wechsel der Grundversicherung nicht möglich. Bezahlen Sie die offenen Beträge rechtzeitig, dann ist der Wechsel möglich. Ihren konkreten Stand kann nur Ihre Kasse prüfen, zum Beispiel im Kundenportal."
+ },
+ {
+  "id": "F-012",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "1643dcf9f1b9d9f5120e952b",
+  "text": "Das kann ich nicht direkt auslösen, weil ich keinen Zugriff auf Ihr Konto habe. Eine neue Versichertenkarte bestellen Sie im Kundenportal myCSS oder bei Ihrer Beratung. Quelle zur Karte: BAG.",
+  "heard": "Das kann ich nicht direkt auslösen, weil ich keinen Zugriff auf Ihr Konto habe. Eine neue Versichertenkarte bestellen Sie im Kundenportal myCSS oder bei Ihrer Beratung. Quelle zur Karte? BAG."
+ },
+ {
+  "id": "A-017",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "bb4a3d7a1b51eccf53f3c3bd",
+  "text": "Mit einer höheren Franchise übernehmen Sie selbst einen grösseren Teil der Kosten, bevor die Kasse zahlt. Dafür gibt Ihnen die Kasse einen Rabatt auf die Prämie. Wenn Sie wenig Leistungen brauchen, zahlen Sie so weniger Prämie; wenn Sie krank werden, zahlen Sie mehr selbst (bis zur Franchise plus höchstens CHF 700 Selbstbehalt). Welche Franchise für Sie passt, hängt von Ihrer Situation ab; eine Empfehlung kann ich nicht geben.",
+  "heard": "Mit einer höheren Franchise übernehmen Sie selbst einen größeren Teil der Kosten, bevor die Kasse zahlt. Dafür gibt Ihnen die Kasse einen Rabatt auf die Prämie. Wenn Sie wenig Leistungen brauchen, zahlen Sie so weniger Prämie. Wenn Sie krank werden, zahlen Sie mehr selbst. Bis zur Franchise plus höchstens 700 Schweizer Franken Selbstbehalt. Welche Franchise für Sie passt, hängt von Ihrer Situation ab. Eine Empfehlung kann ich nicht geben."
+ },
+ {
+  "id": "G-012",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "b2e215d14db8974c934558ef",
+  "text": "Krankentaggeld ist nicht Teil der obligatorischen Grundversicherung; es kann freiwillig versichert werden, oft über den Arbeitgeber. Wie viel Sie bekommen, hängt von Ihrem Vertrag ab, und das kann ich nicht beurteilen. Fragen Sie Ihren Arbeitgeber oder Ihre Kasse.",
+  "heard": "Krankentaggeld ist nicht Teil der obligatorischen Grundversicherung. Es kann freiwillig versichert werden, oft über den Arbeitgeber. Wie viel Sie bekommen, hängt von Ihrem Vertrag ab und das kann ich nicht beurteilen. Fragen Sie Ihren Arbeitgeber oder Ihre Kasse."
+ },
+ {
+  "id": "A-008",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "df8b2ced16e613d2d06424a7",
+  "text": "Die Kündigung muss bis spätestens 30. November bei Ihrer bisherigen Kasse eintreffen. Es zählt der Eingang, nicht der Poststempel; das BAG empfiehlt, sie bis etwa 15. November eingeschrieben zu senden. Die neuen Prämien werden bis 31. Oktober mitgeteilt. Wer offene Zahlungen mit Mahnung hat, kann nicht wechseln.",
+  "heard": "Die Kündigung muss bis spätestens 30. November bei Ihrer bisherigen Kasse eintreffen. Es zählt der Eingang, nicht der Poststempel. Das BAG empfiehlt, Sie bis etwa 15. November eingeschrieben zu senden. Die neuen Prämien werden bis 31. Oktober mitgeteilt. Wer offene Zahlungen mit Mahnung hat, kann nicht wechseln."
+ },
+ {
+  "id": "D-011",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "895eaadfb8a6880716bd228e",
+  "text": "Das entscheiden Sie selbst; ich gebe keine Empfehlung. Zur Orientierung: Für Kinder ist die ordentliche Franchise CHF 0, wählbar sind CHF 100 bis 600. Höhere Franchise heisst tiefere Prämie, aber mehr eigene Kosten, wenn das Kind krank wird oder einen Unfall hat. Der Selbstbehalt für Kinder ist auf CHF 350 pro Jahr begrenzt. Vergleichen Sie die Prämien auf priminfo.admin.ch.",
+  "heard": "Das entscheiden Sie selbst. Ich gebe keine Empfehlung. Zur Orientierung. Für Kinder ist die ordentliche Franchise 0 Schweizer Franken. Wählbar sind 100 Schweizer Franken bis 600. Höhere Franchise heisst tiefere Prämie, aber mehr eigene Kosten, wenn das Kind krank wird oder einen Unfall hat. Der Selbstbehalt für Kinder ist auf 350 Schweizer Franken pro Jahr begrenzt. Vergleichen Sie die Prämien auf priminfo.admin.ch."
+ },
+ {
+  "id": "G-010",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "d86c2f17fbb1f78b3b4617b3",
+  "text": "Während des Militärdienstes ist in der Regel die Militärversicherung zuständig. Bei längeren Diensten kann man unter bestimmten Bedingungen die Krankenversicherung sistieren. Die Details klären Sie bitte mit Ihrer Kasse und der Militärversicherung; dazu kann ich nichts Verbindliches sagen.",
+  "heard": "Während des Militärdienstes ist in der Regel die Militärversicherung zuständig. Bei längeren Diensten kann man unter bestimmten Bedingungen die Krankenversicherung sistieren. Die Details klären Sie bitte mit Ihrer Kasse und der Militärversicherung. Dazu kann ich nichts Verbindliches sagen."
+ },
+ {
+  "id": "A-022",
+  "lang": "fr",
+  "voice": "Nathalie",
+  "gender": "f",
+  "key": "cc4e8b59401eaf9d63b980f9",
+  "text": "L’assurance de base (LAMal) est obligatoire : ses prestations sont les mêmes pour tous et l’assureur doit accepter tout le monde. Les assurances complémentaires sont facultatives : elles couvrent des prestations en plus (par exemple chambre privée à l’hôpital) et l’assureur peut poser des questions de santé ou refuser. Pour le contenu précis d’un produit complémentaire, un conseiller est le bon interlocuteur.",
+  "heard": "L'assurance de base, la MAL, est obligatoire. Ses prestations sont les mêmes pour tous et l'assureur doit accepter tout le monde. Les assurances complémentaires sont facultatives. Elles couvrent des prestations en plus, par exemple chambre privée à l'hôpital. Et l'assureur peut poser des questions de santé ou refuser. Pour le contenu précis d'un produit complémentaire, un conseiller est le bon interlocuteur."
+ },
+ {
+  "id": "GREETING",
+  "lang": "de",
+  "voice": "Heidi",
+  "gender": "f",
+  "key": "0922fdf1ab0163c17f53dad2",
+  "text": "Grüezi! Ich bin die digitale Assistentin der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und Prämien. Wie kann ich Ihnen helfen?",
+  "heard": "Grüezi, ich bin die digitale Assistentin der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und Prämien. Wie kann ich Ihnen helfen?"
+ },
+ {
+  "id": "GREETING",
+  "lang": "de",
+  "voice": "Thomas",
+  "gender": "m",
+  "key": "3413fa13a7f525e66fa49ddf",
+  "text": "Grüezi! Ich bin der digitale Assistent der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und Prämien. Wie kann ich Ihnen helfen?",
+  "heard": "Grüezi! Ich bin der digitale Assistent der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und Prämien. Wie kann ich Ihnen helfen?"
+ }
+]
