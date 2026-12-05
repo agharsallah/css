@@ -101,3 +101,17 @@ server:
 
 trace:
   include_prompt_versions: true
+
+# When an answer is offered a visual (a chart or slides, drawn later by extra_generation): visuals.py decides in code,
+# no model call. The plan goes out with the answer; the picture is made after it, never on the answer's path.
+visual:
+  enabled: true
+  behaviours: [ANSWER, CALCULATE, GUIDE]   # CLARIFY and HANDOVER never get one; templates never reach the decision
+  calculation: true                # a calculator split (customer and insurer both pay): donut; a what-if: bar
+  model_proposals: true            # the compose model may propose bar | line | donut | slides (prompts/visual.md)
+  asked: true                      # "zeig mir das als Grafik" (config/visual.yaml cues) skips the session limits
+  cues_file: config/visual.yaml
+  min_chart_amounts: 2             # a proposed chart without calculator numbers needs 2 amounts in display_text
+  min_slides_words: 35             # a deck for a shorter answer only when the customer asked
+  slides_cooldown_turns: 2         # no deck within 2 turns of the last deck (unless asked)
+  max_per_session: 4               # visuals offered per conversation (unless asked)

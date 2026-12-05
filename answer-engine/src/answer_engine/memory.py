@@ -59,6 +59,7 @@ class SessionState(BaseModel):
     summarized_turns: int = 0  # how many turns the summary covers
     pending_question: str | None = None  # the clarifying question we asked last turn
     last_calculation: dict[str, Any] | None = None  # the calculator's last result (a further bill adds to it)
+    visuals: list[dict[str, Any]] = Field(default_factory=list)  # visuals offered: {turn, form, key} (visuals.py)
     updated_at: float = Field(default_factory=time.time)
 
     def merge_slots(self, new: dict[str, Any]) -> dict[str, Any]:

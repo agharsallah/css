@@ -22,6 +22,9 @@ export interface AvatarView {
   stop(): void;
   /** the greeting wave (once, when the 3D avatar takes over) */
   wave(): void;
+  /** the answer to a signed question, "signed" by the 3D avatar (a demo: standard hand shapes); resolves when
+   * done or stopped, at once for the orb */
+  sign(text: string): Promise<void>;
   /** show another character (the voice panel's "Figur") */
   show(id: string): Promise<void>;
 }

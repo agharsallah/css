@@ -262,6 +262,7 @@ export class Controller {
         listen: mode === "sign" ? undefined : () => this.listen(result, sheet),
       });
       this.showDialect(result, sheet, mode, opts.voice?.view ?? null);
+      if (result.visual) void this.loadVisual(result, sheet);  // in parallel with the speech, never before the text
       this.updateListen();
       if (result.failures.length) this.refreshConfig();
       if (sheet.state === "clarify") this.d.input.focusField();  // the customer can answer at once
@@ -269,7 +270,8 @@ export class Controller {
       const speak = mode !== "sign" && !settings.get().muted && this.features.speech_out && speechTextOf(result) !== "";
       machine.send({ type: "ANSWERED", speak });
       if (!speak) {
-        avatar.idle();
+        if (mode === "sign") this.signAnswer(speechTextOf(result));
+        else avatar.idle();
         hoeren.spoken(spokenLines(this.d.t(), this.locales, result, null));
         if (!this.features.speech_out && mode !== "sign" && !settings.get().muted) this.ttsNotice();
         return;
@@ -284,6 +286,22 @@ export class Controller {
       machine.send({ type: "FAIL" });
       avatar.idle();
       this.refreshConfig();
+    }
+  }
+
+  /** The chart or slides offered with this answer (`result.visual`), asked for as soon as the answer is on screen,
+   * while the voice speaks. Not tied to the turn's AbortController: a new question folds this sheet, and the visual
+   * still lands in it. Never a failure to show: no visual means the placeholder goes, the answer stands alone. */
+  private async loadVisual(result: TurnResult, sheet: Sheet): Promise<void> {
+    if (!result.visual) return;
+    sheet.expectVisual(result.visual.form);
+    try {
+      const reply = await this.d.api.visual(result.trace_id, result.session_id);
+      if (sheet.result !== result) return;  // "Nochmal": a newer answer fills this sheet now
+      if (!reply.ok || !sheet.showVisual(reply.visual)) sheet.dropVisual();
+    } catch (e) {
+      if (sheet.result === result) sheet.dropVisual();
+      if (!isAbort(e)) console.warn("visual unavailable", e);
     }
   }
 
@@ -302,7 +320,8 @@ export class Controller {
 
   // --- the voice of an answer -------------------------------------------------------------------------------
   /** Speak one answer (its first playing, or a replay): Hören says "Stimme wird vorbereitet …" until the voice is
-   * audible, then shows the caption (spoken questions: the dialect rendering) and, after, which variety spoke. */
+   * audible, then shows the caption (the text being said, on every answer read out) and, after, which variety
+   * spoke. */
   private async speak(result: TurnResult, sheet: Sheet, ctrl: AbortController): Promise<void> {
     const { speaker, hoeren, avatar } = this.d;
     this.endSpeech();
@@ -312,14 +331,12 @@ export class Controller {
     // what will be spoken (speech_locale_used against the turn's locale), corrected when the voice says which
     // locale really spoke (a tts-api fallback)
     hoeren.spoken(spokenLines(this.d.t(), this.locales, result, result.speech_locale_used));
-    // a typed question is read from the sheet's own text: no caption repeats it
-    const caption = result.speech_text.trim() !== "";
     try {
       const spoken = await speaker.say(result, ctrl.signal, {
         gender: this.gender(),
         onStart: (start) => {
           if (this.speech?.ctrl !== ctrl) return;
-          hoeren.speech("playing", { ...start, caption });
+          hoeren.speech("playing", start);
           hoeren.spoken(spokenLines(this.d.t(), this.locales, result, start.locale));
         },
       });
@@ -603,7 +620,25 @@ export class Controller {
   }
 
   // --- sign language -----------------------------------------------------------------------------------
+  /** The answer to a signed question: the 3D avatar "signs" it (a demo: standard hand shapes, no call, no audio)
+   * while the sign pane steps aside, so it is seen; the pane comes back when the avatar is done. Any new action
+   * stops it (barge-in stops the avatar). The orb has no hands: nothing changes there. */
+  private signAnswer(text: string): void {
+    const { avatar } = this.d;
+    if (avatar.kind !== "3d" || !text) {
+      avatar.idle();
+      return;
+    }
+    const signing = avatar.sign(text);
+    this.sign?.stepAside(signing);
+  }
+
   async toggleSign(): Promise<void> {
+    // while the avatar signs an answer, "Gebärden" brings the camera back (sign mode stays on)
+    if (this.sign?.isAside) {
+      this.d.avatar.stop();
+      return;
+    }
     if (this.sign?.isOpen) {
       this.sign.close();
       return;

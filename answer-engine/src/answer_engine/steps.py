@@ -196,7 +196,7 @@ def understand(run: StepRunner, text: str, state: SessionState, language: str,
 
 def compose_prompt(run: StepRunner, step: str, *, behaviour: str, language: str, written_locale: str,
                    dialect_name: str | None, missing: list[str], injection: bool,
-                   failed: list[Any] | None = None) -> str:
+                   failed: list[Any] | None = None, visual: bool = False) -> str:
     s = run.settings
     examples = run.prompts.examples(behaviour, language, s.prompts.fewshot_per_behaviour) \
         if behaviour in ("ANSWER", "CALCULATE", "CLARIFY", "GUIDE") else []
@@ -207,7 +207,7 @@ def compose_prompt(run: StepRunner, step: str, *, behaviour: str, language: str,
                                                                                                          "German"),
         dialect_note=dialect_note, missing=missing, injection_suspected=injection, examples=examples,
         max_words=s.speech.max_words, max_sentences=s.speech.max_sentences,
-        display_max_words=s.speech.display_max_words, failed=failed or [])
+        display_max_words=s.speech.display_max_words, failed=failed or [], visual=visual)
     run.version(step, version)
     return prompt
 

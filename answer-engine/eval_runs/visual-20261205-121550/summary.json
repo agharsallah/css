@@ -1,0 +1,41 @@
+{
+  "turns": 40,
+  "must": 13,
+  "may": 6,
+  "never": 21,
+  "recall": 1.0,
+  "offered_any_form": 1.0,
+  "form_accuracy": 1.0,
+  "abuse": 0.0,
+  "may_offer_rate": 0.0,
+  "offer_rate": 0.325,
+  "by_rule": {
+    "calculation": 10,
+    "asked": 3
+  },
+  "vetoes": {
+    "repeat": 2,
+    "not_needed": 16,
+    "behaviour": 3,
+    "template": 6
+  },
+  "missed": [],
+  "abused": [],
+  "plan_ms_max": 0,
+  "answer_ms_p50": 7352,
+  "generation": {
+    "asked": 13,
+    "ok": 0.923,
+    "reasons": {
+      "invalid": 1
+    },
+    "ms_p50": 8,
+    "ms_p95": 16184,
+    "repaired": 2
+  },
+  "passed": true,
+  "gate": {
+    "min_recall": 0.8,
+    "max_abuse": 0.0
+  }
+}

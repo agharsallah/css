@@ -19,7 +19,7 @@ from css_config import locales, responses
 Responder = Callable[[dict[str, Any]], dict[str, Any] | httpx.Response]
 
 NAME = re.compile(r"\bLea Brunner\b")
-SERVICES = ("privacy", "guardrails", "answer", "speech_in", "tts", "sign")
+SERVICES = ("privacy", "guardrails", "answer", "speech_in", "tts", "sign", "visual")
 
 
 def masked(body: dict[str, Any], llm_checked: bool = True) -> dict[str, Any]:
@@ -78,6 +78,26 @@ def answer_result(body: dict[str, Any], display: str = "Die Franchise ist der Be
                   "usage": {"total_tokens": 900}, "total_ms": 5020, "fail_reason": None},
         "session_id": body.get("session_id"), "fallback": templated, "style": style.as_dict(),
         "speech_text_standard": None if templated or body.get("channel") == "text" else speech}
+
+
+DONUT_PLAN = {"form": "donut", "rule": "calculation", "hint": "Wer zahlt welchen Teil der Rechnung",
+              "data": {"bill": 1000, "franchise": 300, "franchise_part": 300, "co_payment": 70, "customer": 370,
+                       "insurer": 630}, "question": "Was zahle ich bei einer Rechnung über CHF 1000?"}
+
+
+def visual_result(body: dict[str, Any]) -> dict[str, Any]:
+    """extra_generation's POST /v1/visual (extra_generation/docs/API.md): a valid donut for the plan it got."""
+    visual = {"kind": "chart", "version": 1, "locale": "de-CH", "title": "Ihre Rechnung über CHF 1'000",
+              "alt": "Sie zahlen CHF 370, die Krankenkasse CHF 630.",
+              "chart": {"type": "donut", "unit": "CHF", "segments": [{"label": "Sie", "value": 370},
+                                                                      {"label": "Krankenkasse", "value": 630}]}}
+    return {"ok": True, "visual": visual, "form": body.get("form") if body.get("form") != "auto" else "donut",
+            "locale": "de-CH", "reason": None, "errors": [],
+            "review": {"verdict": "PASS", "rule": "apertus", "model": "apertus-v1-5-70b", "llm_checked": True,
+                       "issues": [], "ms": 600},
+            "trace": {"model": "apertus-v1-5-8b", "review_model": "apertus-v1-5-70b", "prompt_version": "1.0+abc",
+                      "attempts": [{"n": 1, "ms": 2300, "errors": []}], "ms": 2310, "cached": False,
+                      "request_ids": ["r1", "r2"]}}
 
 
 def dialect_result(body: dict[str, Any]) -> dict[str, Any]:
@@ -189,6 +209,7 @@ class FakeChain:
         self.guardrails: Responder = guard_pass
         self.answer: Responder = answer_result
         self.answer_dialect: Responder = dialect_result  # answer-engine POST /v1/dialect
+        self.visual: Responder = visual_result  # extra_generation POST /v1/visual
         self.speech_in: Callable[[httpx.Request], dict[str, Any] | httpx.Response] = transcript
         self.tts_chunks: list[bytes] = list(AUDIO_CHUNKS)
         self.tts_timed: Responder = timed_speech
@@ -207,6 +228,9 @@ class FakeChain:
             "tts": lambda: httpx.Response(200, json={"status": "ok", "version": "0.1.0",
                                                      "providers": {"elevenlabs": True, "piper": False}}),
             "sign": lambda: httpx.Response(200, json={"status": "ok", "locale": "sgg-CH", "composer": "apertus"}),
+            "visual": lambda: httpx.Response(200, json={"status": "ok", "llm_configured": True,
+                                                        "model": "apertus-v1-5-8b",
+                                                        "review": {"by": "apertus", "model": "apertus-v1-5-70b"}}),
         }
 
     def handler(self, service: str) -> Callable[[httpx.Request], httpx.Response]:

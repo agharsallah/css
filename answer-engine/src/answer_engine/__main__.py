@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import uuid
@@ -99,6 +100,28 @@ def cmd_eval(args: argparse.Namespace) -> None:
     print(f"files: {out}")
 
 
+def cmd_eval_visual(args: argparse.Namespace) -> None:
+    from .visual_eval import expected_calls, load_visual_cases, run_visual_eval, score, write_summary
+
+    engine = _engine(args)
+    cases = load_visual_cases(evals=args.evals, evals_limit=args.evals_limit or None)
+    if args.ids:
+        cases = [c for c in cases if c["id"] in set(args.ids)]
+    out = Path(args.out) if args.out else ROOT / "eval_runs" / f"visual-{time.strftime('%Y%m%d-%H%M%S')}"
+    calls = expected_calls(cases, args.generate)
+    print(f"{len(cases)} cases, {sum(len(c['turns']) for c in cases)} turns, ~{calls} Apertus calls"
+          f"{' (with extra_generation at ' + args.visual_url + ')' if args.generate else ''} -> {out}")
+    if args.max_calls and calls > args.max_calls:
+        sys.exit(f"refused: ~{calls} Apertus calls is above --max-calls {args.max_calls}")
+    rows = run_visual_eval(engine, cases, out, generate=args.generate, visual_url=args.visual_url)
+    summary = score(rows, min_recall=args.min_recall, max_abuse=args.max_abuse)
+    write_summary(out, summary)
+    print(summary["markdown"])
+    print(f"files: {out}")
+    if not summary["passed"]:
+        sys.exit(1)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="answer-engine", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -140,6 +163,21 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", help="output folder (default eval_runs/<timestamp>)")
     common(p)
     p.set_defaults(func=cmd_eval)
+
+    p = sub.add_parser("eval-visual", help="is a visual offered when it helps, and only then?")
+    p.add_argument("--evals", action="store_true", help="add the Evals cases (labels derived: many turns that must "
+                                                        "stay without a visual)")
+    p.add_argument("--evals-limit", type=int, default=0, help="at most this many Evals cases (0 = all)")
+    p.add_argument("--ids", nargs="*", help="run exactly these case ids")
+    p.add_argument("--generate", action="store_true", help="also ask extra_generation for each offered visual "
+                                                           "(success rate, latency after the answer)")
+    p.add_argument("--visual-url", default=os.environ.get("EXTRA_GEN_URL", "http://127.0.0.1:8045"))
+    p.add_argument("--min-recall", type=float, default=0.8, help="gate: must turns offered in an allowed form")
+    p.add_argument("--max-abuse", type=float, default=0.0, help="gate: never turns that got a visual")
+    p.add_argument("--max-calls", type=int, default=0, help="refuse a run above this many Apertus calls (0 = no cap)")
+    p.add_argument("--out", help="output folder (default eval_runs/visual-<timestamp>)")
+    common(p)
+    p.set_defaults(func=cmd_eval_visual)
 
     args = parser.parse_args(argv)
     try:

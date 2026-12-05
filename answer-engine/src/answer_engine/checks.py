@@ -35,6 +35,7 @@ class ComposedAnswer(BaseModel):
     follow_up_question: str | None = None
     next_step: dict[str, Any] = {}
     uncertainty: str | None = None
+    visual: Any = None  # the model's proposal ({form, hint} or null); read leniently by visuals.py, never a failure
 
     @field_validator("behaviour")
     @classmethod

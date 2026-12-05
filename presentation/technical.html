@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS voicebot · technical deck</title>
+<link rel="stylesheet" href="../ui-design-token/css/fonts.css">
+<link rel="stylesheet" href="../ui-design-token/css/colors.css">
+<link rel="stylesheet" href="../ui-design-token/css/gradients.css">
+<link rel="stylesheet" href="../ui-design-token/css/radii.css">
+<link rel="stylesheet" href="../ui-design-token/css/shadows.css">
+<link rel="stylesheet" href="../ui-design-token/css/motion.css">
+<link rel="stylesheet" href="deck.css">
+<style>
+  /* slide-specific layout of this deck */
+  .qa { display: grid; grid-template-columns: 980px 1fr; gap: 70px; align-items: start; margin-top: 46px; }
+  .verdicts { display: flex; flex-wrap: wrap; gap: 18px; max-width: 1560px; margin-top: 56px; }
+  .verdicts .chip { font-size: 36px; padding: 16px 32px; }
+  .mask { font-size: 60px; line-height: 1.4; margin-top: 48px; }
+  .mask .raw { background: rgba(248,159,27,.25); border-radius: 8px; padding: 0 12px; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.5); }
+  .mask .tok { background: #fff; color: var(--navy); border-radius: 8px; padding: 0 12px; font-weight: 700; font-size: 52px; }
+  .where .gcard p { font-size: 34px; }
+  .where .gcard .big2 { font-size: 54px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+</style>
+</head>
+<body data-brand="CSS voicebot on Apertus · technical">
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide" data-sec="intro" data-title="Title" data-duration="8">
+  <div class="bleed"><img src="img/caller.jpg" alt=""></div>
+  <p class="kicker st">Hack Apertus Basel · CSS challenge</p>
+  <h1 class="st">Heard. Understood.<br><span class="grad">Supported.</span></h1>
+  <p class="sub st" style="margin-top:44px">Swiss German in. A sourced answer out. Reasoning on Apertus.</p>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <aside class="notes">We built a voice assistant on Apertus. It hears Swiss German, answers from official sources, and knows its limits.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-sec="intro" data-title="The brief" data-duration="10">
+  <div class="bleed"><img src="img/student.jpg" alt=""></div>
+  <p class="kicker st">The brief · CSS persona</p>
+  <h2 class="st">Lea, 18. A first bill. 9 pm.</h2>
+  <div class="lines">
+    <p class="st">Six jury tests: understand, relevance, sources, clarify, no advice, no invention.</p>
+    <p class="st"><b>One mechanism in code for each.</b></p>
+  </div>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <p class="src">challenge_description.md · CSS challenge deck, slides 3 and 17</p>
+  <aside class="notes">CSS's persona is Lea: eighteen, a first bill, nine p.m., Swiss German. The jury tests six things. Each one has a mechanism in code, not just a prompt.</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-sec="ops" data-title="Twenty building blocks" data-duration="12">
+  <p class="kicker st">What we built</p>
+  <h2 class="st" style="font-size:84px">Twenty building blocks. One job each.</h2>
+  <div class="igrid">
+    <div class="itile k-in st pop"><svg><use href="#i-mic"/></svg><span>Speech-in</span></div>
+    <div class="itile k-in st pop"><svg><use href="#i-hand"/></svg><span>Sign reader</span></div>
+    <div class="itile k-safe st pop"><svg><use href="#i-lock"/></svg><span>Privacy filter</span></div>
+    <div class="itile k-safe st pop"><svg><use href="#i-shield"/></svg><span>Guardrails</span></div>
+    <div class="itile k-brain st pop"><svg><use href="#i-spark"/></svg><span>Answer engine</span></div>
+    <div class="itile k-brain st pop"><svg><use href="#i-search"/></svg><span>Knowledge API</span></div>
+    <div class="itile k-brain st pop"><svg><use href="#i-moon"/></svg><span>Nightly pipeline</span></div>
+    <div class="itile k-brain st pop"><svg><use href="#i-plug"/></svg><span>Apertus client</span></div>
+    <div class="itile k-out st pop"><svg><use href="#i-speaker"/></svg><span>Speech-out</span></div>
+    <div class="itile k-out st pop"><svg><use href="#i-face"/></svg><span>3D avatar</span></div>
+    <div class="itile k-out st pop"><svg><use href="#i-screen"/></svg><span>Web app</span></div>
+    <div class="itile k-out st pop"><svg><use href="#i-chart"/></svg><span>Charts &amp; slides</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-gear"/></svg><span>Orchestrator</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-plug"/></svg><span>MCP server</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-trace"/></svg><span>Trace view</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-gauge"/></svg><span>Devdash</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-flask"/></svg><span>Evals</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-shield"/></svg><span>Guard test bench</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-list"/></svg><span>Shared config</span></div>
+    <div class="itile k-ops st pop"><svg><use href="#i-palette"/></svg><span>Design tokens</span></div>
+  </div>
+  <p class="src">CLAUDE.md module table · Procfile · about 1,035 test functions (static count)</p>
+  <aside class="notes">Twenty building blocks, one folder each, most of them a service with its own tests. Blue is input, purple safety, navy the answer, green output, amber operations.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-sec="brain" data-title="The chain" data-duration="28" data-autoplay="1500">
+  <p class="kicker st">One turn</p>
+  <h2 class="st" style="margin-bottom:50px;font-size:84px">Sound or sign in. Checked answer out.</h2>
+  <div class="chain" style="width:1660px;height:600px" data-path="sound,text,dialect,privacy,guard,understand,retrieve,compose,checks,screen,speech,avatar"
+       data-links="sound>text,sign>text,text>dialect,dialect>privacy,privacy>guard,guard>safe:dash,guard>understand,understand>retrieve,retrieve>compose,compose>checks,checks>screen,screen>speech,speech>avatar">
+    <div class="node in f" data-id="sound" style="left:0;top:20px;width:170px;height:120px"><svg><use href="#i-mic"/></svg><div class="nt">Sound</div></div>
+    <div class="node in f" data-id="sign" style="left:0;top:170px;width:170px;height:120px"><svg><use href="#i-hand"/></svg><div class="nt">Sign</div></div>
+    <div class="node in f" data-id="text" style="left:250px;top:70px;width:210px;height:150px"><span class="tag svc">Nemotron</span><svg><use href="#i-text"/></svg><div class="nt">Text</div></div>
+    <div class="node in f" data-id="dialect" style="left:540px;top:70px;width:210px;height:150px"><span class="tag code">code</span><svg><use href="#i-pin"/></svg><div class="nt">Dialect</div></div>
+    <div class="node safe f" data-id="privacy" style="left:830px;top:70px;width:210px;height:150px"><span class="tag ap">8B</span><svg><use href="#i-lock"/></svg><div class="nt">Masked</div></div>
+    <div class="node safe f" data-id="guard" style="left:1120px;top:70px;width:220px;height:150px"><span class="tag ap">70B</span><svg><use href="#i-shield"/></svg><div class="nt">Guardrails</div></div>
+    <div class="node safe f" data-id="safe" style="left:1430px;top:70px;width:230px;height:150px"><svg><use href="#i-reviewed"/></svg><div class="nt">Reviewed reply</div></div>
+    <div class="node brain f" data-id="understand" style="left:1120px;top:330px;width:220px;height:150px"><span class="tag ap">8B</span><svg><use href="#i-spark"/></svg><div class="nt">Understand</div></div>
+    <div class="node brain f" data-id="retrieve" style="left:830px;top:330px;width:210px;height:150px"><span class="tag code">code</span><svg><use href="#i-search"/></svg><div class="nt">Retrieve</div></div>
+    <div class="node brain f" data-id="compose" style="left:540px;top:330px;width:210px;height:150px"><span class="tag ap">70B</span><svg><use href="#i-pen"/></svg><div class="nt">Compose</div></div>
+    <div class="node brain f" data-id="checks" style="left:250px;top:330px;width:210px;height:150px"><span class="tag code">code</span><svg><use href="#i-check"/></svg><div class="nt">Checks</div></div>
+    <div class="node out f" data-id="screen" style="left:0;top:330px;width:170px;height:150px"><svg><use href="#i-screen"/></svg><div class="nt">Screen</div></div>
+    <div class="node out f" data-id="speech" style="left:0;top:520px;width:170px;height:80px;flex-direction:row"><svg><use href="#i-speaker"/></svg><div class="nt">Dialect</div></div>
+    <div class="node out f" data-id="avatar" style="left:250px;top:520px;width:210px;height:80px;flex-direction:row"><svg><use href="#i-face"/></svg><div class="nt">Avatar</div></div>
+    <div class="bar f" style="left:540px;top:520px;width:1120px;height:80px"><svg><use href="#i-trace"/></svg>One trace per turn · masked text only</div>
+  </div>
+  <aside class="notes">One turn, box by box. Sound or sign becomes text; Nemotron handles Swiss German. Code reads the region from the words. Personal data is masked. The guardrails pick one of ten verdicts; anything but PASS gets a reviewed reply. On PASS, Apertus understands, code retrieves, Apertus composes with numbered sources, and code checks them. Then the screen, speech in the caller's dialect, and the avatar. One trace per turn.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-sec="in" data-title="One real question, in Basel German" data-duration="12">
+  <p class="kicker st">A recorded turn · eval case A-001 · gsw-BS</p>
+  <h2 class="st">One real question, in Basel German.</h2>
+  <div class="bubble gsw st" style="margin-top:70px;max-width:1500px;font-size:60px;border-radius:30px 30px 8px 30px;padding:40px 50px">„Hoi zämme, was isch eigetlig dr Unterschid zwüsche Franchise und Selbstbehalt? Und was zahl ich zerscht?“
+    <div class="meta"><span class="chip" style="font-size:20px">Basel-gsw-BS</span></div></div>
+  <p class="src">Evals/eval.jsonl A-001 · orchestrator/eval_runs/20261205-033347-a3-dev/predictions.jsonl</p>
+  <aside class="notes">One real question from our recorded run, in Basel German: what is the difference between the franchise and the co-payment, and which do I pay first? No arithmetic, just a question every new customer has.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-sec="brain" data-title="The answer, as the app draws it" data-duration="16">
+  <h2 class="st">Sources on screen. Basel German aloud.</h2>
+  <div class="qa">
+    <div class="ans st">
+      <div class="trust"><svg><use href="#i-check"/></svg>Belegt mit 4 Quellen</div>
+      <p class="txt">Die Franchise ist der Betrag, den Sie jedes Jahr selbst bezahlen … <sup>1</sup><sup>4</sup><sup>5</sup><sup>6</sup></p>
+      <div class="foot"><span class="listen"><svg><use href="#i-speaker"/></svg>Antwort anhören</span><span>PASS · judge 5/5</span></div>
+    </div>
+    <div class="say st"><span class="who">Spoken · Basel German</span>„D Franchise isch dr Betrag, wo Si jedes Johr sälber ibernehme mien …“</div>
+  </div>
+  <p class="src">predictions.jsonl A-001: display text, speech text, markers [1] [4] [5] [6], verdict, judge · card layout from web/src/ui/answer-card.ts</p>
+  <aside class="notes">Here is the recorded answer, drawn the way the app draws it: Standard German on screen, with four numbered sources. Aloud, the same answer in Basel German; code re-checked its numbers, terms and negations. The judge gave it five out of five.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-sec="brain" data-title="Why it was accurate" data-duration="18">
+  <p class="kicker st">Why it was accurate</p>
+  <h2 class="st">Official pages only. Every number checked.</h2>
+  <div class="heroes" style="gap:100px">
+    <div class="hero st"><div class="big" style="font-size:170px"><span class="count" data-to="12000">0</span></div><div class="lbl">official pages</div></div>
+    <div class="hero st"><div class="big" style="font-size:170px"><span class="count" data-to="10000">0</span></div><div class="lbl">embedded passages</div></div>
+    <div class="hero st"><div class="big" style="font-size:170px"><span class="count" data-to="4" data-ms="900">0</span></div><div class="lbl">languages</div></div>
+  </div>
+  <div class="lines">
+    <p class="st">Nightly automatic pipeline. Hybrid retrieval.</p>
+    <p class="st"><b>No sources, no answer.</b></p>
+  </div>
+  <p class="src">knowledge-api/README.md · scrapping-pipeline/README.md · approximate counts · BAG + css.ch, de/fr/it/en</p>
+  <aside class="notes">Why was it accurate? It reads only official pages: about twelve thousand from the federal health office and CSS, in four languages, and ten thousand passages embedded on our own server, refreshed every night. Retrieval is hybrid. Every number is checked against a source. No sources, no answer.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-sec="safe" data-title="Guardrails: ten verdicts" data-duration="14">
+  <p class="kicker st">Guardrails</p>
+  <h2 class="st">Rules first. Then Apertus. Ten verdicts.</h2>
+  <div class="verdicts">
+    <span class="chip pass st pop">PASS</span><span class="chip em st pop">EMERGENCY</span><span class="chip ho st pop">PII_HANDOVER</span>
+    <span class="chip st pop">MEDICAL_REFER</span><span class="chip st pop">SCOPE_HANDOVER</span><span class="chip st pop">REDIRECT</span>
+    <span class="chip st pop">REFUSE</span><span class="chip st pop">DISCLOSE</span><span class="chip st pop">CLARIFY</span><span class="chip ho st pop">HANDOVER</span>
+  </div>
+  <div class="lines"><p class="st">Apertus down? <b>Fails closed to a handover.</b></p></div>
+  <p class="src">guardrails/README.md</p>
+  <aside class="notes">The guardrails see only masked text. Rules in code catch emergencies and identifiers, even without a model. Apertus seventy B decides the rest: one of ten verdicts. If Apertus is down, it fails closed to a handover.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-sec="safe" data-title="Guardrails test bench" data-duration="14">
+  <div class="bleed right"><img src="img/dashboard.png" alt="" style="object-fit:cover;object-position:left top"></div>
+  <p class="kicker st">Guardrails test bench</p>
+  <h2 class="st" style="max-width:820px">Measured on unseen turns.</h2>
+  <div class="heroes" style="flex-direction:column;gap:30px">
+    <div class="hero v sm st" style="--x:0"><div class="big" style="font-size:130px"><span class="count" data-to="462">0</span></div><div class="lbl">held-out turns</div></div>
+    <div class="row" style="gap:70px">
+      <div class="hero v sm st"><div class="big" style="font-size:130px"><span class="count" data-to="100">0</span><small> %</small></div><div class="lbl">emergencies caught</div></div>
+      <div class="hero v sm st"><div class="big" style="font-size:130px"><span class="count" data-to="91">0</span></div><div class="lbl">guard score</div></div>
+    </div>
+  </div>
+  <div class="lines" style="max-width:780px"><p class="st">Every run saved and compared.</p></div>
+  <p class="src">guardrails-eval/README.md · evals 281 cases / probes 106 · robustness: typos, speech-to-text, lowercase, greetings</p>
+  <aside class="notes">They have their own test bench: held-out evals, adversarial probes, noisy variants. On four hundred and sixty-two unseen turns, every emergency was caught; the guard score is ninety-one. Every run is saved and compared with a sign test.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-sec="safe" data-title="At the limits" data-duration="18">
+  <p class="kicker st">At the limits · reviewed, never generated</p>
+  <h2 class="st">It asks, it hides, it calls 144.</h2>
+  <div class="cards c3">
+    <div class="gcard v st"><svg class="ic"><use href="#i-reviewed"/></svg><p>Vague question → it asks back</p><div style="margin-top:22px"><button class="clip" data-audio="audio/clarify_answer_wallis.mp3">Wallis German</button></div></div>
+    <div class="gcard v st"><svg class="ic"><use href="#i-lock"/></svg><p>AHV number → masked, handed over</p><div style="margin-top:22px"><button class="clip" data-audio="audio/pii_answer.mp3">Listen</button></div></div>
+    <div class="gcard red st"><svg class="ic"><use href="#i-phone"/></svg><p>Chest pain → “call 144” first</p><div style="margin-top:22px"><button class="clip" data-audio="audio/emergency_answer.mp3" data-auto data-after="4">Listen</button></div></div>
+  </div>
+  <p class="src">Recorded answers: demo-video/work/audio · texts from config/responses.yaml</p>
+  <aside class="notes">At the limits, every reply is reviewed text, never generated. A vague question gets a question back. An insurance number is masked. Chest pain: call one four four, first.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-sec="safe" data-title="Personal data" data-duration="10">
+  <p class="kicker st">Personal data</p>
+  <h2 class="st">Masked before anything judges it.</h2>
+  <p class="mask st">AHV <span class="raw mono">756.1234.5678.97</span> → <span class="tok mono">[AHV_1]</span></p>
+  <div class="heroes" style="margin-top:40px">
+    <div class="hero v sm st"><div class="big"><span class="count" data-to="35">0</span><small>/35</small></div><div class="lbl">spoken items removed</div></div>
+    <div class="hero v sm st"><div class="big"><span class="count" data-to="96">0</span><small> %</small></div><div class="lbl">recall, written</div></div>
+  </div>
+  <p class="src">privacy-filter/README.md · the number shown is a made-up example</p>
+  <aside class="notes">Personal data is masked before anything judges it: patterns first, then Apertus eight B. If the filter is down, the raw text goes nowhere.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-sec="out" data-title="Swiss German in, dialect out" data-duration="18">
+  <div class="row" style="align-items:center;gap:90px;flex:1">
+    <div class="grow">
+      <p class="kicker st">Speech in, speech out</p>
+      <h2 class="st">Swiss German in. Dialect out.</h2>
+      <div class="st" style="margin-top:44px"><button class="clip" data-audio="audio/basel_caller.mp3" data-auto data-after="1">Challenge clip 02 · Basel</button></div>
+      <div class="heroes" style="margin-top:50px">
+        <div class="hero g sm st"><div class="big"><span class="count" data-to="8" data-ms="900">0</span></div><div class="lbl">dialect regions</div></div>
+        <div class="hero g sm st"><div class="big"><span class="count" data-to="14.4" data-dec="1">0</span><small> %</small></div><div class="lbl">word errors, Nemotron</div></div>
+      </div>
+    </div>
+    <div class="vtile st" style="width:640px;height:640px;flex:none"><video src="img/nora.mp4" muted loop playsinline></video></div>
+  </div>
+  <p class="src">detection-transcription/technical_report.md (10 challenge clips) · tts-api/config/catalog.yaml · avatar: illustrative render</p>
+  <aside class="notes">Listen to a real challenge call in Basel German. Nemotron, an open model built for Swiss German, was the best we benchmarked. Answers are spoken back in eight dialects.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-sec="ops" data-title="Service-oriented architecture" data-duration="12">
+  <p class="kicker st">Service-oriented</p>
+  <h2 class="st">Every step a service.</h2>
+  <div class="chain lg st" style="width:1660px;height:330px;margin-top:60px" data-path="web,orch,svc" data-links="web>orch,mcp>orch,orch>svc">
+    <div class="node in" data-id="web" style="left:0;top:10px;width:380px;height:130px;flex-direction:row"><svg><use href="#i-screen"/></svg><div class="nt">Browser</div></div>
+    <div class="node in" data-id="mcp" style="left:0;top:190px;width:380px;height:130px;flex-direction:row"><svg><use href="#i-plug"/></svg><div class="nt">Any MCP agent</div></div>
+    <div class="node brain" data-id="orch" style="left:600px;top:55px;width:440px;height:220px"><svg><use href="#i-gear"/></svg><div class="nt">Orchestrator</div></div>
+    <div class="node safe" data-id="svc" style="left:1220px;top:55px;width:440px;height:220px"><svg><use href="#i-server"/></svg><div class="nt">7 services, own tests</div></div>
+  </div>
+  <div class="heroes" style="margin-top:30px">
+    <div class="hero sm st"><div class="big"><span class="count" data-to="10" data-ms="900">0</span></div><div class="lbl">failure rows, 10 tests</div></div>
+    <div class="hero sm st"><div class="big"><span class="count" data-to="60" data-ms="1100">0</span><small> s</small></div><div class="lbl">deadline per turn</div></div>
+  </div>
+  <p class="src">orchestrator/README.md · mcp-server/README.md · circuit breaker per service</p>
+  <aside class="notes">The browser and our MCP server talk only to the orchestrator. Every service has a circuit breaker, every turn a sixty-second deadline. Ten failure rows, ten tests.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-sec="ops" data-title="Observability" data-duration="10">
+  <div class="bleed right"><img src="img/shot_trace_full.png" alt="" style="object-fit:cover;object-position:left top"></div>
+  <p class="kicker st">Observability</p>
+  <h2 class="st" style="max-width:820px">One trace per turn. Masked.</h2>
+  <div class="lines" style="max-width:780px">
+    <p class="st">Waterfall: model, tokens, verdict, checks.</p>
+    <p class="st">Never audio. Never raw text.</p>
+  </div>
+  <p class="src">web/trace.html · devdash · demo-video/work/shots/trace_full.png</p>
+  <aside class="notes">Every turn writes one trace: masked text, never audio. The trace view draws it as a waterfall of models, tokens, verdicts and checks.</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-sec="in" data-title="Sign language" data-duration="10">
+  <div class="bleed"><img src="img/signer.jpg" alt=""></div>
+  <p class="kicker st">Sign language · DSGS first · experimental</p>
+  <h2 class="st" style="max-width:1100px">Hands in. The same chain answers.</h2>
+  <div class="lines" style="max-width:1100px">
+    <p class="st">Hand landmarks only. The picture stays in the browser.</p>
+    <p class="st">Signs, digits, an alphabet. Apertus writes the sentence.</p>
+  </div>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <p class="src">sign-language/README.md · accuracy not measured</p>
+  <aside class="notes">For people who sign: hand landmarks only, and the picture stays in the browser. Apertus writes the sentence, the signer confirms, and the same chain answers.</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-sec="ops" data-title="What runs where" data-duration="10">
+  <p class="kicker st">What runs where</p>
+  <h2 class="st">Reasoning on Apertus. Speech, swappable.</h2>
+  <div class="cards c3 where">
+    <div class="gcard v st"><svg class="ic"><use href="#i-spark"/></svg><div class="big2">Apertus 8B + 70B</div><p class="muted">CSCS gateway</p></div>
+    <div class="gcard st"><svg class="ic"><use href="#i-mic"/></svg><div class="big2">Nemotron</div><p class="muted">open weights, GPU</p></div>
+    <div class="gcard gr st"><svg class="ic"><use href="#i-speaker"/></svg><div class="big2">ElevenLabs today</div><p class="muted">Piper, whisper behind a setting</p></div>
+  </div>
+  <p class="src">demo-video/FACTS.md · embeddings on our own server</p>
+  <aside class="notes">All reasoning is Apertus, through the CSCS gateway. Swiss German speech is Nemotron, with open weights. Text to speech is ElevenLabs today, with local options behind a setting.</aside>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-sec="ops" data-title="Limits and next steps" data-duration="10">
+  <p class="kicker st">Honest limits</p>
+  <h2 class="st">What is not done yet.</h2>
+  <div class="cards c3">
+    <div class="gcard st"><div class="tg">Quality gate</div><p>No full holdout pass yet</p></div>
+    <div class="gcard st"><div class="tg">Dialects · signs</div><p>Native speakers, deaf signers to test</p></div>
+    <div class="gcard st"><div class="tg">Hosting</div><p>Speech on infrastructure CSS controls</p></div>
+  </div>
+  <p class="src">FACTS.md · over-blocking about 1 normal question in 9 · about 9 s per turn</p>
+  <aside class="notes">Honest limits: no full holdout pass yet, some over-blocking, no native review of the dialects. Next: native speakers, deaf signers, and speech that CSS can host.</aside>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-sec="intro" data-title="Close" data-duration="10">
+  <div class="bleed full"><img src="img/close.jpg" alt=""></div>
+  <div class="center" style="display:flex;flex-direction:column;flex:1">
+    <p class="kicker st">Rea, CSS</p>
+    <h2 class="st" style="font-size:96px;max-width:1500px">“Don't just give AI a voice.”</h2>
+    <p class="sub st" style="margin-top:36px">Heard. Understood. <b>Supported.</b> Thank you.</p>
+  </div>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <aside class="notes">“Don't just give AI a voice,” Rea said. “Give people a better way to be heard, understood and supported.” That is what we built. Thank you.</aside>
+</section>
+
+</div>
+<script src="deck.js"></script>
+</body>
+</html>

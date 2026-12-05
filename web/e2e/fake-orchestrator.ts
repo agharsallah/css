@@ -9,6 +9,7 @@
  *   POST   /api/v1/transcribe                  the next scripted TranscribeResult (its form fields are recorded)
  *   POST   /api/v1/respeak                     the answer's speech "rendered" in the asked locale, in a new trace
  *   POST   /api/v1/speech                      the next scripted speech reply: held open, a 503, or timed JSON
+ *   POST   /api/v1/visual                      the next scripted VisualReply (optionally held until `release`)
  *   GET    /api/v1/sign/(v1/)vocabulary        the scripted vocabulary
  *   POST   /api/v1/sign/(v1/)compose           the scripted composed sentence
  *   DELETE /api/v1/sessions/{id}               204
@@ -30,6 +31,15 @@ type TurnReply =
 
 type SpeechReply = { hold: true } | { fail: true } | { timed: Omit<TimedSpeech, "locale"> & { locale?: string } };
 
+/** A /v1/visual reply: the visual (or ok false and a reason); `until` holds it back until that promise settles. */
+export interface VisualScript {
+  ok: boolean;
+  visual?: unknown;
+  form?: string | null;
+  reason?: string | null;
+  until?: Promise<void>;
+}
+
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
 export interface ComposeReply {
@@ -47,6 +57,8 @@ export class FakeOrchestrator {
   /** the form fields of each /v1/transcribe call (hints: lang, dialect, trace_id, session_id; not the audio) */
   readonly transcribes: Record<string, string>[] = [];
   readonly respeaks: RespeakRequest[] = [];
+  readonly visuals: { trace_id: string; session_id: string }[] = [];
+  private readonly visualReplies: VisualScript[] = [];
   readonly unexpected: string[] = [];
   private readonly replies: TurnReply[] = [];
   private readonly speechReplies: SpeechReply[] = [];
@@ -92,6 +104,12 @@ export class FakeOrchestrator {
     return this;
   }
 
+  /** The next /v1/visual call's reply. */
+  visual(reply: VisualScript): this {
+    this.visualReplies.push(reply);
+    return this;
+  }
+
   vocabulary(reply: unknown): this {
     this.vocabularyReply = reply;
     return this;
@@ -133,6 +151,13 @@ export class FakeOrchestrator {
       if (tr) return route.fulfill({ json: tr });
     }
     if (method === "POST" && path === "/v1/speech") return this.speak(route, req);
+    if (method === "POST" && path === "/v1/visual" && this.visualReplies.length) {
+      const body = req.postDataJSON() as { trace_id: string; session_id: string };
+      this.visuals.push(body);
+      const { until, ...reply } = this.visualReplies.shift()!;
+      if (until) await until;
+      return route.fulfill({ json: { visual: null, form: null, reason: null, ...reply, ...body } });
+    }
     if (method === "POST" && path === "/v1/respeak") {
       const body = req.postDataJSON() as RespeakRequest;
       this.respeaks.push(body);

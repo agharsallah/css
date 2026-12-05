@@ -76,6 +76,9 @@ importers:
       css-avatar:
         specifier: workspace:*
         version: link:../avatar
+      extra-generation-web:
+        specifier: workspace:*
+        version: link:../extra_generation/web
       sign-language-frontend:
         specifier: workspace:*
         version: link:../sign-language/frontend

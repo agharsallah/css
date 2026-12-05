@@ -5,6 +5,7 @@ import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 
 import { mockTranscribePlugin } from "./dev/mock-transcribe.ts";
 import { avatarFilesPlugin } from "./plugins/avatar-files.ts";
+import { hiddenRoutePlugin } from "./plugins/hidden-route.ts";
 import { responsesPlugin } from "./plugins/responses.ts";
 
 // The sign panel runs sign-language/frontend's code: its MediaPipe wasm must match the installed JS package.
@@ -32,17 +33,19 @@ export default defineConfig(({ mode }) => {
     plugins: [
       responsesPlugin(),
       avatarFilesPlugin(),
+      hiddenRoutePlugin(),
       ...(env.WEB_MOCK_TRANSCRIBE === "1" ? [mockTranscribePlugin()] : []),
     ],
     server: { port, strictPort: true, proxy: { "/api": api } },
     preview: { port, strictPort: true, proxy: { "/api": api } },
     build: {
       target: "es2022",
-      // two pages: the app, and the audit view of its turns (the app's "Details" link)
+      // three pages: the app, the audit view of its turns (the app's "Details" link), and /hidden (the avatar dances)
       rollupOptions: {
         input: {
           main: fileURLToPath(new URL("./index.html", import.meta.url)),
           trace: fileURLToPath(new URL("./trace.html", import.meta.url)),
+          hidden: fileURLToPath(new URL("./hidden.html", import.meta.url)),
         },
       },
       // three.js (avatar) and MediaPipe (sign panel) are separate lazy chunks: they are big on purpose

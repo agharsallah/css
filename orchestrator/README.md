@@ -46,6 +46,7 @@ The three services must run for a live turn (`uv run privacy-filter serve`, `uv 
 | `POST` | `/v1/transcribe` | recording -> transcript, language, dialect (Speech-in) |
 | `POST` | `/v1/speech` | answer -> audio stream, or 16-bit PCM + word timings with `timed: true` (tts-api) |
 | `POST` | `/v1/respeak` | the last answer's speech again in another dialect, after the caller corrected it (answer-engine `/v1/dialect`) |
+| `POST` | `/v1/visual` | the chart or slides offered with a turn (`{trace_id, session_id}`), drawn by extra_generation (see *Visuals*) |
 | `POST`/`GET` | `/v1/sign/{sign-in,compose,vocabulary,health}` | relay to sign-api (also `/v1/sign/v1/...`) |
 
 ### POST /v1/turn
@@ -61,6 +62,7 @@ Request (the body is read as JSON whatever its Content-Type, so `curl -d` works)
 | `client` | optional | who sent the turn, kept in the trace (`input.client`) for the audit: mcp-server sends `mcp:<client name>/<version>` (e.g. `mcp:claude-code/2.1.0`); the web app sends none |
 | `input_mode` | `text` (default) \| `voice` \| `sign` | `channel` for answer-engine: `voice` for voice, `text` otherwise |
 | `dialect` | optional | `{locale, confidence, source}`: Speech-in's detection (`source: classifier \| text`) or the caller's choice (`source: picker \| user`), passed on to answer-engine |
+| `visual` | `auto` (default) \| `off` | `off`: this client cannot draw visuals (mcp-server sends it), so none is offered |
 
 What each service gets: privacy-filter `{text, lang, trace_id}`; guardrails the masked text, `lang`,
 `pii_categories`, `history` (the session's last 6 masked user messages) and `trace_id`; answer-engine the masked
@@ -70,7 +72,8 @@ Response `TurnResult`: `display_text`, `speech_text`, `citations`, `behaviour`, 
 `follow_up_question`, `uncertainty`, `language`, `locale`, `speech_locale_used`, `fallback` (from answer-engine),
 plus `trace_id`, `session_id`, `guard: {verdict, emergency_number}`, `pii_found`,
 `timings_ms: {privacy, guardrails, answer, total}`, `style: {tts: {tone, professionalism, safe_mode},
-avatar: {mood, gesture}}` (always set: TTS and the avatar need no verdict table) and `failures: [{step, kind}]`.
+avatar: {mood, gesture}}` (always set: TTS and the avatar need no verdict table), `failures: [{step, kind}]` and
+`visual: {form, rule} | null` (a visual is offered for this turn: ask for it with `POST /v1/visual`).
 
 Voice turns (`input_mode: voice`) also get `voice: {locale, speech_locale, dialect, source, reason, confidence}`:
 which voice will speak the answer and why, for the UI and the trace view (typed turns: `null`). `source`:
@@ -131,6 +134,7 @@ What the user gets when a part of the chain fails; each row is a test in `tests/
 | client disconnects mid-turn | nothing (the JSON handler answers 499 to nobody) | the in-flight span `error: cancelled`, then a span `cancelled` (`detail.step`); the trace is written |
 | a service failed 3 times in a row | the same message as "down", in milliseconds: no call goes out | span error `circuit_open` |
 | the turn passes its deadline (60 s) | the message of the step in flight (`service_unavailable` for answer-engine, HANDOVER for guardrails) | span error `deadline`; later steps are not called |
+| extra_generation down / failing | the answer alone; `/v1/visual` 200 `ok: false, reason: service_unavailable` (a later call tries again); after 3 failures no visual is offered | phase `visual`, span `visual` error; the turn stays `ok`; `result.visual_withheld: circuit_open` |
 
 **Seen in the real app.** With `make dev` running, stop one service (kill its process group; the others keep
 running), ask in the UI at `:5180`, then bring it back with `python3 scripts/dev.py <name>`: privacy-filter and
@@ -211,6 +215,28 @@ localizes:
 
 sign-api's own answers (4xx included, the sign UI shows their `detail`) pass through `/v1/sign/*` unchanged.
 
+### Visuals: POST /v1/visual
+
+answer-engine decides whether a chart or slides go with an answer (`AnswerResult.visual`, a plan; see
+answer-engine README *Visuals*). The orchestrator never makes the turn wait for it:
+
+1. The turn ends as before. If a plan came with the answer, it is kept here (by `trace_id`) and the turn says only
+   `visual: {form, rule}`. Withheld (`result.visual_withheld` in the trace) when the answer is a template
+   (`template`), visuals are off (`disabled`), the turn asked `visual: off` (`client_off`), extra_generation's breaker
+   is open (`circuit_open`) or the plan does not fit its limits (`invalid_plan`).
+2. The UI shows the answer, starts the speech and calls `POST /v1/visual {trace_id, session_id}` at the same time.
+   extra_generation draws the kept plan from answer-engine's **masked** `display_text` (citation markers removed),
+   the plan's data and the answer's first three https citations as sources; the browser sends no text.
+3. Reply `{ok, visual, form, reason, trace_id, session_id}`: `visual` is the Visual JSON for `renderVisual()`.
+   `ok: false` is no error to show (the answer stands alone). 404 when no visual was offered for that turn, the
+   session differs or the plan expired; 422 for malformed ids.
+
+One generation per turn: a second call waits for the first and gets its result; a caller that goes away (barge-in)
+does not cancel it. Only `service_unavailable` is tried again on the next call. Traced in the turn's `trace_id` as
+phase `visual` (span `visual`: model, form, attempts, review verdict, errors as a count, ms; never the visual's
+texts). Calculator visuals come from extra_generation's templates (2-17 ms); asked/proposed ones from Apertus 8B +
+the 70B guard (4-16 s), which the user does not wait for.
+
 ### Service calls
 
 One `httpx.AsyncClient` per service (pooled, created in the app's lifespan), per-service timeout, **one retry on
@@ -226,6 +252,8 @@ inside a turn, the turn's deadline (see *Failure matrix*). Every failure becomes
 | `ORCHESTRATOR_SPEECH_IN__URL`, `__TIMEOUT` | `http://127.0.0.1:8001`, 60 s |
 | `ORCHESTRATOR_TTS__URL`, `__TIMEOUT` | `http://127.0.0.1:8000`, 30 s (between two audio chunks) |
 | `ORCHESTRATOR_SIGN__URL`, `__TIMEOUT` | `http://127.0.0.1:8050`, 30 s |
+| `ORCHESTRATOR_VISUAL__URL`, `__TIMEOUT` | `http://127.0.0.1:8045`, 30 s (extra_generation) |
+| `ORCHESTRATOR_VISUALS`, `_VISUAL_PLANS` | on, 1000 plans kept (newest; each expires with the session TTL) |
 | `ORCHESTRATOR_MAX_UPLOAD_BYTES` | 25 MB (`/v1/transcribe`, `/v1/sign/*`) |
 | `ORCHESTRATOR_HEALTH_TIMEOUT` | 2 s per service |
 | `ORCHESTRATOR_TURN_DEADLINE` | 60 s for one whole `/v1/turn` |
@@ -517,6 +545,8 @@ src/orchestrator/
   clients/{speech_in,tts,sign}.py   Speech-in (raw audio body), tts-api (streamed or timed), sign-api relay
   voice/             models.py (voice contract, error codes), service.py (transcribe, dialect rule, SpeechStream)
   routes/            speech.py (/v1/transcribe, /v1/speech), sign.py (/v1/sign/*), common.py (body, errors)
+  visuals.py         VisualService: offer() in the turn, make() for POST /v1/visual (kept plans, one generation)
+  clients/visual.py  extra_generation client (POST /v1/visual); routes/visual.py the route
   eval/              cases.py (split, sample), runner.py, scoring.py (layers, gates, gap), report.py (save,
                      compare), layers.py (privacy-filter, guardrails), retrieval.py, judge.py +
                      judge_prompt.md, speech.py (the Step 3 layers),

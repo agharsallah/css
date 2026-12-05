@@ -31,8 +31,9 @@ answer-engine / orchestrator                     extra_generation (:8045)
 | Service (Python, uv): generator, validator, grounding, HTTP, client | [src/extra_generation/](src/extra_generation/) |
 | Renderer: validate, then draw (SVG charts, slide deck) | [web/src/](web/src/) |
 | Playground: generate with Apertus, edit JSON, see the result or the errors | `web/`, `pnpm dev` → http://localhost:5185 |
-| When the Brain asks for a visual | answer-engine, **to decide** (below) |
-| Passing it through the orchestrator to `web/` | orchestrator `TurnResult.visual`, **to build** |
+| **Calculator visuals without a model**: reviewed texts, filled in code | [templates/cost_share.yaml](templates/cost_share.yaml), [templates.py](src/extra_generation/templates.py) |
+| When the Brain asks for a visual | answer-engine `visuals.py` (code, no model call; README *Visuals*), scored by `answer-engine eval-visual` |
+| Passing it through the orchestrator to `web/` | orchestrator `TurnResult.visual` (the offer) + `POST /v1/visual` (after the answer) |
 
 ## Quick start
 
@@ -63,6 +64,7 @@ development.
 | [validate.py](src/extra_generation/validate.py) | the UI's validator in Python (same paths and messages as `web/src/validate.ts`) |
 | [grounding.py](src/extra_generation/grounding.py) | every drawn number, and every amount or rate written in a text, must be in the text, question, hint or data |
 | [api.py](src/extra_generation/api.py) | FastAPI: `/v1/visual`, `/v1/visual/validate`, `/v1/forms`, `/v1/schema`, `/health` |
+| [templates.py](src/extra_generation/templates.py) | calculator data (`donut` split, `bar` what-if) → a visual from `templates/cost_share.yaml`, same checks, no model; `EXTRA_GEN_TEMPLATES=off` |
 | [client.py](src/extra_generation/client.py) | `VisualService`: the HTTP client for other modules; never raises |
 | [settings.py](src/extra_generation/settings.py) | `EXTRA_GEN_*` environment variables |
 | [\_\_main\_\_.py](src/extra_generation/__main__.py) | CLI: `serve`, `generate`, `prompt`, `validate` |
@@ -149,13 +151,15 @@ Python validator say the same thing; the examples are checked against all three
 
 ## Open questions (next step)
 
-1. **When** does the Brain ask for a visual: by behaviour (`CALCULATE`, `EXPLAIN`), on a user request ("zeig mir das"),
-   or always offered as a button? Whatever the trigger, call it after the answer is out: a visual takes 1.6-4 s (a repair round adds 2-6 s).
-2. **Wiring**: answer-engine (or the orchestrator, after the answer) calls `VisualService.generate(...)` with the
-   calculator's output as `data`, and `TurnResult.visual` carries `result.visual` to `web/`.
-3. **Labels** of the renderer ("Weiter", "Folie 2 von 5") are German for now ([labels.ts](web/src/labels.ts)); take
-   them from `config/responses.yaml` per locale when wired in.
-4. **The judge is a model**: on the 32 test visuals the 70B judge lets 1 of 21 bad ones through (a wrong "at most
+Decided (2026-12-05): **when** = answer-engine's rules (a calculation that splits a bill, an explicit "zeig mir
+das", or a proposal of the compose model), never on templates, CLARIFY or HANDOVER; **wiring** = the orchestrator
+keeps the plan and the UI calls `POST /v1/visual` after the answer (parallel with speech). Calculator data never
+reaches the model: [templates.py](src/extra_generation/templates.py) fills reviewed texts (2-17 ms). Still open:
+
+1. **Labels** of the renderer ("Weiter", "Folie 2 von 5") are German for now ([labels.ts](web/src/labels.ts)); take
+   them from `config/responses.yaml` per locale.
+2. **The judge is a model**: on the 32 test visuals the 70B judge lets 1 of 21 bad ones through (a wrong "at most
    CHF 700" summary) and blocks none of the 11 good ones; live it passed "höchstens 10 % Selbstbehalt" (the cap is on
-   the CHF 700, not the rate). Add each miss to [guard/cases.jsonl](guard/cases.jsonl) before changing
-   [guard/prompt.toml](guard/prompt.toml).
+   the CHF 700, not the rate). In the answer-engine visual eval (2026-12-05, before templates) it also **rejected
+   correct visuals**: omissions flagged UNSUPPORTED, correct amounts judged wrong (8 of 12 model-written donuts).
+   Add each miss to [guard/cases.jsonl](guard/cases.jsonl) before changing [guard/prompt.toml](guard/prompt.toml).

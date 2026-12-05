@@ -17,6 +17,7 @@ from .privacy import PrivacyClient
 from .sign import SignClient
 from .speech_in import SpeechInClient
 from .tts import TtsClient
+from .visual import VisualClient
 
 
 class Services:
@@ -25,11 +26,12 @@ class Services:
 
     def __init__(self, privacy: PrivacyClient, guardrails: GuardrailsClient, answer: AnswerClient,
                  health_timeout: float = 2.0, *, speech_in: SpeechInClient | None = None, tts: TtsClient | None = None,
-                 sign: SignClient | None = None):
+                 sign: SignClient | None = None, visual: VisualClient | None = None):
         self.privacy, self.guardrails, self.answer = privacy, guardrails, answer
         self.voice: dict[str, ServiceClient] = {
-            name: c for name, c in (("speech_in", speech_in), ("tts", tts), ("sign", sign)) if c is not None}
-        self.speech_in, self.tts, self.sign = speech_in, tts, sign
+            name: c for name, c in (("speech_in", speech_in), ("tts", tts), ("sign", sign), ("visual", visual))
+            if c is not None}  # the optional services (a turn's text answer never needs them)
+        self.speech_in, self.tts, self.sign, self.visual = speech_in, tts, sign, visual
         self.health_timeout = health_timeout
 
     @classmethod
@@ -46,7 +48,8 @@ class Services:
 
         return cls(make(PrivacyClient, "privacy"), make(GuardrailsClient, "guardrails"), make(AnswerClient, "answer"),
                    health_timeout=settings.health_timeout, speech_in=make(SpeechInClient, "speech_in"),
-                   tts=make(TtsClient, "tts"), sign=make(SignClient, "sign"))
+                   tts=make(TtsClient, "tts"), sign=make(SignClient, "sign"),
+                   visual=make(VisualClient, "visual"))
 
     def all(self) -> dict[str, ServiceClient]:
         return {"privacy": self.privacy, "guardrails": self.guardrails, "answer": self.answer, **self.voice}
@@ -62,4 +65,4 @@ class Services:
 
 
 __all__ = ["AnswerClient", "GuardrailsClient", "PrivacyClient", "ServiceHealth", "Services", "SignClient",
-           "SpeechInClient", "StepError", "TtsClient"]
+           "SpeechInClient", "StepError", "TtsClient", "VisualClient"]

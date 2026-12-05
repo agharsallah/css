@@ -110,6 +110,15 @@ export function calculatedAnswer(req: TurnRequest): WireTurnResult {
   };
 }
 
+/** A calculation that answer-engine planned a donut for (TurnResult.visual): the card is asked for after it. */
+export function calculatedWithVisual(req: TurnRequest): WireTurnResult {
+  return { ...calculatedAnswer(req), visual: { form: "donut", rule: "calculation" } };
+}
+
+/** extra_generation's own reference donut (extra_generation/examples), as POST /v1/visual returns it. */
+export const billSplitVisual: unknown = JSON.parse(readFileSync(
+  new URL("../../extra_generation/examples/bill-split.chart.json", import.meta.url), "utf-8"));
+
 /** A short follow-up answer (one source). */
 export function followUpAnswer(req: TurnRequest): WireTurnResult {
   return {

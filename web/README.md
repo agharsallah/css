@@ -18,7 +18,7 @@ sign panel ──▶ /api/v1/sign/* (sign-api relay) ──▶ sign-confirmed �
 cd web
 pnpm install                # the repo is one pnpm workspace (pnpm-workspace.yaml at the root)
 pnpm dev                    # http://localhost:5180, /api -> the orchestrator (default http://127.0.0.1:8060)
-pnpm build                  # token lint + typecheck (tsc) + production build in dist/ (index.html, trace.html)
+pnpm build                  # token lint + typecheck (tsc) + production build in dist/ (index.html, trace.html, hidden.html)
 pnpm test:e2e               # UI smoke tests in the system Chrome against a faked orchestrator (no service needed)
 ```
 
@@ -82,6 +82,12 @@ what is queued and the recordings received (size and type).
   `trace_id` (the dialect voice), and "Antwort anhören" replays that version. Typed turns show no widget, only a
   quiet "Mundart: Baseldytsch" when one was picked. Detection is often unsure on real speech: correcting is one
   tap (see [detection-transcription/README.md](../detection-transcription/README.md) for the scores).
+- **Visual card** (`ui/answer-card.ts`, renderer from `extra_generation/web`, workspace package
+  `extra-generation-web`): when the turn offers `visual: {form, rule}`, the sheet shows a quiet placeholder under
+  the text ("Grafik wird erstellt …") and calls `POST /v1/visual` while the speech starts; the reply's Visual JSON is
+  drawn with `renderVisual()` (validated, tokens only). `ok: false`, an error or a 404 removes the placeholder: the
+  answer stands alone, no message. The call is not aborted by a new question (the folded sheet still gets its
+  picture). No offer, no slot.
 - **Speech**: the text is shown first; the audio is a second call. One voice at a time: a new question, "Stopp",
   or another sheet's "Antwort anhören" stops the one playing. Muted: no speech call, no recording tones.
   tts-api down: the answer stays as text, with one short notice.
@@ -89,7 +95,11 @@ what is queued and the recordings received (size and type).
   full screen below. It mounts sign-language/frontend's camera stage and "Übersetzen" view (its `SignApi` pointed
   at `/api/v1/sign`), plus the signs it knows by topic (`/v1/sign/vocabulary`, untrained ones marked) and "Gebärden
   antippen" (tapped signs -> `/v1/sign/compose` -> a sentence to confirm). On `sign-confirmed` the sentence is sent
-  with `input_mode: "sign"`; the sheet shows the glosses (and "korrigiert"); the answer is text only.
+  with `input_mode: "sign"`; the sheet shows the glosses (and "korrigiert"); the answer is text only. The 3D
+  avatar "signs" it meanwhile (a demo: standard two-handed hand shapes, ~0.4 s a word within 3-14 s, no call) and
+  the pane steps aside until it is done; "Gebärden" brings the camera back sooner. The orb changes nothing.
+- **`/hidden`** (`hidden.html`, `src/hidden/`; not linked): the avatar dances, full figure, to a groove made in the
+  browser with WebAudio ("Musik an", Space). Figure and camera switches. No orchestrator call.
 - **Avatar**: the voice orb shows at once. If a model file exists (`avatar/web/avatars/*.glb`, served at
   `/avatars/` by `plugins/avatar-files.ts`) and WebGL works, the 3D avatar (`avatar/web/avatar.js`, a lazy chunk)
   loads after first paint (a progress line in Hören), waves when it takes over and speaks the greeting. Each answer
@@ -153,7 +163,7 @@ src/
                      types.ts (the contract)
   ui/                header (brand, KI, Neu beginnen), hoeren (avatar, state, caption, spoken variety, Stopp, mute),
                      voice-panel (Sprache, Mundart, Figur, Spracheingabe), conversation (Lesen: empty state, sheets,
-                     folding), answer-card (the sheet: stages, parts, sources, tones), input-bar (the dock: field,
+                     folding), answer-card (the sheet: stages, parts, sources, tones, visual card), input-bar (the dock: field,
                      review, recording), dialect-chip (the dialect widget), settings (localStorage), i18n (the screen's own words, de/fr/it/en), dom
                      (h(), icons), app.css (the layout)
   voice/             recorder (MediaRecorder), talk-input (push-to-talk / review gestures, Space), playback

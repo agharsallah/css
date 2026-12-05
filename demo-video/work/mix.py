@@ -47,12 +47,15 @@ def main():
     # The recorder does not always fill its frame with the page: the third argument is the page's area
     # in the recording (ffmpeg crop, w:h:x:y). Look at one frame of the recording to find it.
     crop = sys.argv[3] if len(sys.argv) > 3 else "1536:864:0:0"
-    start = film_start(rec)
+    start = 0.0 if "render" in rec.name else film_start(rec)  # render.py output has exact timing, no flash
     print(f"film starts at {start:.2f}s in the recording; page area {crop}; length {END:.2f}s")
 
     inputs, filters, voices = [], [], []
     n = 0
     for name, at in plan["cues"].items():
+        if not (CUT / f"{name}.wav").exists():
+            print(f"missing {name}.wav: left silent (preview)")
+            continue
         inputs += ["-i", str(CUT / f"{name}.wav")]
         gain = 1.0 if name.startswith("vo") else (1.25 if name.startswith("cust") else 1.1)
         filters.append(f"[{n}:a]loudnorm=I=-17:TP=-2:LRA=11,volume={gain},adelay={int(at * 1000)}:all=1[v{n}]")

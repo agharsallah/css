@@ -45,6 +45,7 @@ from apertus_client import (
 )
 from css_config import locales
 
+from . import templates
 from .grounding import allowed_numbers, count_numbers, grounding_errors, listed
 from .guard import GuardPrompt, Reviewer, VisualGuard
 from .models import CHART_FORMS, Attempt, Review, VisualRequest, VisualResult, VisualTrace
@@ -277,6 +278,15 @@ class VisualGenerator:
         if request.form in ("chart", *CHART_FORMS) and count_numbers(request) < 2:
             return done(ok=False, reason="no_numbers",
                         errors=["a chart needs at least two numbers in `text` or `data`; ask for slides instead"])
+        if self.settings.templates and (built := templates.build(request, loc.language)) is not None:
+            # the calculator's numbers: filled into reviewed texts (templates.py), checked like a written visual
+            visual = self.normalise(built, request, loc.code)
+            errors = self.check(visual, request)
+            if not errors:
+                trace.model, trace.review_model, trace.prompt_version = "template", None, templates.version()
+                trace.attempts.append(Attempt(n=1, ms=int((time.perf_counter() - started) * 1000)))
+                return done(ok=True, visual=visual, form=form_of(visual))
+            log.warning("visual: the template failed its checks, the model writes it: %s", errors[:3])
         if not self.client.configured:
             return done(ok=False, reason="not_configured", errors=["LLM_API_KEY is not set"])
 

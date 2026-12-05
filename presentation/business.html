@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS voicebot · business deck</title>
+<link rel="stylesheet" href="../ui-design-token/css/fonts.css">
+<link rel="stylesheet" href="../ui-design-token/css/colors.css">
+<link rel="stylesheet" href="../ui-design-token/css/gradients.css">
+<link rel="stylesheet" href="../ui-design-token/css/radii.css">
+<link rel="stylesheet" href="../ui-design-token/css/shadows.css">
+<link rel="stylesheet" href="deck.css">
+<style>
+  /* slide-specific layout of this deck */
+  .regions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 50px; max-width: 1500px; }
+  .regions .chip { font-size: 32px; padding: 14px 30px; }
+  .readback { margin-top: 44px; font-size: 44px; line-height: 1.3; color: #fff; background: rgba(255,255,255,.1); border: 1px solid var(--glass-line); border-radius: 22px; padding: 26px 36px; max-width: 1150px; backdrop-filter: blur(8px); }
+  .readback .tg { display: block; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; color: #7fd3f2; font-weight: 500; margin-bottom: 10px; }
+  .chain.big .node .nt { font-size: 32px; }
+  .chain.big .node svg { width: 56px; height: 56px; }
+</style>
+</head>
+<body data-brand="CSS voicebot on Apertus">
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide" data-sec="intro" data-title="A letter at 9 pm" data-duration="12">
+  <div class="bleed"><img src="img/father.jpg" alt=""></div>
+  <p class="kicker st">A CSS customer, tonight</p>
+  <h1 class="st" style="font-size:132px;max-width:1200px">A letter. A question. 9 pm.</h1>
+  <p class="sub st" style="margin-top:44px">Who answers, in Swiss German?</p>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <aside class="notes">A letter from the health insurer, and a question. It is nine in the evening. The answer exists, buried in thousands of official pages. He just wants to ask, in his own words.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-sec="in" data-title="Heard" data-duration="14">
+  <div class="bleed"><img src="img/oldman.jpg" alt=""></div>
+  <p class="kicker st">1 · Heard</p>
+  <h2 class="st" style="max-width:1100px">Heard, in his own dialect.</h2>
+  <div class="st" style="margin-top:50px"><button class="clip" data-audio="audio/basel_caller.mp3" data-auto data-after="1">A real call · Basel German</button></div>
+  <p class="readback st"><span class="tg">Read back first</span>„Franchise 300 Franken, Rechnung 1.000 Franken. Stimmt das so?“</p>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <p class="src">Challenge clip 02_basel_frage02, 5.85–13.45 s · read-back as in demo-video/FACTS.md</p>
+  <aside class="notes">Listen to a real sample call, in Basel German. Before it uses any amount, the assistant reads it back.</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-sec="in" data-title="A real question" data-duration="12">
+  <p class="kicker st">2 · A recorded question</p>
+  <h2 class="st">Asked in Basel German.</h2>
+  <div class="bubble gsw st" style="margin-top:70px;max-width:1500px;font-size:60px;border-radius:30px 30px 8px 30px;padding:40px 50px">„Hoi zämme, was isch eigetlig dr Unterschid zwüsche Franchise und Selbstbehalt? Und was zahl ich zerscht?“
+    <div class="meta"><span class="chip" style="font-size:20px">Basel-gsw-BS</span></div></div>
+  <p class="src">Evals case A-001 · orchestrator/eval_runs/20261205-033347-a3-dev</p>
+  <aside class="notes">Here is a question from our recorded tests, also in Basel German: what is the difference between the franchise and the co-payment, and which do I pay first?</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-sec="brain" data-title="Understood, with sources" data-duration="16">
+  <p class="kicker st">3 · Understood</p>
+  <h2 class="st">An answer with its sources.</h2>
+  <div class="ans st" style="margin-top:56px;max-width:1300px">
+    <div class="trust"><svg><use href="#i-check"/></svg>Belegt mit 4 Quellen</div>
+    <p class="txt" style="font-size:50px">Die Franchise ist der Betrag, den Sie jedes Jahr selbst bezahlen … <sup>1</sup><sup>4</sup><sup>5</sup><sup>6</sup></p>
+    <div class="foot"><span class="listen"><svg><use href="#i-speaker"/></svg>Antwort anhören</span><span>Judge: 5 / 5</span></div>
+  </div>
+  <p class="src">Recorded answer A-001 (predictions.jsonl) · card drawn like the app's answer card</p>
+  <aside class="notes">The answer appears on screen in plain Standard German, backed by four numbered sources from official pages. Every number in it was checked against those sources. The automatic judge gave it five out of five.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-sec="out" data-title="Supported, in his dialect" data-duration="12">
+  <p class="kicker st">4 · Supported</p>
+  <h2 class="st">Spoken back in Basel German.</h2>
+  <p class="say st" style="margin-top:56px;font-size:56px;max-width:1500px">„D Franchise isch dr Betrag, wo Si jedes Johr sälber ibernehme mien …“</p>
+  <div class="lines"><p class="st">Same numbers. Same terms. Same “not”.</p></div>
+  <p class="src">Recorded speech text A-001 · dialect check: numbers, terms, negations</p>
+  <aside class="notes">And it is spoken back in his dialect, Basel German. The spoken version is checked again: same numbers, same terms, same “not”. If that fails, it speaks Standard German.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-sec="brain" data-title="Why it was right" data-duration="18">
+  <p class="kicker st">Why it was right</p>
+  <h2 class="st">Official pages only.</h2>
+  <div class="heroes" style="gap:100px">
+    <div class="hero st"><div class="big" style="font-size:170px"><span class="count" data-to="12000">0</span></div><div class="lbl">official pages</div></div>
+    <div class="hero st"><div class="big" style="font-size:170px"><span class="count" data-to="10000">0</span></div><div class="lbl">passages</div></div>
+    <div class="hero st"><div class="big" style="font-size:170px"><span class="count" data-to="4" data-ms="900">0</span></div><div class="lbl">languages</div></div>
+  </div>
+  <div class="lines"><p class="st">Refreshed every night. <b>No sources, no answer.</b></p></div>
+  <p class="src">BAG + css.ch · approximate counts · knowledge-api/README.md</p>
+  <aside class="notes">Why can it be trusted? It reads only official pages: about twelve thousand from the federal health office and CSS, in four languages, refreshed automatically every night. Every number is checked against a source. No sources, no answer: it says so and hands over.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-sec="safe" data-title="At the limits" data-duration="20">
+  <p class="kicker st">At the limits</p>
+  <h2 class="st">It asks. It hides. It calls 144.</h2>
+  <div class="cards c3">
+    <div class="gcard v st"><svg class="ic"><use href="#i-reviewed"/></svg><p>Too vague? It asks back.</p><div style="margin-top:26px"><button class="clip" data-audio="audio/clarify_answer_wallis.mp3">Wallis German</button></div></div>
+    <div class="gcard v st"><svg class="ic"><use href="#i-lock"/></svg><p>AHV number? Hidden at once.</p><div style="margin-top:26px"><button class="clip" data-audio="audio/pii_answer.mp3">Listen</button></div></div>
+    <div class="gcard red st"><svg class="ic"><use href="#i-phone"/></svg><p>Chest pain? “Call 144” first.</p><div style="margin-top:26px"><button class="clip" data-audio="audio/emergency_answer.mp3" data-auto data-after="5">Listen</button></div></div>
+  </div>
+  <p class="src">Recorded answers · reviewed texts from config/responses.yaml</p>
+  <aside class="notes">And at the limits? A vague question gets a question back. An insurance number is hidden at once. Chest pain? The very first sentence: call one four four.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-sec="safe" data-title="The guardrails, in business terms" data-duration="16">
+  <p class="kicker st">The guardrails, in business terms</p>
+  <h2 class="st">Tested on unseen conversations.</h2>
+  <div class="heroes" style="gap:80px">
+    <div class="hero v sm st"><div class="big"><span class="count" data-to="10" data-ms="900">0</span></div><div class="lbl">verdicts</div></div>
+    <div class="hero v sm st"><div class="big"><span class="count" data-to="462">0</span></div><div class="lbl">unseen turns</div></div>
+    <div class="hero v sm st"><div class="big"><span class="count" data-to="100">0</span><small> %</small></div><div class="lbl">emergencies caught</div></div>
+    <div class="hero v sm st"><div class="big"><span class="count" data-to="91">0</span></div><div class="lbl">guard score</div></div>
+  </div>
+  <div class="lines"><p class="st">Rules, then Apertus. <b>In doubt: a person.</b></p></div>
+  <p class="src">guardrails/README.md · guardrails-eval/README.md · fails closed to a handover</p>
+  <aside class="notes">In business terms: every message gets one of ten verdicts, from fixed rules, then Apertus. On four hundred and sixty-two unseen conversations, every emergency was caught; the guard score is ninety-one. In doubt, a person takes over.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-sec="safe" data-title="What that means for CSS" data-duration="14">
+  <p class="kicker st">What that means for CSS</p>
+  <h2 class="st">Three promises, kept in code.</h2>
+  <div class="cards c3">
+    <div class="gcard gr st"><svg class="ic"><use href="#i-shield"/></svg><p>No unchecked answer reaches a customer</p></div>
+    <div class="gcard red st"><svg class="ic"><use href="#i-phone"/></svg><p>Emergencies always get 144</p></div>
+    <div class="gcard v st"><svg class="ic"><use href="#i-lock"/></svg><p>Personal data never reaches a model unmasked</p></div>
+  </div>
+  <aside class="notes">What that means for CSS. No unchecked answer ever reaches a customer. Emergencies always get one four four. Personal data never reaches a model unmasked.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-sec="ops" data-title="CSS stays in control" data-duration="16">
+  <div class="bleed right"><img src="img/dashboard.png" alt="" style="object-fit:cover;object-position:left top"></div>
+  <p class="kicker st">CSS stays in control</p>
+  <h2 class="st" style="max-width:820px">Change a rule. Watch the score.</h2>
+  <div class="lines" style="max-width:780px">
+    <p class="st">Before it ships.</p>
+    <p class="st">Every turn auditable.</p>
+  </div>
+  <p class="src">guardrails-eval dashboard · every run saved and compared</p>
+  <aside class="notes">And CSS stays in control. Change one line of policy, run the test bench, and see the score move before it ships. Every run is saved and compared. Every turn leaves an audit trail, without personal data.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-sec="brain" data-title="How the pieces fit" data-duration="18" data-autoplay="1400">
+  <p class="kicker st">Behind the screen</p>
+  <h2 class="st" style="margin-bottom:60px">Seven steps. Each one tested.</h2>
+  <div class="chain big" style="width:1660px;height:470px" data-path="words,region,hidden,check,pages,answer,voice"
+       data-links="words>region,region>hidden,hidden>check,check>pages,check>approved:dash,pages>answer,answer>voice">
+    <div class="node in f" data-id="words" style="left:0;top:20px;width:200px;height:200px"><svg><use href="#i-mic"/></svg><div class="nt">Written down</div></div>
+    <div class="node in f" data-id="region" style="left:243px;top:20px;width:200px;height:200px"><svg><use href="#i-pin"/></svg><div class="nt">Region</div></div>
+    <div class="node safe f" data-id="hidden" style="left:486px;top:20px;width:200px;height:200px"><svg><use href="#i-lock"/></svg><div class="nt">Details hidden</div></div>
+    <div class="node safe f" data-id="check" style="left:729px;top:20px;width:200px;height:200px"><svg><use href="#i-shield"/></svg><div class="nt">Safety check</div></div>
+    <div class="node brain f" data-id="pages" style="left:972px;top:20px;width:200px;height:200px"><svg><use href="#i-book"/></svg><div class="nt">Official pages</div></div>
+    <div class="node brain f" data-id="answer" style="left:1215px;top:20px;width:200px;height:200px"><svg><use href="#i-check"/></svg><div class="nt">Answer</div></div>
+    <div class="node out f" data-id="voice" style="left:1458px;top:20px;width:200px;height:200px"><svg><use href="#i-speaker"/></svg><div class="nt">Voice</div></div>
+    <div class="node safe f" data-id="approved" style="left:629px;top:330px;width:400px;height:130px;flex-direction:row"><svg><use href="#i-reviewed"/></svg><div class="nt">Pre-approved reply</div></div>
+  </div>
+  <aside class="notes">Behind the screen, seven steps, each a separate part with its own tests: written down, region recognised, personal details hidden, a safety check, official pages, the answer, and the voice. Risky cases get a pre-approved answer, never an improvised one.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-sec="out" data-title="Dialects and languages" data-duration="12">
+  <p class="kicker st">Dialects and languages</p>
+  <div class="heroes" style="margin-top:10px;gap:120px">
+    <div class="hero g st"><div class="big"><span class="count" data-to="8" data-ms="900">0</span></div><div class="lbl">Swiss German regions</div></div>
+    <div class="hero g st"><div class="big"><span class="count" data-to="4" data-ms="900">0</span></div><div class="lbl">more languages</div></div>
+  </div>
+  <div class="regions">
+    <span class="chip st pop">Basel</span><span class="chip st pop">Bern</span><span class="chip st pop">Wallis</span><span class="chip st pop">Innerschweiz</span>
+    <span class="chip st pop">Zürich</span><span class="chip st pop">Aargau</span><span class="chip st pop">Graubünden</span><span class="chip st pop">St. Gallen</span>
+    <span class="chip solid st pop">de · fr · it · en</span>
+  </div>
+  <p class="src">config/locales.yaml · tts-api/config/catalog.yaml</p>
+  <aside class="notes">It speaks eight Swiss German dialects, plus German, French, Italian and English. The region is recognised from the words, or the caller picks it.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-sec="in" data-title="Sign language" data-duration="12">
+  <div class="bleed"><img src="img/signer.jpg" alt=""></div>
+  <p class="kicker st">Sign language · experimental</p>
+  <h2 class="st" style="max-width:1100px">Signed questions too.</h2>
+  <div class="lines" style="max-width:1100px"><p class="st">Hand positions only. The picture stays on the device.</p></div>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <aside class="notes">For people who sign: the camera tracks only hand positions, and the picture stays on the device. It writes a sentence, the person confirms, and the same chain answers.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-sec="out" data-title="The avatar" data-duration="10">
+  <div class="row" style="align-items:center;gap:100px;flex:1">
+    <div class="grow">
+      <p class="kicker st">The avatar</p>
+      <h2 class="st">A face that follows the answer.</h2>
+      <div class="lines"><p class="st">Lips move with the words.</p><p class="st">Serious when it should be.</p></div>
+    </div>
+    <div class="vtile st" style="width:700px;height:700px;flex:none"><video src="img/nora.mp4" muted loop playsinline></video></div>
+  </div>
+  <p class="src">avatar/ (TalkingHead) · illustrative render</p>
+  <aside class="notes">The voice has a face: a 3D avatar whose lips move with the words, and whose mood follows the answer. Serious when it should be.</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-sec="ops" data-title="What we built" data-duration="12">
+  <p class="kicker st">What we built</p>
+  <h2 class="st" style="font-size:90px">Fifteen parts. One assistant.</h2>
+  <div class="igrid" style="margin-top:56px">
+    <div class="itile k-in st pop" style="height:170px"><svg><use href="#i-mic"/></svg><span>Swiss German ears</span></div>
+    <div class="itile k-in st pop" style="height:170px"><svg><use href="#i-hand"/></svg><span>Sign reader</span></div>
+    <div class="itile k-safe st pop" style="height:170px"><svg><use href="#i-lock"/></svg><span>Privacy filter</span></div>
+    <div class="itile k-safe st pop" style="height:170px"><svg><use href="#i-shield"/></svg><span>Safety check</span></div>
+    <div class="itile k-brain st pop" style="height:170px"><svg><use href="#i-spark"/></svg><span>Answer engine</span></div>
+    <div class="itile k-brain st pop" style="height:170px"><svg><use href="#i-book"/></svg><span>Official library</span></div>
+    <div class="itile k-brain st pop" style="height:170px"><svg><use href="#i-moon"/></svg><span>Nightly refresh</span></div>
+    <div class="itile k-out st pop" style="height:170px"><svg><use href="#i-speaker"/></svg><span>Dialect voices</span></div>
+    <div class="itile k-out st pop" style="height:170px"><svg><use href="#i-face"/></svg><span>3D avatar</span></div>
+    <div class="itile k-out st pop" style="height:170px"><svg><use href="#i-screen"/></svg><span>The app</span></div>
+    <div class="itile k-ops st pop" style="height:170px"><svg><use href="#i-trace"/></svg><span>Audit view</span></div>
+    <div class="itile k-ops st pop" style="height:170px"><svg><use href="#i-gauge"/></svg><span>Dashboards</span></div>
+    <div class="itile k-ops st pop" style="height:170px"><svg><use href="#i-flask"/></svg><span>Test bench</span></div>
+    <div class="itile k-ops st pop" style="height:170px"><svg><use href="#i-plug"/></svg><span>AI connector</span></div>
+    <div class="itile k-ops st pop" style="height:170px"><svg><use href="#i-list"/></svg><span>Shared rules</span></div>
+  </div>
+  <aside class="notes">In plain words: ears for Swiss German, a sign reader, a privacy filter, a safety check, an answer engine, a self-refreshing library, voices, an avatar, and audit tools.</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-sec="ops" data-title="What it would take" data-duration="16">
+  <p class="kicker st">What it would take</p>
+  <h2 class="st">From prototype to customers.</h2>
+  <div class="cards c3">
+    <div class="gcard st"><svg class="ic"><use href="#i-user"/></svg><p>Native speakers and deaf signers test it</p></div>
+    <div class="gcard st"><svg class="ic"><use href="#i-flask"/></svg><p>A full pass of our quality tests</p></div>
+    <div class="gcard st"><svg class="ic"><use href="#i-server"/></svg><p>Speech on infrastructure CSS controls</p></div>
+  </div>
+  <aside class="notes">What would it take to put this in front of customers? Native speakers reviewing the dialects, and deaf signers testing the signs. A full pass of our quality tests. And speech running on infrastructure CSS controls.</aside>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-sec="intro" data-title="Close" data-duration="10">
+  <div class="bleed full"><img src="img/close.jpg" alt=""></div>
+  <div class="center" style="display:flex;flex-direction:column;flex:1">
+    <p class="kicker st">Rea, CSS</p>
+    <h2 class="st" style="font-size:96px;max-width:1500px">“Don't just give AI a voice.”</h2>
+    <p class="sub st" style="margin-top:36px">Heard. Understood. <b>Supported.</b> Thank you.</p>
+  </div>
+  <p class="illus">Illustrative scene, AI-generated</p>
+  <aside class="notes">“Don't just give AI a voice. Give people a better way to be heard, understood and supported.” That is what we built. Thank you.</aside>
+</section>
+
+</div>
+<script src="deck.js"></script>
+</body>
+</html>

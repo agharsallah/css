@@ -157,13 +157,13 @@ export class Hoeren {
     this.renderStatus();
   }
 
-  /** The voice of an answer: being prepared (the /v1/speech call), audible (caption when it was a spoken
-   * question), or over. */
-  speech(phase: SpeechPhase, start?: SpeechStart & { caption: boolean }): void {
+  /** The voice of an answer: being prepared (the /v1/speech call), audible (the caption shows what is said),
+   * or over. */
+  speech(phase: SpeechPhase, start?: SpeechStart): void {
     this.phase = phase;
     this.root.dataset.phase = phase;
     this.stopBtn.hidden = phase === "none";
-    if (phase === "playing" && start?.caption) this.startCaption(start);
+    if (phase === "playing" && start) this.startCaption(start);
     if (phase === "none") this.endCaption();
     this.renderStatus();
   }

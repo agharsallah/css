@@ -16,6 +16,8 @@
     EXTRA_GEN_REVIEW_PROMPT=guard/prompt.toml
     EXTRA_GEN_REVIEW_TIMEOUT=20          seconds per judge call (70B answers in 0.3-3.5 s)
     EXTRA_GEN_CACHE=128                  results kept in memory: the same request again costs no call (0 = off)
+    EXTRA_GEN_TEMPLATES=on               calculator data (a bill split, a franchise comparison) is drawn from reviewed
+                                         texts in code (templates.py), no model call; off: the model writes every one
     EXTRA_GEN_HOST=127.0.0.1  EXTRA_GEN_PORT=8045
 """
 
@@ -50,6 +52,7 @@ class Settings:
     review_prompt: str = ""  # "" = guard/prompt.toml
     review_timeout: float = 20.0
     cache: int = 128
+    templates: bool = True
     host: str = "127.0.0.1"
     port: int = 8045
 
@@ -77,6 +80,7 @@ class Settings:
             review_prompt=_env("REVIEW_PROMPT", ""),
             review_timeout=float(_env("REVIEW_TIMEOUT", "20")),
             cache=max(0, int(_env("CACHE", "128"))),
+            templates=_env("TEMPLATES", "on").lower() not in ("off", "0", "false", "no"),
             host=_env("HOST", "127.0.0.1"),
             port=int(_env("PORT", "8045")),
         )

@@ -46,6 +46,7 @@ export class SignPanel {
   private readonly tapped: string[] = [];
   private entries: VocabularyEntry[] | null = null;
   private loading = false;
+  private asideRun = 0;
   private t: T;
   private label = "DSGS";
 
@@ -76,6 +77,23 @@ export class SignPanel {
 
   get isOpen(): boolean {
     return this.dialog.open;
+  }
+
+  /** True while the pane has stepped aside (stepAside) for the avatar's signed answer. */
+  get isAside(): boolean {
+    return this.dialog.open && "aside" in this.dialog.dataset;
+  }
+
+  /** From 64em the pane lies over the avatar: it steps aside (sign mode stays on, the camera keeps running) until
+   * `until` settles, so the avatar's signed answer is seen. Full screen (phones) it has closed already. */
+  stepAside(until: Promise<unknown>): void {
+    if (!this.dialog.open || this.dialog.matches(":modal")) return;
+    const mine = ++this.asideRun;
+    this.dialog.dataset.aside = "";
+    const back = () => {
+      if (mine === this.asideRun) delete this.dialog.dataset.aside;
+    };
+    until.then(back, back);
   }
 
   /** The sign language's label from /v1/config (`kind: sign`, e.g. "DSGS"). */
@@ -109,6 +127,8 @@ export class SignPanel {
   }
 
   private ended(): void {
+    this.asideRun++;
+    delete this.dialog.dataset.aside;
     window.removeEventListener("sign-confirmed", this.onConfirmed);
     this.view.deactivate();
     this.stage.stop();

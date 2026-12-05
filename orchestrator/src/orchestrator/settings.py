@@ -6,6 +6,7 @@
     ORCHESTRATOR_SPEECH_IN__URL=http://127.0.0.1:8001    ORCHESTRATOR_TTS__URL=...   ORCHESTRATOR_SIGN__URL=...
     ORCHESTRATOR_TURN_DEADLINE=60                        ORCHESTRATOR_BREAKER__FAILURES=3
     ORCHESTRATOR_BREAKER__OPEN_SECONDS=20
+    ORCHESTRATOR_VISUAL__URL=http://127.0.0.1:8045       ORCHESTRATOR_VISUALS=false (never offer a visual)
 
 Only module settings live here (ports, URLs, timeouts, sizes). Locale codes come from css_config.
 """
@@ -56,6 +57,8 @@ SERVICE_DEFAULTS: dict[str, dict[str, Any]] = {
     "speech_in": {"url": "http://127.0.0.1:8001", "timeout": 60, "retries": 1},
     "tts": {"url": "http://127.0.0.1:8000", "timeout": 30},
     "sign": {"url": "http://127.0.0.1:8050", "timeout": 30},
+    # extra_generation: one chart or slide deck after the answer (its own deadline is 25 s, a repair round included)
+    "visual": {"url": "http://127.0.0.1:8045", "timeout": 30},
 }
 
 
@@ -72,6 +75,11 @@ class Settings(BaseSettings):
     speech_in: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["speech_in"])
     tts: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["tts"])
     sign: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["sign"])
+    visual: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["visual"])
+    visuals: bool = Field(True, description="offer answer-engine's visual plans to the UI (POST /v1/visual draws "
+                                            "them after the answer); false = never offered, extra_generation unused")
+    visual_plans: int = Field(1000, ge=1, description="offered plans kept in memory for POST /v1/visual (the "
+                                                      "oldest go first; also dropped after session_ttl_seconds)")
     max_upload_bytes: int = Field(25 * 1024 * 1024, ge=1, description="largest recording /v1/transcribe accepts "
                                                                        "(Speech-in's own limit)")
     health_timeout: float = Field(2.0, gt=0, description="seconds per service for GET /health")
@@ -123,4 +131,4 @@ class Settings(BaseSettings):
     def services(self) -> dict[str, ServiceSettings]:
         """Every downstream service by name."""
         return {"privacy": self.privacy, "guardrails": self.guardrails, "answer": self.answer,
-                "speech_in": self.speech_in, "tts": self.tts, "sign": self.sign}
+                "speech_in": self.speech_in, "tts": self.tts, "sign": self.sign, "visual": self.visual}

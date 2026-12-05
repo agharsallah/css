@@ -26,6 +26,7 @@ class OrbView implements AvatarView {
   async speakTimed(): Promise<void> { /* the orb never asks for timed speech (lipSync is false) */ }
   stop() { this.orb.set("idle"); }
   wave() { /* the orb has no arms */ }
+  async sign(): Promise<void> { /* nor hands */ }
   async show(): Promise<void> { /* one orb */ }
 }
 
@@ -68,6 +69,8 @@ async function load3d(el: HTMLElement, character: string | null, onProgress: (p:
     speaking: () => {},
     stop: () => avatar.stop(),
     wave: () => avatar.wave(),
+    // an avatar module without sign() (an older one, a test stand-in) just stays idle
+    sign: (text: string) => (typeof avatar.sign === "function" ? avatar.sign({ text }) : Promise.resolve()),
     show: (id: string) => avatar.show(id),
     speakTimed: (speech: TimedSpeech, opts: SpeakOptions) => avatar.speak({
       audio: mod.pcmToAudioBuffer(audioContext(), speech.audio_b64, speech.sample_rate),
@@ -127,5 +130,6 @@ export class AvatarHost implements AvatarView {
   }
   stop() { this.view.stop(); }
   wave() { this.view.wave(); }
+  sign(text: string) { return this.view.sign(text); }
   show(id: string) { return this.view.show(id); }
 }

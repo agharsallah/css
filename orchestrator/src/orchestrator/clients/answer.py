@@ -111,6 +111,18 @@ class ResponseStyle(BaseModel):
         return cls.model_validate(style.as_dict())
 
 
+class VisualPlan(BaseModel):
+    """answer-engine's decision that a chart or slides would help (its visuals.py); extra_generation draws it later."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    form: str = Field(description="bar | line | donut | slides | auto")
+    rule: str = Field(description="calculation | model | asked: why it was offered")
+    hint: str | None = None
+    data: dict[str, Any] | list[Any] | None = None
+    question: str | None = None
+
+
 class AnswerResult(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -132,6 +144,7 @@ class AnswerResult(BaseModel):
     fallback: bool = False
     style: ResponseStyle | None = None  # optional: an answer-engine without it gets the behaviour's style (policy)
     speech_text_standard: str | None = None  # the Standard German speech before the dialect (for POST /v1/dialect)
+    visual: VisualPlan | None = None  # a visual worth drawing (an older answer-engine: never)
 
 
 class DialectRequest(BaseModel):

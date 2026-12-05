@@ -1,0 +1,25 @@
+# When an answer gets a visual (extra_generation): the words that ask for one, and the hints sent with the numbers.
+# Read by answer_engine/visuals.py; the switches and limits are in engine.yaml (`visual:`).
+
+# The customer asks to SEE it: a cue starts a word of the masked message or of the standalone question (lowercase).
+# An asked visual skips the session limits (repeat, cooldown, max per session), never the safety vetoes
+# (behaviour, template, a chart needs two amounts). Keep cues specific: "Übersicht" or "erklären" are not asks.
+cues:
+  de: [grafik, grafisch, diagramm, schaubild, visualis, "zeig mir", "zeigen sie mir", "zeigen mir", zeichne, "als bild",
+       folien, präsentation]
+  fr: [graphique, diagramme, schéma, visualis, "montrez-moi", "montre-moi", "en image", diapositive, présentation]
+  it: [grafico, grafici, diagramma, visualizz, mostrami, "mi mostri", "in un'immagine", diapositiv, presentazione]
+  en: [chart, graph, diagram, visuali, "show me", picture, slides, presentation]
+
+# What to show, in the answer's language (VisualRequest.hint). The numbers come from the calculator, never from here.
+hints:
+  calculation:
+    de: Wer zahlt welchen Teil der Rechnung
+    fr: Qui paie quelle part de la facture
+    it: Chi paga quale parte della fattura
+    en: Who pays which part of the bill
+  comparison:
+    de: Was Sie je nach Franchise selbst zahlen
+    fr: Ce que vous payez selon la franchise
+    it: Quanto paga Lei secondo la franchigia
+    en: What you pay depending on the franchise

@@ -322,7 +322,7 @@ async def test_tts_breaking_off_mid_stream_is_traced(voice, chain):
 # ------------------------------------------------------------------------------------------------------- config
 def test_config_features_follow_the_voice_services(api, chain):
     assert api.get("/v1/config").json()["features"] == {"text": True, "voice": True, "speech_out": True,
-                                                        "sign": True}
+                                                        "sign": True, "visual": True}
     chain.down.add("speech_in")
     chain.health["tts"] = lambda: httpx.Response(503, json={"status": "degraded"})
     features = api.get("/v1/config").json()["features"]

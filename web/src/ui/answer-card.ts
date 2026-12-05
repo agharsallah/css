@@ -3,10 +3,13 @@
  * order:
  *
  *   1 question (via tag, glosses)   2 emergency call   3 trust line + answer text with numbered markers
- *   4 uncertainty   5 next step   6 sources   7 record line   8 actions (listen, Details, Nochmal)
+ *   4 uncertainty   4b visual (a chart or slides, when one was offered: it arrives after the answer)
+ *   5 next step   6 sources   7 record line   8 actions (listen, Details, Nochmal)
  *
  * Five tones (precedence: emergency, failed, blocked, clarify, normal) choose the frame; every text comes from the
  * backend (the TurnResult, or config/responses.yaml through virtual:responses). */
+
+import { renderVisual } from "extra-generation-web";
 
 import type { Citation, InputMode, NextStep, Stage, TurnResult } from "../api/types";
 import { decimal, type T } from "./i18n";
@@ -90,6 +93,7 @@ export class Sheet {
   private listenAction: (() => void) | null = null;
   private peek: HTMLElement | null = null;
   private dialect: HTMLElement | null = null;
+  private visualSlot: HTMLElement | null = null;
 
   constructor(question: Question, private readonly t: T, private readonly onCancel: () => void) {
     this.question = question;
@@ -110,6 +114,7 @@ export class Sheet {
   // --- in progress ----------------------------------------------------------------------------------------
   private pending(): void {
     this.state = "pending";
+    this.visualSlot = null;
     this.root.dataset.tone = "pending";
     this.root.removeAttribute("role");
     this.root.setAttribute("aria-busy", "true");
@@ -200,10 +205,46 @@ export class Sheet {
       this.record(result, citations.length),
       this.actions(actions, !!result.failures.length),
     ];
+    this.visualSlot = null;
     this.body.replaceChildren(...parts.filter((p): p is HTMLElement => p !== null));
     this.root.classList.remove("sheet--arrived");
     void this.root.offsetWidth;  // restart the arrival motion for "Nochmal"
     this.root.classList.add("sheet--arrived");
+  }
+
+  // --- the visual (a chart or slides, extra_generation) -------------------------------------------------------
+  /** A visual was offered with this answer: a quiet placeholder under the text (and the uncertainty) until it
+   * arrives. The answer is complete without it. */
+  expectVisual(form: string): void {
+    if (this.state !== "normal" || this.visualSlot) return;
+    const after = this.body.querySelector(".sheet__unsure") ?? this.body.querySelector(".answer__text");
+    if (!after) return;
+    this.visualSlot = h("section", { class: "answer__visual", "aria-label": this.t("visualLabel"),
+                                     "aria-busy": "true", "data-form": form },
+      h("p", { class: "answer__visual-wait" }, this.t(form === "slides" ? "visualWait.slides" : "visualWait.chart")));
+    after.after(this.visualSlot);
+  }
+
+  /** Draw the visual in its placeholder. The JSON is untrusted: the renderer validates it first; anything it
+   * refuses removes the placeholder (false), the answer stands alone. */
+  showVisual(json: unknown): boolean {
+    const slot = this.visualSlot;
+    if (!slot) return false;
+    const animate = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const drawn = renderVisual(slot, json, { animate });
+    if (!drawn.ok) {
+      console.warn("visual refused", drawn.errors);
+      this.dropVisual();
+      return false;
+    }
+    slot.removeAttribute("aria-busy");
+    return true;
+  }
+
+  /** No visual after all (none made, the service down, a newer answer): the placeholder goes without a word. */
+  dropVisual(): void {
+    this.visualSlot?.remove();
+    this.visualSlot = null;
   }
 
   /** A turn that did not finish (or a failure the UI states itself): the reviewed text, "Nochmal", "Details". */

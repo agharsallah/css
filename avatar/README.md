@@ -46,6 +46,8 @@ const avatar = await createAvatar(el, { characters: files, lipsync: "letters" })
 avatar.listen();                                                // the user speaks
 avatar.think();                                                 // the answer is being prepared (calm stance)
 avatar.wave();                                                  // the greeting
+await avatar.sign({ text });                                    // a signed answer: demo hand shapes (not DSGS), 3-14 s
+avatar.dance({ bpm, clock });                                   // the app's /hidden page; stop() ends it
 await avatar.speak({ audio, words, wtimes, wdurations, text, lang: "de", style: { mood: "happy", gesture: "index" } });
 avatar.stop();                                                  // barge-in
 ```

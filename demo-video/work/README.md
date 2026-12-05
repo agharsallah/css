@@ -3,27 +3,32 @@
 The finished film is `../heard-understood-supported.mp4`. Its script is [../SCRIPT.md](../SCRIPT.md), its
 facts are in [../FACTS.md](../FACTS.md).
 
-## Change the film
+## Change the film (v2 pipeline)
 
-The picture is a web page (`film/`) that plays timed layers; it is recorded from the browser and the sound is
-added with ffmpeg. The film shows no app interface, so it does not change when the interface is rebuilt.
+The picture is a web page (`film/`) that plays timed layers; it is rendered frame by frame and the sound is added
+with ffmpeg. The film shows no app interface, so it does not change when the interface is rebuilt. Script:
+[../SCRIPT-v2.md](../SCRIPT-v2.md), pictures: [../SHOTS-v2.md](../SHOTS-v2.md).
 
 | To change | Edit | Then |
 |---|---|---|
-| Text, layout, colours | `film/scenes.js` (scenes), `film/index.html` (styles) | record, mix |
-| Timing, pauses | `timeline.py` | `python3 timeline.py`, record, mix |
-| Music or its volume | `MUSIC` and `volume=0.5` in `mix.py` (`gen/music/music_b.mp3` is a second take) | mix only |
-| Narration | Generate new speech, set the cut points in `cut_audio.py` | `python3 cut_audio.py`, `python3 timeline.py`, record, mix |
+| Text, layout, colours | `film/scenes.js` (scenes), `film/index.html` (styles) | render, mix |
+| Timing, pauses | `timeline.py` | `python3 timeline.py`, render, mix |
+| Footage grade | `grade.py` (one shared grade: curves, colour balance, saturation, gamma 1.1, vignette) | `python3 grade.py [names]`, render, mix |
+| Music or its volume | `MUSIC` and `volume=0.5` in `mix.py` | mix only |
+| Narration | one ElevenLabs take of `gen/vo/take5.txt` → `gen/vo/take5.mp3`; `python3 split_vo.py gen/vo/take5.mp3` prints the pauses; copy them into `TAKE5` in `cut_audio.py` | `python3 cut_audio.py`, `python3 timeline.py`, render, mix |
 
-**Record:** `python3 film_server.py film` (serves the page on port 8766), open
-`http://127.0.0.1:8766/index.html?zoom=0.6666667` in Chrome with a 1280x720 viewport at device scale 1.5, wait
-for `await window.__ready`, start a screen recording of the tab, call `window.__start()`, stop when
-`window.__done` is true. `index.html?t=38` with `window.__freeze(38)` shows one moment without playing.
+**Render** (exact timing, no screen recording): `python3 film_server.py film` (port 8766), then
+`uvx --from playwright python3 render.py rec/film_render.mp4` steps the film clock at 30 fps with `window.__freeze`
+and pipes every frame to ffmpeg (about 4 minutes). `index.html?t=38` shows one frozen moment.
+`record.py` (Playwright real-time recording) exists but drifts against the cues; do not use it for the final film.
 
-**Mix:** `python3 mix.py rec/film_v8.mp4 ../heard-understood-supported.mp4 [crop]`. The film starts with a
-white flash; the mix finds it and lines the sound up with it. `crop` (default `1536:864:0:0`) is the area of
-the page inside the recording: Chrome's recorder did not fill its frame, so look at one frame of a new
-recording and adjust it if needed.
+**Mix:** `python3 mix.py rec/film_render.mp4 ../heard-understood-supported.mp4 1920:1080:0:0`. A file named
+`*render*` needs no sync flash. Missing narration clips are left silent (a preview); the mix prints which.
+
+**Assets in `film/media/`:** graded clips (`grade.py`), `dashboard.png` (guardrails-eval dashboard, run
+`hybrid 70b baseline`), `titles.json` + `titles.md` (60 real BAG/css.ch page titles and where they came from),
+`signer_landmarks.json` (`landmarks.py`, MediaPipe via `cd sign-language/backend && uv run --extra import python
+../../demo-video/work/landmarks.py`), `nora.mp4` (Amine's talking avatar).
 
 ## Footage for the product demo
 

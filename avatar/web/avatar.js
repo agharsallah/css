@@ -7,6 +7,8 @@
 //   await avatar.speak({ audio, words, wtimes, wdurations, style, lang });   // resolves when done or stopped
 //   avatar.stop();                        // barge-in: stop speaking and every gesture at once
 //   avatar.wave();                        // the greeting wave
+//   await avatar.sign({ text });          // "sign" an answer (demo hand shapes, as long as the text); stop() ends it
+//   avatar.dance({ bpm, clock });         // dance until stop() (the app's /hidden page)
 //
 // Body language (motion.js): a calm customer adviser on a breathing idle (animations.idle), hands clasped, small
 // hand beats on the stressed syllables of friendly answers, a nod after informative ones. Without the idle file:
@@ -37,6 +39,9 @@ const lipsyncLang = (lang) => LIPSYNC_LANG[(lang || "de").slice(0, 2)] || "de";
 export const BEAT_BEHAVIOURS = new Set(["ANSWER", "GUIDE", "CALCULATE", "DISCLOSE", "REDIRECT", "CLARIFY"]);
 // Behaviours that end with a short nod: the friendly, informative answers.
 export const NOD_BEHAVIOURS = new Set(["ANSWER", "GUIDE", "CALCULATE", "DISCLOSE"]);
+// How long a signed answer lasts: per word, within [min, max] ms (a demo: long answers are not signed in full).
+const SIGN_MS_PER_WORD = 380;
+const SIGN_MS = [3000, 14000];
 
 // 16-bit little-endian mono PCM (base64) -> AudioBuffer
 export function pcmToAudioBuffer(audioCtx, b64, sampleRate) {
@@ -156,6 +161,24 @@ export async function createAvatar(el, opts = {}) {
     motion.wave();
   }
 
+  // The answer to a signed question, "signed" (a demo: standard hand shapes, not DSGS) for about as long as the
+  // text would take: SIGN_MS_PER_WORD a word, within SIGN_MS. Resolves when done, or at once on stop().
+  function sign({ text = "", ms } = {}) {
+    if (speaking) stop();
+    const words = String(text).split(/\s+/).filter(Boolean).length;
+    const length = ms ?? Math.min(SIGN_MS[1], Math.max(SIGN_MS[0], words * SIGN_MS_PER_WORD));
+    head.setMood("happy");
+    head.makeEyeContact(length);
+    return motion.sign(length).then(() => { head.setMood("neutral"); });
+  }
+
+  // The hidden fun mode: dance until stop(). opts: { bpm, clock } (clock: ms since a beat of the music).
+  function dance(opts = {}) {
+    if (speaking) stop();
+    head.setMood("happy");
+    motion.dance(opts);
+  }
+
   // speech: { audio: AudioBuffer, words?, wtimes?, wdurations?, wchars?, a2f?, text?, style, lang }
   function speak(speech) {
     if (speaking) stop();  // a new answer replaces the one being spoken (a gesture started just before stays)
@@ -202,7 +225,7 @@ export async function createAvatar(el, opts = {}) {
   await show(character && found[character] ? character : Object.keys(found)[0]);
   motion = makeMotion(head, anims);
   await motion.preload();
-  const stopIdle = startIdleLife(head, () => head.isSpeaking || isBusy());
+  const stopIdle = startIdleLife(head, () => head.isSpeaking || motion.signing || motion.dancing || isBusy());
   const onVisibility = () => (document.hidden ? head.stop() : head.start());
   document.addEventListener("visibilitychange", onVisibility);
 
@@ -212,10 +235,12 @@ export async function createAvatar(el, opts = {}) {
     extras,
     get character() { return current; },
     get motion() { return motion; },  // for tuning in the console: avatar.motion.pose
-    show: async (id) => { stop(); await show(id); motion.idle(); },
+    show: async (id) => { stop(); await show(id); motion.buildTemplates(); motion.idle(); },
     listen,
     think,
     wave,
+    sign,
+    dance,
     speak,
     stop,
     dispose() {

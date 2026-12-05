@@ -45,6 +45,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `fallback` | true when the text is a template (guard verdict, error, checks failed twice) |
 | `style` | `{tts: {tone, professionalism, safe_mode}, avatar: {mood, gesture}}`: how to speak and show the answer. A template's own style, else the style of the `behaviour` (both in `config/responses.yaml`). Always set |
 | `speech_text_standard` | the spoken text in Standard German, before any dialect rendering (generated answers, `voice` channel); `null` for templates (reviewed texts are never re-rendered in dialect) and typed turns. Send it to `POST /v1/dialect` to speak the same answer in another dialect |
+| `visual` | `{form, rule, hint, data, question}` or `null`: a chart or slides worth drawing next to this answer, decided in code (no model call, see README "Visuals"). `form` `donut`\|`bar`\|`slides`\|`auto`; `rule` `calculation` (the calculator's numbers, in `data`), `asked` (the customer asked to see it) or `model` (the compose model proposed it). Never on templates, CLARIFY or HANDOVER. A plan only: nothing is drawn here; the orchestrator offers it and calls extra_generation on request |
 
 ### Example 1: calculation in Basel German
 

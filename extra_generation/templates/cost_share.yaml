@@ -1,0 +1,77 @@
+# Visuals built in code from the calculator's numbers (src/extra_generation/templates.py): no model writes them, so
+# no guard reads them. These texts are the reviewed part; every number comes from the request's `data`.
+# Placeholders: {bill} {customer} {insurer} {franchise_part} {co_payment} {hospital}; bar: {franchise}, {rows},
+# {cheapest} / {dearest} (the lowest and highest own share of the comparison). Amounts are written "CHF 1'000". Lengths: title, labels, center ≤ 60 characters; takeaway, alt ≤ 400. Bump `version` on a change.
+version: "1"
+
+donut:          # one bill: who pays which part (data: bill, franchise_part, co_payment, customer, insurer[, hospital_contribution])
+  de:
+    title: "Ihre Rechnung über {bill}"
+    franchise: "Franchise (Sie)"
+    co_payment: "Selbstbehalt (Sie)"
+    hospital: "Spitalbeitrag (Sie)"
+    insurer: "Krankenkasse"
+    takeaway: "Sie zahlen {customer}, die Krankenkasse übernimmt {insurer}."
+    alt: "Ringdiagramm der Rechnung über {bill}: Sie zahlen {customer} ({parts}), die Krankenkasse übernimmt {insurer}."
+    parts: { franchise: "{franchise_part} Franchise", co_payment: "{co_payment} Selbstbehalt", hospital: "{hospital} Spitalbeitrag", join: ", " }
+  fr:
+    title: "Votre facture de {bill}"
+    franchise: "Franchise (vous)"
+    co_payment: "Quote-part (vous)"
+    hospital: "Contribution hospitalière (vous)"
+    insurer: "Caisse-maladie"
+    takeaway: "Vous payez {customer}, la caisse-maladie prend en charge {insurer}."
+    alt: "Graphique en anneau de la facture de {bill} : vous payez {customer} ({parts}), la caisse-maladie prend en charge {insurer}."
+    parts: { franchise: "{franchise_part} de franchise", co_payment: "{co_payment} de quote-part", hospital: "{hospital} de contribution hospitalière", join: ", " }
+  it:
+    title: "La Sua fattura di {bill}"
+    franchise: "Franchigia (Lei)"
+    co_payment: "Aliquota (Lei)"
+    hospital: "Contributo ospedaliero (Lei)"
+    insurer: "Cassa malati"
+    takeaway: "Lei paga {customer}, la cassa malati assume {insurer}."
+    alt: "Grafico ad anello della fattura di {bill}: Lei paga {customer} ({parts}), la cassa malati assume {insurer}."
+    parts: { franchise: "{franchise_part} di franchigia", co_payment: "{co_payment} di aliquota", hospital: "{hospital} di contributo ospedaliero", join: ", " }
+  en:
+    title: "Your bill of {bill}"
+    franchise: "Deductible (you)"
+    co_payment: "Co-payment (you)"
+    hospital: "Hospital contribution (you)"
+    insurer: "Health insurer"
+    takeaway: "You pay {customer}, the health insurer covers {insurer}."
+    alt: "Donut chart of the bill of {bill}: you pay {customer} ({parts}), the health insurer covers {insurer}."
+    parts: { franchise: "{franchise_part} deductible", co_payment: "{co_payment} co-payment", hospital: "{hospital} hospital contribution", join: ", " }
+
+bar:            # one bill under several franchises (data: bill, by_franchise: [{franchise, customer, insurer}])
+  de:
+    title: "Rechnung über {bill} je nach Franchise"
+    category: "Franchise {franchise}"
+    customer: "Sie zahlen"
+    insurer: "Krankenkasse"
+    takeaway: "Bei dieser Rechnung zahlen Sie zwischen {cheapest} und {dearest}."
+    alt: "Gestapelte Balken, eine Rechnung über {bill} je Franchise: {rows}."
+    row: "Franchise {franchise}: Sie {customer}, Krankenkasse {insurer}"
+  fr:
+    title: "Facture de {bill} selon la franchise"
+    category: "Franchise {franchise}"
+    customer: "Vous payez"
+    insurer: "Caisse-maladie"
+    takeaway: "Pour cette facture, vous payez entre {cheapest} et {dearest}."
+    alt: "Barres empilées, une facture de {bill} par franchise : {rows}."
+    row: "franchise {franchise} : vous {customer}, caisse-maladie {insurer}"
+  it:
+    title: "Fattura di {bill} secondo la franchigia"
+    category: "Franchigia {franchise}"
+    customer: "Lei paga"
+    insurer: "Cassa malati"
+    takeaway: "Per questa fattura Lei paga tra {cheapest} e {dearest}."
+    alt: "Barre impilate, una fattura di {bill} per franchigia: {rows}."
+    row: "franchigia {franchise}: Lei {customer}, cassa malati {insurer}"
+  en:
+    title: "A bill of {bill} by deductible"
+    category: "Deductible {franchise}"
+    customer: "You pay"
+    insurer: "Health insurer"
+    takeaway: "For this bill you pay between {cheapest} and {dearest}."
+    alt: "Stacked bars, one bill of {bill} per deductible: {rows}."
+    row: "deductible {franchise}: you {customer}, insurer {insurer}"

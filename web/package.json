@@ -15,6 +15,7 @@
   "dependencies": {
     "@css-voicebot/ui-design-token": "workspace:*",
     "css-avatar": "workspace:*",
+    "extra-generation-web": "workspace:*",
     "sign-language-frontend": "workspace:*"
   },
   "devDependencies": {

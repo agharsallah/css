@@ -1,0 +1,51 @@
+/* /hidden: the avatar dancing on the flat dark blue of Hören, the whole screen; a bar of controls at the foot. */
+
+html,
+body,
+#app {
+  block-size: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+.party {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  block-size: 100dvh;
+  background: var(--css-color-surface-inverse);
+  color: var(--css-color-text-inverse);
+}
+
+.party__stage {
+  position: relative;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.party__stage > :is(canvas, div) {
+  position: absolute;
+  inset: 0;
+}
+
+.party__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--css-space-3);
+  padding: var(--css-space-4) var(--css-space-6);
+}
+
+.party__status {
+  flex: 1;
+  margin: 0;
+}
+
+.party__back {
+  color: var(--css-color-text-inverse);
+}
+
+.party :focus-visible {
+  outline-color: var(--css-color-text-inverse);
+}

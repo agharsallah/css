@@ -185,8 +185,9 @@ def build_server(orchestrator: Orchestrator | None = None) -> MCPServer:
 
         started = time.monotonic()
         session = session_id or f"{SESSION_PREFIX}{uuid.uuid4().hex}"
+        # visual off: an MCP client gets text, never the UI's chart card (the orchestrator then offers none)
         body: dict[str, Any] = {"text": question, "input_mode": "text", "session_id": session,
-                                "client": client_label(ctx)}
+                                "client": client_label(ctx), "visual": "off"}
         if locale:
             body["locale"] = locale
         answer = to_answer(await call("ask_css", ctx, orch.turn(body, on_stage), session=session))

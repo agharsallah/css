@@ -117,6 +117,24 @@ class ResponseStyle(BaseModel):
         return cls.model_validate(style.as_dict())
 
 
+VisualForm = Literal["auto", "bar", "line", "donut", "slides"]
+
+
+class VisualPlan(BaseModel):
+    """A visual worth drawing next to this answer (answer_engine/visuals.py decides; extra_generation draws it later).
+    The fields map onto extra_generation's VisualRequest; the caller adds the answer's display_text, locale and
+    citations."""
+
+    form: VisualForm = Field(description="bar | line | donut | slides, or auto (extra_generation picks)")
+    rule: Literal["calculation", "model", "asked"] = Field(
+        description="why: the calculator split the bill, the compose model proposed it, or the customer asked")
+    hint: str | None = Field(None, max_length=300, description="what to show, in a few words, in the answer language")
+    data: dict[str, Any] | list[Any] | None = Field(
+        None, description="computed numbers to draw (the calculator's); with display_text the only source of amounts")
+    question: str | None = Field(None, max_length=1000,
+                                 description="the customer's question, standalone and masked (helps pick the form)")
+
+
 class AnswerResult(BaseModel):
     behaviour: Behaviour
     label: str = Field(..., description="Fine-grained Evals label: behaviour, or the guard verdict / SCOPE_HANDOVER")
@@ -140,6 +158,10 @@ class AnswerResult(BaseModel):
         None, description="the spoken text in Standard German, before any dialect rendering (generated answers on the "
                           "voice channel). A client may send it to POST /v1/dialect to have the same answer spoken in "
                           "another dialect. None for templates: reviewed texts are never re-rendered in dialect")
+    visual: VisualPlan | None = Field(
+        None, description="a chart or slides worth drawing next to this answer (extra_generation, POST /v1/visual), "
+                          "decided by code (visuals.py); None for most answers and every template. Never waited for: "
+                          "the answer is complete without it")
 
     @model_validator(mode="after")
     def _default_style(self) -> AnswerResult:

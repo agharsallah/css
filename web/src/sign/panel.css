@@ -18,6 +18,30 @@
   color: var(--css-color-text-primary);
 }
 
+/* While the avatar signs the answer (SignPanel.stepAside): the pane fades out downwards, and comes back. */
+.sign {
+  transition: transform var(--css-duration-slow) var(--css-easing-standard),
+              opacity var(--css-duration-slow) var(--css-easing-standard),
+              visibility 0s linear 0s;
+}
+
+.sign[data-aside] {
+  transform: translateY(var(--css-space-12));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--css-duration-slow) var(--css-easing-standard),
+              opacity var(--css-duration-slow) var(--css-easing-standard),
+              visibility 0s linear var(--css-duration-slow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign,
+  .sign[data-aside] {
+    transition: none;
+  }
+}
+
 .sign:modal {
   position: fixed;
   inline-size: 100%;

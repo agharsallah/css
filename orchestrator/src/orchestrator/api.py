@@ -10,6 +10,7 @@
     POST   /v1/speech               answer -> audio stream or PCM + word timings  routes/speech.py
     POST   /v1/respeak              an answer again, in the dialect chosen after it routes/speech.py
     *      /v1/sign/*               sign-api relay (sign-in, compose, vocabulary) routes/sign.py
+    POST   /v1/visual               the chart or slides offered with a turn (extra_generation) routes/visual.py
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ from .clients.base import StepError
 from .models import ID_PATTERN, ConfigInfo, HealthReport, LocaleInfo, TurnError, TurnRequest, TurnResult
 from .pipeline import Pipeline, new_id
 from .resilience import Clock
-from .routes import sign, speech
+from .routes import sign, speech, visual
 from .sessions import SessionHistory
 from .settings import Settings
 from .trace import TraceRecord, TraceStore
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None,
         try:
             yield
         finally:
+            await app.state.pipeline.visuals.aclose()
             await store.flush()
             await services.aclose()
 
@@ -110,7 +112,7 @@ def create_app(settings: Settings | None = None,
             default_locale=settings.default_locale,
             features={"text": all(up[n] for n in ("privacy", "guardrails", "answer")),
                       "voice": up.get("speech_in", False), "speech_out": up.get("tts", False),
-                      "sign": up.get("sign", False)},
+                      "sign": up.get("sign", False), "visual": up.get("visual", False)},
             services={name: s.status for name, s in services.items()})
 
     @app.get("/v1/traces", response_model=TraceList,
@@ -139,6 +141,7 @@ def create_app(settings: Settings | None = None,
 
     app.include_router(speech.router)
     app.include_router(sign.router)
+    app.include_router(visual.router)
     return app
 
 

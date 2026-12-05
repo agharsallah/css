@@ -17,6 +17,7 @@ import type {
   TranscribeResult,
   TurnRequest,
   TurnResult,
+  VisualReply,
 } from "./types";
 
 export interface TurnHandlers {
@@ -115,6 +116,18 @@ export class OrchestratorClient {
     } catch (e) {
       throw toFailure(e, "tts_unavailable");
     }
+  }
+
+  /** The chart or slides offered with a turn (`TurnResult.visual`), drawn by extra_generation from the answer the
+   * orchestrator kept. Never a failure to show: `ok: false` (or a thrown failure) means the answer stands alone. */
+  async visual(traceId: string, sessionId: string, signal?: AbortSignal): Promise<VisualReply> {
+    const res = await this.call("/v1/visual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trace_id: traceId, session_id: sessionId }),
+      signal,
+    }, "service_unavailable");
+    return (await res.json()) as VisualReply;
   }
 
   /** The audit page of one turn (trace.html: its waterfall, and the other turns of its conversation). */

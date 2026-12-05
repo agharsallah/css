@@ -43,6 +43,16 @@ Which form fits which numbers:
 A chart form with fewer than two numbers in `text` + `question` + `data` + `hint` is refused at once (`reason:
 "no_numbers"`), without an Apertus call.
 
+**Calculator data is drawn without a model.** When `data` has the calculator's shape, the visual is filled from
+reviewed texts ([templates/cost_share.yaml](../templates/cost_share.yaml)) and checked like a written one (UI
+validator, form, grounding): `trace.model: "template"`, `trace.prompt_version: "template-<n>"`, `review: null`,
+no Apertus call, works without a key. Numbers that do not add up, or a form that does not fit, go to the model.
+
+| `data` | `form` | Visual |
+|---|---|---|
+| `{bill, franchise_part, co_payment, customer, insurer[, hospital_contribution]}` (parts = customer, customer + insurer = bill, both > 0) | `donut`, `chart`, `auto` | who pays which part |
+| `{bill, by_franchise: [{franchise, customer, insurer}, ...]}` (2-12 distinct franchises, each row adds up to the bill) | `bar`, `chart`, `auto` | stacked bar per franchise, sorted |
+
 ### Output: `VisualResult`
 
 ```json
@@ -179,6 +189,7 @@ and gateway are the shared `LLM_API_KEY` / `LLM_BASE_URL` (`apertus-client/.env`
 | `EXTRA_GEN_REVIEW_TIMEOUT` | `20` | seconds per judge call |
 | `EXTRA_GEN_RETRIES` | `1` | gateway retries per call (timeout, 429, 5xx) |
 | `EXTRA_GEN_DEADLINE` | `25` | seconds: no repair round starts that would end after it |
+| `EXTRA_GEN_TEMPLATES` | `on` | `off`: calculator data is written by the model too |
 | `EXTRA_GEN_CACHE` | `128` | results kept in memory; the same request again costs no call (`0` = off) |
 | `EXTRA_GEN_HOST`, `EXTRA_GEN_PORT` | `127.0.0.1`, `8045` | |
 | `EXTRA_GEN_URL` | `http://127.0.0.1:8045` | where `VisualService` sends requests (caller side) |

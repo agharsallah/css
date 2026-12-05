@@ -89,6 +89,7 @@ from .textutil import (
     to_speech,
     trim_speech,
 )
+from .visuals import VisualPlan, decide, load_visual_rules, remember
 
 log = logging.getLogger("answer_engine")
 
@@ -169,6 +170,7 @@ class AnswerEngine:
         self.speech_rules = load_speech_rules(settings.path(settings.checks.speech_file))
         self.dialect_markers = load_dialect_markers(settings.path(settings.checks.dialect_markers_file))
         self.protected_terms = protected_terms()
+        self.visual_rules = load_visual_rules(settings.path(settings.visual.cues_file))
         self.sessions = SessionLocks()
 
     @classmethod
@@ -299,7 +301,8 @@ class AnswerEngine:
         injection = bool(req.guard and req.guard.injection_suspected)
         dialect_name = loc.name if loc.is_dialect else None
         prompt_args = dict(behaviour=behaviour, language=loc.language, written_locale=loc.written_locale,
-                           dialect_name=dialect_name, missing=missing, injection=injection)
+                           dialect_name=dialect_name, missing=missing, injection=injection,
+                           visual=s.visual.enabled and s.visual.model_proposals)
         prompt = compose_prompt(run, "compose", **prompt_args)
         memory = memory_block(state, self.budget, s.budget.memory_tokens)
 
@@ -362,14 +365,33 @@ class AnswerEngine:
             state.last_calculation = {"paid": paid_after}
         state.remember_sources([CitedSource(id=c.id, content_id=c.content_id, title=c.title, url=c.url)
                                 for c in citations], s.memory.max_cited)
+        visual = self._plan_visual(turn, final_behaviour, answer, tool_log.calculations, u.standalone_question)
         return AnswerResult(
             behaviour=final_behaviour, label=label, speech_text=speech, display_text=answer.display_text,
             citations=citations, numbers=_numbers(answer.display_text, tool_log.calculations),
             follow_up_question=answer.follow_up_question if final_behaviour == "CLARIFY" else None,
             next_step=next_step, uncertainty=answer.uncertainty or None, language=loc.language, locale=loc.code,
             speech_locale_used=speech_locale, checks=results, session_id=req.session_id,
-            speech_text_standard=answer.speech_text if req.channel == "voice" else None,
+            speech_text_standard=answer.speech_text if req.channel == "voice" else None, visual=visual,
         )
+
+    def _plan_visual(self, turn: _Turn, behaviour: str, answer: ComposedAnswer, calculations: list[dict[str, Any]],
+                     question: str) -> VisualPlan | None:
+        """Whether this answer gets a visual (visuals.py: code, no model call), traced as `visual_plan`. An offer is
+        noted in the session, so the limits (repeat, cooldown, max per session) see it next turn."""
+        started = time.perf_counter()
+        state, number = turn.state, turn.state.summarized_turns + len(turn.state.turns)
+        decision = decide(self.settings.visual, self.visual_rules, behaviour=behaviour, language=turn.loc.language,
+                          display_text=answer.display_text, calculations=calculations, proposal=answer.visual,
+                          texts=[turn.request.text, question], history=state.visuals, turn=number)
+        plan = decision.plan
+        if plan is not None:
+            plan = plan.model_copy(update={"question": (question or turn.request.text)[:1000]})
+            remember(state.visuals, plan, number)
+        turn.run.trace.steps.append(TraceStep(name="visual_plan", start_ms=turn.run.offset_ms(started),
+                                              ms=int((time.perf_counter() - started) * 1000),
+                                              detail=decision.detail()))
+        return plan
 
     def _prefetch(self, run: StepRunner, queries: list[str], lang: str, exclude: list[str]) -> list:
         s = self.settings.retrieval

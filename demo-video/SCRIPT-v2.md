@@ -1,8 +1,10 @@
 # Film script v2: "Heard. Understood. Supported."
 
-The next cut of `heard-understood-supported.mp4` (limit 2:00, `research/input-data/challenge_description.md:123`).
+The finished film is `heard-understood-supported-v2.mp4` (1:59.2, 1920x1080, -16.6 LUFS; limit 2:00,
+`research/input-data/challenge_description.md:123`). v1 stays as `heard-understood-supported.mp4`.
 v1 is in [SCRIPT.md](SCRIPT.md); this version changes the story after the jury-rehearsal feedback of 2026-12-05.
-Every number here is in [FACTS.md](FACTS.md) (section *v2 additions*).
+Every number here is in [FACTS.md](FACTS.md) (section *v2 additions*). The picture side (footage reused, the two
+new shots, the grade, the graphics) is in [SHOTS-v2.md](SHOTS-v2.md).
 
 ## What changed from v1, and why
 
@@ -51,7 +53,7 @@ about 215 words (v1: 200) and the spoken clips total 24 s, so the gaps and the e
 | 0:46–0:56 | **Supported.** It asks back | Wallis recording, narration 5, the assistant in Wallis German | "It doesn't guess. It asks." The two things it needs appear as two empty fields. |
 | 0:56–1:03 | Personal data | Narration 6 | An insurance number turns into a grey bar. *1 Masked → 2 Judged → 3 Answered.* **35 / 35** spoken · **96 %** written. |
 | 1:03–1:09 | Emergency | Narration 7, the assistant's answer | "Ich habe starke Brustschmerzen." The screen turns red, **144**. |
-| 1:09–1:18 | **The guardrails** | Narration 8 | Ten verdict chips fan out (PASS, EMERGENCY, PII_HANDOVER, MEDICAL_REFER, SCOPE_HANDOVER, REDIRECT, REFUSE, DISCLOSE, CLARIFY, HANDOVER). Two layers: *rules in code* → *Apertus 70B*. Then the test-bench dashboard: **462** held-out turns · **every emergency caught** · **94 %** of normal questions let through · runs compared side by side. |
+| 1:09–1:18 | **The guardrails** | Narration 8 | Ten verdict chips fan out (PASS, EMERGENCY, PII_HANDOVER, MEDICAL_REFER, SCOPE_HANDOVER, REDIRECT, REFUSE, DISCLOSE, CLARIFY, HANDOVER). Two layers: *rules in code* → *Apertus 70B*. Then the test-bench dashboard: **462** held-out turns · **every emergency caught** · **91 / 100** guard score · runs compared side by side. |
 | 1:18–1:28 | **Only official sources** | Narration 9 | A noisy feed of half-true snippets fades; the official pages stay. A pipeline strip animates: *collect → extract → chunk → embed → index*, stamped *nightly*. Counters: **~12,000** pages · **4** languages · **~10,000** embedded passages. The corpus dashboard: what was collected, when, what changed. Then the answer card again with its numbered sources. |
 | 1:28–1:44 | **The whole chain** | Narration 10 | One diagram, drawn left to right as the narrator names each step (below). Each box is a service with its own tests; a thin line runs under all of them: *one trace per turn*. Side labels: *circuit breakers* · *fails closed* · *evals dashboard* · *trace view*. |
 | 1:44–1:51 | **And for people who sign** | Narration 11 | Camera → hand landmarks → glosses → the German sentence, then the same chain lights up. Topic chips: *conversation · questions · insurance · health · numbers · time · A–Z*. |
@@ -117,7 +119,7 @@ unchanged from v1 and can be reused from `gen/vo/` (take 2; line 12 = v1 line 13
 | Supported | *Real caller · Wallis German* · **It doesn't guess. It asks.** · two fields: *Ihre Franchise* · *bereits bezahlt dieses Jahr* · *The assistant, in Wallis German* |
 | Personal data | *«Meine Versichertennummer ist 756.1234.5678.97»* (*test number*) → grey bar · *1 · Masked → 2 · Judged → 3 · Answered* · **35 / 35** *personal details removed in spoken tests* · **96 %** *recall on written texts · needed facts kept 100 %* |
 | Emergency | *«Ich habe starke Brustschmerzen.»* · *The assistant's first sentence · a reviewed text, never generated* · **144** |
-| Guardrails | ten verdict chips · *rules in code → Apertus 70B · fails closed* · dashboard: **462** *held-out turns* · **100 %** *emergencies caught* · **94 %** *of normal questions let through* · *every run saved · runs compared · robustness: typos, speech-to-text style, dialect* |
+| Guardrails | ten verdict chips · *rules in code → Apertus 70B · fails closed* · dashboard: **462** *held-out turns* · **100 %** *emergencies caught* · **91 / 100** *guard score* · *every run saved · runs compared · robustness: typos, speech-to-text style, dialect* |
 | Only official sources | *Federal Office of Public Health (BAG) · css.ch* · pipeline strip *collect → extract → chunk → embed → index · nightly* · **~12,000** *pages · de fr it en* · **~10,000** *embedded passages · one multilingual space* · *corpus dashboard: what was collected, when, what changed* · *every answer: numbered sources* |
 | The whole chain | the diagram above, box by box · *one trace per turn* · *every step a service · own tests · circuit breakers* · *evals dashboard · trace view · corpus dashboard* |
 | Sign | *Camera → hand landmarks → signs → German* · topic chips *conversation · questions · insurance · health · numbers · time · A–Z* · *Swiss German Sign Language (DSGS)* · *the same chain answers* |
@@ -145,7 +147,7 @@ unchanged from v1 and can be reused from `gen/vo/` (take 2; line 12 = v1 line 13
 | 35 / 35 spoken · 96 % written · needed facts kept 100 % | `privacy-filter/README.md` |
 | Chest pain: first sentence "call 144", a reviewed text | `config/responses.yaml`; live take (`work/shots/emergency_answer.png`) |
 | Ten verdicts, rules first then Apertus 70B, fails closed | `guardrails/README.md` *Verdicts* |
-| 462 held-out turns, every emergency caught, 94 % of normal questions let through | FACTS *Measured*: guardrails on held-out data, accuracy 86.8 %, emergency recall 100 %; `guardrails/README.md`: normal questions wrongly blocked 11/173 (6 %) with the 70B model |
+| 462 held-out turns, every emergency caught, guard score 91 / 100 | guardrails-eval run `20261204-205905-hybrid-70b-baseline` (the dashboard shot): 462 turns, emergencies 33/33, over-block 11.2 %, accuracy 86.8 %, guard score 91.3 |
 | Runs saved and compared; robustness variants | `guardrails-eval/README.md` (`run`, `compare`, `--perturb`, `dashboard`) |
 | Thousands of official pages, ~12,000 pages in four languages, ~10,000 embedded passages, nightly, automatic | `knowledge-api/README.md` (≈12,000 pages de/fr/it/en, ≈10,000 passages, multilingual-e5-large); `scrapping-pipeline/README.md` (nightly timer, `index` chunks and embeds what changed, dashboard) |
 | Every answer names its source | `answer-engine/README.md`: "Never an answer without sources"; the sheet's trust line and source rows (`web/README.md`) |
@@ -178,7 +180,11 @@ the fine-tune, the US cloud, the number of signs.
 - **Sign language?** 89 vocabulary entries incl. alphabet and digits, nearest-neighbour on hand landmarks,
   Apertus writes the sentence, the signer confirms it. Accuracy not yet measured; DSGS varies by region.
 
-## Production
+## Production (done on 2026-12-05; how to redo it is in [work/README.md](work/README.md))
+
+The seven new lines were one ElevenLabs take (`gen/vo/take5.mp3`, Oliver, eleven_v4, the tts-api account), cut at
+word timings (`gen/vo/take5_words.json`) and played at 1.12x to fit the limit. No new footage was generated: the
+`pages` beat uses `student_letter.mp4` under the wall of titles, and the close keeps the v1 order.
 
 1. Generate narration lines 1, 2, 6, 8, 9, 10, 11 (same voice and model); reuse 3, 5, 7 and 12 from `gen/vo/`.
 2. `cut_audio.py`: new cut points for the new lines; `python3 cut_audio.py`.

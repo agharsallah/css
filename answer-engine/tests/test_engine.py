@@ -29,7 +29,8 @@ def test_answer_with_citations_and_trace(make_engine):
     assert result.citations[0].url == "https://www.bag.admin.ch/de/a"
     assert result.numbers["amounts"] == [300]
     assert result.speech_locale_used == "de-CH" and result.language == "de"
-    assert [s.name for s in result.trace.steps] == ["understand", "retrieve", "compose"]
+    assert [s.name for s in result.trace.steps] == ["understand", "retrieve", "compose", "visual_plan"]
+    assert result.visual is None  # a one-amount definition gets no picture
     assert set(result.trace.prompt_versions) == {"understand", "compose"}
     assert kb.searches[0]["lang"] == "de"
     # the trace never holds user text

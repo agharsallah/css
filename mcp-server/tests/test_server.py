@@ -79,7 +79,7 @@ def test_ask_runs_one_turn_and_returns_structured_answer():
     assert out["next_step"] is None and out["session_id"] == "s-1" and out["trace_id"] == "t-1"
     sent = json.loads(fake.requests[0].content)
     assert sent == {"text": "Was ist die Franchise?", "input_mode": "text", "locale": "Bern", "session_id": "s-1",
-                    "client": "mcp:mcp/0.1.0"}
+                    "client": "mcp:mcp/0.1.0", "visual": "off"}
     assert fake.requests[0].headers["accept"] == "text/event-stream"
 
 

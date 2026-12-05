@@ -134,6 +134,21 @@ class Prompts(BaseModel):
     fewshot_per_behaviour: int = 1
 
 
+class VisualSettings(BaseModel):
+    """When an answer is offered a visual (visuals.py). The decision is code; extra_generation draws it later."""
+
+    enabled: bool = True
+    behaviours: list[str] = Field(default_factory=lambda: ["ANSWER", "CALCULATE", "GUIDE"])
+    calculation: bool = True  # a calculator split gets a donut (a what-if over franchises: a bar) without a proposal
+    model_proposals: bool = True  # the compose model may propose a form (prompts/visual.md)
+    asked: bool = True  # "zeig mir das als Grafik" (config/visual.yaml cues) skips the session limits
+    cues_file: str = "config/visual.yaml"
+    min_chart_amounts: int = 2  # a proposed chart without calculator numbers needs this many in display_text
+    min_slides_words: int = 35  # a deck for a shorter answer only when asked
+    slides_cooldown_turns: int = 2  # no deck within N turns of the last one (unless asked)
+    max_per_session: int = 4  # visuals offered per conversation (unless asked); at most 20
+
+
 class LocaleSettings(BaseModel):
     default: str = "de-CH"
 
@@ -180,6 +195,7 @@ class Settings(BaseSettings):
     checks: Checks = Field(default_factory=Checks)
     calculator: Calculator = Field(default_factory=Calculator)
     prompts: Prompts = Field(default_factory=Prompts)
+    visual: VisualSettings = Field(default_factory=VisualSettings)
     locale: LocaleSettings = Field(default_factory=LocaleSettings)
     server: Server = Field(default_factory=Server)
     trace: TraceSettings = Field(default_factory=TraceSettings)

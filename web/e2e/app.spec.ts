@@ -8,7 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { FakeOrchestrator } from "./fake-orchestrator";
 import {
-  answerTimedOut, baselTranscript, bernTranscript, calculatedAnswer, clarifyAnswer, emergencyAnswer, explainedAnswer,
+  answerTimedOut, baselTranscript, bernTranscript, billSplitVisual, calculatedAnswer, calculatedWithVisual,
+  clarifyAnswer, emergencyAnswer, explainedAnswer,
   followUpAnswer, signVocabulary, spokenAnswer, template, uncitedAnswer, unsureTranscript, voiceAnswer,
 } from "./fixtures";
 
@@ -90,6 +91,62 @@ test("the sheet shows exactly the result's numbers and numbered sources", async 
   await expect(card.getByRole("link", { name: "Details" }))
     .toHaveAttribute("href", `trace.html?trace_id=${request.trace_id}&session_id=${request.session_id}`);
   expect(fake.unexpected).toEqual([]);
+});
+
+test.describe("the visual (a chart or slides, extra_generation)", () => {
+  test("offered with the answer, it is asked for after the text is shown and drawn under it", async ({ page }) => {
+    let release!: () => void;
+    const fake = new FakeOrchestrator().answer(calculatedWithVisual)
+      .visual({ ok: true, visual: billSplitVisual, form: "donut", until: new Promise((r) => { release = r; }) });
+    await open(page, fake);
+    await ask(page, "Rechnung 1000 Franken, Franchise 300: wie viel zahle ich?");
+
+    const sheet = currentSheet(page);
+    await expect(sheet.locator(".answer__text")).toBeVisible();  // the answer does not wait for the picture
+    const slot = sheet.locator(".answer__visual");
+    await expect(slot).toHaveAttribute("aria-busy", "true");
+    await expect(slot).toHaveText("Grafik wird vorbereitet …");
+    expect(fake.visuals).toEqual([{ trace_id: fake.turns[0]!.trace_id, session_id: fake.turns[0]!.session_id }]);
+
+    release();
+    await expect(slot.locator("figure.vg")).toBeVisible();
+    await expect(slot).not.toHaveAttribute("aria-busy", /.*/);
+    await expect(slot).toHaveAttribute("aria-label", "Veranschaulichung zur Antwort");
+    await expect(slot.locator(".vg-title")).toHaveText((billSplitVisual as { title: string }).title);
+    // its place: after the text, before the next step and the sources
+    const order = await sheet.locator(".sheet__body > *").evaluateAll((els) => els.map((e) => e.className));
+    const at = (cls: string) => order.findIndex((c) => c.split(" ").includes(cls));
+    expect(at("answer__text")).toBeLessThan(at("answer__visual"));
+    expect(at("answer__visual")).toBeLessThan(at("sheet__sources"));
+    expect(fake.unexpected).toEqual([]);
+  });
+
+  for (const [what, reply] of [
+    ["none was made", { ok: false, reason: "rejected_by_review" }],
+    ["the JSON is refused by the renderer", { ok: true, visual: { kind: "chart", title: "kaputt" }, form: "donut" }],
+  ] as const) {
+    test(`the placeholder goes without a word when ${what}`, async ({ page }) => {
+      const fake = new FakeOrchestrator().answer(calculatedWithVisual).visual(reply);
+      await open(page, fake);
+      await ask(page, "Rechnung 1000 Franken, Franchise 300: wie viel zahle ich?");
+      const sheet = currentSheet(page);
+      await expect(sheet.locator(".answer__text")).toBeVisible();
+      await expect.poll(() => fake.visuals.length).toBe(1);
+      await expect(sheet.locator(".answer__visual")).toHaveCount(0);
+      await expect(sheet.locator(".answer__text")).toBeVisible();
+      await expect(page.getByRole("alert")).toHaveCount(0);
+      expect(fake.unexpected).toEqual([]);
+    });
+  }
+
+  test("no offer, no request", async ({ page }) => {
+    const fake = new FakeOrchestrator().answer(calculatedAnswer);
+    await open(page, fake);
+    await ask(page, "Rechnung 1000 Franken, Franchise 300: wie viel zahle ich?");
+    await expect(currentSheet(page).locator(".answer__text")).toBeVisible();
+    await expect(currentSheet(page).locator(".answer__visual")).toHaveCount(0);
+    expect(fake.visuals).toEqual([]);
+  });
 });
 
 test("the three checks tick in order while the turn runs", async ({ page }) => {
@@ -606,7 +663,9 @@ export async function createAvatar(el, opts) {
     listen() { calls.push(["listen"]); },
     think() { calls.push(["think"]); },
     wave() { calls.push(["wave"]); },
-    stop() {},
+    // sign() lasts until stop() or the test's window.__endSign()
+    stop() { window.__endSign?.(); },
+    sign(o) { calls.push(["sign", o.text]); return new Promise((r) => { window.__endSign = () => { window.__endSign = null; r(); }; }); },
     dispose() {},
     async speak(s) { calls.push(["speak", { style: s.style, lang: s.lang, words: s.words }]); },
   };
@@ -665,5 +724,41 @@ test("the avatar gets each answer's style and label; Figur Mann shows m and spea
   await currentSheet(page).getByRole("button", { name: "Antwort anhören" }).click();
   await expect.poll(() => fake.speeches.length).toBe(3);
   expect(fake.speeches[2]!.gender).toBe("male");
+  expect(fake.unexpected).toEqual([]);
+});
+
+test("a signed question: the avatar signs the answer while the sign pane steps aside, then the pane is back", async ({ page }) => {
+  const fake = new FakeOrchestrator().answer(followUpAnswer).answer(followUpAnswer);
+  await withFakeAvatar(page);
+  await open(page, fake, { muted: false });
+  const calls = () => page.evaluate(() => (window as unknown as { __avatarCalls?: Call[] }).__avatarCalls ?? []);
+  await expect(page.locator(".hoeren")).toHaveAttribute("data-figure", "3d");
+  await page.getByRole("button", { name: "Gebärden" }).click();
+  const dialog = page.locator("dialog.sign");
+  await expect(dialog).toBeVisible();
+  const confirm = () => page.evaluate(() => window.dispatchEvent(new CustomEvent("sign-confirmed", {
+    detail: { text: "Was ist eine Franchise?", glosses: ["WAS", "FRANCHISE"], locale: "sgg-CH", edited: false } })));
+
+  await confirm();
+  await expect(currentSheet(page)).toContainText("CHF 550");
+  // the answer is signed (its text without citation markers), not spoken; the pane makes room for the avatar
+  await expect.poll(async () => (await calls()).filter((c) => c[0] === "sign").length).toBe(1);
+  const signed = (await calls()).find((c) => c[0] === "sign")![1] as string;
+  expect(signed).toContain("550");
+  expect(signed).not.toMatch(/\[\d+\]/);
+  await expect(dialog).toHaveAttribute("data-aside", "");
+  await expect(dialog).toBeHidden();
+  // done signing: the pane is back, sign mode still on
+  await page.evaluate(() => (window as unknown as { __endSign?: () => void }).__endSign?.());
+  await expect(dialog).toBeVisible();
+  await expect(dialog).not.toHaveAttribute("data-aside");
+
+  // "Gebärden" while the avatar signs: the camera comes back at once (the avatar stops), sign mode stays on
+  await confirm();
+  await expect.poll(async () => (await calls()).filter((c) => c[0] === "sign").length).toBe(2);
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Gebärden" }).click();
+  await expect(dialog).toBeVisible();
+  expect(fake.speeches).toHaveLength(0);
   expect(fake.unexpected).toEqual([]);
 });

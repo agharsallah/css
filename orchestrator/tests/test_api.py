@@ -121,7 +121,8 @@ def test_health_concurrent_per_service(api, chain):
     body = api.get("/health").json()
     assert body["status"] == "degraded"
     assert {k: v["status"] for k, v in body["services"].items()} == {
-        "privacy": "ok", "guardrails": "down", "answer": "ok", "speech_in": "ok", "tts": "ok", "sign": "ok"}
+        "privacy": "ok", "guardrails": "down", "answer": "ok", "speech_in": "ok", "tts": "ok", "sign": "ok",
+        "visual": "ok"}
 
 
 def test_health_all_down(settings):
@@ -130,7 +131,7 @@ def test_health_all_down(settings):
     with TestClient(create_app(settings, chain.transports())) as client:
         assert client.get("/health").json()["status"] == "down"
         assert client.get("/v1/config").json()["features"] == {"text": False, "voice": False, "speech_out": False,
-                                                               "sign": False}
+                                                               "sign": False, "visual": False}
 
 
 def test_config(api, chain):

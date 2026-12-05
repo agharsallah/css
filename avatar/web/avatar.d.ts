@@ -43,6 +43,11 @@ export interface Avatar {
   think(opts?: { gesture?: string | null }): void;
   /** the greeting wave */
   wave(): void;
+  /** "sign" an answer (a demo: standard two-handed hand shapes, not DSGS) for about as long as `text` would take,
+   * or `ms`; resolves when done, or when stop() ended it */
+  sign(opts?: { text?: string; ms?: number }): Promise<void>;
+  /** dance until stop() (the hidden fun page); `clock`: ms since a beat of the music */
+  dance(opts?: { bpm?: number; clock?: () => number }): void;
   /** resolves when the answer has been spoken, or when stop() ended it */
   speak(speech: AvatarSpeech): Promise<void>;
   stop(): void;

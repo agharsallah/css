@@ -15,12 +15,16 @@ DATA = HERE.parent.parent / "research" / "input-data" / "data"
 OUT = HERE / "cut"
 OUT.mkdir(exist_ok=True)
 
-# Narration take 2, split at its long pauses (start, end in seconds).
-VO = [
-    (0.00, 9.69), (10.95, 19.98), (21.05, 28.89), (29.82, 31.91), (32.59, 35.03), (35.86, 41.93),
-    (42.66, 44.21), (44.97, 48.23), (49.03, 57.84), (58.42, 64.19), (64.96, 71.54), (72.28, 78.16),
-    (78.78, 85.12),
-]
+# v2 narration. Lines kept from v1 come from take 2 (lines 3, 5, 7) and take 3 (the closing line); the seven new
+# lines (1, 2, 6, 8, 9, 10, 11) come from take 5, one generation, split at its long pauses (python3 split_vo.py).
+TAKE2 = {  # v1 line -> (start, end) in gen/vo/take2.mp3
+    3: (21.05, 28.89), 5: (32.59, 35.03), 7: (42.66, 44.21),
+}
+TAKE5 = {  # v2 line -> (start, end) in gen/vo/take5.mp3 (word timings: gen/vo/take5_words.json)
+    1: (0.00, 15.15), 2: (15.40, 23.10), 6: (23.30, 29.25), 8: (29.45, 39.05), 9: (39.25, 51.50),
+    10: (51.70, 69.50), 11: (69.60, 79.52),
+}
+TEMPO5 = 1.12  # speed of the take-5 lines (atempo), to fit the two-minute limit
 CLIPS = {
     # name: (source, start, end, language, dialect hint)
     "cust_basel_a": (DATA / "02_basel_frage02.wav", 5.85, 10.95, "de", "gsw-BS"),
@@ -30,17 +34,21 @@ CLIPS = {
     "bot_wallis": (HERE / "audio" / "clarify_answer_wallis.mp3", 0.0, 4.25, "de", "gsw-VS"),
     "bot_emergency": (HERE / "audio" / "emergency_answer.mp3", 0.0, 3.60, "de", None),
 }
-for i, (a, b) in enumerate(VO, 1):
+for i, (a, b) in TAKE2.items():
     CLIPS[f"vo{i:02d}"] = (HERE / "gen" / "vo" / "take2.mp3", a, b, "en", None)
-# The opening and the closing line were re-recorded (same voice) so the film speaks of people of every age
-# and of people who sign (opening: take 4, closing: take 3).
-CLIPS["vo01"] = (HERE / "gen" / "vo" / "take4.mp3", 0.03, 14.8, "en", None)
-CLIPS["vo13"] = (HERE / "gen" / "vo" / "take3.mp3", 14.45, 21.04, "en", None)
+CLIPS["vo12"] = (HERE / "gen" / "vo" / "take3.mp3", 14.45, 21.04, "en", None)
+if (HERE / "gen" / "vo" / "take5.mp3").exists():
+    for i, (a, b) in TAKE5.items():
+        CLIPS[f"vo{i:02d}"] = (HERE / "gen" / "vo" / "take5.mp3", a, b, "en", None)
+else:
+    print("gen/vo/take5.mp3 missing: the seven new narration lines are not cut (timeline.py uses stand-ins)")
 
 
-def cut(name, src, a, b):
+def cut(name, src, a, b, tempo=1.0):
     out = OUT / f"{name}.wav"
     fades = "afade=t=in:d=0.04,areverse,afade=t=in:d=0.08,areverse"
+    if tempo != 1.0:
+        fades = f"atempo={tempo}," + fades
     subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", str(a), "-to", str(b), "-i", str(src),
          "-af", fades, "-ar", "48000", "-ac", "2", str(out)],
@@ -74,8 +82,9 @@ def main():
     check = "--check" in sys.argv
     durations = {}
     for name, (src, a, b, lang, dialect) in CLIPS.items():
-        out = cut(name, src, a, b)
-        durations[name] = round(b - a, 2)
+        tempo = TEMPO5 if src.name == "take5.mp3" else 1.0
+        out = cut(name, src, a, b, tempo)
+        durations[name] = round((b - a) / tempo, 2)
         line = f"{name:14s} {b - a:5.2f}s"
         if check:
             r = hear(out, lang, dialect)

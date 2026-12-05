@@ -60,6 +60,7 @@ class CostShare:
     year: int = 0
     co_payment_base: float = 0  # the rest of the bill after the franchise part: the co-payment is a share of it
     hospital_contribution_per_day: float = 0  # the daily rate applied (0: no inpatient days, or exempt)
+    franchise: float = 0  # the yearly franchise this was computed with (labels a what-if comparison)
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: _clean(v) for k, v in self.__dict__.items()}
@@ -152,7 +153,8 @@ def cost_share(
                          insurer=bill, co_payment_cap=cap, co_payment_rate=0,
                          franchise_remaining_after=max(franchise - franchise_already_paid, 0),
                          co_payment_cap_remaining_after=max(cap - co_payment_already_paid, 0),
-                         assumptions=[*assumptions, "maternity_no_cost_sharing"], warnings=warnings, year=params.year)
+                         assumptions=[*assumptions, "maternity_no_cost_sharing"], warnings=warnings, year=params.year,
+                         franchise=franchise)
 
     franchise_part = min(bill, max(franchise - franchise_already_paid, 0))
     rest = bill - franchise_part
@@ -169,6 +171,7 @@ def cost_share(
         co_payment_cap_remaining_after=max(cap - co_payment_already_paid - co_payment, 0),
         assumptions=assumptions, warnings=warnings, year=params.year, co_payment_base=rest,
         hospital_contribution_per_day=params.hospital_contribution_per_day if hospital else 0,
+        franchise=franchise,
     )
 
 

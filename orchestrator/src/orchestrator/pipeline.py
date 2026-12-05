@@ -26,6 +26,7 @@ from .resilience import Clock, Deadline, turn_deadline
 from .sessions import SessionHistory
 from .settings import Settings
 from .trace import Trace, TraceStore
+from .visuals import VisualService
 
 # Failed checks whose detail is numbers only ("numbers not found ...: 7'700"): logged, so a turn that failed closed
 # says which number broke it. Other checks (facts, schema, ...) may quote answer text: named, never quoted.
@@ -50,10 +51,11 @@ def new_id() -> str:
 
 class Pipeline:
     def __init__(self, services: Services, store: TraceStore, history: SessionHistory, settings: Settings,
-                 policy: Policy | None = None, clock: Clock = time.monotonic):
+                 policy: Policy | None = None, clock: Clock = time.monotonic, visuals: VisualService | None = None):
         self.services, self.store, self.history, self.settings = services, store, history, settings
         self.policy = policy or Policy()
         self.clock = clock
+        self.visuals = visuals or VisualService(services, store, settings, clock)
 
     # ---------------------------------------------------------------------------------------------------- turn
     async def run_turn(self, request: TurnRequest, on_stage: StageCallback | None = None) -> TurnResult:
@@ -105,7 +107,10 @@ class Pipeline:
         if request.input_mode == "voice":
             voice = voice_choice(locale.code, await self.speech_in_detail(trace_id), answer, request.dialect)
             trace.input["voice_source"] = voice.source
+        # a chart or slides answer-engine planned: offered now, drawn later (POST /v1/visual), never waited for
+        visual, withheld = self.visuals.offer(trace_id, session_id, answer, request.visual)
         result = TurnResult(
+            visual=visual,
             voice=voice,
             display_text=answer.display_text, speech_text=answer.speech_text, citations=answer.citations,
             behaviour=answer.behaviour, label=answer.label, next_step=answer.next_step,
@@ -121,6 +126,7 @@ class Pipeline:
             "verdict": guard.verdict, "pii_found": result.pii_found, "citations": len(result.citations),
             "speech_locale_used": result.speech_locale_used, "style": result.style.model_dump(),
             "template": template_key(answer), "failures": [f.model_dump() for f in result.failures],
+            "visual": visual.model_dump() if visual else None, **({"visual_withheld": withheld} if withheld else {}),
             **({"voice": voice.model_dump()} if voice else {})}))
         return result
 
@@ -168,7 +174,8 @@ class Pipeline:
                                failed_checks=[c.name for c in answer.checks if not c.ok],
                                check_details={c.name: c.detail[:200] for c in answer.checks
                                               if not c.ok and c.detail and c.name in NUMERIC_CHECKS},
-                               service_ms=answer.trace.total_ms, usage=answer.trace.usage)
+                               service_ms=answer.trace.total_ms, usage=answer.trace.usage,
+                               visual_plan=answer.visual.form if answer.visual else None)
         trace.add_children("answer", answer.trace.steps)
         return answer
 

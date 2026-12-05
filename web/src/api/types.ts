@@ -19,7 +19,7 @@ export interface LocaleInfo {
 export interface ConfigInfo {
   locales: LocaleInfo[];
   default_locale: string;
-  features: { text: boolean; voice: boolean; speech_out: boolean; sign: boolean };
+  features: { text: boolean; voice: boolean; speech_out: boolean; sign: boolean; visual?: boolean };
   services: Record<string, string>;
 }
 
@@ -108,6 +108,26 @@ export interface TurnResult {
   voice?: VoiceChoice | null;
   /** voice turns: the Standard German speech before any dialect rendering (what /v1/respeak takes) */
   speech_text_standard?: string | null;
+  /** A chart or slides is worth drawing next to this answer (answer-engine planned it): POST /v1/visual makes it
+   * while the answer is shown and spoken. Null for most answers and every template. */
+  visual?: VisualOffer | null;
+}
+
+export interface VisualOffer {
+  /** bar | line | donut | slides | auto */
+  form: string;
+  /** calculation | model | asked */
+  rule: string;
+}
+
+/** POST /v1/visual: the Visual JSON (validated again before drawing), or why there is none (nothing to show). */
+export interface VisualReply {
+  ok: boolean;
+  visual: unknown;
+  form: string | null;
+  reason: string | null;
+  trace_id: string;
+  session_id: string;
 }
 
 /** One word of Speech-in's transcript: whisper's probability `p`, and `flag` when it should be checked. */

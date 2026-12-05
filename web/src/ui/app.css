@@ -1035,6 +1035,37 @@ a.sheet__trust:hover {
   line-height: 1.5;
 }
 
+/* the visual (a chart or slides, extra_generation): arrives after the answer, in its own card (visual.css) */
+.answer__visual {
+  min-inline-size: 0;
+}
+
+.answer__visual[aria-busy="true"] {
+  padding-block: var(--css-space-4);
+  padding-inline: var(--css-space-4);
+  border: 1px dashed var(--css-color-border-subtle);
+  border-radius: var(--css-radius-xl);
+}
+
+.answer__visual-wait {
+  margin: 0;
+  color: var(--css-color-text-secondary);
+  font-size: var(--css-typo-small-size);
+  animation: visual-wait var(--css-duration-slow) var(--css-easing-standard) infinite alternate;
+}
+
+@keyframes visual-wait {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer__visual-wait {
+    animation: none;
+  }
+}
+
 /* next step: one button, label from the backend */
 .sheet__next {
   align-self: flex-start;

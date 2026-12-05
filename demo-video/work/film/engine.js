@@ -119,14 +119,28 @@ window.__start = (at) => {
 };
 window.__freeze = (t) => {
   t0 = null;
+  window.__t = t;
   for (const l of FILM.layers) if (l.type === "video") { l.still = true; }
   tick(t);
   for (const l of FILM.layers) {
     if (l.type === "video" && l.active) { l.media.pause(); l.media.currentTime = (l.from || 0) + (t - l.start) * (l.rate || 1); }
+  }
+  // CSS entrances run from the moment a layer turns on: set each one to where it is at time t, and hold it.
+  for (const an of document.getAnimations()) {
+    if (typeof CSSTransition !== "undefined" && an instanceof CSSTransition) { an.finish(); continue; }
+    const target = an.effect && an.effect.target;
+    const layer = target && FILM.layers.find((l) => l.el.contains(target));
+    if (!layer) continue;
+    an.currentTime = Math.max(0, (t - layer.start) * 1000);
+    an.pause();
   }
 };
 window.__ready = Promise.all(
   FILM.layers.filter((l) => l.type === "video").map(
     (l) => new Promise((res) => { if (l.media.readyState >= 3) res(); else { l.media.addEventListener("canplaythrough", res, { once: true }); l.media.addEventListener("error", res, { once: true }); } }),
   ),
-).then(() => document.fonts.ready).then(() => true);
+).then(() => window.__assets).then(() => document.fonts.ready).then(() => true);
+// index.html?t=38 shows the frame at 38 s, frozen (add &play to start from there with __start instead).
+if (new URLSearchParams(location.search).has("t") && !new URLSearchParams(location.search).has("play")) {
+  window.__ready.then(() => { window.__freeze(offset); window.__frozen = true; });
+}

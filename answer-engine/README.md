@@ -215,6 +215,14 @@ only from css_config.
 | `locale.default` | de-CH | for an unknown locale |
 | `server.host` / `port` | 127.0.0.1 / 8040 | |
 | `trace.include_prompt_versions` | true | |
+| `visual.enabled` | true | plan visuals at all (off: `visual` is always null) |
+| `visual.behaviours` | ANSWER, CALCULATE, GUIDE | never CLARIFY or HANDOVER |
+| `visual.calculation` / `asked` / `model_proposals` | true / true / true | the three rules, each on its own |
+| `visual.cues_file` | config/visual.yaml | "show me" cues per language, hints |
+| `visual.min_chart_amounts` | 2 | a model-proposed chart needs at least two CHF amounts in the answer |
+| `visual.min_slides_words` | 35 | slides need an answer with something to lay out |
+| `visual.slides_cooldown_turns` | 2 | no slides again within 2 turns |
+| `visual.max_per_session` | 4 | offers per conversation (an explicit ask is always honoured) |
 
 ## Memory
 
@@ -272,6 +280,38 @@ Also: slot numbers the customer never said are dropped before the calculator; gu
 reviewed templates (EMERGENCY gives the number first, never in dialect); `injection_suspected` adds a caution
 section to the policies; retrieved text and the question are data blocks (see [docs/PROMPTS.md](docs/PROMPTS.md)).
 The LLM-judge half of Safety-out is not here: it belongs to the Safety-out module.
+
+## Visuals
+
+**Decision:** answer-engine decides *whether* a chart or slides go with an answer; extra_generation decides *how* it
+looks, later, off the critical path. The decision is code ([visuals.py](src/answer_engine/visuals.py)), costs no
+model call (≤ 1 ms) and is traced as step `visual_plan` (`detail`: offered or the reason it was not).
+
+| Rule | When | Form |
+|---|---|---|
+| `calculation` | the calculator ran and the result splits the bill (customer > 0 and insurer > 0) | `donut` (who pays what); `bar` when one bill was calculated with ≥ 2 franchises |
+| `asked` | the customer asked to see it ("als Grafik", "montrer en image"… cues in `config/visual.yaml`) | the model's proposal or `auto` |
+| `model` | the compose model proposed `visual: {form, hint}` in its JSON (prompt `prompts/visual.md`: only for comparisons, processes, splits; never by default) | its form, if the answer carries it (charts: ≥ 2 amounts; slides: ≥ 35 words) |
+
+Never: templates (guard verdicts, failures), CLARIFY and HANDOVER, a bill the customer pays alone, the same numbers
+again (a rewording of the last answer), slides within 2 turns of slides, more than 4 per conversation (an explicit
+ask skips the last two). Calculator visuals carry the calculator's numbers in `data`, so extra_generation fills a
+reviewed template and calls no model.
+
+```sh
+uv run answer-engine eval-visual                            # eval/visual_cases.jsonl: the decision only, 0 extra calls
+uv run answer-engine eval-visual --generate                 # also draw every offer with extra_generation (:8045)
+uv run answer-engine eval-visual --evals --evals-limit 40   # plus Evals cases, labelled never/may by type
+```
+
+Each turn is labelled `must` / `may` / `never` (with the forms that fit). Scores: recall (must offered), form
+accuracy, **abuse rate** (never offered), offer rate, and with `--generate` the share drawn and its latency. Gate:
+recall ≥ 0.8, abuse = 0 (`--min-recall`, `--max-abuse`; exit 1 below). Writes `eval_runs/visual-<run>/`.
+
+**Results, 2026-12-05, live Apertus, 36 cases / 41 turns:** recall 100 %, form accuracy 100 %, abuse 0 %, offer
+rate 32 %; with extra_generation 92 % drawn (calculator donuts 2-17 ms from templates, asked visuals 4-16 s from the
+8B + 70B guard, after the answer); answer latency unchanged (p50 ~7.4 s). The model-proposal rule never fired on
+these cases (`may` offered 0 %): conservative by design.
 
 ## Eval
 
@@ -372,4 +412,6 @@ end to end and the option when latency matters more (set `models.compose` and `m
 | [models.py](src/answer_engine/models.py) | request / response models |
 | [api.py](src/answer_engine/api.py) | FastAPI app |
 | [evaluate.py](src/answer_engine/evaluate.py) | `answer-engine eval` |
+| [visuals.py](src/answer_engine/visuals.py) | the visual decision (rules, memo, the request for extra_generation) |
+| [visual_eval.py](src/answer_engine/visual_eval.py) | `answer-engine eval-visual` |
 | [settings.py](src/answer_engine/settings.py) | YAML + environment settings |
