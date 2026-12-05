@@ -58,6 +58,7 @@ Request (the body is read as JSON whatever its Content-Type, so `curl -d` works)
 | `locale` | optional | any spelling `css_config.locales.resolve()` accepts (`gsw-BS`, `Basel`, `fr`…). Missing or unknown: `default_locale`. A sign language (`sgg-CH`) is input only: the answer uses the standard locale of its written language |
 | `session_id` | optional | one per conversation (the UI creates it); generated if missing |
 | `trace_id` | optional | one per turn; generated if missing |
+| `client` | optional | who sent the turn, kept in the trace (`input.client`) for the audit: mcp-server sends `mcp:<client name>/<version>` (e.g. `mcp:claude-code/2.1.0`); the web app sends none |
 | `input_mode` | `text` (default) \| `voice` \| `sign` | `channel` for answer-engine: `voice` for voice, `text` otherwise |
 | `dialect` | optional | `{locale, confidence, source}`: Speech-in's detection (`source: classifier \| text`) or the caller's choice (`source: picker \| user`), passed on to answer-engine |
 

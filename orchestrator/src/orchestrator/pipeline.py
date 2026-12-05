@@ -72,7 +72,8 @@ class Pipeline:
         dialect = self.resolve_dialect(request.dialect)
         trace = Trace(trace_id, session_id, input_mode=request.input_mode, locale=locale.code,
                       locale_defaulted=locale.defaulted, chars=len(request.text),
-                      dialect=dialect.model_dump() if dialect else None)
+                      dialect=dialect.model_dump() if dialect else None,
+                      **({"client": request.client} if request.client else {}))
 
         async def stage(name: str) -> None:
             if on_stage is not None:

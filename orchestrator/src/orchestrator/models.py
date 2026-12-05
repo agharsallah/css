@@ -34,6 +34,9 @@ class TurnRequest(BaseModel):
                                                   "missing or unknown = the orchestrator's default locale")
     session_id: str | None = Field(None, pattern=ID_PATTERN, description="one per conversation; generated if missing")
     trace_id: str | None = Field(None, pattern=ID_PATTERN, description="one per turn; generated if missing")
+    client: str | None = Field(None, pattern=r"^[\w.:/@+\- ]{1,120}$",
+                               description="who sent the turn, for the audit trail (trace input `client`), e.g. "
+                                           "`mcp:claude-code/2.1.0` from mcp-server; the web app sends none")
     input_mode: InputMode = "text"
     dialect: DialectHint | None = None
 

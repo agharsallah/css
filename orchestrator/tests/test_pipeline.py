@@ -84,6 +84,21 @@ async def test_trace_spans_children_and_masked_text_only(pipeline, chain):
     assert "Lea" not in written and "Brunner" not in written and "t9" in written
 
 
+async def test_the_client_that_sent_the_turn_is_kept_in_the_trace(pipeline, chain):
+    mcp = await pipeline.run_turn(TurnRequest(text="Was ist die Franchise?", client="mcp:claude-code/2.1.0"))
+    web = await pipeline.run_turn(TurnRequest(text="Was ist die Franchise?"))
+    assert (await pipeline.store.get(mcp.trace_id)).input["client"] == "mcp:claude-code/2.1.0"
+    assert "client" not in (await pipeline.store.get(web.trace_id)).input
+
+
+def test_client_is_a_short_label_not_free_text():
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        TurnRequest(text="x", client="<script>alert(1)</script>")
+
+
 async def test_failed_numeric_checks_are_traced_with_their_numbers_only(pipeline, chain):
     """A turn that failed closed says which numbers broke it (numbers, parity: values only); a check whose detail
     quotes answer text (facts) is named, never quoted."""
