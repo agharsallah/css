@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 
 from .clients.answer import TraceStep
 from .clients.base import StepError
+from .trace_index import TraceIndex, TraceSummary, read_phases
 
 
 class Span(BaseModel):
@@ -122,6 +123,13 @@ class Trace:
             if step.model:
                 self.apertus_calls += 1 + len(step.detail.get("tool_calls") or [])
 
+    def cancelled(self) -> None:
+        """The turn was cancelled (the client went away): a `cancelled` span at that moment, naming the step that
+        was in flight (its own span says `cancelled` too)."""
+        step = next((s.name for s in reversed(self.spans) if s.error == "cancelled"), None)
+        self.spans.append(Span(name="cancelled", start_ms=self._offset(), ok=False, error="cancelled",
+                               detail={"step": step}))
+
     def timings(self) -> dict[str, int]:
         out = {s.name: s.ms for s in self.spans if s.parent is None}
         out["total"] = self._offset()
@@ -182,17 +190,24 @@ def _child_detail(step: TraceStep) -> dict[str, Any]:
 
 class TraceStore:
     """Recent traces in memory (LRU) for GET /v1/traces/{id}; every trace appended to the day's JSONL file in a
-    worker thread, so the event loop never waits on the disk."""
+    worker thread, so the event loop never waits on the disk; and a session index (trace_index.py) for
+    GET /v1/traces?session_id=, so listing a conversation never reads a file either."""
 
-    def __init__(self, directory: Path, cache_size: int = 1000):
+    def __init__(self, directory: Path, cache_size: int = 1000, index: TraceIndex | None = None,
+                 index_days: int = 3):
         self.directory = directory
         self.cache_size = cache_size
         self._cache: OrderedDict[str, list[TraceRecord]] = OrderedDict()  # trace_id -> its phases, in order
         self._lock = threading.Lock()  # one writer at a time: lines never interleave
         self._pending: set[asyncio.Future[None]] = set()
+        self.index = index or TraceIndex()
+        self.index_days = index_days
+        self._index_loaded = index_days == 0
+        self._index_loading: asyncio.Lock | None = None
 
     def save(self, record: TraceRecord) -> None:
         """Keep one phase of a trace (a later phase with the same trace_id is added to it, never replaces it)."""
+        self.index.add(record)
         if self.cache_size:
             self._cache.setdefault(record.trace_id, []).append(record)
             self._cache.move_to_end(record.trace_id)
@@ -221,6 +236,17 @@ class TraceStore:
         await self.flush()
         records = await asyncio.to_thread(self._find, trace_id)
         return merge(records) if records else None
+
+    async def recent(self, session_id: str, limit: int = 50) -> list[TraceSummary]:
+        """A session's traces, newest first, from memory. The first call after a start also reads the newest
+        `index_days` day files once (in a worker thread), so a restart does not empty the list."""
+        if not self._index_loaded:
+            self._index_loading = self._index_loading or asyncio.Lock()
+            async with self._index_loading:
+                if not self._index_loaded:
+                    self.index.add_older(await asyncio.to_thread(read_phases, self.directory, self.index_days))
+                    self._index_loaded = True
+        return self.index.recent(session_id, limit)
 
     def _file_for(self, record: TraceRecord) -> Path:
         return self.directory / f"{record.started_at[:10]}.jsonl"

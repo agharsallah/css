@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Mapping
 
 import httpx
 
+from ..resilience import CircuitBreaker, Clock
 from ..settings import Settings
 from .answer import AnswerClient
 from .base import ServiceClient, ServiceHealth, StepError, build_http
@@ -31,20 +33,20 @@ class Services:
         self.health_timeout = health_timeout
 
     @classmethod
-    def open(cls, settings: Settings, transports: Mapping[str, httpx.AsyncBaseTransport] | None = None) -> Services:
+    def open(cls, settings: Settings, transports: Mapping[str, httpx.AsyncBaseTransport] | None = None,
+             clock: Clock = time.monotonic) -> Services:
+        """Every client with its own pool and its own circuit breaker (state lives here, per app, never global).
+        `clock` drives the breakers (tests pass a fake one)."""
         transports = transports or {}
         conf = settings.services()
 
-        def http(name: str) -> httpx.AsyncClient:
-            return build_http(conf[name], transports.get(name))
+        def make[C: ServiceClient](client: type[C], name: str) -> C:
+            breaker = CircuitBreaker(settings.breaker.failures, settings.breaker.open_seconds, clock)
+            return client(build_http(conf[name], transports.get(name)), conf[name].retries, breaker)
 
-        return cls(PrivacyClient(http("privacy"), conf["privacy"].retries),
-                   GuardrailsClient(http("guardrails"), conf["guardrails"].retries),
-                   AnswerClient(http("answer"), conf["answer"].retries),
-                   health_timeout=settings.health_timeout,
-                   speech_in=SpeechInClient(http("speech_in"), conf["speech_in"].retries),
-                   tts=TtsClient(http("tts"), conf["tts"].retries),
-                   sign=SignClient(http("sign"), conf["sign"].retries))
+        return cls(make(PrivacyClient, "privacy"), make(GuardrailsClient, "guardrails"), make(AnswerClient, "answer"),
+                   health_timeout=settings.health_timeout, speech_in=make(SpeechInClient, "speech_in"),
+                   tts=make(TtsClient, "tts"), sign=make(SignClient, "sign"))
 
     def all(self) -> dict[str, ServiceClient]:
         return {"privacy": self.privacy, "guardrails": self.guardrails, "answer": self.answer, **self.voice}

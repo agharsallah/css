@@ -1,5 +1,8 @@
 """What a turn does when a step blocks it or fails. Every rule of Safety-in lives here; pipeline.py only applies it.
 
+    A step "fails" whatever the cause: down, slow (its timeout), a bad answer, its circuit breaker open
+    (`circuit_open`), or the turn's deadline passed (`deadline`). The same rules apply to every cause:
+
     privacy-filter fails (down, slow, bad answer)   raw text never goes on: the turn ends with `service_unavailable`
     privacy-filter ran regex only (llm_checked)     go on: the guardrails' rules still catch emergencies; the trace
                                                     logs no text (pipeline.privacy)
@@ -21,7 +24,7 @@ from typing import TYPE_CHECKING
 
 from css_config import locales, responses
 
-from .clients.answer import AnswerResult, AnswerTrace, NextStep, ResponseStyle
+from .clients.answer import AnswerResult, AnswerTrace, NextStep, ResponseStyle, TraceStep
 from .clients.base import StepError
 from .clients.guardrails import GuardResult
 
@@ -74,7 +77,8 @@ class Policy:
             next_step=NextStep(type=r.next_step.type, label=r.next_step.label),
             follow_up_question=r.speech if r.behaviour == "CLARIFY" else None,
             language=locale.language, locale=locale.code, speech_locale_used=written_locale(locale.code),
-            trace=AnswerTrace(fail_reason=f"{error.step}:{error.kind}" if error else None),
+            trace=AnswerTrace(fail_reason=f"{error.step}:{error.kind}" if error else None,
+                              steps=[TraceStep(name="template", detail={"key": key})]),  # as answer-engine's
             session_id=session_id, fallback=True, style=ResponseStyle.of(r.style))
 
 

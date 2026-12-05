@@ -25,6 +25,8 @@ uv run pytest -q && uv run ruff check src tests             # offline: every ser
 
 curl -s localhost:8060/v1/turn -d '{"text":"Was ist die Franchise?","locale":"de-CH"}'
 curl -s localhost:8060/v1/traces/<trace_id>
+curl -s 'localhost:8060/v1/traces?session_id=<session_id>&limit=20'   # a conversation's turns, newest first
+uv run orchestrator traces prune --days 30 --dry-run        # what deleting old trace files would remove
 uv run orchestrator eval --sample-per-type 2                # needs the three services (and Apertus)
 ```
 
@@ -36,8 +38,9 @@ The three services must run for a live turn (`uv run privacy-filter serve`, `uv 
 | Method | Path | |
 |---|---|---|
 | `POST` | `/v1/turn` | one turn. JSON by default; with `Accept: text/event-stream`, Server-Sent Events |
-| `GET` | `/health` | every service's `/health`, called at the same time: `{status: ok\|degraded\|down, services: {name: {status, ms, detail}}}` |
+| `GET` | `/health` | every service's `/health`, called at the same time: `{status: ok\|degraded\|down, services: {name: {status, ms, detail, breaker: {state: closed\|open\|half_open, failures, retry_in_s}}}}` |
 | `GET` | `/v1/config` | `locales` (from `css_config`: code, id, label, language, kind), `default_locale`, `features` (which parts are up), `services` |
+| `GET` | `/v1/traces?session_id=<id>&limit=<n>` | the traces of one conversation, newest first (summaries; see *Traces*) |
 | `GET` | `/v1/traces/{trace_id}` | the trace of one turn (404 if unknown) |
 | `DELETE` | `/v1/sessions/{session_id}` | forget a conversation here and in answer-engine (204; 404 if unknown) |
 | `POST` | `/v1/transcribe` | recording -> transcript, language, dialect (Speech-in) |
@@ -69,7 +72,7 @@ avatar: {mood, gesture}}` (always set: TTS and the avatar need no verdict table)
 
 A failed step does **not** fail the turn: it ends in a reviewed, localized message from `config/responses.yaml`
 (see *Safety-in policy*), HTTP 200, `fallback: true`, and `failures` names the step and `kind` (one of
-`unreachable timeout http_4xx http_5xx bad_response`), so the UI can offer "try again". Only a bug gives HTTP 500
+`unreachable timeout http_4xx http_5xx bad_response circuit_open deadline`), so the UI can offer "try again". Only a bug gives HTTP 500
 with `{"error": {"step", "kind": "internal", "trace_id", "session_id"}}`: codes only, never an English message or a
 stack trace.
 
@@ -90,8 +93,43 @@ written here: `CSS_RESPONSES_FILE` (a scenario overlay, see `config/README.md`) 
 and the orchestrator.
 
 Streaming: `event: stage` with `{stage: privacy|guard|answer, trace_id, session_id}` as each step starts, then one
-`event: result` (the `TurnResult`) or `event: error` (the error above). If the client disconnects, the turn is
-cancelled and its trace says `cancelled`.
+`event: result` (the `TurnResult`) or `event: error` (the error above). If the client disconnects (SSE or plain
+JSON), the turn is cancelled and its trace says `cancelled` (see *Failure matrix*).
+
+### Failure matrix
+
+What the user gets when a part of the chain fails; each row is a test in `tests/test_failures.py`.
+
+| Fails | User gets | Trace |
+|---|---|---|
+| Speech-in down / loading (503) | `/v1/transcribe` 503 `speech_in_unavailable`; typed turns still work | span `speech_in` error (`unreachable`, `http_5xx`) |
+| privacy-filter down | `service_unavailable`; the raw text is sent nowhere (no guardrails, no answer-engine, no history) | no text anywhere (trace, files, logs); `result.template: service_unavailable` |
+| guardrails down | the HANDOVER template (fail closed; answer-engine still templates it) | `result.verdict: HANDOVER`, span `guardrails` error |
+| Apertus down | answer-engine's `error` template (`label: HANDOVER`, `failures: []`: the chain worked) | span `answer` `detail.fail_reason` (`UnavailableError`), `result.template: error` |
+| knowledge-api down | answer-engine's `error` template | `detail.fail_reason: KnowledgeError` |
+| answer-engine down, 5xx or over its timeout | `service_unavailable` (a blocked turn: its verdict's template, built here) | span `answer` error (`unreachable`, `http_5xx`, `timeout`) |
+| tts-api down | the text answer stands; `/v1/speech` 503 `tts_unavailable` | span `tts` error, the turn stays `ok` |
+| client disconnects mid-turn | nothing (the JSON handler answers 499 to nobody) | the in-flight span `error: cancelled`, then a span `cancelled` (`detail.step`); the trace is written |
+| a service failed 3 times in a row | the same message as "down", in milliseconds: no call goes out | span error `circuit_open` |
+| the turn passes its deadline (60 s) | the message of the step in flight (`service_unavailable` for answer-engine, HANDOVER for guardrails) | span error `deadline`; later steps are not called |
+
+**Turn deadline.** `/v1/turn` has `turn_deadline` seconds (default 60) in all. Every service call inside it is limited
+to the time left; the call in flight when it passes is cancelled (the httpx request is closed) and that step fails
+with kind `deadline`; a step that starts after it fails at once without a call. policy.py then picks the message
+exactly as for a service that is down. With the defaults the deadline (60 s) comes before answer-engine's own
+timeout (120 s). `/v1/transcribe` and `/v1/speech` keep only their per-service timeouts.
+
+**Circuit breakers.** Each service client has its own breaker (state per app, on `app.state`, never global). After
+3 failed calls in a row (no connection, timeout, 5xx, cut by the deadline; a 4xx is an answer and never counts; a
+retried connection error counts once) it opens for 20 s: calls fail at once with `circuit_open`, so a dead service
+costs milliseconds per turn, not a timeout. Then it is half-open: exactly one trial call goes out; success closes
+it, failure opens it again for 20 s. A service that comes back is used again within 20 s, without a restart.
+`/health` shows each breaker (`state`, `failures`, `retry_in_s`); its own probes bypass the breakers and never change
+them. A cancelled call (client gone) counts as nothing.
+
+**Client disconnect.** Both the JSON and the SSE handler watch for `http.disconnect` while the turn runs (not only
+at the next write, as Starlette alone does on ASGI 2.4 servers) and cancel the turn's task: the downstream httpx
+call in flight is cancelled with it and the trace is written with the `cancelled` span.
 
 ### Voice: POST /v1/transcribe, POST /v1/speech
 
@@ -129,8 +167,8 @@ sign-api's own answers (4xx included, the sign UI shows their `detail`) pass thr
 ### Service calls
 
 One `httpx.AsyncClient` per service (pooled, created in the app's lifespan), per-service timeout, **one retry on
-connection errors only** (never on timeouts after sending, never on 4xx/5xx). Every failure becomes
-`StepError(step, kind)`. Settings (env or `orchestrator/.env`, see `.env.example`):
+connection errors only** (never on timeouts after sending, never on 4xx/5xx), a circuit breaker per service and,
+inside a turn, the turn's deadline (see *Failure matrix*). Every failure becomes `StepError(step, kind)`. Settings (env or `orchestrator/.env`, see `.env.example`):
 
 | Variable | Default |
 |---|---|
@@ -143,9 +181,12 @@ connection errors only** (never on timeouts after sending, never on 4xx/5xx). Ev
 | `ORCHESTRATOR_SIGN__URL`, `__TIMEOUT` | `http://127.0.0.1:8050`, 30 s |
 | `ORCHESTRATOR_MAX_UPLOAD_BYTES` | 25 MB (`/v1/transcribe`, `/v1/sign/*`) |
 | `ORCHESTRATOR_HEALTH_TIMEOUT` | 2 s per service |
+| `ORCHESTRATOR_TURN_DEADLINE` | 60 s for one whole `/v1/turn` |
+| `ORCHESTRATOR_BREAKER__FAILURES`, `__OPEN_SECONDS` | 3 failed calls in a row, 20 s open (`FAILURES=0`: no breaker) |
 | `ORCHESTRATOR_DEFAULT_LOCALE` | `de-CH` (checked against `css_config` at start) |
 | `ORCHESTRATOR_HISTORY_MESSAGES`, `_MAX_SESSIONS`, `_SESSION_TTL_SECONDS` | 6, 10000, 1800 |
 | `ORCHESTRATOR_TRACES_DIR`, `_EVAL_RUNS_DIR` | `traces/`, `eval_runs/` |
+| `ORCHESTRATOR_TRACE_INDEX_SESSIONS`, `_TRACE_INDEX_DAYS` | 2000 sessions listed from memory; the newest 3 day files read once after a start |
 | `ORCHESTRATOR_GUARD_EVAL_RUNS_DIR` | `../guardrails-eval/runs` (the guardrails layer's reference) |
 | `CSS_RESPONSES_FILE` | optional overlay of `config/responses.yaml` (scenarios) |
 
@@ -168,8 +209,11 @@ also kept in memory for `GET /v1/traces/{id}`.
    {"name": "answer.tool.search_knowledge", "parent": "answer.compose", "start_ms": 3120, "ms": 640, "ok": true,
     "detail": {"result_chars": 5120, "passages": 6, "pages": ["css_page:de/..."], "sources_added": 2}},
    {"name": "answer.compose", "parent": "answer", "ms": 9213, "model": "apertus-v1-5-70b"}],
- "result": {"behaviour": "ANSWER", "verdict": "PASS", "pii_found": false}, "apertus_calls": 4}
+ "result": {"behaviour": "ANSWER", "verdict": "PASS", "pii_found": false, "template": null}, "apertus_calls": 4}
 ```
+
+`result.template` is the `config/responses.yaml` key of the message when the result was a template (answer-engine's
+`template` step, or the one policy.py built: `EMERGENCY`, `error`, `service_unavailable`, ...), else `null`.
 
 A voice turn writes one record per phase under the same `trace_id` (`phase`: `speech_in`, `turn`, `tts`);
 `GET /v1/traces/{id}` merges them into one (`phase: "speech_in+turn+tts"`, spans on one time line: `speech_in ->
@@ -183,6 +227,34 @@ answer-engine's `trace.steps` become child spans (`answer.<step>`) at their own 
 `ok: false` and `error: <kind>`. **Logged:** names, timings, verdicts, labels, counts, and the user's text
 only after masking and only when privacy-filter fully ran (`llm_checked`); otherwise its length. Never audio, never
 the raw text, never answer passages.
+
+### Listing a conversation: GET /v1/traces?session_id=
+
+For the audit view (`web/trace.html`). `session_id` is required; `limit` 1 to 200, default 50. Newest first; an
+unknown session gives an empty list. One row per `trace_id` (a voice turn's phases merged, as in
+`GET /v1/traces/{id}`); the spans of a turn come from `GET /v1/traces/{trace_id}`.
+
+```json
+{"session_id": "conv-1", "traces": [
+  {"trace_id": "4f1c…", "started_at": "2026-12-05T10:00:03.120+00:00", "phase": "speech_in+turn+tts", "ok": true,
+   "total_ms": 6120, "input_mode": "voice", "verdict": "PASS", "label": "CALCULATE", "template": null},
+  {"trace_id": "9a0e…", "started_at": "2026-12-05T09:59:40.004+00:00", "phase": "turn", "ok": false,
+   "total_ms": 31, "input_mode": "text", "verdict": "PASS", "label": "HANDOVER", "template": "service_unavailable"}]}
+```
+
+`ok` is the turn's (a failed speech phase after a good answer stays `ok`); `total_ms` runs from the first phase's
+start to the last one's end. A list request never reads a file: a small index in memory (session -> its last 200
+traces, at most 2000 sessions, the least recently active dropped first) is filled by every trace written and, once
+after a start, from the newest 3 day files (in a worker thread, on the first list request).
+
+### Pruning: orchestrator traces prune
+
+```sh
+uv run orchestrator traces prune --days 30 --dry-run   # list the files of days before today-30 (UTC)
+uv run orchestrator traces prune --days 30             # delete them; prints each file and the total
+```
+
+Only `<YYYY-MM-DD>.jsonl` files in `traces_dir` (or `--dir`) are touched; today's file is always kept.
 
 ## Eval
 
@@ -276,16 +348,19 @@ uv run orchestrator eval --split dev --limit 20 --speech-out 5  # Speech-out on 
 
 ```
 src/orchestrator/
-  settings.py        env settings: one URL + timeout per service, port, sizes, paths
+  settings.py        env settings: one URL + timeout per service, port, sizes, paths, deadline, breaker
+  resilience.py      CircuitBreaker (per service), Deadline (per turn, a context variable); clock injectable
   models.py          the HTTP contract: TurnRequest, TurnResult, TurnError, HealthReport, ConfigInfo
-  clients/base.py    pooled AsyncClient, retry on connection errors only, StepError, health
+  clients/base.py    pooled AsyncClient, retry on connection errors only, breaker + deadline, StepError, health
   clients/{privacy,guardrails,answer}.py   one client + pydantic models per service contract
   clients/__init__.py  Services: all clients, concurrent health
   pipeline.py        run_turn(): locale -> privacy -> guardrails -> answer, one method per step
   policy.py          what a blocked or failed step gives: verdicts, failures, local templates, style
-  trace.py           Trace (spans, child spans), TraceStore (LRU + JSONL in a worker thread)
+  trace.py           Trace (spans, child spans), TraceStore (LRU + JSONL in a worker thread + session index)
+  trace_index.py     GET /v1/traces?session_id=: bounded in-memory index session -> trace summaries
+  trace_files.py     the day files: listing, `traces prune`
   sessions.py        last masked user messages per session (bounded, TTL) for the guardrails' history
-  api.py             FastAPI app, lifespan, SSE
+  api.py             FastAPI app, lifespan, SSE, client-disconnect cancellation
   clients/{speech_in,tts,sign}.py   Speech-in (raw audio body), tts-api (streamed or timed), sign-api relay
   voice/             models.py (voice contract, error codes), service.py (transcribe, dialect rule, SpeechStream)
   routes/            speech.py (/v1/transcribe, /v1/speech), sign.py (/v1/sign/*), common.py (body, errors)
@@ -293,7 +368,5 @@ src/orchestrator/
                      compare), layers.py (privacy-filter, guardrails), retrieval.py, judge.py +
                      judge_prompt.md, speech.py (the Step 3 layers),
                      audio.py (Speech-in layer), speech_out.py (round trip), heard.py (amounts, negations kept)
-  cli.py             orchestrator serve | eval | judge-calibrate
+  cli.py             orchestrator serve | eval | judge-calibrate | traces prune
 ```
-
-Later steps add deadlines and circuit breakers (in `ServiceClient.request`).
