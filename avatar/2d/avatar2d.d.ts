@@ -49,8 +49,9 @@ export interface Avatar2D {
   idle(): void;
   feel(emotion: string): void;
   react(kind: "nod" | "doubleNod" | "smile" | "surprised" | "glance" | "tilt" | "browFlash" | "slowNod" | "breathDeep"): void;
+  /** config/responses.yaml `gesture`: a bust has no hands, so the head, brows and shoulders carry it */
   gesture(name: "index" | "handup" | "side" | "shrug" | "chin"): void;
-  /** the camera: the whole figure or closer, to the hips (the modes set it on their own) */
+  /** the camera: the whole bust or closer, head and shoulders (the modes set it on their own) */
   frame(kind: "full" | "close"): void;
   wave(): void;
   /** the app plays a stream; the mouth follows `level` */

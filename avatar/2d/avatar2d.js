@@ -4,13 +4,14 @@
 //   listen  leans in, brows up, eyes on the customer; a small nod when they pause
 //   think   looks up to the side, a slight frown, thought dots
 //   speak   lip sync (letter timings of the voice + its loudness), head beats on stressed words, the answer's
-//           emotion and its gesture (config/responses.yaml `avatar`), then a closing nod
+//           emotion and its gesture (config/responses.yaml `avatar`: a bust has no hands, so each gesture is
+//           the head, brows and shoulders that go with it), then a closing nod
 //
 // The same calls as the 3D avatar (avatar/web/avatar.js) so web/ can use either: listen, think, speak, stop, wave,
 // show. No dependencies, no build step.
 
 import { CHARACTERS2D, CHARACTER_IDS } from "./characters.js";
-import { buildRig, REST, REST_ARM } from "./rig.js";
+import { buildRig, REST } from "./rig.js";
 import { SHAPES, shapeAt, shapeTimeline } from "./visemes.js";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -20,7 +21,7 @@ const smooth = (u) => u * u * (3 - 2 * u);
 /** 0 -> 1 -> 0 over u in 0..1: rises over `a`, holds, falls over the last `r` */
 const env = (u, a = 0.2, r = 0.25) => (u < a ? smooth(u / a) : u > 1 - r ? smooth((1 - u) / r) : 1);
 const bell = (u) => Math.sin(Math.PI * clamp(u, 0, 1));
-/** seconds of quiet after which the camera goes back to the full figure */
+/** seconds of quiet after which the camera goes back to the whole bust */
 const FULL_AFTER_S = 25;
 
 /** Base faces. Added to REST. */
@@ -40,8 +41,9 @@ export function emotionFor(style = {}) {
   const b = style.behaviour;
   if (b === "EMERGENCY") return "concerned";
   if (b === "MEDICAL_REFER" || b === "HANDOVER") return "empathetic";
-  if (b === "REFUSE" || b === "SCOPE_HANDOVER" || b === "REDIRECT") return "apologetic";
-  if (b === "PII_HANDOVER" || style.serious || style.tone === "serious") return "serious";
+  if (b === "SCOPE_HANDOVER") return "apologetic";
+  if (b === "REFUSE" || b === "PII_HANDOVER" || style.serious || style.tone === "serious") return "serious";
+  if (b === "REDIRECT") return "warm";
   if (style.mood === "happy") return "happy";
   if (style.tone === "warm") return "warm";
   return "neutral";
@@ -51,7 +53,6 @@ export function emotionFor(style = {}) {
 const TAU = {
   open: 0.045, wide: 0.06, round: 0.06, gazeX: 0.07, gazeY: 0.07, headX: 0.3, headY: 0.18, headTilt: 0.35,
   headTurn: 0.3, bodyY: 0.4, lean: 0.6, shrug: 0.15, think: 0.25, smile: 0.18, sway: 0.8, zoom: 0.55,
-  armRs: 0.13, armRe: 0.11, armLs: 0.13, armLe: 0.11,
 };
 
 /** Spread the words of `text` over `ms` (voices without word timings), longer words longer. */
@@ -74,9 +75,15 @@ export function spreadWords(text, ms) {
  * `el` gets the SVG; size it with CSS (the SVG fills it, feet at the bottom).
  */
 export function createAvatar2d(el, opts = {}) {
+  const ownCtx = !opts.audioCtx;
   const audioCtx = opts.audioCtx ?? new AudioContext();
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const motionScale = reduced ? 0.3 : 1;
+  // reduced motion: the face still talks and blinks; the body, the beats and the gestures move far less
+  const mq = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  let motionScale = mq?.matches ? 0.25 : 1;
+  const onMotion = () => { motionScale = mq.matches ? 0.25 : 1; };
+  mq?.addEventListener?.("change", onMotion);
+  const timers = new Set();
+  const later = (ms, fn) => { const h = setTimeout(() => { timers.delete(h); fn(); }, ms); timers.add(h); return h; };
 
   let charId = CHARACTERS2D[opts.character] ? opts.character : CHARACTER_IDS[0];
   let rig = buildRig(el, CHARACTERS2D[charId]);
@@ -96,6 +103,7 @@ export function createAvatar2d(el, opts = {}) {
   let voiced = 0, silent = 0, lastNod = 0;
 
   // speaking
+  let speakTicket = 0;          // a speak() waiting for the audio to wake up is dropped if this moved on
   let speech = null;            // { src, startAt, timeline, words, wtimes, lastWord, resolve, level }
   let peak = 0.02;
   const analyser = audioCtx.createAnalyser();
@@ -137,55 +145,46 @@ export function createAvatar2d(el, opts = {}) {
   };
 
   // --- gestures (config/responses.yaml `gesture`) -----------------------------------------------------------
-  // The arms (rig.js). Targets are absolute (degrees, clockwise; the elbow relative to the upper arm); the R arm
-  // (viewer's right) does the single-hand gestures: its forearm swings out and up (negative), across the body
-  // (positive). `e` blends from the rest pose to the target.
-  const raiseR = (p, e, s, el, hand) => {
-    p.armRs += (s - REST_ARM.Rs) * e; p.armRe += (el - REST_ARM.Re) * e;
-    if (e > 0.45) p.handR = hand;
-  };
-  const raiseL = (p, e, s, el, hand) => {
-    p.armLs += (s - REST_ARM.Ls) * e; p.armLe += (el - REST_ARM.Le) * e;
-    if (e > 0.45) p.handL = hand;
-  };
+  // A bust has no hands: each gesture is what the head, the brows and the shoulders do with it.
   const gestures = {
-    index: () => gestureAct(2.0, (u, p) => {
-      const e = env(u, 0.2, 0.25);
-      raiseR(p, e, -35, -160 + 5 * Math.sin(u * Math.PI * 4) * e, 2);
-      p.browL += 0.25 * e; p.browR += 0.25 * e; p.headTilt += 2 * e;
+    // a point being made: a small forward lean, brows up, a firm nod
+    index: () => gestureAct(1.8, (u, p) => {
+      const e = env(u, 0.2, 0.3) * motionScale;
+      p.lean += 0.5 * e; p.browL += 0.3 * e; p.browR += 0.3 * e; p.headY += 3.5 * bell(clamp((u - 0.25) / 0.35, 0, 1));
     }),
-    handup: () => gestureAct(2.0, (u, p) => {
-      const e = env(u, 0.18, 0.25);
-      raiseR(p, e, -30, -150, 1);
+    // "please wait / listen": still, upright, brows level, eyes open
+    handup: () => gestureAct(1.8, (u, p) => {
+      const e = env(u, 0.18, 0.3) * motionScale;
+      p.headY -= 2.5 * e; p.eyeOpen += 0.08 * e; p.lean += 0.2 * e;
     }),
+    // "over there / the other option": a look and a turn to the side
     side: () => gestureAct(1.9, (u, p) => {
-      const e = env(u, 0.24, 0.3);
-      raiseR(p, e, -8, -142, 1);
-      p.headTurn += 0.35 * e; p.headTilt += 2 * e;
+      const e = env(u, 0.24, 0.3) * motionScale;
+      p.headTurn += 0.45 * e; p.gazeX += 0.6 * e; p.headTilt += 2.5 * e;
     }),
     shrug: () => gestureAct(1.5, (u, p) => {
-      const e = env(u, 0.25, 0.35);
-      p.shrug += e; p.browL += 0.5 * e; p.browR += 0.5 * e; p.headTilt += 5 * e; p.smile += 0.15 * e;
-      raiseR(p, e, -6, -26, 1); raiseL(p, e, 6, 26, 1);
+      const e = env(u, 0.25, 0.35) * motionScale;
+      p.shrug += e; p.browL += 0.55 * e; p.browR += 0.55 * e; p.headTilt += 5 * e; p.smile += 0.15 * e;
     }),
-    // a hand to the chin (thinking)
-    chin: () => gestureAct(3.2, (u, p) => {
-      const e = env(u, 0.18, 0.2);
-      raiseR(p, e, 10, 161, 0);
+    // thinking: the head down to one side, eyes up
+    chin: () => gestureAct(3.0, (u, p) => {
+      const e = env(u, 0.18, 0.2) * motionScale;
+      p.headTilt -= 3 * e; p.headY += 2 * e; p.gazeY -= 0.3 * e;
     }),
   };
 
   function wave() {
-    gestureAct(2.4, (u, p) => {
-      const e = env(u, 0.16, 0.2);
-      raiseR(p, e, -40, -165 + 18 * Math.sin(u * Math.PI * 8) * e, 1);
-      p.smile += 0.4 * e; p.cheek += 0.3 * e; p.browL += 0.2 * e; p.browR += 0.2 * e; p.headTilt += 3 * e;
+    gestureAct(2.2, (u, p) => {
+      const e = env(u, 0.16, 0.25);
+      p.smile += 0.45 * e; p.cheek += 0.4 * e; p.browL += 0.35 * e; p.browR += 0.35 * e;
+      p.headTilt += 4 * e * motionScale; p.headY += 3 * bell(clamp((u - 0.15) / 0.3, 0, 1)) * motionScale;
+      p.lean += 0.3 * e * motionScale;
     });
   }
 
   // --- modes -------------------------------------------------------------------------------------------------
-  // the camera: the full figure before the conversation, closer (to the hips) once it starts; back to the full
-  // figure after a quiet while
+  // the camera: the whole bust before the conversation, closer (head and shoulders) once it starts; back to
+  // the bust after a quiet while
   let framing = 0;
   let framed = 0;
   function setMode(m) {
@@ -206,7 +205,7 @@ export function createAvatar2d(el, opts = {}) {
       const e = emotionFor(style);
       if (e === "concerned" || e === "serious" || e === "apologetic") moves.slowNod();
       else { moves.nod(0.8); moves.smile(); }
-      setTimeout(() => { if (mode === "idle" && !speech) emotion = "neutral"; }, 2500);
+      later(2500, () => { if (mode === "idle" && !speech) emotion = "neutral"; });
     } else {
       emotion = "neutral";
     }
@@ -229,7 +228,7 @@ export function createAvatar2d(el, opts = {}) {
     p.zoom = framing;
 
     // life: breathing, a slow drift of the head, the weight shifting from one foot to the other
-    p.breath = Math.sin((t * 2 * Math.PI) / 4.2);
+    p.breath = Math.sin((t * 2 * Math.PI) / 4.2) * motionScale;
     p.sway += (Math.sin(t * 0.21) * 0.9 + Math.sin(t * 0.53 + 2) * 0.3) * motionScale;
     p.headTilt += (Math.sin(t * 0.37) * 1.2 + Math.sin(t * 0.91 + 1) * 0.5) * motionScale;
     p.headX += Math.sin(t * 0.29 + 2) * 1.2 * motionScale;
@@ -284,7 +283,7 @@ export function createAvatar2d(el, opts = {}) {
         let s = 0;
         for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
         const rms = Math.sqrt(s / buf.length);
-        peak = Math.max(peak * 0.997, rms, 0.02);
+        peak = Math.max(peak * Math.exp(-dt / 6), rms, 0.02);   // the loudest recent level, ~6 s memory
         amp = clamp((rms / peak) * 1.15, 0, 1);
       }
       const ms = (audioCtx.currentTime - (speech.startAt ?? 0)) * 1000;
@@ -293,9 +292,11 @@ export function createAvatar2d(el, opts = {}) {
         shape = SHAPES[shapeAt(speech.timeline, ms + 45)] ?? SHAPES.sil;   // a little ahead: the mouth leads the sound
       } else {
         // no timings: alternate shapes with the loudness
-        shape = amp < 0.08 ? SHAPES.sil : pick([SHAPES.aa, SHAPES.E, SHAPES.O, SHAPES.DD, SHAPES.I]);
-        if (t - (speech.lastShapeAt ?? 0) < 0.11) shape = speech.lastShape ?? shape;
-        else { speech.lastShape = shape; speech.lastShapeAt = t; }
+        // (silence closes the mouth at once, a new shape at most every 110 ms)
+        if (amp < 0.08) shape = SHAPES.sil;
+        else if (t - (speech.lastShapeAt ?? 0) < 0.11 && speech.lastShape !== SHAPES.sil) shape = speech.lastShape;
+        else shape = pick([SHAPES.aa, SHAPES.E, SHAPES.O, SHAPES.DD, SHAPES.I]);
+        if (shape !== speech.lastShape) { speech.lastShape = shape; speech.lastShapeAt = t; }
       }
       p.open = shape.close ? 0 : shape.open * (amp < 0.05 ? 0.25 : 0.4 + 0.75 * amp);
       p.wide = shape.wide; p.round = shape.round;
@@ -327,7 +328,7 @@ export function createAvatar2d(el, opts = {}) {
 
     // follow the targets
     for (const k of Object.keys(p)) {
-      if (k === "breath" || k === "handR" || k === "handL") { cur[k] = p[k]; continue; }
+      if (k === "breath") { cur[k] = p[k]; continue; }
       const tau = TAU[k] ?? 0.12;
       cur[k] += (p[k] - cur[k]) * (1 - Math.exp(-dt / tau));
     }
@@ -367,7 +368,7 @@ export function createAvatar2d(el, opts = {}) {
       levelFn = null;
       moves.nod(0.5);                            // "got it"
       setMode("think");
-      if (Math.random() < 0.6) setTimeout(() => { if (mode === "think") gestures.chin(); }, 500);
+      if (Math.random() < 0.6) later(500, () => { if (mode === "think") gestures.chin(); });
     },
     idle() {
       if (speech) endSpeech(true);
@@ -378,7 +379,7 @@ export function createAvatar2d(el, opts = {}) {
     feel(name) {
       if (EMOTIONS[name]) emotion = name;
     },
-    /** the camera: "full" (the whole figure) or "close" (to the hips); the modes set it on their own */
+    /** the camera: "full" (the whole bust) or "close" (head and shoulders); the modes set it on their own */
     frame(kind) {
       framing = kind === "close" ? 1 : 0;
       framed = now();
@@ -407,7 +408,9 @@ export function createAvatar2d(el, opts = {}) {
      */
     async speak({ audio, words, wtimes, wdurations, wchars, text, style = {} }) {
       if (speech) endSpeech(true);
+      const ticket = ++speakTicket;
       if (audioCtx.state === "suspended") await audioCtx.resume();
+      if (ticket !== speakTicket) return;                    // stopped or replaced while the audio woke up
       const timed = words?.length && wtimes ? { words, wtimes, wdurations, wchars }
         : spreadWords(text, audio.duration * 1000);
       const src = audioCtx.createBufferSource();
@@ -426,13 +429,14 @@ export function createAvatar2d(el, opts = {}) {
         src.start(startAt);
         gestures[style.gesture]?.();
         if (style.later && audio.duration > 6) {
-          setTimeout(() => { if (speech === mine) gestures[style.later]?.(); }, (audio.duration * 1000) / 2);
+          later((audio.duration * 1000) / 2, () => { if (speech === mine) gestures[style.later]?.(); });
         }
       });
     },
 
     /** barge-in: stop at once */
     stop() {
+      speakTicket++;
       endSpeech(true);
       clearGestures();
       levelFn = null;
@@ -450,9 +454,14 @@ export function createAvatar2d(el, opts = {}) {
     },
 
     dispose() {
+      speakTicket++;
       cancelAnimationFrame(raf);
       endSpeech(true);
+      for (const h of timers) clearTimeout(h);
+      timers.clear();
+      mq?.removeEventListener?.("change", onMotion);
       analyser.disconnect();
+      if (ownCtx) audioCtx.close().catch(() => {});
       rig.dispose();
     },
   };

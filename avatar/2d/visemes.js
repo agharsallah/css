@@ -30,6 +30,8 @@ const LETTER = {
   y: "I", o: "O", ô: "O", ò: "O", ó: "O", ö: "O", œ: "O", u: "U", ù: "U", û: "U", ú: "U", ü: "U",
   b: "PP", m: "PP", p: "PP", f: "FF", v: "FF", w: "FF", d: "DD", t: "DD", l: "DD", n: "DD",
   s: "SS", z: "SS", ß: "SS", c: "SS", ç: "SS", x: "SS", g: "kk", k: "kk", q: "kk", r: "RR", j: "CH",
+  // digits ("144", "1'000"): the vowel of the spoken number (German), so the mouth moves while saying them
+  0: "U", 1: "aa", 2: "aa", 3: "aa", 4: "I", 5: "U", 6: "E", 7: "I", 8: "aa", 9: "O",
 };
 SHAPES.nn = SHAPES.DD;
 

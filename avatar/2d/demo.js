@@ -1,7 +1,7 @@
 // Demo of the 2D avatar: the three characters, every mode, emotions, gestures and real cached answers
 // (avatar/cache: ElevenLabs audio with word and letter timings, no credit spent).
 import { CHARACTERS2D, CHARACTER_IDS, createAvatar2d, EMOTIONS, pcmToAudioBuffer } from "./avatar2d.js";
-import { buildRig, REST } from "./rig.js";
+import { ART } from "./art/anchors.js";
 
 const SAMPLES = [
   { label: "Answer: franchise", file: "fa6d17d85886b97b5c3b00f4", style: { mood: "happy", gesture: "index", behaviour: "CALCULATE" } },
@@ -15,8 +15,9 @@ document.getElementById("app").innerHTML = `
 <div class="demo">
   <section class="stage"><div class="label"><b></b><span></span></div><div class="mode"></div><div class="figure"></div></section>
   <section class="panel">
-    <div><h1>2D avatar</h1><p>Light SVG characters (no 3D, no model files), animated in code. Lip sync from the voice's
-      letter timings and loudness. The sample answers are cached recordings (a female voice).</p></div>
+    <div><h1>2D avatar</h1><p>The character sheet's own drawings, animated in code: blinks, gaze, brows, a lip-synced
+      mouth (the voice's letter timings and loudness), breathing, nods, tilts. The sample answers are cached
+      recordings (a female voice).</p></div>
     <div class="group"><h2>Character</h2><div class="row chars"></div></div>
     <div class="group"><h2>Mode</h2><div class="row modes"></div></div>
     <div class="group"><h2>Speak (real cached answers)</h2><div class="row samples"></div></div>
@@ -51,10 +52,14 @@ for (const id of CHARACTER_IDS) {
   const b = button($(".chars"), "", async () => { await avatar.show(id); label(); }, { "data-id": id });
   const thumb = document.createElement("span");
   thumb.className = "thumb";
+  thumb.setAttribute("aria-hidden", "true");
+  // the face: centred between the eyes, from the brows to the chin
+  const a = ART[id], e = a.eyes, size = (a.mouth.cy - e[0].cy) * 3.2;
+  const cx = (e[0].cx + e[1].cx) / 2, cy = (e[0].cy + a.mouth.cy) / 2;
+  thumb.style.backgroundImage = `url(${c.art.base})`;
+  thumb.style.backgroundSize = `${(a.w / size) * 34}px auto`;
+  thumb.style.backgroundPosition = `${-((cx - size / 2) / size) * 34}px ${-((cy - size / 2) / size) * 34}px`;
   b.append(thumb, c.name);
-  const r = buildRig(thumb, c);
-  r.svg.setAttribute("viewBox", "105 40 190 190");
-  r.apply(REST);
 }
 
 // a simulated voice level for "listen": bursts of speech with pauses
@@ -67,22 +72,25 @@ button($(".modes"), "Camera: full", () => avatar.frame("full"));
 button($(".modes"), "Camera: close", () => avatar.frame("close"));
 
 const cache = new Map();
+let sampleRun = 0;
 async function load(file) {
-  if (!cache.has(file)) cache.set(file, fetch(`../cache/${file}.json`).then((r) => r.json()));
+  if (!cache.has(file)) cache.set(file, fetch(new URL(`../cache/${file}.json`, import.meta.url)).then((r) => r.json()));
   return cache.get(file);
 }
 for (const s of SAMPLES) {
   button($(".samples"), s.label, async () => {
+    const mine = ++sampleRun;                     // a newer click wins the mode badge
     const d = await load(s.file);
     avatar.think(); setMode("think");
     await new Promise((r) => setTimeout(r, 900));
+    if (mine !== sampleRun) return;
     setMode("speak");
     await avatar.speak({
       audio: pcmToAudioBuffer(avatar.audioCtx, d.audio, d.sampleRate),
       words: d.words, wtimes: d.wtimes, wdurations: d.wdurations, wchars: d.wchars ?? null, text: d.words.join(" "),
       style: s.style,
     });
-    setMode("idle");
+    if (mine === sampleRun) setMode("idle");
   });
 }
 for (const e of Object.keys(EMOTIONS)) button($(".emotions"), e, () => avatar.feel(e));

@@ -100,10 +100,10 @@ what is queued and the recordings received (size and type).
   the pane steps aside until it is done; "Gebärden" brings the camera back sooner. The orb changes nothing.
 - **`/hidden`** (`hidden.html`, `src/hidden/`; not linked): the avatar dances, full figure, to a groove made in the
   browser with WebAudio ("Musik an", Space). Figure and camera switches. No orchestrator call.
-- **Avatar**: the 2D avatar (`avatar/2d/`, SVG drawn and animated in code, in the main chunk: no model file, no
-  WebGL) shows at once, waves and shows its greeting: Lea, Chloé or Luca. It plays each answer's timed speech itself,
+- **Avatar**: the 2D avatar (`avatar/2d/`, the character sheet's portraits animated in SVG by code, in the main
+  chunk plus one ~65 kB WebP per character: no model file, no WebGL) shows at once, waves and shows its greeting: Lea, Chloé or Luca. It plays each answer's timed speech itself,
   lip-synced (letter timings + loudness); the face follows the answer (`style.avatar`, `style.tts.tone` and the
-  label: EMERGENCY concerned, REFUSE apologetic, ...), with its gesture and a later one on long answers. States:
+  label: EMERGENCY concerned, SCOPE_HANDOVER apologetic, REFUSE serious, ...), with its gesture and a later one on long answers. States:
   listen (nods on the customer's pauses), think, speak, idle (breathing, blinks, glances). The 3D avatar only on
   **`?avatar=3d`**: if a model file exists (`avatar/web/avatars/*.glb`, served at `/avatars/` by
   `plugins/avatar-files.ts`) and WebGL works, `avatar/web/avatar.js` (a lazy chunk) loads after first paint (a

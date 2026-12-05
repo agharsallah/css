@@ -53,7 +53,7 @@ function make2d(el: HTMLElement, character: string | null): AvatarView {
     character: character && CHARACTER_IDS.includes(character) ? character : CHARACTER_IDS[0],
     audioCtx: audioContext(),
   });
-  // the answer's tone and label set the face (avatar2d.js emotionFor): EMERGENCY concerned, REFUSE apologetic, ...
+  // the answer's tone and label set the face (avatar2d.js emotionFor): EMERGENCY concerned, SCOPE_HANDOVER apologetic, REFUSE serious, ...
   const style2d = ({ style, behaviour, later }: SpeakOptions) => ({
     mood: style.avatar.mood, gesture: style.avatar.gesture, tone: style.tts.tone, serious: serious(style), behaviour,
     ...(later ? { later } : {}),
