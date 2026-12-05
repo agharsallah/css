@@ -44,6 +44,8 @@ function summaryList(record: TraceRecord): HTMLElement {
     item("phase", text.phase, record.phase),
     item("input_mode", text.inputMode, str(input.input_mode)),
     item("locale", text.locale, str(input.locale)),
+    // voice turns: which voice spoke and why ("detected (text, 0.86): …", "picked by you: …")
+    item("voice", text.voice, str((record.result.voice as { reason?: unknown } | undefined)?.reason)),
     item("verdict", text.verdict, s.verdict, s.verdict === "PASS" ? "ok" : s.verdict ? "warning" : undefined),
     item("label", text.label, s.label),
     item("behaviour", text.behaviour, s.behaviour),

@@ -369,7 +369,10 @@ export const voiceTrace: TraceRecord = {
   ],
   result: { behaviour: "CALCULATE", label: "CALCULATE", fallback: false, verdict: "PASS", pii_found: true,
             citations: 2, speech_locale_used: "gsw-BS", style: behaviourStyle("CALCULATE"), failures: [],
-            speech_in: {}, tts: { error: { step: "tts", kind: "unreachable" } } },
+            speech_in: {}, tts: { error: { step: "tts", kind: "unreachable" } },
+            voice: { locale: "gsw-BS", speech_locale: "gsw-BS", dialect: true, source: "detected",
+                     reason: "detected (classifier, 0.91): Speech-in's dialect classifier heard gsw-BS, a validated region",
+                     confidence: 0.91, method: "classifier" } },
 };
 
 /** The spans in reading order (top level by start, children under their parent) and their depth. */

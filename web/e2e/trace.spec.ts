@@ -62,6 +62,8 @@ test("a turn's spans are shown in time-line order, children under their parent, 
   // the turn: verdict, checks, template, tokens of every model call; a failed speech phase leaves the turn ok
   const summary = page.locator(".trace-summary");
   await expect(fact(summary, "verdict")).toHaveText("PASS");
+  await expect(fact(summary, "voice")).toHaveText(
+    "detected (classifier, 0.91): Speech-in's dialect classifier heard gsw-BS, a validated region");
   await expect(fact(summary, "checks")).toHaveText("alle bestanden");
   await expect(fact(summary, "template")).toHaveText("keine (generierte Antwort)");
   await expect(fact(summary, "tokens")).toHaveText(number.format(1_990 + 6_820 + 920));

@@ -29,6 +29,7 @@ export const text = {
   phase: "Phasen",
   inputMode: "Eingabe",
   locale: "Locale",
+  voice: "Stimme",
   verdict: "Verdict",
   label: "Label",
   behaviour: "Verhalten",
