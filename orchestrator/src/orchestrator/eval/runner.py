@@ -43,7 +43,7 @@ class TurnOutcome:
     masked: dict[str, Any] | None = None  # privacy-filter's output (clean_text, pii_found, categories, llm_checked)
     traced: bool = False  # a trace record exists for this turn
     apertus_calls: int = 0
-    answer_spans: list[dict[str, Any]] = field(default_factory=list)  # {name, ok, detail} of answer + its children
+    answer_spans: list[dict[str, Any]] = field(default_factory=list)  # {name, ok, detail, ms}: answer + its children
     # per-turn results of the layers computed after the run (eval/retrieval.py, judge.py, speech.py)
     retrieval: dict[str, Any] | None = None
     judge: dict[str, Any] | None = None
@@ -127,7 +127,7 @@ async def run_one_turn(pipeline: Pipeline, case_id: str, turn_no: int, request: 
     turn.traced = record is not None
     turn.apertus_calls = record.apertus_calls if record else 0
     if record is not None:
-        turn.answer_spans = [{"name": s.name, "ok": s.ok, "detail": s.detail} for s in record.spans
+        turn.answer_spans = [{"name": s.name, "ok": s.ok, "detail": s.detail, "ms": s.ms} for s in record.spans
                              if s.name == "answer" or s.name.startswith("answer.")]
     return turn
 

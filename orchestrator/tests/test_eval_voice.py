@@ -13,12 +13,25 @@ import httpx
 import pytest
 
 from orchestrator.eval import EvalOptions, run_eval
+from orchestrator.eval import judge as judge_module
 from orchestrator.eval.cases import split_of
 from orchestrator.eval.heard import Checker, amounts, negation_count
 
 from fakes import answer_result, transcript
 
 pytestmark = pytest.mark.anyio
+
+
+class _NoApertus:
+    """Offline tests never build a real Apertus client: the judge must be a fake (or off)."""
+
+    def __init__(self, *_args, **_kwargs):
+        raise AssertionError("an offline test built a real ApertusClient: pass judge=... or EvalOptions(judge=False)")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_apertus(monkeypatch):
+    monkeypatch.setattr(judge_module, "ApertusClient", _NoApertus)
 
 EVALS = Path(__file__).resolve().parents[2] / "Evals"
 SCORER = EVALS / "score.py"
@@ -74,7 +87,7 @@ def make_audio_data(tmp_path: Path, heard: dict[str, tuple[str, str, bool]] | No
 
 def options(data: Path, audio: Path, **kw) -> EvalOptions:
     return EvalOptions(data=data, scorer=SCORER, audio=True, audio_dir=audio, speech_out=kw.pop("speech_out", 0),
-                       name=kw.pop("name", "audio"), **kw)
+                       name=kw.pop("name", "audio"), judge=False, **kw)
 
 
 async def test_audio_run_scores_speech_in_and_sends_the_transcript_through_the_chain(tmp_path, settings, chain):
@@ -187,8 +200,8 @@ async def test_text_run_with_speech_out_samples_answers_with_amounts_first(tmp_p
         return [clip_bytes(body["text"].replace("370", "dreihundertsiebzig"), body["locale"])]
 
     chain.tts_audio = tts_audio
-    out = await run_eval(EvalOptions(data=data, scorer=SCORER, speech_out=1, split="dev", name="t"), settings,
-                         chain.transports(), echo=lambda _m: None)
+    out = await run_eval(EvalOptions(data=data, scorer=SCORER, speech_out=1, split="dev", name="t", judge=False),
+                         settings, chain.transports(), echo=lambda _m: None)
     assert [b["text"] for b in spoken] == ["Sie zahlen CHF 370."]  # the answer with an amount, not run order
     layer = out["scores"]["dev"]["speech_out"]
     assert layer["round trips"] == {"passed": 1, "total": 1, "rate": 1.0, "cases": 1}

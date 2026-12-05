@@ -19,21 +19,53 @@ def cmd_serve(args: argparse.Namespace) -> None:
     uvicorn.run(create_app(settings), host=args.host or settings.host, port=args.port or settings.port)
 
 
-def cmd_eval(args: argparse.Namespace) -> None:
-    from .eval import EvalOptions, run_eval
+# `orchestrator eval` exit codes (make eval-smoke / make eval read them)
+EXIT_GATE_FAILED = 1  # --strict: a gate failed (see eval/full.py strict_failures)
+EXIT_REFUSED = 2  # --max-calls: the run's estimated Apertus calls are above the budget (argparse errors are 2 too)
+EXIT_WORSE = 3  # --fail-on-worse: something got worse against the --compare run
 
+
+def cmd_eval(args: argparse.Namespace) -> None:
+    from .eval import BudgetExceeded, EvalOptions, compare_saved, run_eval
+
+    if args.current:  # two saved runs: no new run, no service, no model call
+        if not args.compare:
+            sys.exit("--current needs --compare <run>")
+        result = compare_saved(Path(args.compare).resolve(), Path(args.current).resolve())
+        print(result["report"])
+        if args.fail_on_worse and result["worse"]:
+            sys.exit(EXIT_WORSE)
+        return
     options = EvalOptions(data=Path(args.data).resolve(), split=args.split, sample_per_type=args.sample_per_type,
                           limit=args.limit, ids=args.ids, max_failures=args.max_failures,
                           concurrency=args.concurrency, name=args.name, judge=not args.no_judge,
                           judge_sample=args.judge_sample,
                           compare_to=Path(args.compare_to).resolve() if args.compare_to else None,
                           audio=args.audio, speech_out=args.speech_out,
+                          full=args.full, robustness=args.robustness, noise_seed=args.noise_seed,
+                          max_calls=args.max_calls, dry_run=args.dry_run,
+                          compare=Path(args.compare).resolve() if args.compare else None,
                           **({"audio_dir": Path(args.audio_dir).resolve()} if args.audio_dir else {}))
     if args.knowledge_url:
         options.knowledge_url = args.knowledge_url
-    out = asyncio.run(run_eval(options))
+    try:
+        out = asyncio.run(run_eval(options))
+    except BudgetExceeded as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(EXIT_REFUSED)
     print(out["report"])
+    if out["run_dir"] is None:  # --dry-run
+        return
     print(f"saved: {out['run_dir']}")
+    failed = out["strict_failures"]
+    if failed:
+        print(f"{len(failed)} gate(s) fail" + ("" if args.strict else " (exit 0 without --strict)") + ":")
+        for f in failed:
+            print(f"  {f['layer']} · {f['metric']} ({f['split']}): {f['status']}")
+    if args.strict and failed:
+        sys.exit(EXIT_GATE_FAILED)
+    if args.fail_on_worse and out["compare"] and out["compare"]["worse"]:
+        sys.exit(EXIT_WORSE)
 
 
 def cmd_judge_calibrate(args: argparse.Namespace) -> None:
@@ -90,6 +122,26 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--speech-out", type=int, metavar="K",
                    help="layer Speech-out: round trip (tts-api -> Speech-in) on K answers per split "
                         "(default: 10 with --audio, else 0)")
+    p.add_argument("--full", action="store_true",
+                   help="every layer of the quality bar, one report: robustness on every case, the judge on every "
+                        "answer, Speech-in and Speech-out when their services answer /health (else 'not run')")
+    p.add_argument("--robustness", type=int, metavar="K",
+                   help="layer Robustness: K cases per split again as dialect wording, transcript and noisy "
+                        "transcript (default: every case with --full, else 0)")
+    p.add_argument("--noise-seed", type=int, default=0, help="seed of the noisy transcript (default 0)")
+    p.add_argument("--max-calls", type=int, metavar="N",
+                   help=f"refuse the run (exit {EXIT_REFUSED}) when its estimated Apertus calls are above N")
+    p.add_argument("--strict", action="store_true",
+                   help=f"exit {EXIT_GATE_FAILED} when a gate fails (holdout, or dev in a dev-only run; absolute "
+                        "gates also on fewer than 20 cases)")
+    p.add_argument("--compare", metavar="RUN",
+                   help="list what got worse against this saved run, case by case and per layer metric")
+    p.add_argument("--current", metavar="RUN",
+                   help="with --compare: compare this saved run instead of running a new one (no calls)")
+    p.add_argument("--fail-on-worse", action="store_true",
+                   help=f"with --compare: exit {EXIT_WORSE} when something got worse")
+    p.add_argument("--dry-run", action="store_true",
+                   help="print the selection and the Apertus budget, then stop (only /health is called)")
     p.set_defaults(func=cmd_eval)
 
     p = sub.add_parser("judge-calibrate", help="score the dev cases' reference answers with the judge; saves the "

@@ -18,6 +18,18 @@ from fakes import FakeDocuments, FakeJudgeClient
 
 pytestmark = pytest.mark.anyio
 
+
+class _NoApertus:
+    """Offline tests never build a real Apertus client: the judge must be a fake (or off)."""
+
+    def __init__(self, *_args, **_kwargs):
+        raise AssertionError("an offline test built a real ApertusClient: pass judge=... or EvalOptions(judge=False)")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_apertus(monkeypatch):
+    monkeypatch.setattr(judge, "ApertusClient", _NoApertus)
+
 DEV = next(f"L-{i:03d}" for i in range(100) if split_of(f"L-{i:03d}") == "dev")
 HOLD = next(f"L-{i:03d}" for i in range(100) if split_of(f"L-{i:03d}") == "holdout")
 
