@@ -7,7 +7,7 @@
  *
  *   api/     typed orchestrator client, SSE, failures       state/   the state machine
  *   ui/      header, hoeren, voice-panel, conversation, answer-card (the sheet), input-bar (the dock)
- *   voice/   microphone, push-to-talk, playback, speaker    avatar/  3D avatar (lazy) or voice orb
+ *   voice/   microphone, push-to-talk, playback, speaker    avatar/  2D avatar (3D on ?avatar=3d, lazy) or voice orb
  *   sign/    sign mode (lazy)
  */
 
@@ -17,7 +17,6 @@ import "@css-voicebot/ui-design-token/css/components";
 import "./ui/app.css";
 
 import faviconUrl from "@css-voicebot/ui-design-token/assets/brand/css-favicon.svg?url";
-import { characters } from "css-avatar/web/characters.js";
 
 import { OrchestratorClient } from "./api/client";
 import { failureMessage } from "./api/messages";
@@ -51,7 +50,7 @@ let started = false;  // a first question was asked (the greeting gives way)
 // The modules call the controller, and the controller needs them: set right below.
 let controller: Controller | null = null;
 
-const voicePanel = new VoicePanel(t, settings, { figure: (id) => void controller?.setCharacter(id) });
+const voicePanel = new VoicePanel(t, settings, { figure: (id) => void controller?.setCharacter(id).then(greet) });
 const hoeren = new Hoeren(t, settings, voicePanel, { stop: () => controller?.stopSpeaking() });
 const avatar = new AvatarHost(hoeren.figure);
 const recorder = new MicRecorder();
@@ -79,14 +78,11 @@ const header = new Header(t, () => {
   greet();
 });
 
-/** Before the first question: the character's own greeting in German, the `welcome` string otherwise. Shown,
- * never spoken: no audio plays before the customer has acted. */
+/** Before the first question: the character's own greeting in the UI language (Lea, Chloé, Luca), the `welcome`
+ * string otherwise. Shown, never spoken: no audio plays before the customer has acted. */
 function greet(): void {
   if (started) return;
-  const id = avatar.character ?? settings.get().character ?? "f";
-  const chars = characters("/avatars/");
-  const text = language === "de" ? (chars[id] ?? chars.f)?.greeting ?? t("welcome") : t("welcome");
-  hoeren.greeting(text);
+  hoeren.greeting(avatar.greeting(language) ?? t("welcome"));
 }
 
 function relabel(next: string): void {
@@ -151,14 +147,21 @@ api.config()
   .then((c) => controller?.setConfig(c))
   .catch(() => controller?.setConfig(null));
 
-// The 3D avatar loads after first paint, and only if its model file exists (else the voice orb stays). While it
-// loads, Hören says so with the percentage; when it takes over it waves once.
-const later = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 200));
-later(() => {
-  void avatar.upgrade(settings.get().character, (p) => hoeren.setLoading(p)).then((kind) => {
-    hoeren.setLoading(null);
-    hoeren.setFigure(kind);
-    voicePanel.setCharacters(avatar.characters);
-    greet();
+// The 2D avatar shows at once (SVG drawn in code: no file, no WebGL) and waves. The 3D avatar only on ?avatar=3d:
+// it loads after first paint, only if its model file exists (else the voice orb stays), with the percentage in
+// Hören while it loads; when it takes over it waves once.
+if (new URLSearchParams(location.search).get("avatar") === "3d") {
+  const later = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 200));
+  later(() => {
+    void avatar.upgrade(settings.get().character, (p) => hoeren.setLoading(p)).then((kind) => {
+      hoeren.setLoading(null);
+      hoeren.setFigure(kind);
+      voicePanel.setCharacters(avatar.characters);
+      greet();
+    });
   });
-});
+} else {
+  hoeren.setFigure(avatar.use2d(settings.get().character));
+  voicePanel.setCharacters(avatar.characters);
+  greet();
+}

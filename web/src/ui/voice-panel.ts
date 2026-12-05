@@ -2,7 +2,7 @@
  *
  *   Sprache         Automatisch, Deutsch, Français, Italiano, English  (the languages /v1/config has)
  *   Mundart         only with Deutsch: Hochdeutsch, then every dialect by its label (bare `gsw` is Speech-in only)
- *   Figur           only when both characters of the 3D avatar exist: Frau, Mann
+ *   Figur           when there is a choice: Lea, Chloé, Luca (2D) or Frau, Mann (3D)
  *   Spracheingabe   "Erst prüfen, dann senden" / "Gedrückt halten, sofort senden"
  *
  * Codes are stored (settings.locale: `de-CH`, `gsw-BS`, ...), labels are shown. "Automatisch": Speech-in finds the
@@ -10,6 +10,7 @@
  * dialect widget is sent as the hint and wins over the detection. */
 
 import type { LocaleInfo } from "../api/types";
+import type { CharacterInfo } from "../avatar/types";
 import { h, icon } from "./dom";
 import { UI_LANGUAGES, type T } from "./i18n";
 import type { Settings, SettingsStore, TalkMode } from "./settings";
@@ -27,7 +28,7 @@ export class VoicePanel {
   private readonly panel: HTMLElement;
   private locales: LocaleInfo[] = [];
   private defaultLocale = "de-CH";
-  private characters: readonly string[] = [];
+  private characters: readonly CharacterInfo[] = [];
   /** the region Speech-in detected in this conversation (shown with "Automatisch") */
   private detected: string | null = null;
   private t: T;
@@ -64,8 +65,8 @@ export class VoicePanel {
     this.render(this.store.get());
   }
 
-  setCharacters(ids: readonly string[]): void {
-    this.characters = ids;
+  setCharacters(chars: readonly CharacterInfo[]): void {
+    this.characters = chars;
     this.render(this.store.get());
   }
 
@@ -138,10 +139,9 @@ export class VoicePanel {
     }
 
     if (this.characters.length >= 2) {
-      const current = s.character && this.characters.includes(s.character) ? s.character : this.characters[0];
+      const current = this.characters.find((c) => c.id === s.character)?.id ?? this.characters[0]!.id;
       parts.push(group(t("figure"),
-        ...this.characters.map((id) => radio("figure", id, id === "m" ? t("male") : t("female"), current === id,
-          () => this.handlers.figure(id)))));
+        ...this.characters.map((c) => radio("figure", c.id, c.name, current === c.id, () => this.handlers.figure(c.id)))));
     }
 
     const mode = (value: TalkMode, label: string) =>

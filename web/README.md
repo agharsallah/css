@@ -3,7 +3,7 @@
 The voicebot app, "Hören, Lesen, Fragen" (design: [UI_CONCEPT.md](UI_CONCEPT.md)): one screen with **Hören** (the
 avatar on a dark ground, what it says, its voice), **Lesen** (one sheet per question, the only part that scrolls) and
 **Fragen** (the dock: one field, one filled button). From 64em Hören and Lesen sit side by side (2fr / 3fr); below,
-Hören is a strip under the header (a 12rem band, foldable, when the 3D avatar runs). It works with voice, keyboard
+Hören is a strip under the header (a 12rem band, foldable, when the 2D or 3D avatar runs). It works with voice, keyboard
 and sign language. The browser talks **only** to the orchestrator (`/api/*`).
 
 ```
@@ -64,7 +64,7 @@ what is queued and the recordings received (size and type).
   the timings; none for typed questions), the variety that speaks ("Gesprochen auf Hochdeutsch statt Mundart
   (Basel)", from the TTS reply), "Stimme wird vorbereitet …", "Stopp", the mute toggle, and the voice chip.
 - **Voice panel** (`ui/voice-panel.ts`): Sprache (Automatisch or a language), Mundart (the Swiss German regions of
-  `config/locales.yaml`), Figur (when two avatar models exist; sent as `gender` to `/v1/speech`), Spracheingabe
+  `config/locales.yaml`), Figur (Lea, Chloé, Luca; 3D: Frau, Mann; the character's gender is sent as `gender` to `/v1/speech`), Spracheingabe
   (review first or push to talk). A picked locale goes to Speech-in and to `/v1/turn` as `locale`. With
   Automatisch the chip names the region Speech-in found in this conversation ("Automatisch (Bern)").
 - **Dialect widget** (`ui/dialect-chip.ts`): which Swiss German region the answer's voice will use, shown in review
@@ -100,11 +100,14 @@ what is queued and the recordings received (size and type).
   the pane steps aside until it is done; "Gebärden" brings the camera back sooner. The orb changes nothing.
 - **`/hidden`** (`hidden.html`, `src/hidden/`; not linked): the avatar dances, full figure, to a groove made in the
   browser with WebAudio ("Musik an", Space). Figure and camera switches. No orchestrator call.
-- **Avatar**: the voice orb shows at once. If a model file exists (`avatar/web/avatars/*.glb`, served at
-  `/avatars/` by `plugins/avatar-files.ts`) and WebGL works, the 3D avatar (`avatar/web/avatar.js`, a lazy chunk)
-  loads after first paint (a progress line in Hören), waves when it takes over and speaks the greeting. Each answer
-  passes `style.avatar` and the behaviour label unchanged (and a later gesture on long answers); serious answers
-  end on a serious face. States: listen, think, speak, idle.
+- **Avatar**: the 2D avatar (`avatar/2d/`, SVG drawn and animated in code, in the main chunk: no model file, no
+  WebGL) shows at once, waves and shows its greeting: Lea, Chloé or Luca. It plays each answer's timed speech itself,
+  lip-synced (letter timings + loudness); the face follows the answer (`style.avatar`, `style.tts.tone` and the
+  label: EMERGENCY concerned, REFUSE apologetic, ...), with its gesture and a later one on long answers. States:
+  listen (nods on the customer's pauses), think, speak, idle (breathing, blinks, glances). The 3D avatar only on
+  **`?avatar=3d`**: if a model file exists (`avatar/web/avatars/*.glb`, served at `/avatars/` by
+  `plugins/avatar-files.ts`) and WebGL works, `avatar/web/avatar.js` (a lazy chunk) loads after first paint (a
+  progress line in Hören) and waves when it takes over; else the voice orb stays.
 - **Barge-in**: a new recording or Send aborts whatever is in flight (the turn's fetch, the audio, the avatar).
 - **Errors**: every failure shows a message from `config/responses.yaml` (in the `TurnResult`, or
   `virtual:responses` when the orchestrator is unreachable), with "Nochmal" where trying again can help. The input
@@ -169,7 +172,7 @@ src/
   voice/             recorder (MediaRecorder), talk-input (push-to-talk / review gestures, Space), playback
                      (streamed mp3, stop), speaker (which speech call, avatar or orb), audio (context, level meter,
                      recording tones)
-  avatar/            adapter (orb first, 3D when available), orb (+ orb.css), types
+  avatar/            adapter (2D by default; 3D on ?avatar=3d; the orb as the fallback), orb (+ orb.css), types
   sign/              panel (lazy: sign-language/frontend's Stage + TranslateView in a dialog, vocabulary by topic,
                      tapped signs -> compose)
   trace/             trace.html: main (routing, loading), model (spans -> waterfall rows, facts; pure),
@@ -180,8 +183,9 @@ dev/                 mock-transcribe.ts (dev only)
 scripts/             check-tokens.mjs (no colour or spacing literals in src/: part of `pnpm build`)
 ```
 
-- **Fast first paint**: the main chunk is about 25 kB gzip. three.js + TalkingHead (the avatar, about 250 kB gzip)
-  and MediaPipe (the sign panel) are separate chunks, loaded only when used.
+- **Fast first paint**: the main chunk is about 43 kB gzip, the 2D avatar included. three.js + TalkingHead (the 3D
+  avatar, about 250 kB gzip, plus its .glb files) and MediaPipe (the sign panel) are separate chunks, loaded only
+  when used.
 - **Messages from one place**: the failure texts the UI shows on its own (`service_unavailable`,
   `speech_in_unavailable`, `not_understood`, `tts_unavailable`) are read from `config/responses.yaml` at build time
   (`virtual:responses`), so they also show when the orchestrator is unreachable. Every other message comes in the

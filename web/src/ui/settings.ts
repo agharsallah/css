@@ -10,7 +10,7 @@ export interface Settings {
   muted: boolean;
   /** a locale code from /v1/config, or null = automatic (the language of the question) */
   locale: string | null;
-  /** the 3D avatar's character id ("f" | "m"), when both exist; null = the first one found */
+  /** the avatar's character id (2D: "lea" | "chloe" | "luca"; 3D: "f" | "m"); null or unknown = the first one */
   character: string | null;
   /** under 64em with the 3D avatar: the band is folded to the strip */
   bandFolded: boolean;

@@ -1,24 +1,26 @@
-/** The avatar on Hören. The voice orb shows at once (first paint stays fast); the 3D avatar (three.js +
- * TalkingHead, a big chunk) is loaded only when a model file exists and WebGL works, then takes over with one
- * greeting wave. If it fails to load, the orb stays. The app talks to `AvatarHost` and does not care which one is
+/** The avatar on Hören. By default the 2D avatar (avatar/2d: SVG drawn and animated in code, about 30 KB, no model
+ * file, no WebGL): Lea, Chloé or Luca. The 3D avatar (three.js + TalkingHead + .glb files, several MB) is loaded
+ * only when asked for (`?avatar=3d`), when a model file exists and WebGL works; if it fails, the voice orb stays. The app talks to `AvatarHost` and does not care which one is
  * shown. The answer's body language comes unchanged from `TurnResult.style` (config/responses.yaml) and its
  * label (`behaviour`): mood, gesture, beats and nod always agree with the sheet's tone. */
 
+import { CHARACTERS2D, CHARACTER_IDS, createAvatar2d, pcmToAudioBuffer as pcm2d } from "css-avatar/2d/avatar2d.js";
 import { animations, characters, findAnimations, findCharacters, webglAvailable } from "css-avatar/web/characters.js";
 
 import type { ResponseStyle, TimedSpeech } from "../api/types";
 import { audioContext } from "../voice/audio";
 import { VoiceOrb } from "./orb";
-import type { AvatarView, SpeakOptions } from "./types";
+import type { AvatarView, CharacterInfo, SpeakOptions } from "./types";
 
 const serious = (style: ResponseStyle) => style.tts.tone === "serious";
 
 class OrbView implements AvatarView {
   readonly kind = "orb" as const;
   readonly lipSync = false;
-  readonly characters: readonly string[] = [];
+  readonly characters: readonly CharacterInfo[] = [];
   readonly character = null;
   constructor(readonly orb: VoiceOrb) {}
+  greeting() { return null; }
   listen(level: () => number) { this.orb.set("listen", { level }); }
   think() { this.orb.set("think"); }
   idle() { this.orb.set("idle"); }
@@ -36,6 +38,46 @@ export function avatarStyle({ style, behaviour, later }: SpeakOptions): Record<s
   return {
     mood: style.avatar.mood, gesture: style.avatar.gesture, serious: serious(style),
     after: serious(style) ? "😐" : "🙂", behaviour, ...(later ? { later } : {}),
+  };
+}
+
+/** The 2D characters as the app lists them. */
+export const characters2d: readonly CharacterInfo[] = CHARACTER_IDS.map((id) => {
+  const c = CHARACTERS2D[id]!;
+  return { id, name: c.name, gender: c.gender };
+});
+
+/** The 2D avatar (avatar/2d/avatar2d.js): it plays timed speech itself, lip-synced. */
+function make2d(el: HTMLElement, character: string | null): AvatarView {
+  const avatar = createAvatar2d(el, {
+    character: character && CHARACTER_IDS.includes(character) ? character : CHARACTER_IDS[0],
+    audioCtx: audioContext(),
+  });
+  // the answer's tone and label set the face (avatar2d.js emotionFor): EMERGENCY concerned, REFUSE apologetic, ...
+  const style2d = ({ style, behaviour, later }: SpeakOptions) => ({
+    mood: style.avatar.mood, gesture: style.avatar.gesture, tone: style.tts.tone, serious: serious(style), behaviour,
+    ...(later ? { later } : {}),
+  });
+  return {
+    kind: "2d",
+    lipSync: true,
+    characters: characters2d,
+    get character() { return avatar.character; },
+    greeting: (lang: string) => CHARACTERS2D[avatar.character]?.greetings[lang] ?? null,
+    listen: (level) => avatar.listen(level),
+    think: () => avatar.think(),
+    idle: () => avatar.idle(),
+    speaking: (level, style) => avatar.speaking(level, { mood: style.avatar.mood, gesture: style.avatar.gesture,
+                                                         tone: style.tts.tone, serious: serious(style) }),
+    speakTimed: (speech, opts) => avatar.speak({
+      audio: pcm2d(audioContext(), speech.audio_b64, speech.sample_rate),
+      words: speech.words, wtimes: speech.wtimes, wdurations: speech.wdurations, wchars: speech.wchars ?? null,
+      text: opts.text, style: style2d(opts),
+    }),
+    stop: () => avatar.stop(),
+    wave: () => avatar.wave(),
+    sign: async () => { /* no hands for signing in 2D */ },
+    show: (id: string) => avatar.show(id),
   };
 }
 
@@ -61,8 +103,9 @@ async function load3d(el: HTMLElement, character: string | null, onProgress: (p:
   return {
     kind: "3d",
     lipSync: true,
-    characters: ids,
+    characters: ids.map((id) => ({ id, name: chars[id]!.label, gender: chars[id]!.body === "M" ? "male" : "female" })),
     get character() { return avatar.character; },
+    greeting: (lang: string) => (lang === "de" ? chars[avatar.character ?? ids[0]!]?.greeting ?? null : null),
     listen: () => avatar.listen(),
     think: () => avatar.think(),
     idle: () => {},
@@ -90,6 +133,19 @@ export class AvatarHost implements AvatarView {
     this.root = root;
     this.root.append(this.orb.root);
     this.view = new OrbView(this.orb);
+  }
+
+  /** Show the 2D avatar (at once: no file to fetch); it waves once. */
+  use2d(character: string | null = null): "2d" {
+    const box = document.createElement("div");
+    box.className = "avatar-2d";
+    this.root.prepend(box);
+    const view = make2d(box, character);
+    this.view.stop();
+    this.view = view;
+    this.orb.root.hidden = true;
+    window.setTimeout(() => view.wave(), 400);
+    return "2d";
   }
 
   /** Try the 3D avatar in the background; the orb stays if there is no model, no WebGL, or it fails. When it takes
@@ -121,6 +177,7 @@ export class AvatarHost implements AvatarView {
   get lipSync() { return this.view.lipSync; }
   get characters() { return this.view.characters; }
   get character() { return this.view.character; }
+  greeting(lang: string) { return this.view.greeting(lang); }
   listen(level: () => number) { this.view.listen(level); }
   think() { this.view.think(); }
   idle() { this.view.idle(); }

@@ -10,6 +10,10 @@
     "./web/characters.js": {
       "types": "./web/characters.d.ts",
       "default": "./web/characters.js"
+    },
+    "./2d/avatar2d.js": {
+      "types": "./2d/avatar2d.d.ts",
+      "default": "./2d/avatar2d.js"
     }
   },
   "dependencies": {

@@ -22,6 +22,8 @@ interface Opts {
   muted?: boolean;
   talkMode?: "ptt" | "review";
   locale?: string | null;
+  /** the page to open (default "/"; the 3D avatar: "/?avatar=3d") */
+  path?: string;
 }
 
 async function open(page: Page, fake: FakeOrchestrator, opts: Opts = {}): Promise<void> {
@@ -29,7 +31,7 @@ async function open(page: Page, fake: FakeOrchestrator, opts: Opts = {}): Promis
   const settings = { talkMode: opts.talkMode ?? "ptt", muted: opts.muted ?? true, locale: opts.locale ?? null };
   await page.addInitScript(([key, value]) => window.localStorage.setItem(key!, value!),
     [SETTINGS_KEY, JSON.stringify(settings)]);
-  await page.goto("/");
+  await page.goto(opts.path ?? "/");
   await expect(page.locator("body")).toHaveAttribute("data-state", "idle");
 }
 
@@ -647,6 +649,34 @@ test("tapped signs are composed into a sentence to confirm", async ({ page }) =>
 
 // --- the avatar ---------------------------------------------------------------------------------------------
 
+test("the 2D avatar is the default: Lea greets, waves, speaks each answer lip-synced; Figur Luca speaks male", async ({ page }) => {
+  const timed = { audio_b64: "", sample_rate: 16000, duration_ms: 500, words: ["Bitte"], wtimes: [0], wdurations: [300] };
+  const fake = new FakeOrchestrator().answer(emergencyAnswer).speech({ timed }).answer(calculatedAnswer).speech({ timed });
+  // the 3D module must not even be fetched
+  const fetched: string[] = [];
+  page.on("request", (r) => { if (/avatar\/web\/avatar\.js|\.glb$/.test(r.url())) fetched.push(r.url()); });
+  await open(page, fake, { muted: false });
+  await expect(page.locator(".hoeren")).toHaveAttribute("data-figure", "2d");
+  await expect(page.locator(".avatar-2d svg")).toHaveAttribute("aria-label", "Lea");
+  await expect(page.locator(".hoeren__caption")).toContainText("Ich bin Lea");
+
+  // Figur: Lea, Chloé, Luca; Luca greets and speaks with a male voice
+  await page.locator(".voice__chip").click();
+  for (const name of ["Lea", "Chloé", "Luca"]) await expect(page.getByRole("radio", { name })).toBeVisible();
+  await page.getByRole("radio", { name: "Luca" }).check();
+  await expect(page.locator(".avatar-2d svg")).toHaveAttribute("aria-label", "Luca");
+  await expect(page.locator(".hoeren__caption")).toContainText("Ich bin Luca");
+  await page.keyboard.press("Escape");
+
+  await ask(page, "Mein Vater hat starke Schmerzen in der Brust");
+  await expect.poll(() => fake.speeches.length).toBe(1);
+  await ask(page, "Rechnung 1000 Franken, Franchise 300: wie viel zahle ich?");
+  await expect.poll(() => fake.speeches.length).toBe(2);
+  expect(fake.speeches.map((s) => s.gender)).toEqual(["male", "male"]);
+  expect(fetched).toEqual([]);
+  expect(fake.unexpected).toEqual([]);
+});
+
 /** A stand-in for avatar/web/avatar.js (the .glb files are not in this checkout): it records every call. */
 const FAKE_AVATAR = `
 const calls = (window.__avatarCalls = []);
@@ -693,7 +723,7 @@ test("the avatar gets each answer's style and label; Figur Mann shows m and spea
     .answer(long).speech({ timed })
     .speech({ timed });
   await withFakeAvatar(page);
-  await open(page, fake, { muted: false });
+  await open(page, fake, { muted: false, path: "/?avatar=3d" });
   const calls = () => page.evaluate(() => (window as unknown as { __avatarCalls?: Call[] }).__avatarCalls ?? []);
   await expect.poll(async () => (await calls()).map((c) => c[0])).toContain("wave");
   await expect(page.locator(".hoeren")).toHaveAttribute("data-figure", "3d");
@@ -730,7 +760,7 @@ test("the avatar gets each answer's style and label; Figur Mann shows m and spea
 test("a signed question: the avatar signs the answer while the sign pane steps aside, then the pane is back", async ({ page }) => {
   const fake = new FakeOrchestrator().answer(followUpAnswer).answer(followUpAnswer);
   await withFakeAvatar(page);
-  await open(page, fake, { muted: false });
+  await open(page, fake, { muted: false, path: "/?avatar=3d" });
   const calls = () => page.evaluate(() => (window as unknown as { __avatarCalls?: Call[] }).__avatarCalls ?? []);
   await expect(page.locator(".hoeren")).toHaveAttribute("data-figure", "3d");
   await page.getByRole("button", { name: "Gebärden" }).click();

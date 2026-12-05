@@ -158,14 +158,15 @@ export class Controller {
     return { lang: picked.language, dialect: picked.kind === "dialect" ? picked.code : undefined };
   }
 
-  /** The figure's voice: only when both characters exist (else tts-api picks: `any`). */
+  /** The figure's voice: only when there is a choice of characters (else tts-api picks: `any`). */
   private gender(): "female" | "male" | undefined {
     const { avatar } = this.d;
     if (avatar.characters.length < 2) return undefined;
-    return (avatar.character ?? this.d.settings.get().character) === "m" ? "male" : "female";
+    const id = avatar.character ?? this.d.settings.get().character;
+    return (avatar.characters.find((c) => c.id === id) ?? avatar.characters[0])?.gender;
   }
 
-  /** "Figur": Frau / Mann. The figure and its voice always match. */
+  /** "Figur": Lea, Chloé, Luca (3D: Frau, Mann). The figure and its voice always match; the greeting follows. */
   async setCharacter(id: string): Promise<void> {
     this.d.settings.set({ character: id });
     try {

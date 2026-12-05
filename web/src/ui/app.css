@@ -203,11 +203,20 @@ button {
   --orb-size: min(calc(var(--css-space-24) * 2), 30dvh, 80cqmin);
 }
 
-.avatar-3d {
+.avatar-3d,
+.avatar-2d {
   position: relative;
   inline-size: 100%;
   block-size: 100%;
   overflow: hidden;
+}
+
+/* the 2D avatar's SVG fills its box, the figure standing on the bottom edge */
+.avatar-2d > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 /* the renderer's canvas (or video) fills the box and adds nothing to its size, so the box follows the layout */
@@ -517,35 +526,35 @@ body[data-state="recording"] .hoeren__status {
   }
 
   /* the 3D avatar: a 12rem band (head and shoulders, the caption on two lines), foldable to the strip */
-  .hoeren[data-figure="3d"] .hoeren__fold {
+  .hoeren:is([data-figure="3d"], [data-figure="2d"]) .hoeren__fold {
     display: inline-flex;
   }
 
-  .hoeren[data-figure="3d"][data-folded="false"] {
+  .hoeren:is([data-figure="3d"], [data-figure="2d"])[data-folded="false"] {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: "figure text" "figure controls";
     block-size: calc(var(--css-space-24) * 2);
   }
 
-  .hoeren[data-figure="3d"][data-folded="false"] .hoeren__figure {
+  .hoeren:is([data-figure="3d"], [data-figure="2d"])[data-folded="false"] .hoeren__figure {
     inline-size: 100%;
     block-size: 100%;
   }
 
-  .hoeren[data-figure="3d"][data-folded="false"] .hoeren__caption {
+  .hoeren:is([data-figure="3d"], [data-figure="2d"])[data-folded="false"] .hoeren__caption {
     --lines: 2;
   }
 
-  .hoeren[data-figure="3d"][data-folded="false"] .hoeren__caption[data-kind="greeting"] {
+  .hoeren:is([data-figure="3d"], [data-figure="2d"])[data-folded="false"] .hoeren__caption[data-kind="greeting"] {
     display: -webkit-box;
   }
 
-  .hoeren[data-figure="3d"][data-folded="true"] .hoeren__fold .icon {
+  .hoeren:is([data-figure="3d"], [data-figure="2d"])[data-folded="true"] .hoeren__fold .icon {
     transform: rotate(180deg);
   }
 
-  .hoeren[data-figure="3d"][data-folded="false"] .hoeren__fold .icon {
+  .hoeren:is([data-figure="3d"], [data-figure="2d"])[data-folded="false"] .hoeren__fold .icon {
     transform: rotate(180deg) scaleY(-1);
   }
 }

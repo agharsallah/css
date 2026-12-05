@@ -102,7 +102,7 @@ export class Hoeren {
   }
 
   /** "orb" or "3d": the 3D avatar fills the pane (a 12rem band under 64em); the orb uses the 4rem strip. */
-  setFigure(kind: "orb" | "3d"): void {
+  setFigure(kind: "orb" | "2d" | "3d"): void {
     this.root.dataset.figure = kind;
   }
 
