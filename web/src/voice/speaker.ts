@@ -35,7 +35,7 @@ export class Speaker {
     if (this.avatar.lipSync) {
       const speech = await this.api.speechTimed(request, signal);
       if (signal.aborted) return;
-      await this.avatar.speakTimed(speech, { style, text, lang: result.language });
+      await this.avatar.speakTimed(speech, { style, text, lang: result.language, behaviour: result.label });
       return;
     }
     const res = await this.api.speechStream(request, signal);

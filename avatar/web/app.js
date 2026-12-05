@@ -22,7 +22,7 @@ const HAIR = PARAMS.get("hair") !== "old";
 const STYLE = {
   ANSWER:         { mood: "happy",   gesture: "index",  later: "side",  after: "🙂", label: "freundlich, erklärend" },
   GUIDE:          { mood: "happy",   gesture: "side",   later: "index", after: "🙂", label: "freundlich, zeigt den Weg" },
-  CALCULATE:      { mood: "neutral", gesture: "index",  later: "index", after: "🙂", think: true, label: "konzentriert, rechnet vor" },
+  CALCULATE:      { mood: "neutral", gesture: "index",  later: "index", after: "🙂", label: "konzentriert, rechnet vor" },
   CLARIFY:        { mood: "neutral", gesture: "shrug",  after: "🙂", label: "fragt nach" },
   EMERGENCY:      { mood: "neutral", gesture: "handup", after: "😐", serious: true, label: "ernst, ruhig, klar" },
   MEDICAL_REFER:  { mood: "neutral", gesture: "side",   after: "🙂", label: "ruhig, verweist weiter" },
@@ -32,11 +32,12 @@ const STYLE = {
   REDIRECT:       { mood: "happy",   gesture: "shrug",  after: "🙂", label: "locker, lenkt zurück" },
   DISCLOSE:       { mood: "happy",   gesture: "index",  after: "🙂", label: "offen, erklärt sich" },
 };
-// Behaviours with a calm "talking" body animation (when animations/talking.fbx exists). The serious ones keep
-// their single, clear hand gesture instead.
-const TALKING_ANIM = new Set(["ANSWER", "GUIDE", "CALCULATE", "DISCLOSE", "REDIRECT", "CLARIFY"]);
+// Which behaviours get hand beats and a nod afterwards: BEAT_BEHAVIOURS / NOD_BEHAVIOURS in avatar.js.
 
 const AVATARS = characters("/avatars/", { toon: TOON });
+// Body language (motion.js in avatar.js) rests on Mixamo's "Breathing Idle", see README; used if the file exists.
+// ?anim=off: TalkingHead's own body movement and hand gestures only, to compare.
+const ANIMS_OFF = PARAMS.get("anim") === "off";
 const DIALECTS = { basel: "Basel", bern: "Bern", wallis: "Wallis", innerschweiz: "Luzern", romandie: "Romandie (FR)" };
 
 const $ = (id) => document.getElementById(id);
@@ -66,7 +67,7 @@ async function showAvatar(id) {
 }
 
 async function init() {
-  [files, anims] = await Promise.all([findCharacters(AVATARS), findAnimations(animations("/animations/"))]);
+  [files, anims] = await Promise.all([findCharacters(AVATARS), ANIMS_OFF ? {} : findAnimations(animations("/animations/"))]);
   listAvatars();
   if (!files.f && !files.m) throw new Error("Kein Avatar gefunden: siehe README (web/avatars/).");
   avatar = await createAvatar($("avatar"), {
@@ -75,7 +76,6 @@ async function init() {
     bodies: Object.fromEntries(Object.entries(AVATARS).map(([id, a]) => [id, a.body])),
     character: files.f ? "f" : "m",
     animations: anims,
-    talkingAnimFor: (style) => TALKING_ANIM.has(style.behaviour),
     fx: FX,
     hair: HAIR,
     lipsync: LIPSYNC,
@@ -88,6 +88,7 @@ async function init() {
   $("loading").hidden = true;
   $("who").value = who();
   $("who").addEventListener("change", async (e) => { stopAll(); await showAvatar(e.target.value); });
+  window.motion = avatar.motion;  // for tuning in the console: motion.pose
   window.head = avatar.head;  // for trying moods and gestures in the browser console: head.playGesture("ok")
 }
 
@@ -178,7 +179,6 @@ async function play(c, button) {
   }
 
   setState("denkt nach …");
-  if (style.think) avatar.think();
   const ready = await answerReady;
   if (run !== runId) return;
   if (ready instanceof Error) { showError(ready.message); setState("Fehler"); return; }
@@ -211,10 +211,9 @@ $("greet").addEventListener("click", async () => {
   const a = $("answer");
   a.textContent = greeting;
   a.hidden = false;
-  avatar.head.playGesture("👋", 2);
-  if (anims.greeting) avatar.head.playAnimation(anims.greeting, null, 3);
+  avatar.wave();
   try {
-    await speak(greeting, "de", { mood: "happy", gesture: anims.greeting ? null : "handup", after: "🙂",
+    await speak(greeting, "de", { mood: "happy", gesture: null, after: "🙂",
                                   label: "begrüsst", behaviour: "GREETING" }, run);
   } catch (e) { showError(e.message); }
 });

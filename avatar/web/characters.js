@@ -14,16 +14,17 @@ export function characters(base = "/avatars/", { toon = false } = {}) {
                                                 { url: `${base}mpfb.glb`, baseline: {} }],
          greeting: "Grüezi! Ich bin die digitale Assistentin der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und " +
                    "Prämien. Wie kann ich Ihnen helfen?" },
-    m: { label: "Mann", body: "M", candidates: [{ url: `${base}male${t}.glb`, ...lowerShoulders(0.4) }],
+    // The man's suit is very wide: lowered less (0.4 made a coat-hanger slope) and the arms set 15 % closer in
+    // (shoulders: the arm joints move towards the collar bones; avatar.js applies it).
+    m: { label: "Mann", body: "M", candidates: [{ url: `${base}male${t}.glb`, ...lowerShoulders(0.25), shoulders: 0.85 }],
          greeting: "Grüezi! Ich bin der digitale Assistent der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und " +
                    "Prämien. Wie kann ich Ihnen helfen?" },
   };
 }
 
-// Optional Mixamo animations (FBX, "Without Skin"), see README. Each is used only if its file exists.
-export const animations = (base = "/animations/") => ({
-  talking: `${base}talking.fbx`, thinking: `${base}thinking.fbx`, greeting: `${base}greeting.fbx`,
-});
+// Body language (motion.js) rests on Mixamo's "Breathing Idle" (FBX, "Without Skin"), see README; used only if the
+// file exists. Mixamo's talking, thinking and greeting clips were dropped: game motion, arms through the suit.
+export const animations = (base = "/animations/") => ({ idle: `${base}idle.fbx` });
 
 export async function exists(url) {
   try {

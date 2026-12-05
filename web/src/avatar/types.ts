@@ -13,7 +13,16 @@ export interface AvatarView {
   /** the app plays the audio; the avatar shows it is speaking (orb: pulses with `level`) */
   speaking(level: () => number, style: ResponseStyle): void;
   /** the avatar plays the audio itself, lip-synced; resolves when done or stopped */
-  speakTimed(speech: TimedSpeech, opts: { style: ResponseStyle; text: string; lang: string }): Promise<void>;
+  speakTimed(speech: TimedSpeech, opts: SpeakOptions): Promise<void>;
   /** barge-in: stop at once */
   stop(): void;
+}
+
+/** What the avatar needs besides the audio. `behaviour`: the answer's label (ANSWER, EMERGENCY, ...); the 3D
+ * avatar picks its hand beats and the nod afterwards from it. */
+export interface SpeakOptions {
+  style: ResponseStyle;
+  text: string;
+  lang: string;
+  behaviour?: string;
 }
