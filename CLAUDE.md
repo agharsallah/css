@@ -10,19 +10,15 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `privacy-filter/` | Removes personal data from transcripts. uv. |
 | `guardrails/` | Input guardrails: rules in code, then Apertus (verdict PASS or a safe response). uv. |
 | `guardrails-eval/` | Test bench for the guardrails: Evals + our suites, scores, run history, dashboard. uv. |
-| `bill-scan/` | The image path: photo of a bill + instruction → Image-in → confirm → Safety-in → Brain → Safety-out → Speech-out (`/v1/bill-scan/read`, `/confirm`). uv. |
 | `apertus-client/` | Shared client for the Apertus LLM (reads `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`). |
 | `answer-engine/` | The Brain: grounded answers (screen + speech, dialect-checked), calculator, session memory (`POST /v1/answer`, port 8040). uv. |
 | `orchestrator/` | Wires the services into one traced turn (privacy-filter → guardrails → answer-engine): `POST /v1/turn` (JSON or SSE), `/v1/transcribe`, `/v1/speech`, `/v1/sign/*`, `/health`, `/v1/config`, `/v1/traces`, port 8060; failure matrix, per-turn deadline, circuit breakers. `orchestrator eval` = the quality gate (dev/holdout, every layer), `orchestrator dialects` = the dialect suite. The browser talks only to it. uv. See [orchestrator/README.md](orchestrator/README.md). |
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |
-| `knowledge-api/` | Retrieval tool for the answering LLM: hybrid search over the BAG + css.ch corpus, plus curated cantonal / international pages in `corpus/supplements/` (`POST /v1/search`, port 8030). uv. See [knowledge-api/README.md](knowledge-api/README.md). |
+| `knowledge-api/` | Retrieval tool for the answering LLM: hybrid search over the BAG + css.ch corpus (`POST /v1/search`, port 8030). uv. See [knowledge-api/README.md](knowledge-api/README.md). |
 | `sign-language/` | Sign language in: `backend/` = **sign-api** (`POST /v1/sign-in`, port 8050; MediaPipe landmarks → signs → German, uv), `frontend/` = front-camera web app (pnpm, Vite). DSGS first. See [sign-language/README.md](sign-language/README.md). |
 | `web/` | The voicebot app (port 5180): avatar stage, conversation, one input bar (keyboard, push-to-talk / review-first voice, sign panel), and `trace.html` (audit view of a turn or a conversation). Vite + strict TypeScript, no framework, tokens only. Talks only to the orchestrator (`/api` proxy). See [web/README.md](web/README.md). |
 | `avatar/` | 3D avatar (TalkingHead/three.js): `web/avatar.js` = `createAvatar(el) → {listen, think, speak, stop}` (used by `web/`), `web/app.js` = demo page. `.glb` files are git-ignored. |
 | `ui-design-token/` | CSS brand tokens (colours, MuseoSans, spacing, motion) as CSS/TS/JSON. |
-| `mycss-widget/` | Prototype Angular chat widget for a customer portal (✓/⚠ per sentence, "Mein Jahr" chart), OpenAPI specs, Java integration guide. pnpm. |
-| `loadtest/` | Locust load test of answer-engine against a mock LLM (never the shared Apertus gateway). uv. |
-| `offline/` | Air-gapped variant: local Apertus 8B GGUF, whisper, Piper; `check_offline.py` verifies every endpoint is local. |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
 | `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
 | `Makefile`, `Procfile`, `scripts/` | Root commands: `make up` / `down` / `open` / `dev` / `check` / `health` / `eval-smoke` / `eval` (below); the Procfile is the one list of processes, ports and dashboards. `scripts/` = their stdlib-only helpers, tested by `python3 -m unittest discover -s scripts/tests`. |
@@ -94,9 +90,6 @@ cd answer-engine && uv run pytest -q && uv run ruff check src tests
 python3 Evals/build.py --check
 cd orchestrator && uv run pytest -q && uv run ruff check src tests     # offline; `uv run orchestrator serve` = :8060
 cd orchestrator && uv run orchestrator eval --sample-per-type 2          # live chain + Apertus; runs in eval_runs/
-cd mycss-widget && pnpm install && pnpm build                         # `pnpm start` = :4200, proxies to :8040 / :8000
-cd loadtest && uv run uvicorn mock_llm:app --port 8099   # fake Apertus; then locust, see loadtest/README.md
-python offline/check_offline.py [--probe]                              # air-gap check of the offline config
 cd orchestrator && uv run orchestrator eval --full --split dev --dry-run  # the Apertus budget and what would not run
 cd orchestrator && uv run orchestrator dialects --no-audio              # dialect suite against :8060 (no ElevenLabs call)
 cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
