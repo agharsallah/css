@@ -5,6 +5,9 @@
     GET    /v1/config               locales (css_config) and which features are up
     GET    /v1/traces/{trace_id}    the spans of one turn
     DELETE /v1/sessions/{id}        forget a conversation (here and in answer-engine)
+    POST   /v1/transcribe           recording -> transcript (Speech-in)          routes/speech.py
+    POST   /v1/speech               answer -> audio stream or PCM + word timings  routes/speech.py
+    *      /v1/sign/*               sign-api relay (sign-in, compose, vocabulary) routes/sign.py
 """
 
 from __future__ import annotations
@@ -27,9 +30,11 @@ from .clients import Services
 from .clients.base import StepError
 from .models import ID_PATTERN, ConfigInfo, HealthReport, LocaleInfo, TurnError, TurnRequest, TurnResult
 from .pipeline import Pipeline, new_id
+from .routes import sign, speech
 from .sessions import SessionHistory
 from .settings import Settings
 from .trace import TraceRecord, TraceStore
+from .voice import VoiceService
 
 log = logging.getLogger("orchestrator")
 
@@ -45,6 +50,7 @@ def create_app(settings: Settings | None = None,
         store = TraceStore(settings.traces_dir, settings.trace_cache_size)
         history = SessionHistory(settings.history_messages, settings.max_sessions, settings.session_ttl_seconds)
         app.state.pipeline = Pipeline(services, store, history, settings)
+        app.state.voice = VoiceService(services, store, settings, app.state.pipeline)
         try:
             yield
         finally:
@@ -88,7 +94,9 @@ def create_app(settings: Settings | None = None,
             locales=[LocaleInfo(code=loc.code, id=loc.id, label=loc.label, language=loc.language, kind=loc.kind)
                      for loc in locales.load()],
             default_locale=settings.default_locale,
-            features={"text": all(up.values()), "voice": False, "speech_out": False, "sign": False},
+            features={"text": all(up[n] for n in ("privacy", "guardrails", "answer")),
+                      "voice": up.get("speech_in", False), "speech_out": up.get("tts", False),
+                      "sign": up.get("sign", False)},
             services={name: s.status for name, s in services.items()})
 
     @app.get("/v1/traces/{trace_id}", response_model=TraceRecord)
@@ -108,6 +116,8 @@ def create_app(settings: Settings | None = None,
             raise HTTPException(status_code=404, detail="unknown or expired session")
         return Response(status_code=204)
 
+    app.include_router(speech.router)
+    app.include_router(sign.router)
     return app
 
 

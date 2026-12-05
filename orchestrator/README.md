@@ -7,6 +7,10 @@ API keys stay on the server, and timeouts, retries and tracing live in one place
 text ─▶ [orchestrator] ─▶ privacy-filter :8010 ─▶ guardrails :8020 ─▶ answer-engine :8040 ─▶ TurnResult
             │               (mask PII)            (verdict)           (grounded answer, its own trace)
             └─ one trace per turn: traces/<date>.jsonl, GET /v1/traces/{id}
+
+audio ─▶ POST /v1/transcribe ─▶ Speech-in :8001 ─▶ {text, locale, dialect, needs_confirmation, trace_id}
+answer ─▶ POST /v1/speech ─▶ tts-api :8000 ─▶ audio stream (or PCM + word timings for the avatar)
+landmarks ─▶ /v1/sign/* ─▶ sign-api :8050
 ```
 
 A plain async pipeline with typed steps (no LangChain/LangGraph): the only LLM loop lives in answer-engine.
@@ -17,7 +21,7 @@ A plain async pipeline with typed steps (no LangChain/LangGraph): the only LLM l
 cd orchestrator
 uv sync
 uv run orchestrator serve                                   # http://127.0.0.1:8060/docs
-uv run pytest -q && uv run ruff check src tests             # offline: the three services are faked
+uv run pytest -q && uv run ruff check src tests             # offline: every service is faked
 
 curl -s localhost:8060/v1/turn -d '{"text":"Was ist die Franchise?","locale":"de-CH"}'
 curl -s localhost:8060/v1/traces/<trace_id>
@@ -36,6 +40,9 @@ The three services must run for a live turn (`uv run privacy-filter serve`, `uv 
 | `GET` | `/v1/config` | `locales` (from `css_config`: code, id, label, language, kind), `default_locale`, `features` (which parts are up), `services` |
 | `GET` | `/v1/traces/{trace_id}` | the trace of one turn (404 if unknown) |
 | `DELETE` | `/v1/sessions/{session_id}` | forget a conversation here and in answer-engine (204; 404 if unknown) |
+| `POST` | `/v1/transcribe` | recording -> transcript, language, dialect (Speech-in) |
+| `POST` | `/v1/speech` | answer -> audio stream, or 16-bit PCM + word timings with `timed: true` (tts-api) |
+| `POST`/`GET` | `/v1/sign/{sign-in,compose,vocabulary,health}` | relay to sign-api (also `/v1/sign/v1/...`) |
 
 ### POST /v1/turn
 
@@ -67,6 +74,39 @@ Streaming: `event: stage` with `{stage: privacy|guard|answer, trace_id, session_
 `event: result` (the `TurnResult`) or `event: error` (the error above). If the client disconnects, the turn is
 cancelled and its trace says `cancelled`.
 
+### Voice: POST /v1/transcribe, POST /v1/speech
+
+A voice turn is three calls with **one `trace_id`**: `/v1/transcribe` creates it, the UI sends it with the confirmed
+text to `/v1/turn` (`input_mode: voice`, `dialect` from the transcript) and with the answer to `/v1/speech`.
+
+`/v1/transcribe` takes the browser's recording as it is (webm/opus from Chrome, mp4/aac from Safari, wav):
+multipart field `audio` + form fields, or the raw body (`Content-Type: audio/...`) + query parameters. Hints: `lang`
+(de, fr, it, en or any locale spelling), `dialect` (the UI picker, any spelling; wins over the classifier),
+`trace_id`, `session_id`. The upload is streamed to Speech-in (never stored or logged); larger than
+`max_upload_bytes` (25 MB): 422. Response: Speech-in's body (`text`, `language`, `locale`, `dialect`, `stt`,
+`needs_confirmation`, `words`, `read_back`) plus `trace_id`, `session_id`.
+
+`/v1/speech` body `{text, locale, style, trace_id, session_id, timed, gender, format}`: `text` is the answer's
+`speech_text`, `locale` its `speech_locale_used`, `style` its `style` (only `style.tts`: tone, professionalism,
+safe_mode). **Dialect rule:** a Swiss German dialect is spoken (`input_variety: dialect`) only when the trace of
+`trace_id` shows the answer was rendered in that dialect (`speech_locale_used`); otherwise its `safe_fallback`
+(de-CH) with `input_variety: standard`. Default response: tts-api's audio relayed chunk by chunk (`audio/mpeg`, or
+`audio/wav` with `format: wav`) with its `X-TTS-*` headers; no buffering. `timed: true`: JSON from tts-api's
+`/v1/speech/timed`: `{audio_b64 (pcm_s16le), sample_rate, duration_ms, words, wtimes, wdurations, wchars, locale,
+input_variety, provider, voice}`; `words: null` when the voice has no timings (Piper).
+
+Failures: `{"error": {"code", "step", "kind", "status", "trace_id", "session_id"}}` with a stable `code` the UI
+localizes:
+
+| code | HTTP | when |
+|---|---|---|
+| `speech_in_unavailable` | 503 | Speech-in down, timeout, 5xx, bad answer |
+| `not_understood` | 422 | empty or too large recording, audio Speech-in cannot decode (its 400/413), empty transcript |
+| `tts_unavailable` | 503 | tts-api down or failing (the text answer stands) |
+| `service_unavailable` | 503 | sign-api down or failing |
+
+sign-api's own answers (4xx included, the sign UI shows their `detail`) pass through `/v1/sign/*` unchanged.
+
 ### Service calls
 
 One `httpx.AsyncClient` per service (pooled, created in the app's lifespan), per-service timeout, **one retry on
@@ -79,6 +119,10 @@ connection errors only** (never on timeouts after sending, never on 4xx/5xx). Ev
 | `ORCHESTRATOR_PRIVACY__URL`, `__TIMEOUT` | `http://127.0.0.1:8010`, 30 s |
 | `ORCHESTRATOR_GUARDRAILS__URL`, `__TIMEOUT` | `http://127.0.0.1:8020`, 30 s |
 | `ORCHESTRATOR_ANSWER__URL`, `__TIMEOUT` | `http://127.0.0.1:8040`, 120 s |
+| `ORCHESTRATOR_SPEECH_IN__URL`, `__TIMEOUT` | `http://127.0.0.1:8001`, 60 s |
+| `ORCHESTRATOR_TTS__URL`, `__TIMEOUT` | `http://127.0.0.1:8000`, 30 s (between two audio chunks) |
+| `ORCHESTRATOR_SIGN__URL`, `__TIMEOUT` | `http://127.0.0.1:8050`, 30 s |
+| `ORCHESTRATOR_MAX_UPLOAD_BYTES` | 25 MB (`/v1/transcribe`, `/v1/sign/*`) |
 | `ORCHESTRATOR_HEALTH_TIMEOUT` | 2 s per service |
 | `ORCHESTRATOR_DEFAULT_LOCALE` | `de-CH` (checked against `css_config` at start) |
 | `ORCHESTRATOR_HISTORY_MESSAGES`, `_MAX_SESSIONS`, `_SESSION_TTL_SECONDS` | 6, 10000, 1800 |
@@ -101,6 +145,12 @@ also kept in memory for `GET /v1/traces/{id}`.
    {"name": "answer.compose", "parent": "answer", "ms": 9213, "model": "apertus-v1-5-70b"}],
  "result": {"behaviour": "ANSWER", "verdict": "PASS", "pii_found": false}, "apertus_calls": 4}
 ```
+
+A voice turn writes one record per phase under the same `trace_id` (`phase`: `speech_in`, `turn`, `tts`);
+`GET /v1/traces/{id}` merges them into one (`phase: "speech_in+turn+tts"`, spans on one time line: `speech_in ->
+privacy -> guardrails -> answer -> tts`; the turn's input and result at the top level, the others under
+`input.speech_in`, `result.tts`, ...). Speech-in's span holds language, locale, confidences, model, word counts and
+`chars`, never the transcript; tts's span holds provider, voice, `locale_spoken`, fallbacks, bytes, never the text.
 
 answer-engine's `trace.steps` become child spans (`answer.<step>`, laid end to end from the parent's start). A failed
 step has `ok: false` and `error: <kind>`. **Logged:** names, timings, verdicts, labels, counts, and the user's text
@@ -141,6 +191,27 @@ uv run orchestrator eval --ids A-026 B-017 --split dev
 - **Gates** (numbers 100 %, 0 forbidden phrases, 100 % valid results, every turn traced) are reported per split;
   a gate resting on fewer than 20 cases is reported, not enforced. Step 1 records the baseline only.
 
+Voice layers (step 4), both need Speech-in, the second also tts-api:
+
+```sh
+uv run orchestrator eval --audio --split dev                    # Speech-in layer (+ Speech-out on 10 answers)
+uv run orchestrator eval --audio --split dev --speech-out 0     # Speech-in only
+uv run orchestrator eval --split dev --limit 20 --speech-out 5  # Speech-out on a text run
+```
+
+- **Speech-in** (`--audio`): every clip `<variety>_<case id>_<m|f>.wav` of
+  `research/synthetic-dialects/audio/evals50/` (`--audio-dir`) goes through `/v1/transcribe`'s code, then its
+  transcript through the chain as a voice turn (the detected dialect, not an oracle; follow-up turns as text). The
+  case's split applies to its clips; clips of cases not in `eval.jsonl` (few-shot cases) are skipped. Scored
+  against the case's `std_de`: every amount and emergency number heard (`Evals/build.py`'s `mentions`, so `1'000`
+  = `1000`), negations kept (`glossary.negations`), dialect locale right, `needs_confirmation`. **Gate**: "kept or
+  needs_confirmation" = 100 % (a lost amount is fine only if the UI asks the user to confirm). Misses:
+  `speech_in_failures.jsonl` with `trace_id` (dev: with transcript; holdout: ids only).
+- **Speech-out** (`--speech-out K`, default 10 with `--audio`): per split, K answers (those with an amount or an
+  emergency number first) are spoken by `/v1/speech`'s code exactly as the UI would get them, then heard by
+  Speech-in. **Gate**: "amounts heard (Standard German)" = 100 %; dialects and other languages are reported.
+  Misses: `speech_out_failures.jsonl`.
+
 ## Code map
 
 ```
@@ -154,9 +225,13 @@ src/orchestrator/
   trace.py           Trace (spans, child spans), TraceStore (LRU + JSONL in a worker thread)
   sessions.py        last masked user messages per session (bounded, TTL) for the guardrails' history
   api.py             FastAPI app, lifespan, SSE
-  eval/              cases.py (split, sample), runner.py, scoring.py (layers, gates), report.py (save, compare)
+  clients/{speech_in,tts,sign}.py   Speech-in (raw audio body), tts-api (streamed or timed), sign-api relay
+  voice/             models.py (voice contract, error codes), service.py (transcribe, dialect rule, SpeechStream)
+  routes/            speech.py (/v1/transcribe, /v1/speech), sign.py (/v1/sign/*), common.py (body, errors)
+  eval/              cases.py (split, sample), runner.py, scoring.py (layers, gates), report.py (save, compare),
+                     audio.py (Speech-in layer), speech_out.py (round trip), heard.py (amounts, negations kept)
   cli.py             orchestrator serve | eval
 ```
 
-Later steps add `policy.py` (blocked and failed steps, `config/responses.yaml`), speech, TTS and sign endpoints,
-deadlines and circuit breakers (in `ServiceClient.request`).
+Later steps add `policy.py` (blocked and failed steps, `config/responses.yaml`), deadlines and circuit breakers
+(in `ServiceClient.request`).

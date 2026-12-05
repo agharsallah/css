@@ -28,3 +28,10 @@ def test_amount_labels_per_language():
 def test_stt_prompts_keep_their_exact_case():
     assert glossary.stt_prompt("de").startswith("Franchise, Selbstbehalt, Prämie")
     assert glossary.stt_prompt("en") is None
+
+
+def test_negations_per_language():
+    assert {"nicht", "kein", "nie"} <= glossary.negations("de")
+    assert {"pas", "jamais"} <= glossary.negations("fr") and "n't" in glossary.negations("en")
+    assert glossary.negations("xx") == frozenset()
+    assert set(glossary.load().negations) == {"de", "fr", "it", "en"}

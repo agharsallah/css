@@ -7,7 +7,7 @@ silently between modules.
 | File | What | Used by |
 |---|---|---|
 | [locales.yaml](locales.yaml) | Language and dialect codes (`gsw-BS`, `fr-CH`, …), labels, aliases, fallbacks | Speech-in, tts-api, Evals |
-| [glossary.yaml](glossary.yaml) | Insurance vocabulary: domain terms, organisations, places, read-back labels, STT prompts | privacy-filter, Speech-in |
+| [glossary.yaml](glossary.yaml) | Insurance vocabulary: domain terms, organisations, places, read-back labels, negations, STT prompts | privacy-filter, Speech-in, orchestrator eval |
 
 ## Locale codes
 
@@ -40,6 +40,7 @@ locales.unknown_dialect()                # "gsw"
 
 glossary.protected_words()               # never masked by privacy-filter
 glossary.amount_labels("de")             # read-back: what an amount is
+glossary.negations("de")                 # read-back and Speech-in eval: words that flip a sentence
 glossary.stt_prompt("fr")                # whisper initial prompt
 ```
 

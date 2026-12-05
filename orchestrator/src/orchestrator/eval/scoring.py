@@ -157,19 +157,19 @@ def score_run(outcomes: list[CaseOutcome], check_turn: CheckTurn) -> tuple[dict[
     return scores, scored
 
 
-def gate_results(split_scores: dict[str, Any]) -> list[dict[str, Any]]:
-    out = []
-    for gate in GATES:
-        metric = split_scores[gate.layer][gate.metric]
-        cases = metric["cases"]  # the cases behind this very score, not the whole run
-        if not metric["total"]:
-            status = "no data"
-        elif cases < MIN_CASES_FOR_GATE:
-            status = ("pass" if gate.test(metric) else "fail") + f" (reported: {cases} cases < {MIN_CASES_FOR_GATE})"
-        else:
-            status = "pass" if gate.test(metric) else "FAIL"
-        out.append({"layer": gate.layer, "metric": gate.metric, "rule": gate.rule, "status": status})
-    return out
+def gate_status(metric: dict[str, Any], test: Callable[[dict[str, Any]], bool]) -> str:
+    """pass | FAIL, or "no data", or reported only when fewer than MIN_CASES_FOR_GATE cases are behind the score."""
+    cases = metric["cases"]  # the cases behind this very score, not the whole run
+    if not metric["total"]:
+        return "no data"
+    if cases < MIN_CASES_FOR_GATE:
+        return ("pass" if test(metric) else "fail") + f" (reported: {cases} cases < {MIN_CASES_FOR_GATE})"
+    return "pass" if test(metric) else "FAIL"
+
+
+def gate_results(split_scores: dict[str, Any], gates: tuple[Gate, ...] = GATES) -> list[dict[str, Any]]:
+    return [{"layer": g.layer, "metric": g.metric, "rule": g.rule,
+             "status": gate_status(split_scores[g.layer][g.metric], g.test)} for g in gates]
 
 
 def failures(scored: list[ScoredTurn]) -> list[dict[str, Any]]:

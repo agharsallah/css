@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from orchestrator.api import create_app
 
-from fakes import FakeChain
+from fakes import SERVICES, FakeChain
 
 
 @pytest.fixture
@@ -97,16 +97,17 @@ def test_health_concurrent_per_service(api, chain):
     chain.down.add("guardrails")
     body = api.get("/health").json()
     assert body["status"] == "degraded"
-    assert {k: v["status"] for k, v in body["services"].items()} == {"privacy": "ok", "guardrails": "down",
-                                                                    "answer": "ok"}
+    assert {k: v["status"] for k, v in body["services"].items()} == {
+        "privacy": "ok", "guardrails": "down", "answer": "ok", "speech_in": "ok", "tts": "ok", "sign": "ok"}
 
 
 def test_health_all_down(settings):
     chain = FakeChain()
-    chain.down |= {"privacy", "guardrails", "answer"}
+    chain.down |= set(SERVICES)
     with TestClient(create_app(settings, chain.transports())) as client:
         assert client.get("/health").json()["status"] == "down"
-        assert client.get("/v1/config").json()["features"]["text"] is False
+        assert client.get("/v1/config").json()["features"] == {"text": False, "voice": False, "speech_out": False,
+                                                               "sign": False}
 
 
 def test_config(api, chain):

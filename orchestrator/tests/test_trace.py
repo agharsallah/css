@@ -56,3 +56,14 @@ async def test_store_writes_jsonl_and_reads_back(tmp_path):
     found = await store.get("t3")  # evicted from the memory cache (size 1): read from the file
     assert found is not None and found.spans[0].name == "privacy"
     assert await store.get("nope") is None
+
+
+async def test_flush_never_waits_on_a_finished_write_twice(tmp_path):
+    """A finished write whose done-callback has not removed it from the pending set (seen at app shutdown under
+    TestClient on Python 3.14: the lifespan hung at 100 % CPU in flush) must not make flush spin forever."""
+    store = TraceStore(tmp_path)
+    done = asyncio.get_running_loop().create_future()
+    done.set_result(None)
+    store._pending.add(done)  # finished, never discarded by a callback
+    await asyncio.wait_for(store.flush(), timeout=2)
+    assert not store._pending

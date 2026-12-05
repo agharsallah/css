@@ -24,7 +24,9 @@ def cmd_eval(args: argparse.Namespace) -> None:
 
     options = EvalOptions(data=Path(args.data).resolve(), split=args.split, sample_per_type=args.sample_per_type,
                           limit=args.limit, ids=args.ids, max_failures=args.max_failures,
-                          concurrency=args.concurrency, name=args.name)
+                          concurrency=args.concurrency, name=args.name, audio=args.audio,
+                          speech_out=args.speech_out,
+                          **({"audio_dir": Path(args.audio_dir).resolve()} if args.audio_dir else {}))
     out = asyncio.run(run_eval(options))
     print(out["report"])
     print(f"saved: {out['run_dir']}")
@@ -55,6 +57,14 @@ def main(argv: list[str] | None = None) -> None:
                    help="stop when this many turns failed in the chain (a service is down); 0 = never")
     p.add_argument("--concurrency", type=int, default=4, help="cases in flight at once")
     p.add_argument("--name", default="run", help="suffix of the run folder: eval_runs/<timestamp>-<name>")
+    p.add_argument("--audio", action="store_true",
+                   help="layer Speech-in: the evals50 clips through /v1/transcribe's code, then the chain "
+                        "(the selection options pick cases; both voices of each)")
+    p.add_argument("--audio-dir", help="clips <variety>_<case id>_<m|f>.wav (default: "
+                                       "research/synthetic-dialects/audio/evals50)")
+    p.add_argument("--speech-out", type=int, metavar="K",
+                   help="layer Speech-out: round trip (tts-api -> Speech-in) on K answers per split "
+                        "(default: 10 with --audio, else 0)")
     p.set_defaults(func=cmd_eval)
 
     args = parser.parse_args(argv)

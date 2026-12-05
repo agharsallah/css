@@ -1,0 +1,330 @@
+"""POST /v1/transcribe, POST /v1/speech and one trace across transcribe -> turn -> speech, with fake services."""
+
+from __future__ import annotations
+
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from orchestrator.api import create_app
+
+from fakes import AUDIO_CHUNKS, FakeChain
+
+WEBM = b"\x1aE\xdf\xa3" + bytes(200)  # EBML magic: what Chrome's MediaRecorder sends (audio/webm;codecs=opus)
+MP4 = b"\x00\x00\x00\x1cftypM4A " + bytes(200)  # Safari's MediaRecorder (audio/mp4, AAC)
+WAV = b"RIFF" + bytes(200)
+TRANSCRIPT = "Ich habe eine Rechnung von 1000 Franken, meine Franchise ist 300."
+
+
+@pytest.fixture
+def api(settings, chain):
+    with TestClient(create_app(settings, chain.transports())) as client:
+        yield client
+
+
+def upload(api, audio: bytes = WEBM, mime: str = "audio/webm;codecs=opus", **fields):
+    return api.post("/v1/transcribe", files={"audio": ("rec.webm", audio, mime)}, data=fields)
+
+
+def speech_in_params(chain: FakeChain) -> dict[str, str]:
+    """The query string Speech-in received on its last call."""
+    return chain.last_speech_in_params
+
+
+@pytest.fixture(autouse=True)
+def _record_speech_in_params(chain):
+    original = chain.speech_in
+
+    def responder(request: httpx.Request):
+        chain.last_speech_in_params = dict(request.url.params)
+        chain.last_speech_in_type = request.headers.get("content-type")
+        return original(request)
+
+    chain.speech_in = responder
+
+
+# ------------------------------------------------------------------------------------------------- transcribe
+@pytest.mark.parametrize(("audio", "mime"), [(WEBM, "audio/webm;codecs=opus"), (MP4, "audio/mp4"),
+                                             (WAV, "audio/wav")])
+def test_transcribe_relays_the_recording_and_returns_speech_in_body_with_ids(api, chain, audio, mime):
+    r = upload(api, audio, mime, dialect="Basel", session_id="conv-1", trace_id="turn-1")
+
+    assert r.status_code == 200
+    body = r.json()
+    assert body["text"] == TRANSCRIPT and body["locale"] == "gsw-BS" and body["dialect"]["source"] == "ui"
+    assert (body["trace_id"], body["session_id"]) == ("turn-1", "conv-1")
+    assert body["read_back"]["facts"] and body["needs_confirmation"] is False and body["words"]
+    assert chain.audio_received == [audio]  # the bytes as recorded, not re-encoded
+    assert chain.last_speech_in_type == mime
+    assert speech_in_params(chain) == {"dialect": "gsw-BS", "trace_id": "turn-1"}  # hint resolved, any spelling
+
+
+def test_transcribe_accepts_a_raw_body_with_query_hints(api, chain):
+    r = api.post("/v1/transcribe?lang=fr-CH", content=WAV, headers={"Content-Type": "audio/wav"})
+
+    assert r.status_code == 200 and r.json()["trace_id"]
+    assert chain.audio_received == [WAV]
+    assert speech_in_params(chain)["lang"] == "fr"
+
+
+def test_transcribe_trace_has_no_audio_and_no_text(api):
+    trace_id = upload(api, trace_id="turn-2").json()["trace_id"]
+
+    trace = api.get(f"/v1/traces/{trace_id}").json()
+    assert trace["phase"] == "speech_in" and [s["name"] for s in trace["spans"]] == ["speech_in"]
+    detail = trace["spans"][0]["detail"]
+    assert detail["locale"] == "gsw-BS" and detail["duration_s"] == 3.1 and detail["stt_confidence"] == 0.82
+    dumped = json.dumps(trace)
+    assert "Rechnung" not in dumped and "Franchise" not in dumped  # neither the transcript nor its words
+
+
+@pytest.mark.parametrize(("setup", "code", "status", "kind"), [
+    (lambda c: c.down.add("speech_in"), "speech_in_unavailable", 503, "unreachable"),
+    (lambda c: setattr(c, "speech_in", lambda r: httpx.Response(503, json={"error": "model is still loading"})),
+     "speech_in_unavailable", 503, "http_5xx"),
+    (lambda c: setattr(c, "speech_in", lambda r: httpx.Response(400, json={"error": "shorter than 0.3 s"})),
+     "not_understood", 422, "http_4xx"),
+    (lambda c: setattr(c, "speech_in", lambda r: httpx.Response(413, json={"error": "audio is 75 s"})),
+     "not_understood", 422, "http_4xx"),
+    (lambda c: setattr(c, "speech_in", lambda r: {**_body(r), "text": "  "}), "not_understood", 422,
+     "empty_transcript"),
+    (lambda c: setattr(c, "speech_in", lambda r: {"text": "no locale"}), "speech_in_unavailable", 503,
+     "bad_response"),
+])
+def test_transcribe_failures_return_a_code_and_are_traced(api, chain, setup, code, status, kind):
+    setup(chain)
+
+    r = upload(api, trace_id="turn-x", session_id="conv-x")
+
+    assert r.status_code == status
+    error = r.json()["error"]
+    assert (error["code"], error["step"], error["kind"]) == (code, "speech_in", kind)
+    assert (error["trace_id"], error["session_id"]) == ("turn-x", "conv-x")
+    trace = api.get("/v1/traces/turn-x").json()
+    assert trace["phase"] == "speech_in" and trace["ok"] is False and trace["result"]["error"]["code"] == code
+
+
+def _body(request: httpx.Request) -> dict:
+    from fakes import transcript
+    return transcript(request)
+
+
+def test_empty_or_missing_audio_is_not_understood_without_calling_speech_in(api, chain):
+    assert upload(api, audio=b"").json()["error"]["code"] == "not_understood"
+    r = api.post("/v1/transcribe", data={"lang": "de"}, files={"other": ("x", b"x")})
+    assert r.status_code == 422 and r.json()["error"]["kind"] == "empty_audio"
+    assert chain.audio_received == []
+
+
+def test_recording_over_the_upload_limit_is_refused_before_speech_in(settings, chain):
+    settings.max_upload_bytes = 100
+    with TestClient(create_app(settings, chain.transports())) as client:
+        r = client.post("/v1/transcribe", content=WAV, headers={"Content-Type": "audio/wav"})
+    assert (r.status_code, r.json()["error"]["kind"]) == (422, "too_large")
+    assert chain.audio_received == []
+
+
+@pytest.mark.parametrize("fields", [{"dialect": "Klingonisch"}, {"lang": "xx"}, {"trace_id": "bad id"}])
+def test_bad_hints_are_a_422_validation_error(api, chain, fields):
+    r = upload(api, **fields)
+    assert r.status_code == 422 and "detail" in r.json()
+    assert chain.audio_received == []
+
+
+def test_a_refused_connection_is_retried_once_with_the_whole_recording(settings, chain):
+    transports = chain.transports()
+    real, attempts = transports["speech_in"], []
+
+    async def flaky(request: httpx.Request) -> httpx.Response:
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise httpx.ConnectError("refused", request=request)
+        return await real.handle_async_request(request)
+
+    transports["speech_in"] = httpx.MockTransport(flaky)
+    big = WEBM + bytes(300_000)  # several read chunks
+    with TestClient(create_app(settings, transports)) as client:
+        r = client.post("/v1/transcribe", files={"audio": ("rec.webm", big, "audio/webm")})
+    assert r.status_code == 200 and len(attempts) == 2
+    assert chain.audio_received == [big]
+
+
+# ----------------------------------------------------------------------------------------------------- speech
+def test_speech_streams_the_audio_through_with_tts_headers(api, chain):
+    with api.stream("POST", "/v1/speech", json={"text": "Die Franchise ist 300 Franken.", "locale": "de-CH",
+                                                "trace_id": "turn-3"}) as r:
+        audio = b"".join(r.iter_bytes())
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/mpeg"
+    assert audio == b"".join(AUDIO_CHUNKS)
+    assert (r.headers["x-tts-provider"], r.headers["x-tts-locale-spoken"]) == ("elevenlabs", "de-CH")
+    assert r.headers["x-trace-id"] == "turn-3"
+    [sent] = chain.bodies("tts", "/v1/speech/stream")
+    assert {k: sent[k] for k in ("locale", "input_variety", "tone", "professionalism", "safe_mode", "format")} == {
+        "locale": "de-CH", "input_variety": "standard", "tone": "neutral", "professionalism": "standard",
+        "safe_mode": False, "format": "mp3"}
+    span = api.get("/v1/traces/turn-3").json()["spans"][0]
+    assert span["name"] == "tts" and span["ok"] and span["detail"]["bytes"] == len(audio)
+    assert span["detail"]["voice"] == "el-lea-ch" and "Franchise" not in json.dumps(span)
+
+
+def test_style_tts_is_mapped_to_the_tts_fields(api, chain):
+    style = {"tts": {"tone": "serious", "professionalism": "professional", "safe_mode": True},
+             "avatar": {"mood": "concerned", "gesture": "none"}}
+    api.post("/v1/speech", json={"text": "Rufen Sie sofort 144 an.", "locale": "de-CH", "style": style,
+                                 "format": "wav", "gender": "female"})
+    [sent] = chain.bodies("tts", "/v1/speech/stream")
+    assert {k: sent[k] for k in ("tone", "professionalism", "safe_mode", "format", "gender")} == {
+        "tone": "serious", "professionalism": "professional", "safe_mode": True, "format": "wav", "gender": "female"}
+
+
+def test_dialect_is_spoken_only_when_the_turn_rendered_it(api, chain):
+    turn = api.post("/v1/turn", json={"text": "Was isch d Franchise?", "locale": "gsw-BS"}).json()
+    assert turn["speech_locale_used"] == "gsw-BS"  # the fake answer-engine rendered the dialect
+
+    api.post("/v1/speech", json={"text": turn["speech_text"], "locale": "gsw-BS", "trace_id": turn["trace_id"]})
+    api.post("/v1/speech", json={"text": "Was isch d Franchise?", "locale": "gsw-BS", "trace_id": "no-such-turn"})
+    api.post("/v1/speech", json={"text": "Was isch d Franchise?", "locale": "gsw-BS"})
+
+    rendered, unknown, without = chain.bodies("tts", "/v1/speech/stream")
+    assert (rendered["locale"], rendered["input_variety"]) == ("gsw-BS", "dialect")
+    for sent in (unknown, without):  # no proof the text is dialect: the safe fallback, as Standard German
+        assert (sent["locale"], sent["input_variety"]) == ("de-CH", "standard")
+
+
+def test_answer_that_fell_back_to_standard_german_is_never_spoken_in_dialect(api, chain):
+    def fell_back(body):
+        from fakes import answer_result
+        return {**answer_result(body), "speech_locale_used": "de-CH", "fallback": True}
+
+    chain.answer = fell_back
+    turn = api.post("/v1/turn", json={"text": "Was isch d Franchise?", "locale": "gsw-BE"}).json()
+    api.post("/v1/speech", json={"text": turn["speech_text"], "locale": "gsw-BE", "trace_id": turn["trace_id"]})
+    [sent] = chain.bodies("tts", "/v1/speech/stream")
+    assert (sent["locale"], sent["input_variety"]) == ("de-CH", "standard")
+
+
+def test_timed_speech_returns_pcm_and_word_timings(api, chain):
+    r = api.post("/v1/speech", json={"text": "Si zahle 370 Franke.", "locale": "de-CH", "timed": True,
+                                     "trace_id": "turn-4", "session_id": "conv-4"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["words"] == ["Si", "zahle", "370", "Franke."] and body["wtimes"] == [0, 200, 450, 700]
+    assert (body["sample_rate"], body["locale"], body["voice"]) == (22050, "de-CH", "el-lea-ch")
+    assert (body["trace_id"], body["session_id"]) == ("turn-4", "conv-4")
+    assert chain.bodies("tts", "/v1/speech/timed")
+    span = api.get("/v1/traces/turn-4").json()["spans"][0]
+    assert (span["name"], span["detail"]["words"], span["detail"]["duration_ms"]) == ("tts", 4, 900)
+
+
+@pytest.mark.parametrize("timed", [False, True])
+def test_tts_down_is_tts_unavailable_and_the_turn_stays_ok(api, chain, timed):
+    turn = api.post("/v1/turn", json={"text": "Was ist die Franchise?", "locale": "de-CH"}).json()
+    chain.down.add("tts")
+
+    r = api.post("/v1/speech", json={"text": turn["speech_text"], "locale": "de-CH", "trace_id": turn["trace_id"],
+                                     "session_id": turn["session_id"], "timed": timed})
+
+    assert r.status_code == 503
+    assert r.json() == {"error": {"code": "tts_unavailable", "step": "tts", "kind": "unreachable", "status": None,
+                                  "trace_id": turn["trace_id"], "session_id": turn["session_id"]}}
+    trace = api.get(f"/v1/traces/{turn['trace_id']}").json()
+    assert trace["ok"] is True and trace["phase"] == "turn+tts"  # the text answer stands
+    assert trace["spans"][-1]["name"] == "tts" and trace["spans"][-1]["error"] == "unreachable"
+
+
+def test_tts_rejecting_the_request_is_tts_unavailable_with_its_status(api, chain):
+    chain.tts_timed = lambda body: httpx.Response(422, json={"type": "unknown-locale"})
+    r = api.post("/v1/speech", json={"text": "Hallo", "timed": True})
+    assert r.status_code == 503 and r.json()["error"]["kind"] == "http_4xx" and r.json()["error"]["status"] == 422
+
+
+def test_speech_validation(api):
+    assert api.post("/v1/speech", json={"text": ""}).status_code == 422
+    assert api.post("/v1/speech", json={"text": "x", "format": "ogg"}).status_code == 422
+    assert api.post("/v1/speech", content='{"text":"Hallo"}',  # curl -d: form Content-Type, JSON body
+                    headers={"Content-Type": "application/x-www-form-urlencoded"}).status_code == 200
+
+
+# ------------------------------------------------------------------------------------- one trace, three calls
+def test_one_trace_runs_from_speech_in_through_the_turn_to_tts(api):
+    heard = upload(api, dialect="gsw-BS", session_id="conv-5").json()
+    turn = api.post("/v1/turn", json={"text": heard["text"], "locale": heard["locale"], "input_mode": "voice",
+                                      "dialect": heard["dialect"], "trace_id": heard["trace_id"],
+                                      "session_id": "conv-5"}).json()
+    with api.stream("POST", "/v1/speech", json={"text": turn["speech_text"], "locale": turn["speech_locale_used"],
+                                                "trace_id": turn["trace_id"], "session_id": "conv-5"}) as r:
+        b"".join(r.iter_bytes())
+
+    trace = api.get(f"/v1/traces/{heard['trace_id']}").json()
+    top = [s for s in trace["spans"] if s["parent"] is None]
+    assert [s["name"] for s in top] == ["speech_in", "privacy", "guardrails", "answer", "tts"]
+    assert all(a["start_ms"] <= b["start_ms"] for a, b in zip(top, top[1:], strict=False))
+    assert trace["phase"] == "speech_in+turn+tts" and trace["ok"] is True
+    assert trace["input"]["input_mode"] == "voice"
+    assert trace["input"]["speech_in"]["content_type"] == "audio/webm;codecs=opus"
+    assert trace["result"]["behaviour"] == "ANSWER" and trace["result"]["tts"]["locale_spoken"] == "gsw-BS"
+    assert trace["session_id"] == "conv-5"
+
+
+# ----------------------------------------------------------------------------------------- streaming, directly
+@pytest.fixture
+async def voice(settings, chain):
+    from orchestrator.clients import Services
+    from orchestrator.pipeline import Pipeline
+    from orchestrator.sessions import SessionHistory
+    from orchestrator.trace import TraceStore
+    from orchestrator.voice import VoiceService
+
+    services = Services.open(settings, chain.transports())
+    store = TraceStore(settings.traces_dir)
+    pipe = Pipeline(services, store, SessionHistory(6), settings)
+    yield VoiceService(services, store, settings, pipe)
+    await store.flush()
+    await services.aclose()
+
+
+@pytest.mark.anyio
+async def test_audio_is_relayed_chunk_by_chunk_not_buffered(voice):
+    from orchestrator.voice import SpeechRequest
+
+    stream = await voice.open_speech(SpeechRequest(text="Hallo", trace_id="t-chunks"))
+    assert [chunk async for chunk in stream] == AUDIO_CHUNKS  # the upstream chunks, as they came
+
+
+@pytest.mark.anyio
+async def test_client_leaving_mid_stream_closes_upstream_and_is_traced_cancelled(voice):
+    from orchestrator.voice import SpeechRequest
+
+    stream = await voice.open_speech(SpeechRequest(text="Hallo", trace_id="t-gone"))
+    chunks = aiter(stream)
+    assert await anext(chunks) == AUDIO_CHUNKS[0]
+    await chunks.aclose()  # what the server does when the browser goes away
+    assert stream.response.is_closed
+    record = await voice.store.get("t-gone")
+    assert record.spans[0].error == "cancelled" and record.spans[0].detail["bytes"] == len(AUDIO_CHUNKS[0])
+
+
+@pytest.mark.anyio
+async def test_tts_breaking_off_mid_stream_is_traced(voice, chain):
+    from orchestrator.clients.base import StepError
+    from orchestrator.voice import SpeechRequest
+
+    chain.tts_fail_after = 1
+    stream = await voice.open_speech(SpeechRequest(text="Hallo", trace_id="t-broken"))
+    with pytest.raises(StepError):
+        _ = [chunk async for chunk in stream]
+    record = await voice.store.get("t-broken")
+    assert record.ok is False and record.spans[0].error == "unreachable"
+
+
+# ------------------------------------------------------------------------------------------------------- config
+def test_config_features_follow_the_voice_services(api, chain):
+    assert api.get("/v1/config").json()["features"] == {"text": True, "voice": True, "speech_out": True,
+                                                        "sign": True}
+    chain.down.add("speech_in")
+    chain.health["tts"] = lambda: httpx.Response(503, json={"status": "degraded"})
+    features = api.get("/v1/config").json()["features"]
+    assert (features["voice"], features["speech_out"], features["text"], features["sign"]) == (False, False, True,
+                                                                                               True)
