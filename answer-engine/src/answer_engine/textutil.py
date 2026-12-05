@@ -213,6 +213,11 @@ def load_speech_rules(path: Path) -> dict[str, Any]:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
+def _ungrouped(m: re.Match) -> str:
+    """A _NUM match without its thousands separators; the decimals stay as written."""
+    return re.sub(r"\D", "", m.group(1)) + m.group(0)[len(m.group(1)):]
+
+
 def to_speech(text: str, language: str, rules: dict[str, Any]) -> str:
     """Make a text TTS-friendly: no citations/Markdown/URLs/brackets/abbreviations, '370 Franken', '10 Prozent',
     digits without thousands separators. Numbers keep their value."""
@@ -229,7 +234,7 @@ def to_speech(text: str, language: str, rules: dict[str, Any]) -> str:
     s = re.sub(r"\s*\(([^)]*)\)", r", \1,", s)  # parentheses -> commas
     s = s.replace("(", "").replace(")", "")
     currency, percent = r.get("currency", "Franken"), r.get("percent", "Prozent")
-    s = re.sub(r"(\d)['’  ](?=\d{3}\b)", r"\1", s)  # 1'000 -> 1000
+    s = _NUM.sub(_ungrouped, s)  # 1'000, 1’000, 1 000, 1,000, 1.000 -> 1000: read exactly as numbers() reads them
     s = re.sub(r"\b(?:CHF|Fr\.)\s?(\d+(?:[.,]\d{1,2})?)(?:\.[–-]{1,2})?(?!\d)", rf"\1 {currency}", s)
     s = re.sub(r"(\d)\s?CHF\b", rf"\1 {currency}", s)
     s = re.sub(r"(\d)\s?%", rf"\1 {percent}", s)

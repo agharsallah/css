@@ -55,6 +55,18 @@ def test_speech_keeps_number_values():
     assert number_values(to_speech(text, "de", RULES)) == number_values(text)
 
 
+@pytest.mark.parametrize(("language", "text", "spoken"), [
+    ("en", "You pay CHF 1,500, the insurer pays CHF 0.", "You pay 1500 francs, the insurer pays 0 francs."),
+    ("en", "Your CHF 3,000.50 bill and 12,000 more.", "Your 3000.50 francs bill and 12000 more."),
+    ("de", "Eine Rechnung von CHF 2.400 und 1,50 Franken.", "Eine Rechnung von 2400 Franken und 1,50 Franken."),
+    ("fr", "Vous payez CHF 1\u202f000.", "Vous payez 1000 francs."),
+])
+def test_speech_reads_every_thousands_separator_like_the_number_check(language, text, spoken):
+    """English writes CHF 1,500: spoken it must stay 1500 (not "1 francs,500"), or parity fails closed."""
+    assert to_speech(text, language, RULES) == spoken
+    assert number_values(spoken) == number_values(text)
+
+
 def test_trim_speech_keeps_whole_sentences():
     assert trim_speech("Eins zwei. Drei vier. Fünf sechs. Sieben acht. Neun.", 60, 4) == \
         "Eins zwei. Drei vier. Fünf sechs. Sieben acht."

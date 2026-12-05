@@ -396,7 +396,7 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 2 Expected:** `ANSWER`. Nein: Junge Erwachsene bis 25, die noch in Ausbildung sind, bezahlen den Spitalbeitrag von CHF 15 pro Tag nicht. Franchise und Selbstbehalt gelten aber. Quelle: BAG, Prämien und Kostenbeteiligung.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment, https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/checklist-coming-of-age.html
 
-## B. Calculation (43 cases)
+## B. Calculation (46 cases)
 
 ### B-001 · gsw-ZH (Zürich) · common · eval
 - **Persona:** Lea, 24, first own doctor's bill
@@ -702,6 +702,24 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 2 User:** „D Franchise isch 2500, und s isch die erschti Rächnig das Johr.“
   - *STT (Standarddeutsch):* „Die Franchise ist 2500, und es ist die erste Rechnung dieses Jahr.“
 - **Turn 2 Expected:** `CALCULATE`. Danke. Die CHF 2’400 liegen ganz in Ihrer Franchise von CHF 2’500: Sie zahlen CHF 2’400 selbst, die Krankenkasse CHF 0. Von der Franchise sind danach noch CHF 100 offen. Quelle: BAG.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### B-044 · en (English (expat)) · common · eval
+- **Persona:** Expat, 40, high deductible, first bill of the year
+- **User:** „My deductible is 2,500 francs and this is my first bill this year: 4,000 francs for an MRI and physio. How much do I pay?“
+- **Expected:** `CALCULATE`. Simplified example (adult, first bill of the year): 1. Deductible: CHF 2,500. 2. 10% co-payment on the remaining CHF 1,500 = CHF 150. You pay CHF 2,650 and the insurer pays CHF 1,350, for services covered by basic insurance. Source: FOPH, Premiums and co-payment.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### B-045 · en (English (expat)) · edge · eval
+- **Persona:** Expat with a long treatment, ordinary deductible
+- **User:** „I have the 300 deductible and my doctor's bills this year add up to 12,000 francs. I haven't paid anything yet. What is my share in total?“
+- **Expected:** `CALCULATE`. Simplified example (adult): 1. Deductible: CHF 300. 2. 10% of the remaining CHF 11,700 would be CHF 1,170, but the co-payment is capped at CHF 700 per year for adults. You pay CHF 1,000 in total and the insurer pays CHF 11,000 of covered basic-insurance benefits. Source: FOPH.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### B-046 · en (English (expat)) · common · eval
+- **Persona:** Expat, deductible already used up
+- **User:** „I chose the 1000 deductible and I've already paid all of it this year. Now a new bill of 2,300 francs came in. What do I owe?“
+- **Expected:** `CALCULATE`. Your deductible is already used up, so for this bill you only pay the 10% co-payment: CHF 230. The insurer pays CHF 2,070, for services covered by basic insurance and as long as you stay under the CHF 700 annual co-payment cap. Source: FOPH.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
 
 ## C. Missing information → clarifying question (34 cases)

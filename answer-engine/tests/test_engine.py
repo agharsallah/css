@@ -299,6 +299,18 @@ def test_result_sentence_in_french(make_engine):
     assert result.display_text.startswith("Vous payez CHF 370, la caisse maladie prend en charge CHF 630.")
 
 
+def test_english_calculation_with_thousands_is_not_failed_closed(make_engine):
+    """English amounts are written CHF 3,000: the spoken amount keeps its value, so parity holds (B-022 shape)."""
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 3000, "franchise": 500, "franchise_already_paid": 500,
+                                                          "co_payment_already_paid": 700}),
+                     compose=composed("Your deductible and the CHF 700 cap are reached, so the CHF 3,000 bill is "
+                                      "covered [1].", "The CHF 3,000 bill is covered.", "CALCULATE"))
+    result = ask(make_engine(gw), "I paid my 500 deductible and the 700 co-payment. A 3000 franc bill came.", "en")
+    assert not result.fallback and result.behaviour == "CALCULATE", [c for c in result.checks if not c.ok]
+    assert result.display_text.startswith("You pay CHF 0, the health insurer pays CHF 3,000.")
+    assert "3000 francs" in result.speech_text
+
+
 def test_trimming_keeps_the_customer_amount(make_engine):
     long_intro = " ".join(["Das ist ein Einleitungssatz mit vielen Wörtern zur Erklärung."] * 6)
     gw = FakeGateway(understand=understood("CALCULATE", {"bill": 1000, "franchise": 300}),

@@ -1,0 +1,16 @@
+Fall B-046 | Typ: B_calculation | Sprache: en (English (expat)) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Expat, deductible already used up
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I chose the 1000 deductible and I've already paid all of it this year. Now a new bill of 2,300 francs came in. What do I owe?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): selbstbehalt=230, customer=230, insurer=2070
+Turn 1 – Referenzantwort (en):
+Your deductible is already used up, so for this bill you only pay the 10% co-payment: CHF 230. The insurer pays CHF 2,070, for services covered by basic insurance and as long as you stay under the CHF 700 annual co-payment cap. Source: FOPH.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: expat, thousands_separator
+Audio-Kandidat: nein
