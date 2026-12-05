@@ -70,6 +70,20 @@ plus `trace_id`, `session_id`, `guard: {verdict, emergency_number}`, `pii_found`
 `timings_ms: {privacy, guardrails, answer, total}`, `style: {tts: {tone, professionalism, safe_mode},
 avatar: {mood, gesture}}` (always set: TTS and the avatar need no verdict table) and `failures: [{step, kind}]`.
 
+Voice turns (`input_mode: voice`) also get `voice: {locale, speech_locale, dialect, source, reason, confidence}`:
+which voice will speak the answer and why, for the UI and the trace view (typed turns: `null`). `source`:
+
+| `source` | when | example `reason` |
+|---|---|---|
+| `detected` | Speech-in's classifier found a validated region (`dialect.source: classifier`) and the answer was rendered in it | `Speech-in's dialect classifier heard gsw-BS (0.91, a validated region)` |
+| `picked` | the region came from the UI picker (or a typed locale) and was rendered | `gsw-BE chosen in the UI (dialect picker)` |
+| `fallback` | Swiss German but region unknown, or the region was not rendered (dialect check failed twice, a reviewed template, dialect off) | `Swiss German, region unknown (no picker and no dialect classifier): Standard German` |
+| `standard` | not Swiss German (de-CH, fr-CH, it-CH, en) | `standard locale fr-CH` |
+
+The trace keeps it: `input.voice_source` on the turn, the `speech_in` span's detail has `dialect_source`,
+`dialect_confirm`, `classifier_locale`, `classifier_confidence`, `classifier_region_validated`, `stt_ms`,
+`dialect_ms`, and the `tts` span `voice_source`.
+
 A failed step does **not** fail the turn: it ends in a reviewed, localized message from `config/responses.yaml`
 (see *Safety-in policy*), HTTP 200, `fallback: true`, and `failures` names the step and `kind` (one of
 `unreachable timeout http_4xx http_5xx bad_response circuit_open deadline`), so the UI can offer "try again". Only a bug gives HTTP 500
@@ -149,7 +163,18 @@ multipart field `audio` + form fields, or the raw body (`Content-Type: audio/...
 (de, fr, it, en or any locale spelling), `dialect` (the UI picker, any spelling; wins over the classifier),
 `trace_id`, `session_id`. The upload is streamed to Speech-in (never stored or logged); larger than
 `max_upload_bytes` (25 MB): 422. Response: Speech-in's body (`text`, `language`, `locale`, `dialect`, `stt`,
-`needs_confirmation`, `words`, `read_back`) plus `trace_id`, `session_id`.
+`needs_confirmation`, `words`, `read_back`, `timings_ms`) plus `trace_id`, `session_id`. What the UI can use:
+
+- `dialect: {locale, label, id, confidence, use_for_voice, source, confirm, classifier}`. `source`: `picker` (the
+  hint; always wins), `classifier` (Speech-in's laptop classifier, a validated region above 0.7), `language`
+  (French, Italian, …), `none` (Swiss German, region unknown: `locale: gsw`). `confirm: true` = a detected region
+  the UI may confirm in one tap ("Basel erkannt – stimmt das?"); `classifier` = the raw guess
+  `{locale, confidence, region_validated}` even when it was not used (e.g. offer that region in the picker).
+- `read_back: {items: [{type: amount|date|…, text, read, value, unit, label}], prompt, uncertain}`: `text` is what
+  was said, `read` the natural form ("1'500 Franken", "30. November"), `prompt` the sentence to show or speak
+  ("Zur Kontrolle: Franchise 1'500 Franken. Stimmt das so?"). Spelled-out amounts before a unit come back as digits
+  ("Null Franke" -> "0 Franke").
+- `timings_ms: {stt, dialect}` (scribe-only).
 
 `/v1/speech` body `{text, locale, style, trace_id, session_id, timed, gender, format}`: `text` is the answer's
 `speech_text`, `locale` its `speech_locale_used`, `style` its `style` (only `style.tts`: tone, professionalism,
@@ -428,7 +453,16 @@ A small end-to-end check of the dialects to re-run before a demo (`eval/dialects
 uv run orchestrator dialects                                 # text + 12 clips + 3 speech-out round trips
 uv run orchestrator dialects --no-audio                      # text level only: no ElevenLabs call
 uv run orchestrator dialects --reuse-audio eval_runs/<run> --round-trips 0   # re-score, no new ElevenLabs call
+uv run orchestrator dialects --clips basel_B-007_f,bern_B-003_m --no-hint --round-trips 0 --judge-sample 0 \
+    --compare eval_runs/<before>                             # a small sample (2 Scribe calls) + before/after table
 ```
+
+`--clips` names clips (`<variety>_<case or question>_<m|f>`, evals50 **dev** or themed; a holdout clip is refused)
+and sends only their wordings at the text level. `--no-hint` sends every clip without the dialect hint, so the
+region comes from Speech-in (classifier, else `gsw`); the audio table then has **region detected (no hint)**
+(reported, not a gate). `--compare <run>` appends a before/after table: the audio metrics, then per clip the locale
+and its source and confidence, the classifier's guess, `needs_confirmation`, label, `voice.source`, amounts kept and
+transcribe ms (with Speech-in's `stt`/`dialect` split).
 
 - **Text** (free of ElevenLabs): the 10 questions of `research/synthetic-dialects/dataset.json` in each variety's
   dialect wording (Basel, Bern, Wallis, Innerschweiz, Romandie) and in their Standard German and French

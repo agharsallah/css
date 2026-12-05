@@ -33,6 +33,7 @@ import json
 import math
 import os
 import sys
+import time
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -56,8 +57,8 @@ except ImportError:
     ctranslate2 = WhisperModel = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from confirm import LOW, flag_words, read_back
-from dialect_id import DIALECT_MIN_CONF, DialectClassifier, pool, tag_from_filename
+from confirm import LOW, amount_words_to_digits, flag_words, read_back
+from dialect_id import DIALECT_MIN_CONF, DialectClassifier, head_path, pool, tag_from_filename
 from css_config import glossary, locales
 from css_config.locales import for_language, get, resolve
 
@@ -87,8 +88,10 @@ UNKNOWN_DIALECT = locales.unknown_dialect()  # "gsw": Swiss German, region not k
 #                hackathon: the audio is test data and black-box STT is allowed. Needs ELEVENLABS_API_KEY.
 #                whisper still runs here for language ID and dialect ID, and transcribes when Scribe fails.
 #   scribe-only  ElevenLabs Scribe for everything: transcription AND language ID (its language_code). No local
-#                model is loaded (no whisper download): for a laptop. The dialect region comes only from the UI
-#                picker; without it Swiss German is "gsw" (region unknown). Scribe down = 503.
+#                transcription model (no whisper-large download): for a laptop. The dialect region comes from the
+#                UI picker, else from the optional laptop dialect classifier (whisper-small encoder on CPU + a
+#                trained head, run at the same time as Scribe: dialect_encoder.py), else Swiss German is "gsw"
+#                (region unknown). Scribe down = 503.
 #   whisper      openai/whisper-large-v3, open weights, runs here (Apache-2.0): the sovereign option.
 #   nemotron     Flurin17 Nemotron for Swiss German only (CC-BY-NC, an 80 GB GPU job); whisper for the rest.
 SCRIBE_ONLY = "scribe-only"
@@ -117,13 +120,20 @@ def stt_backend() -> str:
     return value
 
 
+# Who decided `dialect.locale`: the UI picker, the dialect classifier (a gate-validated region, confidence above
+# DIALECT_MIN_CONF), language ID (fr-CH, it-CH, en: no dialect to find), or nobody (gsw, region unknown).
+PICKER, CLASSIFIER, LANGUAGE, NONE = "picker", "classifier", "language", "none"
+DIALECT_WAIT_S = 3.0  # scribe-only: how long after Scribe's answer the classifier may still take (else: none)
+
+
 @dataclass
 class Dialect:
     locale: str  # config/locales.yaml code: gsw-BS | gsw-BE | gsw-VS | gsw-LU | ... | gsw (region unknown) | fr-CH | ...
     label: str
     confidence: float
-    source: str  # "ui" (picker), "classifier", "language" (from language ID), "fallback"
+    source: str  # PICKER | CLASSIFIER | LANGUAGE | NONE
     scores: dict[str, float] = field(default_factory=dict)
+    guess: dict | None = None  # the classifier's top region when it ran: {locale, confidence, region_validated}
 
 
 @dataclass
@@ -137,6 +147,11 @@ class SpeechInResult:
     duration_s: float
     words: list[dict] = field(default_factory=list)
     model: str = MODEL_NAME
+    timings_ms: dict[str, int] = field(default_factory=dict)  # scribe-only: stt (Scribe), dialect (the classifier)
+
+    def __post_init__(self) -> None:
+        # "null Franke" -> "0 Franke": a spelled-out number before a unit is written as digits (confirm.py)
+        self.transcript, self.words = amount_words_to_digits(self.transcript, self.words, self.language)
 
     @property
     def needs_confirmation(self) -> bool:
@@ -153,18 +168,24 @@ class SpeechInResult:
         step 5; always, and with more insistence when `needs_confirmation`), then sends the confirmed
         text to Safety-in. Field names follow archi-pt2's API contract.
         """
+        d = self.dialect
+        use_for_voice = d.confidence > DIALECT_MIN_CONF and d.locale != UNKNOWN_DIALECT
         return {
             "trace_id": self.trace_id,
             "text": self.transcript,
             "language": self.language,
-            "locale": self.dialect.locale,
+            "locale": d.locale,
             "dialect": {
-                "locale": self.dialect.locale,
-                "label": self.dialect.label,
-                "id": get(self.dialect.locale).id,
-                "confidence": round(self.dialect.confidence, 3),
-                "source": self.dialect.source,
-                "use_for_voice": self.dialect.confidence > DIALECT_MIN_CONF and self.dialect.locale != UNKNOWN_DIALECT,
+                "locale": d.locale,
+                "label": d.label,
+                "id": get(d.locale).id,
+                "confidence": round(d.confidence, 3),
+                "source": d.source,  # picker | classifier | language | none
+                "use_for_voice": use_for_voice,
+                # Detected, not picked: the UI may ask "Bärndütsch erkannt, stimmt das?" and offer the picker
+                # (a picked region wins from the next recording on).
+                "confirm": d.source == CLASSIFIER and use_for_voice,
+                "classifier": d.guess,  # what the classifier heard, also when it was not used; null = it did not run
             },
             "stt": {
                 "model": self.model,
@@ -177,6 +198,7 @@ class SpeechInResult:
             # negations to read back to the user before the text goes on (see confirm.py).
             "words": flag_words(self.words),
             "read_back": read_back(self.words, self.language),
+            "timings_ms": self.timings_ms,
         }
 
 
@@ -207,7 +229,8 @@ def hinted_language(lang_hint: str | None, dialect_hint: str | None) -> str | No
 
 
 class SpeechIn:
-    def __init__(self, device: str | None = None, dialect_classifier: DialectClassifier | bool | None = None):
+    def __init__(self, device: str | None = None, dialect_classifier: DialectClassifier | bool | None = None,
+                 dialect_encoder=None):
         # The transcription engine (STT_BACKEND, see stt_backend()). Except in scribe-only, whisper keeps language
         # ID and dialect ID (one encoder pass), and transcribes itself when the engine is off, not configured or fails.
         self.backend = stt_backend()
@@ -216,8 +239,15 @@ class SpeechIn:
         self.remote_languages: set[str] = set()  # languages the engine transcribes; whisper does the others
         self.model = None  # whisper; None in scribe-only
         self.dialects: DialectClassifier | None = None
+        # scribe-only: the laptop dialect classifier (dialect_encoder.py). `encoder` has embed(audio) -> vector; it is
+        # loaded in the background (first use downloads it), so it may be None for the first requests.
+        self.dialect_encoder = None
+        self.dialect_encoder_name: str | None = None
+        self.dialect_status = "off"  # off (no head) | loading | ready | failed
+        self._pool = None  # threads that run the classifier while Scribe transcribes
         if self.backend == SCRIBE_ONLY:
             self._init_scribe_only()
+            self._init_laptop_dialects(dialect_classifier, dialect_encoder)
             return
         if WhisperModel is None:
             raise RuntimeError(f"STT_BACKEND={self.backend} needs faster-whisper (pip install -r requirements.txt); "
@@ -248,9 +278,57 @@ class SpeechIn:
             else:
                 log.warning("no Nemotron endpoint (python src/nemotron_job.py serve); Swiss German uses whisper")
 
+    def _init_laptop_dialects(self, classifier: DialectClassifier | bool | None, encoder) -> None:
+        """The optional laptop dialect classifier: a head trained on whisper-small embeddings (models/
+        dialect_classifier_whisper-small.npz, DIALECT_ENCODER / DIALECT_HEAD to change) and that encoder on CPU.
+        No head (or DIALECT_CLASSIFIER=off): off, the region comes from the picker or stays gsw. The encoder loads in
+        a background thread (the first start downloads it from Hugging Face); until it is ready, requests get none."""
+        if classifier is False or os.environ.get("DIALECT_CLASSIFIER", "").lower() in ("off", "0", "false", "no"):
+            return
+        from concurrent.futures import ThreadPoolExecutor
+
+        from dialect_encoder import encoder_name
+
+        if isinstance(classifier, DialectClassifier):
+            head = classifier
+        else:
+            try:
+                name = encoder_name()
+                head = DialectClassifier.load(head_path(name))
+            except (ValueError, OSError) as exc:  # unknown DIALECT_ENCODER, unreadable head: say so, stay off
+                log.error("dialect classifier off: %s", exc)
+                self.dialect_status = "failed"
+                return
+            if head is None:
+                log.info("no dialect head at %s: the region comes from the UI picker, else %s",
+                         head_path(name), UNKNOWN_DIALECT)
+                return
+        self.dialects, self.dialect_encoder_name = head, head.encoder
+        self._pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="dialect")
+        regions = head.validated_regions
+        log.info("dialect classifier: %s head, validated regions %s", head.encoder, regions or "none (gsw only)")
+        if encoder is not None:
+            self.dialect_encoder, self.dialect_status = encoder, "ready"
+            return
+        self.dialect_status = "loading"
+        self._pool.submit(self._load_encoder, head.encoder)
+
+    def _load_encoder(self, name: str) -> None:
+        try:
+            from dialect_encoder import WhisperEncoder
+
+            t0 = time.perf_counter()
+            self.dialect_encoder = WhisperEncoder(name)
+            self.dialect_status = "ready"
+            log.info("dialect encoder %s ready in %.1f s", name, time.perf_counter() - t0)
+        except Exception as exc:  # not installed, no network on first use, broken download: no classifier, no crash
+            self.dialect_status = "failed"
+            log.error("dialect encoder %s not available (%s: %s): the region comes from the picker, else %s",
+                      name, type(exc).__name__, exc, UNKNOWN_DIALECT)
+
     def _init_scribe_only(self) -> None:
-        """No local model: Scribe transcribes and identifies the language; the dialect classifier (it reads whisper's
-        encoder) is off, so the region comes from the UI picker or stays "gsw" (region unknown)."""
+        """No local transcription model: Scribe transcribes and identifies the language. The region comes from the UI
+        picker, else from the optional laptop dialect classifier (_init_laptop_dialects), else stays "gsw"."""
         from scribe_client import NAME as SCRIBE_NAME
         from scribe_client import ScribeClient, api_key
 
@@ -278,19 +356,39 @@ class SpeechIn:
         if self.remote is None:
             raise SttUnavailable("no ELEVENLABS_API_KEY")
         lang = hinted_language(lang_hint, dialect_hint)
+        # The classifier runs at the same time as Scribe (it needs only the audio), so it adds no wait: ~64 ms on
+        # CPU against ~1 s for Scribe. Not started when the picker already decided or the language is not German.
+        started = time.perf_counter()
+        embedding = None
+        if self.dialect_encoder is not None and self._pool and not resolve(dialect_hint) and lang in (None, "de"):
+            embedding = self._pool.submit(self._timed_embed, audio)
         try:
             text, stt_conf, words, code, prob = self.remote.transcribe_detect(audio, lang)
         except Exception as exc:  # down, 4xx/5xx after retries, bad answer: no local engine to take over
+            if embedding is not None:
+                embedding.cancel()
             raise SttUnavailable(f"{self.remote_name} failed: {exc}") from exc
+        timings = {"stt": int((time.perf_counter() - started) * 1000)}
         if lang:
             lid_conf = 1.0
         else:
             from scribe_client import speech_in_language
 
             lang, lid_conf = speech_in_language(code, prob, SUPPORTED, GERMANIC)
-        dialect = self.detect_dialect(lang, None, dialect_hint)
+        vector = None
+        if embedding is not None and lang == "de":
+            try:
+                vector, timings["dialect"] = embedding.result(timeout=DIALECT_WAIT_S)
+            except Exception as exc:  # slower than Scribe + DIALECT_WAIT_S, or the encoder failed: region unknown
+                log.warning("trace=%s dialect classifier skipped (%s)", trace_id, type(exc).__name__)
+        dialect = self.detect_dialect(lang, vector, dialect_hint)
         return SpeechInResult(trace_id or uuid.uuid4().hex[:8], text, lang, lid_conf, dialect, stt_conf,
-                              len(audio) / SAMPLE_RATE, words, model=self.remote_name)
+                              len(audio) / SAMPLE_RATE, words, model=self.remote_name, timings_ms=timings)
+
+    def _timed_embed(self, audio: np.ndarray) -> tuple[np.ndarray, int]:
+        t0 = time.perf_counter()
+        vector = self.dialect_encoder.embed(audio)
+        return vector, int((time.perf_counter() - t0) * 1000)
 
     def transcribe_remote(self, audio: np.ndarray, lang: str) -> tuple[str, float, list[dict]]:
         """The configured engine, same answer shape as transcribe(). Scribe is told the language; Nemotron is
@@ -322,18 +420,21 @@ class SpeechIn:
 
     def detect_dialect(self, lang: str, embedding: np.ndarray | None, hint: str | None = None,
                        classifier: DialectClassifier | None = None) -> Dialect:
+        """The picker wins; then language ID (no dialect outside German); then the classifier, whose region is
+        reported only when it passed the validation gate (dialect_id.py) and this clip is confident; else gsw."""
         if hint and (code := resolve(hint)):
-            return Dialect(code, get(code).label, 1.0, "ui")
+            return Dialect(code, get(code).label, 1.0, PICKER)
         if lang != "de":
             code = for_language(lang)
-            return Dialect(code, get(code).label, 1.0, "language")
+            return Dialect(code, get(code).label, 1.0, LANGUAGE)
         clf = classifier or self.dialects
-        if clf is None:
-            return Dialect(UNKNOWN_DIALECT, get(UNKNOWN_DIALECT).label, 0.0, "fallback")
+        if clf is None or embedding is None:
+            return Dialect(UNKNOWN_DIALECT, get(UNKNOWN_DIALECT).label, 0.0, NONE)
         g = clf.predict(embedding)
-        if not clf.validated:  # not proven on unseen speakers: keep the guess for logs, don't report it
-            return Dialect(UNKNOWN_DIALECT, get(UNKNOWN_DIALECT).label, 0.0, "fallback", g.scores)
-        return Dialect(g.tag, get(g.tag).label, g.confidence, "classifier", g.scores)
+        guess = {"locale": g.tag, "confidence": round(g.confidence, 3), "region_validated": g.tag in clf.validated_regions}
+        if not clf.usable(g):  # region not proven on unseen speakers, or this clip unsure: keep it for logs only
+            return Dialect(UNKNOWN_DIALECT, get(UNKNOWN_DIALECT).label, 0.0, NONE, g.scores, guess)
+        return Dialect(g.tag, get(g.tag).label, g.confidence, CLASSIFIER, g.scores, guess)
 
     def transcribe(self, audio: np.ndarray, lang: str) -> tuple[str, float, list[dict]]:
         """Return (text, clip confidence, words). Each word carries whisper's probability `p`."""

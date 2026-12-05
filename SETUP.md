@@ -49,6 +49,12 @@ Two skips are normal on a teammate laptop, each with its reason in the table:
 
 Ports, dashboards, options, stopping (Ctrl-C or `make down`) and logs: [README, "Run everything"](README.md#-run-everything).
 
+What is downloaded on first use: nothing for Speech-in by default (Scribe runs at ElevenLabs). Only when a trained
+dialect head is present (`detection-transcription/models/dialect_classifier_whisper-small.npz`, none is committed
+yet) does Speech-in download the CPU encoder `Systran/faster-whisper-small` (~486 MB, into the Hugging Face cache,
+in the background: Speech-in answers meanwhile and reports `dialect_status: loading`). `DIALECT_CLASSIFIER=off`
+skips it. See [detection-transcription/README.md](detection-transcription/README.md#dialect-classifier-laptop-optional).
+
 ## 4. Is retrieval hosted or offline?
 
 Each turn's trace (`http://localhost:5180/trace.html`, or `GET /api/v1/traces/<trace_id>`) has a span

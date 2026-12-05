@@ -136,9 +136,16 @@ async def health(request: Request) -> JSONResponse:
         "language_id": speech.language_id_model if speech else None,
         "transcription": {lang: writer(lang) for lang in sorted(SUPPORTED)} if speech else {},
         "swiss_german_model": writer("de") if speech else None,
-        "dialect_classifier": bool(speech and speech.dialects),
+        # scribe-only: the laptop classifier counts once its encoder is loaded (dialect_status: off | loading |
+        # ready | failed); the other backends read whisper-large-v3's encoder, loaded at start-up.
+        "dialect_classifier": bool(speech and speech.dialects and (
+            speech.backend != SCRIBE_ONLY or speech.dialect_status == "ready")),
         "dialect_classifier_validated": bool(speech and speech.dialects and speech.dialects.validated),
         "dialect_tags": speech.dialects.tags if speech and speech.dialects else [],
+        "dialect_regions_validated": speech.dialects.validated_regions if speech and speech.dialects else [],
+        "dialect_encoder": speech.dialects.encoder if speech and speech.dialects else None,
+        "dialect_status": (speech.dialect_status if speech.backend == SCRIBE_ONLY else
+                           "ready" if speech.dialects else "off") if speech else None,
         "max_audio_s": MAX_AUDIO_S,
     }, status_code=200 if usable else 503)
 

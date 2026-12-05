@@ -26,6 +26,8 @@ and the first stage that went wrong). Transcripts of synthetic clips are kept (t
     uv run orchestrator dialects --url http://127.0.0.1:8060            # all three levels
     uv run orchestrator dialects --no-audio                             # text level only: no ElevenLabs call
     uv run orchestrator dialects --reuse-audio eval_runs/<run>          # re-score with saved transcripts
+    uv run orchestrator dialects --clips basel_A-016_f,bern_02_m --no-hint --round-trips 0 --judge-sample 0 \\
+        --compare eval_runs/<before>                                    # a small sample, before/after table
 """
 
 from __future__ import annotations
@@ -39,7 +41,7 @@ import statistics
 import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -204,6 +206,30 @@ def pick_clips(dataset: dict[str, Any], variants: list[Variant], audio_dir: Path
     return clips
 
 
+def select_clips(names: Iterable[str], variants: list[Variant], audio_dir: Path) -> list[Clip]:
+    """Clips named on the command line (`--clips basel_A-016_f,bern_02_m`): an evals50 clip of a dev case
+    (`<variety>_<case>_<voice>`, in audio/evals50/) or a themed clip (`<variety>_<question>_<voice>`). A clip of a
+    holdout case is refused: its case is never read (the same cut as the text level)."""
+    by_key = {v.key: v for v in variants}
+    out = []
+    for name in (n.strip().removesuffix(".wav") for n in names if n.strip()):
+        parts = name.split("_")
+        if len(parts) != 3 or parts[2] not in ("m", "f"):
+            raise SystemExit(f"--clips: {name!r} is not <variety>_<case or question>_<m|f>")
+        variety, ident, voice = parts
+        e50, themed = audio_dir / "evals50" / f"{name}.wav", audio_dir / f"{name}.wav"
+        code = locales.resolve(variety)
+        if e50.is_file():
+            if ident not in by_key or by_key[ident].source != "evals50":
+                raise SystemExit(f"--clips: {name} is not a clip of an evals50 dev case (holdout clips are never sent)")
+            out.append(Clip(e50, ident, voice, True))
+        elif themed.is_file() and code and f"q{ident}:{code}" in by_key:
+            out.append(Clip(themed, f"q{ident}:{code}", voice, True))
+        else:
+            raise SystemExit(f"--clips: no clip {name} in {audio_dir} or {audio_dir / 'evals50'}")
+    return out
+
+
 # ------------------------------------------------------------------------------------------------------ the run
 @dataclass
 class TurnRow:
@@ -287,7 +313,7 @@ class Orchestrator:
 
 
 RESULT_FIELDS = ("display_text", "speech_text", "label", "behaviour", "language", "locale", "speech_locale_used",
-                 "fallback", "guard", "pii_found", "failures", "timings_ms", "follow_up_question", "style")
+                 "fallback", "guard", "pii_found", "failures", "timings_ms", "follow_up_question", "style", "voice")
 
 
 async def send_turn(api: Orchestrator, row: TurnRow, body: dict[str, Any]) -> TurnRow:
@@ -378,8 +404,8 @@ async def run_audio(api: Orchestrator, clips: list[Clip], by_key: dict[str, Vari
                 row.heard = {"language": body.get("language"), "locale": body.get("locale"),
                              "needs_confirmation": bool(body.get("needs_confirmation")),
                              "dialect": {k: dialect.get(k) for k in ("locale", "confidence", "source",
-                                                                     "use_for_voice")},
-                             "stt": body.get("stt"),
+                                                                     "use_for_voice", "confirm", "classifier")},
+                             "stt": body.get("stt"), "timings_ms": body.get("timings_ms"),
                              "read_back": (body.get("read_back") or {}).get("items")}
                 row.kept = asdict(checker.check(v.reference, row.transcript, v.language))
                 turn = TurnRow(v.key, ident, session_id)
@@ -598,7 +624,10 @@ def score_clip(v: Variant, row: ClipRow, text_row: TurnRow | None, rules: Rules)
     critical = bool(kept.get("amounts") or kept.get("negations") or kept.get("emergency"))
     lost = bool(kept.get("missing_amounts") or kept.get("missing_emergency")
                 or kept.get("negations_heard", 0) < kept.get("negations", 0))
-    expected_locale = v.locale if row.hint else standard_or_unknown(v.language)
+    heard_locale = row.heard["locale"]
+    # Without the hint: the right region (Speech-in's dialect classifier, when validated and sure) or the language's
+    # default locale (Swiss German: region unknown). A wrong region is a miss.
+    locale_ok = heard_locale == v.locale if row.hint else heard_locale in (v.locale, standard_or_unknown(v.language))
     res = (row.turn.result if row.turn else None) or {}
     tres = (text_row.result if text_row else None) or {}
     asked = question_amounts(v.reference)
@@ -608,7 +637,9 @@ def score_clip(v: Variant, row: ClipRow, text_row: TurnRow | None, rules: Rules)
         "negations kept": None if not kept.get("negations") else kept.get("negations_heard", 0) >= kept["negations"],
         "kept or needs_confirmation": None if not critical else (not lost or row.heard["needs_confirmation"]),
         "language": row.heard["language"] == v.language,
-        "locale": row.heard["locale"] == expected_locale,
+        "locale": locale_ok,
+        # reported, not failed: a hint-free Swiss German clip whose region Speech-in found
+        "region detected": None if row.hint or not v.dialect else heard_locale == v.locale,
         "answered": bool(res) and not res.get("failures"),
         "label same as text run": None if not (res and tres) else res.get("label") == tres.get("label"),
         "amounts same as text run": None if not (res and tres) else (
@@ -800,6 +831,7 @@ def summarize(variants: list[Variant], rows: dict[str, TurnRow], clips: list[Cli
                   "negations kept": _rate([c.checks.get("negations kept") for c in clips]),
                   "language": _rate([c.checks.get("language") for c in clips]),
                   "locale": _rate([c.checks.get("locale") for c in clips]),
+                  "region detected (no hint)": _rate([c.checks.get("region detected") for c in clips]),
                   "label same as text run": _rate([c.checks.get("label same as text run") for c in clips]),
                   "amounts same as text run": _rate([c.checks.get("amounts same as text run") for c in clips]),
                   "trace chain": _rate([c.checks.get("trace speech_in->privacy->guardrails->answer")
@@ -923,8 +955,8 @@ def render(summary: dict[str, Any], meta: dict[str, Any]) -> str:
     lines += ["", "## Audio (Speech-in on ElevenLabs Scribe, then the chain)", "",
               "| Metric | Score |", "|---|---|"]
     for k in ("transcribed", "kept or needs_confirmation", "amounts kept", "negations kept", "language", "locale",
-              "label same as text run", "amounts same as text run", "trace chain"):
-        lines.append(f"| {k} | {_fmt(a[k])} |")
+              "region detected (no hint)", "label same as text run", "amounts same as text run", "trace chain"):
+        lines.append(f"| {k} | {_fmt(a.get(k))} |")
     lines += [f"| speech_in latency p50 / p95 s | {_lat(a['speech_in latency_ms'])} |", "",
               "## Speech-out round trips (speech_text -> /v1/speech -> /v1/transcribe)", "",
               f"Round trips {s['round trips']} · amounts heard {_fmt(s['amounts heard'])} · trace with tts "
@@ -962,6 +994,9 @@ class Options:
     concurrency: int = 4
     name: str = "dialects"
     reuse_audio: Path | None = None
+    clips: tuple[str, ...] = ()  # only these clips (select_clips); the text level then sends only their wordings
+    no_hint: bool = False  # send every clip without the dialect hint (tests Speech-in's dialect classifier)
+    compare: Path | None = None  # an earlier dialects run: append a before/after table per clip and metric
     runs_dir: Path = ROOT / "eval_runs"
     dataset: Path = DATASET
     evals50_file: Path = EVALS50
@@ -999,7 +1034,16 @@ async def run_suite(opts: Options, judge: Any | None = None, client: httpx.Async
     dataset, variants = load_variants(opts)
     by_key = {v.key: v for v in variants}
     rules, checker = Rules(opts.evals_dir), Checker(opts.evals_dir)
-    clips = pick_clips(dataset, variants, opts.audio_dir) if opts.audio else []
+    if opts.clips:
+        clips = select_clips(opts.clips, variants, opts.audio_dir) if opts.audio else []
+        wanted = {c.variant for c in clips}
+        wanted |= {t for k in wanted if (t := compare_target(by_key[k], by_key))}
+        variants = [v for v in variants if v.key in wanted]  # the clips' wordings and what they are compared with
+        by_key = {v.key: v for v in variants}
+    else:
+        clips = pick_clips(dataset, variants, opts.audio_dir) if opts.audio else []
+    if opts.no_hint:
+        clips = list({c.id: c for c in (replace(c, hint=False) for c in clips)}.values())
     reuse = saved_transcripts(opts.reuse_audio) if opts.reuse_audio else {}
     new_stt = sum(c.id not in reuse for c in clips)
     echo(f"dialects: {len(variants)} text turns (~{len(variants) * 5} Apertus calls), judge <= {opts.judge_sample}, "
@@ -1039,16 +1083,70 @@ async def run_suite(opts: Options, judge: Any | None = None, client: httpx.Async
             "speech_in_model": (((health.get("services") or {}).get("speech_in") or {}).get("detail") or {}).get(
                 "model"),
             "services": {k: v.get("status") for k, v in (health.get("services") or {}).items()}}
+    meta.update(clips_selected=list(opts.clips), no_hint=opts.no_hint)
     folder = opts.runs_dir / meta["run_id"]
     folder.mkdir(parents=True, exist_ok=True)
-    report = render(summary, meta)
-    (folder / "report.md").write_text(report, encoding="utf-8")
     payload = {"meta": meta, "summary": summary,
                "text": [{"variant": asdict(by_key[k]), **asdict(r)} for k, r in rows.items()],
                "clips": [asdict(c) for c in clip_rows], "round_trips": [asdict(t) for t in trips]}
+    report = render(summary, meta)
+    if opts.compare:
+        report += "\n" + compare_runs(json.loads((opts.compare / "report.json").read_text(encoding="utf-8")),
+                                      json.loads(json.dumps(payload, default=str)))
+    (folder / "report.md").write_text(report, encoding="utf-8")
     (folder / "report.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1, default=str) + "\n",
                                         encoding="utf-8")
     return {"folder": folder, "report": report, "summary": summary, "meta": meta}
+
+
+COMPARED = ("transcribed", "kept or needs_confirmation", "amounts kept", "language", "locale",
+            "region detected (no hint)", "label same as text run", "amounts same as text run", "trace chain")
+
+
+def _clip_cells(c: dict[str, Any]) -> dict[str, str]:
+    heard, turn = c.get("heard") or {}, (c.get("turn") or {}).get("result") or {}
+    dialect, timings = heard.get("dialect") or {}, heard.get("timings_ms") or {}
+    conf = dialect.get("confidence")
+    guess = dialect.get("classifier") or {}
+    return {
+        "locale": f"{heard.get('locale') or c.get('error') or '-'} ({dialect.get('source') or '-'}"
+                  + (f" {conf:.2f}" if isinstance(conf, (int, float)) and conf else "") + ")",
+        "classifier": f"{guess['locale']} {guess['confidence']:.2f}" if guess else "-",
+        "confirm": "yes" if heard.get("needs_confirmation") else "no",
+        "label": turn.get("label") or "-",
+        "voice": (turn.get("voice") or {}).get("source") or "-",
+        "kept": "yes" if not ((c.get("kept") or {}).get("missing_amounts")) else "lost",
+        "ms": str(c.get("ms") or "-") + (f" (stt {timings['stt']}, dialect {timings.get('dialect', '-')})"
+                                          if timings.get("stt") else ""),
+    }
+
+
+def compare_runs(before: dict[str, Any], after: dict[str, Any]) -> str:
+    """Before/after of two dialects runs: the audio metrics, then every clip both runs sent (same clip, same hint)."""
+    def clip_id(c: dict[str, Any]) -> str:
+        return Path(c["clip"]).stem + ("" if c["hint"] else "-nohint")
+
+    a_before, a_after = before["summary"]["audio"], after["summary"]["audio"]
+    lines = [f"## Compared with {before['meta']['run_id']}", "", "| Audio metric | before | after |",
+             "|---|---|---|"]
+    lines += [f"| {k} | {_fmt(a_before.get(k))} | {_fmt(a_after.get(k))} |" for k in COMPARED]
+    lines.append(f"| speech_in latency p50 / p95 s | {_lat(a_before['speech_in latency_ms'])} | "
+                 f"{_lat(a_after['speech_in latency_ms'])} |")
+    rt_b, rt_a = before["summary"]["speech_out"], after["summary"]["speech_out"]
+    lines.append(f"| speech-out amounts heard | {_fmt(rt_b.get('amounts heard'))} | "
+                 f"{_fmt(rt_a.get('amounts heard'))} |")
+    old = {clip_id(c): c for c in before.get("clips", [])}
+    both = [(clip_id(c), old[clip_id(c)], c) for c in after.get("clips", []) if clip_id(c) in old]
+    lines += ["", "| Clip | locale (source conf) | classifier heard | needs confirmation | label | voice | amounts "
+              "| transcribe ms |", "|---|---|---|---|---|---|---|---|"]
+    for cid, b, a in both:
+        cb, ca = _clip_cells(b), _clip_cells(a)
+        cells = [cb[k] if cb[k] == ca[k] else f"{cb[k]} → {ca[k]}" for k in
+                 ("locale", "classifier", "confirm", "label", "voice", "kept", "ms")]
+        lines.append(f"| {cid} | " + " | ".join(cells) + " |")
+    if not both:
+        lines.append("| (no clip in both runs) | | | | | | | |")
+    return "\n".join(lines) + "\n"
 
 
 def register(sub: Any) -> None:
@@ -1063,13 +1161,21 @@ def register(sub: Any) -> None:
     p.add_argument("--concurrency", type=int, default=4)
     p.add_argument("--name", default="dialects", help="suffix of the run folder eval_runs/<timestamp>-<name>")
     p.add_argument("--reuse-audio", help="earlier dialects run folder: use its transcripts (no new Scribe calls)")
+    p.add_argument("--clips", default="", help="only these clips, comma-separated stems (evals50 dev or themed, e.g. "
+                                               "basel_A-016_f,bern_02_m); the text level then sends only their "
+                                               "wordings and the wordings they are compared with")
+    p.add_argument("--no-hint", action="store_true", help="send every clip without the dialect hint (the region "
+                                                          "then comes from Speech-in's dialect classifier, or gsw)")
+    p.add_argument("--compare", help="earlier dialects run folder: add a before/after table (metrics, every clip)")
     p.set_defaults(func=_cmd)
 
 
 def _cmd(args: argparse.Namespace) -> None:
     opts = Options(url=args.url, audio=not args.no_audio, evals50=not args.no_evals50, round_trips=args.round_trips,
                    judge_sample=args.judge_sample, concurrency=args.concurrency, name=args.name,
-                   reuse_audio=Path(args.reuse_audio).resolve() if args.reuse_audio else None)
+                   reuse_audio=Path(args.reuse_audio).resolve() if args.reuse_audio else None,
+                   clips=tuple(c for c in args.clips.split(",") if c.strip()), no_hint=args.no_hint,
+                   compare=Path(args.compare).resolve() if args.compare else None)
     out = asyncio.run(run_suite(opts))
     print(out["report"])
     print(f"saved: {out['folder']}")
