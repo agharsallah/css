@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -82,6 +83,32 @@ class Settings(BaseSettings):
         specs = dict(self.services)
         for name, spec in specs.items():
             url = self.orchestrator_url if name == "orchestrator" else os.environ.get(f"DEVDASH_{name.upper()}_URL")
+            if name == "knowledge" and not url:
+                url = self.knowledge_url()
             if url:
                 specs[name] = spec.model_copy(update={"url": url.rstrip("/")})
+                if name == "knowledge" and not _is_local(url):
+                    specs[name] = specs[name].model_copy(update={"label": "knowledge-api (hosted)", "port": None})
         return specs
+
+    def knowledge_url(self) -> str | None:
+        """The knowledge-api answer-engine really calls: KNOWLEDGE_API_URL from the environment, else from
+        answer-engine/.env (only that one line is read; never a key). Without the tunnel it is the hosted one."""
+        if url := os.environ.get("KNOWLEDGE_API_URL"):
+            return url
+        env = self.repo_root / "answer-engine" / ".env"
+        try:
+            lines = env.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return None
+        for line in lines:
+            key, sep, value = line.strip().removeprefix("export ").partition("=")
+            if sep and key.strip() == "KNOWLEDGE_API_URL":
+                value = value.split(" #", 1)[0].strip().strip("'\"")
+                return value or None
+        return None
+
+
+def _is_local(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    return host in {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
