@@ -52,6 +52,10 @@ class ProviderError(TTSError):
         return cls(f"Upstream TTS provider failed ({where}).", internal=internal, provider=provider)
 
 
+class NotFoundError(TTSError):
+    status, title, type = 404, "Not found", "not-found"
+
+
 class UnauthorizedError(TTSError):
     status, title, type = 401, "Unauthorized", "unauthorized"
 

@@ -10,6 +10,9 @@ contract is [openapi.json](openapi.json).
 |---|---|---|
 | `POST /v1/speech/stream` | yes | Stream audio as it is synthesized (chunked transfer). Use for live playback. |
 | `POST /v1/speech` | yes | Synthesize everything, then return one file (`Content-Disposition: attachment`). |
+| `POST /v1/speech/jobs` | yes | Start synthesis in the background: `202` with `{id, status, cached, audio_url}` and a `Location` header. The same text and settings come from the audio cache at once (`cached: true`). |
+| `GET /v1/speech/jobs/{id}` | key, not rate-limited | Job status: `queued`, `running`, `done` (with `audio_url`) or `error`. Jobs are kept 10 minutes. |
+| `GET /v1/speech/jobs/{id}/audio` | key, not rate-limited | The audio of a finished job, with the same `X-TTS-*` headers as `/v1/speech`. |
 | `GET /v1/locales` | yes | Locales with kind, providers, `safe_fallback` and the number of voices usable now. |
 | `GET /v1/voices` | yes | Voices. Query filters: `locale`, `gender`, `professionalism`, `available_only` (default `false`). |
 | `GET /v1/styles` | yes | Tone and professionalism names with descriptions. |
@@ -152,6 +155,22 @@ disconnects, synthesis stops (Piper stops at the next sentence) and the request 
 
 Piper yields audio sentence by sentence, so streaming starts after the first sentence. ElevenLabs streams
 as it synthesizes.
+
+## Async jobs and the audio cache
+
+For a web or phone front end that should not hold a request open during synthesis: `POST /v1/speech/jobs` returns
+at once, the client polls the status (a few hundred ms apart; polling and fetching the audio do not count towards
+the rate limit, starting a job does), then fetches `audio_url`. Finished audio is kept in an in-process cache
+(64 MB, least recently used first), keyed by the whole request (text, locale, voice settings, format). Frequent
+answers, which the answer-engine also caches, are then spoken without any synthesis. The cache and the job
+store are per process; with several workers, use sticky sessions or move them to a shared store.
+
+```sh
+curl -s -X POST localhost:8000/v1/speech/jobs -H 'Content-Type: application/json'   -d '{"text": "Zersch zahlet Dir d Franchise.", "locale": "gsw-BE", "format": "mp3"}'
+# {"id": "3f…", "status": "queued", "cached": false, "audio_url": null, "error": null}
+curl -s localhost:8000/v1/speech/jobs/3f…          # … "status": "done", "audio_url": "/v1/speech/jobs/3f…/audio"
+curl -s -o answer.mp3 localhost:8000/v1/speech/jobs/3f…/audio
+```
 
 ## Errors
 

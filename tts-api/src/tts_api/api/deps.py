@@ -49,8 +49,7 @@ def _limit(c, bucket: str) -> None:
         )
 
 
-async def client_id(request: Request, api_key: str | None = Depends(api_key_header)) -> str:
-    """Authenticate (if enabled) and rate-limit. Returns the client id used in audit logs."""
+def _authenticate(request: Request, api_key: str | None) -> str:
     c = request.app.state.container
     if c.settings.auth_enabled:
         if not _key_valid(api_key, c.settings.client_keys()):
@@ -59,6 +58,18 @@ async def client_id(request: Request, api_key: str | None = Depends(api_key_head
         cid = "key:" + key_fingerprint(api_key)
     else:
         cid = _ip_bucket(request)
-    _limit(c, cid)
     request.state.client_id = cid
     return cid
+
+
+async def client_id(request: Request, api_key: str | None = Depends(api_key_header)) -> str:
+    """Authenticate (if enabled) and rate-limit. Returns the client id used in audit logs."""
+    cid = _authenticate(request, api_key)
+    _limit(request.app.state.container, cid)
+    return cid
+
+
+async def client_id_unmetered(request: Request, api_key: str | None = Depends(api_key_header)) -> str:
+    """Authenticate (if enabled) without counting towards the rate limit: polling a speech job and fetching its
+    audio cost no synthesis, and a client polling every few hundred ms would otherwise use up its limit."""
+    return _authenticate(request, api_key)

@@ -3,7 +3,8 @@
 A FastAPI service that turns text into speech for the CSS voicebot. It speaks eight Swiss German dialects,
 Swiss Standard German, Standard German, Swiss French, Italian and English. Callers pick a locale, a voice
 gender, a tone and a professionalism level, and either stream the audio for live playback or download a
-complete file. Voices, tones and locale routing live in one validated catalog (`config/catalog.yaml`); the
+complete file, or start an async job and fetch the audio when it is ready (repeated texts come from an
+audio cache: [docs/API.md](docs/API.md#async-jobs-and-the-audio-cache)). Voices, tones and locale routing live in one validated catalog (`config/catalog.yaml`); the
 locale codes themselves are shared repo-wide (`../config/locales.yaml`). Two
 providers sit behind one interface: ElevenLabs `eleven_v4` (recommended, all locales) and Piper SwissDial
 (local, offline, dialects only, non-commercial licence). The provider choice is based on the measurements in
@@ -148,6 +149,7 @@ tts-api/
 │   ├── main.py                     app factory: wires settings, catalog, providers, middleware and routes
 │   ├── api/
 │   │   ├── routes_speech.py        POST /v1/speech/stream and POST /v1/speech; writes the audit record
+│   │   ├── routes_jobs.py          POST /v1/speech/jobs, GET …/{id}, GET …/{id}/audio (async + audio cache)
 │   │   ├── routes_catalog.py       GET /v1/locales, /v1/voices, /v1/styles
 │   │   ├── routes_health.py        GET /healthz (no auth)
 │   │   ├── deps.py                 service container access, API key check and rate limit

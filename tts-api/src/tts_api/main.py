@@ -1,7 +1,7 @@
 """Application factory. Wires settings, catalog, providers and routes. Run: uvicorn tts_api.main:app"""
 
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,12 +11,14 @@ from tts_api.api import problems
 from tts_api.api.middleware import RequestIdMiddleware
 from tts_api.api.routes_catalog import router as catalog_router
 from tts_api.api.routes_health import router as health_router
+from tts_api.api.routes_jobs import router as jobs_router
 from tts_api.api.routes_speech import router as speech_router
 from tts_api.catalog.schema import Catalog, load_catalog
 from tts_api.core.settings import Settings, get_settings
 from tts_api.governance.audit import AuditLog
 from tts_api.governance.ratelimit import RateLimiter
 from tts_api.providers.registry import ProviderRegistry
+from tts_api.services.jobs import AudioCache, JobStore
 from tts_api.services.synthesis import SynthesisService
 
 DESCRIPTION = """
@@ -53,6 +55,8 @@ class Container:
     synthesis: SynthesisService
     audit: AuditLog
     rate_limiter: RateLimiter
+    jobs: JobStore = field(default_factory=JobStore)
+    audio_cache: AudioCache = field(default_factory=AudioCache)
 
 
 def build_container(settings: Settings, registry: ProviderRegistry | None = None) -> Container:
@@ -90,6 +94,7 @@ def create_app(settings: Settings | None = None, registry: ProviderRegistry | No
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST"],
                            allow_headers=["*"], expose_headers=EXPOSED_HEADERS)
     problems.install(app)
+    app.include_router(jobs_router)  # before speech_router: /v1/speech/jobs is more specific
     app.include_router(speech_router)
     app.include_router(catalog_router)
     app.include_router(health_router)
