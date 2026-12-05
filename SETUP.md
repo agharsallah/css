@@ -47,6 +47,12 @@ takes a few minutes) and says in one line why it skips one:
 - `knowledge`: not started, answer-engine uses the hosted knowledge-api (`KNOWLEDGE_API_URL`);
 - `speech_in`: not started when no ElevenLabs key is set.
 
+What is downloaded on first use: nothing for Speech-in by default (Scribe runs at ElevenLabs). Only when a trained
+dialect head is present (`detection-transcription/models/dialect_classifier_whisper-small.npz`, none is committed
+yet) does Speech-in download the CPU encoder `Systran/faster-whisper-small` (~486 MB, into the Hugging Face cache,
+in the background: Speech-in answers meanwhile and reports `dialect_status: loading`). `DIALECT_CLASSIFIER=off`
+skips it. See [detection-transcription/README.md](detection-transcription/README.md#dialect-classifier-laptop-optional).
+
 | Port | Process | | Port | Process |
 |---|---|---|---|---|
 | 8000 | tts-api | | 8040 | answer-engine |
