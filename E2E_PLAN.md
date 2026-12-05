@@ -449,6 +449,18 @@ Bugs will show up in the existing modules once they run together. Handle them th
   With Scribe-only, the Done-when "Basel clip returns `gsw-BS`" holds only with the dialect hint: region detection
   needs the dialect classifier (whisper embeddings), so that item still needs a person.
 - Attempt 2 (user request: the dialect classifier, merge `bf054d5`): Speech-in has an optional laptop classifier in scribe-only (encoder `Systran/faster-whisper-small` int8 on CPU, 64 ms per 5 s clip, concurrent with Scribe; speaker-grouped CV, calibration and the unchanged gate in `dialect_id.py train`); `dialect.source` is now `picker | classifier | language | none` (was `ui | fallback`); the orchestrator returns and traces `voice` (detected / picked / fallback / standard, with the reason); read-back reads Swiss German franc spellings, ranges and dates naturally (44 → 81 of 90 amounts on the themed transcripts; the lost "0" of bern_02_f fixed). `orchestrator dialects` gained `--clips`, `--no-hint`, `--compare`. **Blocked:** no head is trained: the multi-speaker corpora (STT4SG-350, SDS-200) need a signed research-only licence (info@swissnlp.org), which may not fit CSS as a commercial partner, so without a hint Swiss German stays `gsw` (4/4 live clips). Needs a person: the licence decision, then `python src/dialect_id.py train work/dialect.jsonl --encoder whisper-small --per-speaker 40` (~20 min CPU). `make eval-smoke` after the merge (`20261205-084501-smoke`): every enforced gate passes.
+- User request (2026-12-05), dialect from what the user said (`6b1a52a`..`1b88471`): Speech-in reads the region from
+  the transcript's words (`dialect_text.py`: Naive Bayes on words + char 2–5-grams, Alemannic Wikipedia CC BY-SA 4.0,
+  writer-grouped CV, ArchiMob CC BY-NC-SA as evaluation only); validated regions gsw-BS, gsw-VS, gsw-ZH (confident
+  precision 97.6 / 95.9 / 91.0 % on held-out writers; BE dropped by ArchiMob at 85 %), the rest come back unsure with
+  `dialect.suggested`; 0.2 ms, 0 Apertus calls per turn (an Apertus prompt was rejected: 0.6 % right on the synthetic
+  set). The turn hint carries `source` (classifier | text | picker | user), `voice.reason` says "detected (text, 0.86)"
+  or "picked by you"; `POST /v1/respeak` (answer-engine `/v1/dialect`) speaks the last answer again in a corrected
+  dialect. Web: the dialect widget in review and on spoken sheets, a correction sticks (localStorage, picker hint).
+  Live, 4 synthetic clips without hint: all "Region?" (BS suggested right at 0.52, BE right 0.34, VS and LU suggested
+  BE); a correction to gsw-LU re-spoke the answer in Lozärnerdütsch with the gsw-LU voice. Smoke `20261205-101732-smoke`:
+  0 enforced gates fail; retrieval (reported, < 20 cases) and robustness failed on the environment (pages not
+  resolved at :8030, privacy-filter restarted during the run), not on this change.
 
 ---
 
