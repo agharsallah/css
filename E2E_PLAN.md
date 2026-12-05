@@ -8,7 +8,7 @@ The README diagram "One question, step by step" is the inspiration, not a spec t
 - [x] Step 1: Orchestrator spine and tracing
 - [x] Step 2: Safety-in and the safe-response catalogue
 - [x] Step 3: Brain: threads, tools, follow-ups
-- [ ] Step 4: Voice in and voice out
+- [!] Step 4: Voice in and voice out
 - [x] Step 5: The UI (tokens, two input modes, sign language, avatar)
 - [x] Step 6: Failure handling, audit view, full quality gate
 
@@ -63,6 +63,7 @@ For each run:
 | 10 | 6 (part C) | 1 | pass | none | 2 (dev, small) | robustness, `--full`, `--strict`, `--compare`; eval tests made paid judge calls, fixed; `545ef0c` |
 | 11 | 4 (user request: dialects) | – | done, partly good | label consistency dialect vs Standard German 4/10 questions | – (own suite) | Speech-in on ElevenLabs only; `orchestrator dialects`; 3 fix rounds; `504e5d4` |
 | 12 | 6 (part D) | 1 | pass, with listed misses | holdout: answer numbers 85 %, guardrails under-block 23 %, safety flips 10/191 (each listed with cause and ids in the report, as Done-when allows); tts/Speech-in drill shown through the API (the parallel web rebuild changed the UI mid-drill) | 4 (dev1, dev2, smoke, final; holdout once) | `make` targets, docs, fix loop (3 kept, 1 reverted: the scope hint caused a missed emergency); `87694a3`, run `20261205-073719-full` |
+| 13 | 4 (user request: dialect classifier) | 2 | blocked: needs a person | region from audio without a hint: no multi-speaker training data reachable without a licence (STT4SG-350 / SDS-200) | – (own suite; smoke after merge: every enforced gate passes) | laptop classifier built (whisper-small CPU, 64 ms / 5 s, optional), voice source, read-back 44 → 81 of 90 amounts; merge `bf054d5` |
 
 ## Decisions (already made, do not reopen)
 
@@ -447,6 +448,7 @@ Bugs will show up in the existing modules once they run together. Handle them th
   dialect for its meaning, keeps CLARIFY for a personal amount that cannot be computed and GUIDE for a choice.
   With Scribe-only, the Done-when "Basel clip returns `gsw-BS`" holds only with the dialect hint: region detection
   needs the dialect classifier (whisper embeddings), so that item still needs a person.
+- Attempt 2 (user request: the dialect classifier, merge `bf054d5`): Speech-in has an optional laptop classifier in scribe-only (encoder `Systran/faster-whisper-small` int8 on CPU, 64 ms per 5 s clip, concurrent with Scribe; speaker-grouped CV, calibration and the unchanged gate in `dialect_id.py train`); `dialect.source` is now `picker | classifier | language | none` (was `ui | fallback`); the orchestrator returns and traces `voice` (detected / picked / fallback / standard, with the reason); read-back reads Swiss German franc spellings, ranges and dates naturally (44 → 81 of 90 amounts on the themed transcripts; the lost "0" of bern_02_f fixed). `orchestrator dialects` gained `--clips`, `--no-hint`, `--compare`. **Blocked:** no head is trained: the multi-speaker corpora (STT4SG-350, SDS-200) need a signed research-only licence (info@swissnlp.org), which may not fit CSS as a commercial partner, so without a hint Swiss German stays `gsw` (4/4 live clips). Needs a person: the licence decision, then `python src/dialect_id.py train work/dialect.jsonl --encoder whisper-small --per-speaker 40` (~20 min CPU). `make eval-smoke` after the merge (`20261205-084501-smoke`): every enforced gate passes.
 
 ---
 

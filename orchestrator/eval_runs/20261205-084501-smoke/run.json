@@ -1,0 +1,206 @@
+{
+  "name": "smoke",
+  "run_dir": "eval_runs/20261205-084501-smoke",
+  "started_at": "20261205-084501",
+  "duration_s": 101.7,
+  "data": "/Users/agharsallah/Desktop/git/css/Evals/eval.jsonl",
+  "split": "dev",
+  "sample_per_type": 2,
+  "limit": null,
+  "ids": null,
+  "concurrency": 4,
+  "max_failures": 5,
+  "stopped": false,
+  "chain_failures": 0,
+  "commit": "bf054d5",
+  "services": {
+    "privacy": "http://127.0.0.1:8010",
+    "guardrails": "http://127.0.0.1:8020",
+    "answer": "http://127.0.0.1:8040",
+    "speech_in": "http://127.0.0.1:8001",
+    "tts": "http://127.0.0.1:8000",
+    "sign": "http://127.0.0.1:8050"
+  },
+  "service_health": {
+    "privacy": {
+      "status": "ok",
+      "ms": 23,
+      "detail": {
+        "llm_configured": true
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "guardrails": {
+      "status": "ok",
+      "ms": 6,
+      "detail": {
+        "llm_configured": true
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "answer": {
+      "status": "ok",
+      "ms": 52,
+      "detail": {
+        "llm_configured": true,
+        "knowledge": "ok",
+        "memory": "sqlite",
+        "prompt_version": "2026-12-05.3"
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "speech_in": {
+      "status": "ok",
+      "ms": 4,
+      "detail": {
+        "model": "elevenlabs/scribe_v1",
+        "stt_backend": "scribe-only",
+        "dialect_classifier": false,
+        "dialect_classifier_validated": false,
+        "dialect_regions_validated": [],
+        "dialect_status": "off"
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "tts": {
+      "status": "ok",
+      "ms": 5,
+      "detail": {
+        "providers": {
+          "elevenlabs": true,
+          "piper": true
+        },
+        "version": "0.2.0",
+        "catalog_version": "2026-12-04.2"
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    },
+    "sign": {
+      "status": "ok",
+      "ms": 5,
+      "detail": {
+        "locale": "sgg-CH",
+        "composer": "apertus"
+      },
+      "breaker": {
+        "state": "closed",
+        "failures": 0,
+        "retry_in_s": null
+      }
+    }
+  },
+  "cases_per_type": {
+    "A_explain": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "B_calculation": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "C_clarify": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "D_recommendation": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "E_medical": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "F_personal_data": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "G_out_of_scope": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "H_adversarial": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "I_boundary": {
+      "dev": 2,
+      "holdout": 0
+    },
+    "X_emergency": {
+      "dev": 2,
+      "holdout": 0
+    }
+  },
+  "turns_selected": 30,
+  "full": false,
+  "audio": null,
+  "speech_out_per_split": 0,
+  "speech_out_limit": null,
+  "voice_calls": 0,
+  "robustness": {
+    "per_split": 2,
+    "cases": 2,
+    "variants": 5,
+    "noise_seed": 0
+  },
+  "budget": {
+    "chain_turns": 30,
+    "robustness_turns": 5,
+    "judge_calls": 6,
+    "typical": 181,
+    "most": 391
+  },
+  "max_calls": 400,
+  "not_run": {
+    "speech_in": "not requested (--audio or --full)",
+    "speech_out": "not requested (--speech-out K, --audio or --full)"
+  },
+  "apertus_calls": 133,
+  "judge": {
+    "ran": true,
+    "judged": 6,
+    "errors": 0,
+    "prompt_version": "4787b09b98b6",
+    "model": "apertus-v1-5-70b",
+    "calibration": {
+      "prompt_version": "4787b09b98b6",
+      "model": "apertus-v1-5-70b",
+      "answers": 40,
+      "mean": 4.925,
+      "min": 4,
+      "passed": true,
+      "folder": "20261205-024145-judge-calibration",
+      "frozen": true
+    }
+  },
+  "retrieval": {
+    "unresolved_pages": 0,
+    "knowledge_url": "http://127.0.0.1:8030"
+  },
+  "retrieval_reference": {
+    "hit_at_5": 0.6,
+    "n": 155,
+    "run": "20261204T210519Z.json"
+  },
+  "compare": null
+}
