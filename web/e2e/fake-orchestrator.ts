@@ -6,7 +6,8 @@
  *   POST   /api/v1/turn  (Accept: SSE)         `event: stage` privacy, guard, answer, then `event: result` (the next
  *                                              scripted TurnResult) or `event: error` (a turn that did not finish);
  *                                              `hang()`: no answer at all (the request stays open)
- *   POST   /api/v1/transcribe                  the next scripted TranscribeResult
+ *   POST   /api/v1/transcribe                  the next scripted TranscribeResult (its form fields are recorded)
+ *   POST   /api/v1/respeak                     the answer's speech "rendered" in the asked locale, in a new trace
  *   POST   /api/v1/speech                      the next scripted speech reply: held open, a 503, or timed JSON
  *   GET    /api/v1/sign/(v1/)vocabulary        the scripted vocabulary
  *   POST   /api/v1/sign/(v1/)compose           the scripted composed sentence
@@ -17,7 +18,9 @@
 
 import type { Page, Request, Route } from "@playwright/test";
 
-import type { ConfigInfo, SessionTraces, SpeechRequest, TimedSpeech, TraceRecord, TranscribeResult, TurnRequest } from "../src/api/types";
+import type {
+  ConfigInfo, RespeakRequest, SessionTraces, SpeechRequest, TimedSpeech, TraceRecord, TranscribeResult, TurnRequest,
+} from "../src/api/types";
 import { configInfo, type WireTurnResult } from "./fixtures";
 
 type TurnReply =
@@ -41,6 +44,9 @@ export class FakeOrchestrator {
   readonly turns: TurnRequest[] = [];
   readonly speeches: SpeechRequest[] = [];
   readonly composes: { glosses: string[] }[] = [];
+  /** the form fields of each /v1/transcribe call (hints: lang, dialect, trace_id, session_id; not the audio) */
+  readonly transcribes: Record<string, string>[] = [];
+  readonly respeaks: RespeakRequest[] = [];
   readonly unexpected: string[] = [];
   private readonly replies: TurnReply[] = [];
   private readonly speechReplies: SpeechReply[] = [];
@@ -122,10 +128,23 @@ export class FakeOrchestrator {
     }
     if (method === "POST" && path === "/v1/turn") return this.turn(route, req);
     if (method === "POST" && path === "/v1/transcribe") {
+      this.transcribes.push(formFields(req));
       const tr = this.transcripts.shift();
       if (tr) return route.fulfill({ json: tr });
     }
     if (method === "POST" && path === "/v1/speech") return this.speak(route, req);
+    if (method === "POST" && path === "/v1/respeak") {
+      const body = req.postDataJSON() as RespeakRequest;
+      this.respeaks.push(body);
+      const dialect = body.locale.startsWith("gsw-");
+      return route.fulfill({ json: {
+        speech_text: `[${body.locale}] ${body.text}`, locale: body.locale,
+        speech_locale_used: dialect ? body.locale : "de-CH",
+        voice: { locale: body.locale, speech_locale: dialect ? body.locale : "de-CH", dialect,
+                 source: dialect ? "picked" : "standard", reason: `picked by you: ${body.locale} chosen in the UI` },
+        trace_id: `respeak${this.respeaks.length}`.padEnd(32, "0"), session_id: body.session_id,
+      } });
+    }
     if (method === "GET" && path === "/v1/sign/vocabulary" && this.vocabularyReply) {
       return route.fulfill({ json: this.vocabularyReply });
     }
@@ -182,4 +201,12 @@ export class FakeOrchestrator {
       body: stages + end,
     });
   }
+}
+
+/** The text fields of a multipart form (the recording's bytes are skipped). */
+function formFields(req: Request): Record<string, string> {
+  const body = req.postDataBuffer()?.toString("latin1") ?? "";
+  const out: Record<string, string> = {};
+  for (const m of body.matchAll(/name="([^"]+)"\r\n\r\n([^\r]*)\r\n/g)) out[m[1]!] = m[2]!;
+  return out;
 }

@@ -57,7 +57,7 @@ what is queued and the recordings received (size and type).
 - **The dock** (`ui/input-bar.ts`): typing always works (Enter sends, Shift+Enter is a new line). **Review first**
   (default): tap the mic, tap to stop; the transcript lands in the field with the unsure words underlined (two
   styles), the amounts and negations to check (`read_back.items`) as badges above (a tap selects them in the
-  field), "Gehört als …" and Verwerfen / Neu aufnehmen / Frage senden. **Push to talk** (voice panel): hold the
+  field), the dialect widget and Verwerfen / Neu aufnehmen / Frage senden. **Push to talk** (voice panel): hold the
   button or Space, release to send; a transcript with `needs_confirmation` or `read_back.items` still goes to
   review. Recording shows the level and seconds, warns at 50 s, stops at 60 s. One filled button per state.
 - **Hören** (`ui/hoeren.ts`): the state, the caption of what is said (`speech_text`, the current word marked with
@@ -65,7 +65,23 @@ what is queued and the recordings received (size and type).
   (Basel)", from the TTS reply), "Stimme wird vorbereitet …", "Stopp", the mute toggle, and the voice chip.
 - **Voice panel** (`ui/voice-panel.ts`): Sprache (Automatisch or a language), Mundart (the Swiss German regions of
   `config/locales.yaml`), Figur (when two avatar models exist; sent as `gender` to `/v1/speech`), Spracheingabe
-  (review first or push to talk). A picked locale goes to Speech-in and to `/v1/turn` as `locale`.
+  (review first or push to talk). A picked locale goes to Speech-in and to `/v1/turn` as `locale`. With
+  Automatisch the chip names the region Speech-in found in this conversation ("Automatisch (Bern)").
+- **Dialect widget** (`ui/dialect-chip.ts`): which Swiss German region the answer's voice will use, shown in review
+  (above the field) and in the head of a spoken turn's sheet. It says "Bärndütsch erkannt" with a three-bar
+  confidence cue (Speech-in's `dialect.source` `text` or `classifier`: a validated region above 0.7; "sicher" from
+  0.85), "Schweizerdeutsch – Region?" when the region is unknown (`gsw`; Speech-in's `dialect.suggested`, else the
+  region detected earlier in the conversation, is checked and tagged "Vorschlag" in the menu, never used for the
+  voice), "Bärndütsch gewählt" or "Hochdeutsch gewählt" after a choice. A menu button (`aria-haspopup="menu"`,
+  `menuitemradio` rows, 44 px targets; arrows, Home/End, Enter/Space, Escape back to the button) lists Hochdeutsch
+  and every dialect of `/v1/config` by its own name (`name` before " (", the region beside it), plus "Automatisch
+  erkennen" once something was chosen. A choice is the session's dialect: `settings.locale` (localStorage), sent as
+  the picker hint to Speech-in and as the turn's `locale`, so no later detection overrides it. In review it also
+  changes this turn (`dialect: {locale, confidence: 1, source: "user"}`); on a sheet it offers "Auf Baseldytsch
+  anhören": `POST /v1/respeak` with the answer's `speech_text_standard`, then `/v1/speech` with the returned
+  `trace_id` (the dialect voice), and "Antwort anhören" replays that version. Typed turns show no widget, only a
+  quiet "Mundart: Baseldytsch" when one was picked. Detection is often unsure on real speech: correcting is one
+  tap (see [detection-transcription/README.md](../detection-transcription/README.md) for the scores).
 - **Speech**: the text is shown first; the audio is a second call. One voice at a time: a new question, "Stopp",
   or another sheet's "Antwort anhören" stops the one playing. Muted: no speech call, no recording tones.
   tts-api down: the answer stays as text, with one short notice.
@@ -115,7 +131,10 @@ browser download, a fake microphone (Chrome's fake media device). Checked: the s
 numbers and numbered sources; the three checks tick in order; cancelling a pending turn; EMERGENCY shows the
 `tel:144` button and does not fold; a failed step (or a turn that does not finish) shows its message and the next
 question is answered; the trust line, peeks, source rows and markers; CLARIFY focuses the field; one filled button;
-`features.voice` false; a voice transcript with amounts goes to review (badges, flags, "Gehört als"); Hören's
+`features.voice` false; a voice transcript with amounts goes to review (badges, flags, the dialect widget); the
+dialect widget (a detected region in review and on the sheet, sent as the turn's hint; unsure preselects the
+suggestion; a correction re-speaks the answer, becomes the next turn's hint and speech locale, and typed turns only
+note it; keyboard only); Hören's
 variety line; replay on a folded sheet and one voice at a time; muted = no speech call; a signed sentence (glosses,
 text only, dialog stays open); tapped signs composed; the avatar's style, label, later gesture and Figur (with a
 fake `avatar.js`); `trace.html` shows a trace's spans in time-line order and a session's turns. Every test also asserts the
@@ -135,7 +154,7 @@ src/
   ui/                header (brand, KI, Neu beginnen), hoeren (avatar, state, caption, spoken variety, Stopp, mute),
                      voice-panel (Sprache, Mundart, Figur, Spracheingabe), conversation (Lesen: empty state, sheets,
                      folding), answer-card (the sheet: stages, parts, sources, tones), input-bar (the dock: field,
-                     review, recording), settings (localStorage), i18n (the screen's own words, de/fr/it/en), dom
+                     review, recording), dialect-chip (the dialect widget), settings (localStorage), i18n (the screen's own words, de/fr/it/en), dom
                      (h(), icons), app.css (the layout)
   voice/             recorder (MediaRecorder), talk-input (push-to-talk / review gestures, Space), playback
                      (streamed mp3, stop), speaker (which speech call, avatar or orb), audio (context, level meter,

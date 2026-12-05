@@ -8,8 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { FakeOrchestrator } from "./fake-orchestrator";
 import {
-  answerTimedOut, baselTranscript, calculatedAnswer, clarifyAnswer, emergencyAnswer, explainedAnswer, followUpAnswer,
-  signVocabulary, spokenAnswer, template, uncitedAnswer,
+  answerTimedOut, baselTranscript, bernTranscript, calculatedAnswer, clarifyAnswer, emergencyAnswer, explainedAnswer,
+  followUpAnswer, signVocabulary, spokenAnswer, template, uncitedAnswer, unsureTranscript, voiceAnswer,
 } from "./fixtures";
 
 const SETTINGS_KEY = "css-voicebot.settings";
@@ -305,7 +305,7 @@ test.describe("voice in", () => {
     const badges = page.locator(".dock__badge");
     await expect(badges).toHaveText(["Franchise 300 Franken", "Rechnung 1000 Franken"]);
     await expect(badges.nth(1).locator("svg")).toHaveCount(1);
-    await expect(page.locator(".dock__heard")).toHaveText("Gehört als Basel (gewählt)");
+    await expect(page.locator(".dock__heard .dialect__text")).toHaveText("Baseldytsch gewählt");
     // unsure words: two underline styles
     await expect(page.locator(".flag--low")).toHaveText(["Rechnung"]);
     await expect(page.locator(".flag--check")).toHaveText(["ist"]);
@@ -320,6 +320,155 @@ test.describe("voice in", () => {
     await expect(currentSheet(page)).toHaveAttribute("data-tone", "normal");
     expect(fake.turns[0]!.input_mode).toBe("voice");
     expect(fake.turns[0]!.trace_id).toBe(tr.trace_id);
+    expect(fake.unexpected).toEqual([]);
+  });
+});
+
+// --- the dialect widget ---------------------------------------------------------------------------------------
+
+test.describe("the dialect widget", () => {
+  test.use({ permissions: ["microphone"] });
+
+  /** One recording in review mode: tap, a moment of the fake microphone's tone, tap again. */
+  async function record(page: Page): Promise<void> {
+    const mic = page.getByRole("button", { name: "Mikrofon" });
+    await mic.click();
+    await expect(page.locator("body")).toHaveAttribute("data-state", "recording");
+    await page.waitForTimeout(700);
+    await mic.click();
+    await expect(page.locator("body")).toHaveAttribute("data-state", "review");
+  }
+
+  const reviewChip = (page: Page) => page.locator(".dock__heard").getByRole("button", { name: /Mundart ändern/ });
+  const sheetChip = (page: Page) => currentSheet(page).getByRole("button", { name: /Mundart ändern/ });
+
+  test("a region read from the words: 'Bärndütsch erkannt' in review and on the sheet, sent as the turn's hint",
+    async ({ page }) => {
+      const fake = new FakeOrchestrator().transcript(bernTranscript()).answer(voiceAnswer);
+      await open(page, fake, { talkMode: "review" });
+      await record(page);
+      // no hint went to Speech-in: "Automatisch"
+      expect(fake.transcribes[0]!.dialect).toBeUndefined();
+      await expect(reviewChip(page)).toHaveAccessibleName("Bärndütsch erkannt (sicher), Mundart ändern");
+      await expect(reviewChip(page)).toHaveAttribute("aria-haspopup", "menu");
+      await expect(page.locator(".dock__heard .dialect__meter")).toHaveAttribute("data-level", "3");
+      // the voice chip says what Automatisch found
+      await expect(page.locator(".voice__chip")).toContainText("Automatisch (Bern)");
+      await page.getByRole("button", { name: "Frage senden" }).click();
+      await expect(currentSheet(page)).toHaveAttribute("data-tone", "normal");
+      expect(fake.turns[0]).toMatchObject({ input_mode: "voice", locale: "gsw-BE",
+                                            dialect: { locale: "gsw-BE", confidence: 0.88, source: "text" } });
+      await expect(sheetChip(page)).toContainText("Bärndütsch erkannt");
+      expect(fake.unexpected).toEqual([]);
+    });
+
+  test("region unknown: 'Schweizerdeutsch – Region?' with Speech-in's suggestion preselected", async ({ page }) => {
+    const fake = new FakeOrchestrator().transcript(unsureTranscript()).answer(voiceAnswer);
+    await open(page, fake, { talkMode: "review" });
+    await record(page);
+    await expect(reviewChip(page)).toContainText("Schweizerdeutsch – Region?");
+    await reviewChip(page).click();
+    const menu = page.getByRole("menu", { name: "Mundart für die Antwort" });
+    await expect(menu).toBeVisible();
+    const checked = menu.getByRole("menuitemradio", { checked: true });
+    await expect(checked).toHaveCount(1);
+    await expect(checked).toContainText("Bärndütsch");
+    await expect(checked).toContainText("Vorschlag");
+    await expect(checked).toBeFocused();
+    // the menu offers Hochdeutsch and every region, never bare `gsw`
+    await expect(menu.getByRole("menuitemradio")).toHaveCount(9);
+    await expect(menu.getByRole("menuitemradio").first()).toHaveText("Hochdeutsch");
+    // left alone, the turn goes out as Speech-in said: region unknown (the suggestion is never the voice)
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(reviewChip(page)).toBeFocused();
+    await page.getByRole("button", { name: "Frage senden" }).click();
+    await expect(currentSheet(page)).toHaveAttribute("data-tone", "normal");
+    expect(fake.turns[0]).toMatchObject({ locale: "gsw", dialect: { locale: "gsw", source: "none" } });
+    expect(fake.unexpected).toEqual([]);
+  });
+
+  test("a correction on the sheet re-speaks the answer in that dialect and holds for the next turn",
+    async ({ page }) => {
+      const fake = new FakeOrchestrator()
+        .transcript(bernTranscript()).answer(voiceAnswer).speech({ hold: true })
+        .speech({ hold: true })                                    // the respoken answer
+        .transcript(unsureTranscript()).answer(voiceAnswer).speech({ hold: true })
+        .answer(calculatedAnswer).speech({ hold: true });          // a typed turn
+      await open(page, fake, { talkMode: "ptt", muted: false });
+      const mic = page.getByRole("button", { name: "Mikrofon" });
+      const talk = async () => {
+        await mic.hover();
+        await page.mouse.down();
+        await expect(page.locator("body")).toHaveAttribute("data-state", "recording");
+        await page.waitForTimeout(700);
+        await page.mouse.up();
+      };
+      await talk();  // push-to-talk: sent at once, the widget is on the sheet
+      await expect(sheetChip(page)).toContainText("Bärndütsch erkannt");
+      await expect.poll(() => fake.speeches.length).toBe(1);
+      expect(fake.speeches[0]!.locale).toBe("gsw-BE");
+
+      await sheetChip(page).click();
+      await page.getByRole("menuitemradio", { name: /Baseldytsch/ }).click();
+      await expect(sheetChip(page)).toContainText("Baseldytsch gewählt");
+      await expect(sheetChip(page)).toBeFocused();
+      const first = voiceAnswer(fake.turns[0]!);
+      await currentSheet(page).getByRole("button", { name: "Auf Baseldytsch anhören" }).click();
+      await expect.poll(() => fake.respeaks.length).toBe(1);
+      expect(fake.respeaks[0]).toMatchObject({ text: first.speech_text_standard, locale: "gsw-BS",
+                                               session_id: first.session_id });
+      await expect.poll(() => fake.speeches.length).toBe(2);
+      expect(fake.speeches[1]).toMatchObject({ locale: "gsw-BS", trace_id: "respeak1".padEnd(32, "0"),
+                                               text: `[gsw-BS] ${first.speech_text_standard}` });
+      // the choice is the session's dialect: kept, sent to Speech-in as the hint, and the next turn's locale
+      const stored = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), SETTINGS_KEY);
+      expect(stored.locale).toBe("gsw-BS");
+      await expect(page.locator(".voice__chip")).toContainText("Basel");
+      await talk();
+      await expect.poll(() => fake.turns.length).toBe(2);
+      expect(fake.transcribes[1]!.dialect).toBe("gsw-BS");
+      expect(fake.turns[1]).toMatchObject({ locale: "gsw-BS", dialect: { locale: "gsw-BS", source: "picker" } });
+      await expect(sheetChip(page)).toContainText("Baseldytsch gewählt");
+      await expect.poll(() => fake.speeches.length).toBe(3);
+      expect(fake.speeches[2]!.locale).toBe("gsw-BS");
+
+      // a typed turn: no widget, only a quiet note of the picked dialect
+      await ask(page, "Und mit einer Franchise von 500?");
+      await expect.poll(() => fake.turns.length).toBe(3);
+      await expect(currentSheet(page).locator(".sheet__dialect-note")).toHaveText("Mundart: Baseldytsch");
+      await expect(currentSheet(page).locator(".dialect")).toHaveCount(0);
+      expect(fake.unexpected).toEqual([]);
+    });
+
+  test("keyboard only: open, move, choose and send without a pointer", async ({ page }) => {
+    const fake = new FakeOrchestrator().transcript(unsureTranscript()).answer(voiceAnswer);
+    await open(page, fake, { talkMode: "review" });
+    await record(page);
+    await expect(question(page)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(reviewChip(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitemradio", { name: /Bärndütsch/ })).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(menu.getByRole("menuitemradio", { name: "Hochdeutsch" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitemradio", { name: /Baseldytsch/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeHidden();
+    await expect(reviewChip(page)).toBeFocused();
+    await expect(reviewChip(page)).toContainText("Baseldytsch gewählt");
+    // reopened with ArrowDown: the choice is checked; Escape goes back to the button
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitemradio", { checked: true })).toContainText("Baseldytsch");
+    await page.keyboard.press("Escape");
+    await expect(reviewChip(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(question(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(currentSheet(page)).toHaveAttribute("data-tone", "normal");
+    expect(fake.turns[0]).toMatchObject({ locale: "gsw-BS", dialect: { locale: "gsw-BS", confidence: 1, source: "user" } });
     expect(fake.unexpected).toEqual([]);
   });
 });

@@ -12,6 +12,8 @@ export interface LocaleInfo {
   language: string;
   /** "sign" locales are input only */
   kind: string;
+  /** the long name, e.g. "Bärndütsch (Bern)" (older orchestrators: missing) */
+  name?: string;
 }
 
 export interface ConfigInfo {
@@ -21,9 +23,14 @@ export interface ConfigInfo {
   services: Record<string, string>;
 }
 
+/** Who chose the region: the caller (picker = the voice panel, user = the dialect widget) or Speech-in (classifier =
+ * the audio, text = the transcript's words). */
+export type DialectSource = "picker" | "user" | "classifier" | "text" | "language" | "none";
+
 export interface DialectHint {
   locale: string;
   confidence: number | null;
+  source?: DialectSource | null;
 }
 
 export interface TurnRequest {
@@ -60,6 +67,18 @@ export interface ResponseStyle {
   avatar: { mood: string; gesture: string };
 }
 
+/** Which voice speaks a voice turn's answer, and why (orchestrator `VoiceChoice`). */
+export interface VoiceChoice {
+  locale: string;
+  speech_locale: string;
+  dialect: boolean;
+  /** detected (Speech-in found the region), picked (the caller), fallback (region unknown or not rendered), standard */
+  source: "detected" | "picked" | "fallback" | "standard";
+  reason: string;
+  confidence?: number | null;
+  method?: "classifier" | "text" | null;
+}
+
 export interface StepFailure {
   step: string;
   kind: string;
@@ -85,6 +104,10 @@ export interface TurnResult {
   timings_ms: Record<string, number>;
   style: ResponseStyle;
   failures: StepFailure[];
+  /** voice turns: which voice speaks and why (typed turns: null) */
+  voice?: VoiceChoice | null;
+  /** voice turns: the Standard German speech before any dialect rendering (what /v1/respeak takes) */
+  speech_text_standard?: string | null;
 }
 
 /** One word of Speech-in's transcript: whisper's probability `p`, and `flag` when it should be checked. */
@@ -110,11 +133,34 @@ export interface ReadBack {
   uncertain: boolean;
 }
 
+/** One detector's raw guess (Speech-in `dialect.classifier` / `dialect.text`), even when it was not used. */
+export interface DialectGuess {
+  locale: string;
+  confidence: number;
+  region_validated?: boolean;
+  standard?: boolean;
+}
+
+/** Speech-in's region decision. `source`: picker | classifier | text | language | none (`locale: gsw`, region unknown;
+ * then `suggested` is the best guess to preselect, never the voice). */
+export interface HeardDialect {
+  locale: string;
+  label: string;
+  id: string;
+  confidence: number;
+  source?: DialectSource | string;
+  use_for_voice?: boolean;
+  confirm?: boolean;
+  classifier?: DialectGuess | null;
+  text?: DialectGuess | null;
+  suggested?: { locale: string; label?: string; id?: string; confidence: number; source?: string } | null;
+}
+
 export interface TranscribeResult {
   text: string;
   language: string;
   locale: string;
-  dialect: { locale: string; label: string; id: string; confidence: number; source?: string; use_for_voice?: boolean };
+  dialect: HeardDialect;
   needs_confirmation: boolean;
   words: TranscriptWord[];
   read_back: ReadBack | null;
@@ -129,6 +175,23 @@ export interface TranscribeHints {
   dialect?: string;
   trace_id?: string;
   session_id?: string;
+}
+
+/** POST /v1/respeak: the last answer's speech again in a dialect the caller chose after the answer. */
+export interface RespeakRequest {
+  text: string;
+  locale: string;
+  session_id: string;
+  trace_id?: string;
+}
+
+export interface RespeakResult {
+  speech_text: string;
+  locale: string;
+  speech_locale_used: string;
+  voice: VoiceChoice;
+  trace_id: string;
+  session_id: string | null;
 }
 
 export interface SpeechRequest {

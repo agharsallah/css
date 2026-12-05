@@ -87,7 +87,9 @@ export class Sheet {
   private readonly body: HTMLElement;
   private stages: HTMLOListElement | null = null;
   private listenBtn: HTMLButtonElement | null = null;
+  private listenAction: (() => void) | null = null;
   private peek: HTMLElement | null = null;
+  private dialect: HTMLElement | null = null;
 
   constructor(question: Question, private readonly t: T, private readonly onCancel: () => void) {
     this.question = question;
@@ -223,6 +225,35 @@ export class Sheet {
     if (!btn) return;
     btn.setAttribute("aria-pressed", String(on));
     btn.replaceChildren(icon(on ? "stop" : "play"), on ? this.t("stop") : this.t("listen"));
+  }
+
+  /** Spoken turns: the dialect widget in the head (which region the voice used, correctable); typed turns: a quiet
+   * note of the dialect picked (or nothing). */
+  setDialect(el: HTMLElement | string | null): void {
+    this.dialect?.remove();
+    this.dialect = el === null ? null
+      : typeof el === "string" ? h("span", { class: "sheet__via sheet__dialect-note" }, el)
+      : h("div", { class: "sheet__dialect" }, el);
+    if (this.dialect) this.head.append(this.dialect);
+  }
+
+  /** After a correction: "Auf Bärndütsch anhören" beside the widget (one offer at a time). */
+  offerRespeak(label: string, onClick: () => void): void {
+    const slot = this.dialect;
+    if (!slot || slot.tagName !== "DIV") return;
+    slot.querySelector(".sheet__respeak")?.remove();
+    const btn = h("button", { type: "button", class: "css-btn css-btn--small css-btn--secondary sheet__respeak" },
+      icon("play"), label);
+    btn.addEventListener("click", () => {
+      btn.remove();
+      onClick();
+    });
+    slot.append(btn);
+  }
+
+  /** The listen control now replays another rendering of the answer (a respoken dialect). */
+  setListen(listen: () => void): void {
+    if (this.listenBtn) this.listenAction = listen;
   }
 
   /** Muted, or no speech output: the listen control waits. */
@@ -380,9 +411,10 @@ export class Sheet {
     const t = this.t;
     const footer = h("footer", { class: "sheet__actions" });
     this.listenBtn = null;
+    this.listenAction = actions.listen ?? null;
     if (actions.listen) {
       const listen = h("button", { type: "button", class: "sheet__listen", "aria-pressed": "false" });
-      listen.addEventListener("click", () => actions.listen?.());
+      listen.addEventListener("click", () => this.listenAction?.());
       this.listenBtn = listen;
       this.setSpeaking(false);
       footer.append(listen);

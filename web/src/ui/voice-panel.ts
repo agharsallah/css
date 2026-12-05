@@ -5,8 +5,9 @@
  *   Figur           only when both characters of the 3D avatar exist: Frau, Mann
  *   Spracheingabe   "Erst prüfen, dann senden" / "Gedrückt halten, sofort senden"
  *
- * Codes are stored (settings.locale: `de-CH`, `gsw-BS`, ...), labels are shown. "Automatisch" is for the language
- * only: there is no "automatic dialect" (in the laptop setup the region comes from this picker). */
+ * Codes are stored (settings.locale: `de-CH`, `gsw-BS`, ...), labels are shown. "Automatisch": Speech-in finds the
+ * language and, when it can, the region (the chip then says "Automatisch (Bern)"); a region picked here or in the
+ * dialect widget is sent as the hint and wins over the detection. */
 
 import type { LocaleInfo } from "../api/types";
 import { h, icon } from "./dom";
@@ -27,6 +28,8 @@ export class VoicePanel {
   private locales: LocaleInfo[] = [];
   private defaultLocale = "de-CH";
   private characters: readonly string[] = [];
+  /** the region Speech-in detected in this conversation (shown with "Automatisch") */
+  private detected: string | null = null;
   private t: T;
   private readonly id = `voice-${++uid}`;
 
@@ -55,6 +58,12 @@ export class VoicePanel {
     this.render(this.store.get());
   }
 
+  /** A region detected in this conversation (null: none, or a new conversation). */
+  setDetected(code: string | null): void {
+    this.detected = code;
+    this.render(this.store.get());
+  }
+
   setCharacters(ids: readonly string[]): void {
     this.characters = ids;
     this.render(this.store.get());
@@ -80,7 +89,10 @@ export class VoicePanel {
   varietyLabel(code: string | null): string {
     const t = this.t;
     const loc = this.locale(code);
-    if (!loc) return t("localeAuto");
+    if (!loc) {
+      const found = this.locale(this.detected);
+      return found ? t("localeAutoDetected", { label: found.label }) : t("localeAuto");
+    }
     if (loc.kind === "dialect") return loc.label;
     if (loc.language === "de") return t("standardGerman");
     return (UI_LANGUAGES as readonly string[]).includes(loc.language) ? t(`lang.${loc.language as "de"}`) : loc.label;

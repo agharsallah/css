@@ -11,7 +11,8 @@
  * Review: the transcript lands in the field, still editable. Words Speech-in was unsure of (`words[].flag`) are
  * underlined by a mirror layer behind the transparent field (a textarea cannot style its own text): `low` wavy,
  * `check` dotted, so the cue does not rest on colour. The amounts and negations to check (`read_back`) are badges;
- * a tap on one selects its text in the field. */
+ * a tap on one selects its text in the field. Who was heard is the dialect widget (dialect-chip.ts): which region
+ * the answer's voice will use, correctable before sending. */
 
 import type { ReadBack, ReadBackItem, TranscriptWord } from "../api/types";
 import type { Snapshot, State } from "../state/machine";
@@ -35,13 +36,6 @@ export interface InputBarHandlers {
   talk: Omit<TalkHandlers, "sliding">;
 }
 
-/** Who Speech-in heard (TranscribeResult.dialect). */
-export interface Heard {
-  label: string;
-  source?: string;
-  use_for_voice?: boolean;
-}
-
 /** From here the seconds of a recording are set in the warning colour (Speech-in stops taking audio at 60 s). */
 export const WARN_RECORDING_MS = 50_000;
 
@@ -58,7 +52,7 @@ export class InputBar {
   private readonly field: HTMLElement;
   private readonly review = h("div", { class: "dock__review", hidden: true });
   private readonly readBack = h("div", { class: "dock__readback" });
-  private readonly heard = h("p", { class: "dock__heard" });
+  private readonly heard = h("div", { class: "dock__heard" });
   private readonly recView: HTMLElement;
   private readonly levelBar = h("span", { class: "dock__level-bar" });
   private readonly level: HTMLElement;
@@ -299,14 +293,15 @@ export class InputBar {
   }
 
   // --- review -------------------------------------------------------------------------------------------------
-  /** Put the transcript in the field, underline the unsure words, show the read-back and who was heard. */
-  showReview(text: string, words: TranscriptWord[], readBack: ReadBack | null, heard: Heard | null): void {
+  /** Put the transcript in the field, underline the unsure words, show the read-back and who was heard (the dialect
+   * widget, or nothing for a language that has no dialects). */
+  showReview(text: string, words: TranscriptWord[], readBack: ReadBack | null, heard: HTMLElement | null): void {
     this.flags = words.filter((w) => w.flag === "low" || w.flag === "check")
       .map((w) => ({ word: bare(w.word), flag: w.flag as "low" | "check" }));
     this.text.value = text;
     this.renderMirror();
     this.renderReadBack(readBack);
-    this.renderHeard(heard);
+    this.heard.replaceChildren(...(heard ? [heard] : []));
     this.unsureHint.textContent = this.flags.length ? this.t("unsure") : "";
     this.review.hidden = false;
     this.render();
@@ -324,7 +319,7 @@ export class InputBar {
     this.flags = [];
     this.mirror.replaceChildren();
     this.readBack.replaceChildren();
-    this.heard.textContent = "";
+    this.heard.replaceChildren();
     this.unsureHint.textContent = "";
     this.review.hidden = true;
   }
@@ -380,18 +375,6 @@ export class InputBar {
       if (at >= 0) this.text.setSelectionRange(at, at + item.text.length);
     });
     return btn;
-  }
-
-  /** "Gehört als Basel (gewählt)" for the picker's dialect, "Gehört als Basel" for the classifier's, nothing for a
-   * language default or a fallback. A dialect heard but not used for the voice: the answer is spoken in Hochdeutsch. */
-  private renderHeard(heard: Heard | null): void {
-    const t = this.t;
-    if (!heard || (heard.source !== "ui" && heard.source !== "classifier")) {
-      this.heard.textContent = "";
-      return;
-    }
-    const line = t("heardAs", { label: heard.label }) + (heard.source === "ui" ? ` (${t("chosen")})` : "");
-    this.heard.replaceChildren(line, heard.use_for_voice === false ? h("span", {}, ` ${t("heardStandard")}`) : "");
   }
 }
 

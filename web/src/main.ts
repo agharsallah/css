@@ -136,6 +136,7 @@ controller = new Controller({
     if (c) voicePanel.setLocales(c.locales, c.default_locale);
     renderAvailability();
   },
+  onDetected: (code) => voicePanel.setDetected(code),
 });
 machine.subscribe(render);
 settings.subscribe((s) => input.setTalkMode(s.talkMode));

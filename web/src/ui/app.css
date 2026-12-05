@@ -1567,14 +1567,207 @@ a.sheet__trust:hover {
 }
 
 .dock__heard {
-  margin: 0;
-  color: var(--css-color-text-secondary);
-  font-size: var(--css-typo-small-size);
-  font-weight: var(--css-font-weight-medium);
+  display: flex;
 }
 
 .dock__heard:empty {
   display: none;
+}
+
+/* the dialect widget (dialect-chip.ts): a chip that opens a menu of dialects; in the dock it opens upwards, on a
+   sheet downwards, aligned to its end */
+.dialect {
+  position: relative;
+  display: inline-flex;
+  max-inline-size: 100%;
+}
+
+.dialect__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--css-space-2);
+  min-block-size: var(--target);
+  max-inline-size: 100%;
+  padding-inline: var(--css-space-3);
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-full);
+  background: var(--css-color-surface-card);
+  color: var(--css-color-text-primary);
+  font: inherit;
+  font-size: var(--css-typo-small-size);
+  font-weight: var(--css-font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--css-duration-fast) ease, border-color var(--css-duration-fast) ease;
+}
+
+.dialect__btn:hover {
+  border-color: var(--css-color-border-strong);
+  background: var(--css-color-surface-tint-blue);
+}
+
+.dialect__btn:focus-visible,
+.dialect__item:focus-visible {
+  outline: 2px solid var(--css-color-border-focus);
+  outline-offset: 2px;
+}
+
+.dialect__btn .icon {
+  flex: none;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+}
+
+.dialect[data-kind="detected"] .dialect__btn .icon:first-child {
+  color: var(--css-color-status-success);
+}
+
+.dialect[data-kind="unsure"] .dialect__btn {
+  border-color: var(--css-color-status-warning);
+  background: var(--css-color-status-warning-bg);
+}
+
+.dialect[data-kind="unsure"] .dialect__btn .icon:first-child {
+  color: var(--css-color-status-warning);
+}
+
+.dialect__btn[aria-expanded="true"] .icon:last-child {
+  transform: rotate(180deg);
+}
+
+.dialect__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the confidence cue: three bars, two or three filled (the words are read out: "sicher", "wahrscheinlich") */
+.dialect__meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: calc(var(--css-space-1) / 2);
+  block-size: 0.9em;
+}
+
+.dialect__meter span {
+  inline-size: 3px;
+  border-radius: 1px;
+  background: var(--css-color-border-default);
+}
+
+.dialect__meter span:nth-child(1) { block-size: 40%; }
+.dialect__meter span:nth-child(2) { block-size: 70%; }
+.dialect__meter span:nth-child(3) { block-size: 100%; }
+
+.dialect__meter[data-level="2"] span:nth-child(-n + 2),
+.dialect__meter[data-level="3"] span {
+  background: var(--css-color-status-success);
+}
+
+.dialect__menu {
+  position: absolute;
+  inset-inline-start: 0;
+  z-index: var(--css-layer-flyout);
+  display: flex;
+  flex-direction: column;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  max-inline-size: calc(100vw - var(--css-space-8));
+  max-block-size: min(60dvh, calc(var(--target) * 8));
+  overflow-y: auto;
+  padding: var(--css-space-1);
+  border-radius: var(--css-radius-lg);
+}
+
+.dialect__menu[hidden] {
+  display: none;
+}
+
+.dialect[data-place="up"] .dialect__menu {
+  inset-block-end: calc(100% + var(--css-space-1));
+}
+
+.dialect[data-place="down"] .dialect__menu {
+  inset-block-start: calc(100% + var(--css-space-1));
+  inset-inline: auto 0;
+}
+
+.dialect__item {
+  display: grid;
+  grid-template-columns: 1.25em auto 1fr auto;
+  align-items: center;
+  column-gap: var(--css-space-2);
+  min-block-size: var(--target);
+  padding-inline: var(--css-space-2) var(--css-space-3);
+  border: 0;
+  border-radius: var(--css-radius-md);
+  background: transparent;
+  color: var(--css-color-text-primary);
+  font: inherit;
+  font-size: var(--css-typo-small-size);
+  text-align: start;
+  cursor: pointer;
+}
+
+.dialect__item:hover,
+.dialect__item:focus-visible {
+  background: var(--css-color-surface-tint-blue);
+}
+
+.dialect__tick {
+  display: inline-flex;
+  visibility: hidden;
+  color: var(--css-color-brand-primary);
+}
+
+.dialect__item[aria-checked="true"] .dialect__tick {
+  visibility: visible;
+}
+
+.dialect__item[aria-checked="true"] .dialect__name {
+  font-weight: var(--css-font-weight-medium);
+}
+
+.dialect__region {
+  color: var(--css-color-text-secondary);
+}
+
+.dialect__note {
+  grid-column: 4;
+  padding-inline: var(--css-space-2);
+  border-radius: var(--css-radius-full);
+  background: var(--css-color-status-info-bg);
+  color: var(--css-color-status-info);
+  font-size: var(--css-typo-small-size);
+  font-weight: var(--css-font-weight-medium);
+}
+
+.sheet__dialect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--css-space-2);
+  max-inline-size: 100%;
+}
+
+@media (max-width: 37.49em) {
+  /* phones: the widget takes its own line under the question; its menu opens from the start edge */
+  .sheet__dialect {
+    flex-basis: 100%;
+  }
+
+  .dialect[data-place="down"] .dialect__menu {
+    inset-inline: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialect__btn {
+    transition: none;
+  }
+
+  .dialect__btn[aria-expanded="true"] .icon:last-child {
+    transform: none;
+  }
 }
 
 .dock__review-actions {

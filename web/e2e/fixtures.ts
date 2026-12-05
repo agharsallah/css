@@ -41,7 +41,7 @@ interface Catalogue {
 const configFile = (name: string) => readFileSync(new URL(`../../config/${name}`, import.meta.url), "utf-8");
 const catalogue = parse(configFile("responses.yaml")) as Catalogue;
 const localeTable = (parse(configFile("locales.yaml")) as {
-  locales: Record<string, { label: string; language: string; kind: string }>;
+  locales: Record<string, { label: string; name: string; language: string; kind: string }>;
 }).locales;
 
 /** A reviewed message as css_config.responses.get(key, language, **fill) gives it. */
@@ -68,7 +68,7 @@ export const DEFAULT_LOCALE = "de-CH";  // the orchestrator's default (settings.
 export function configInfo(): ConfigInfo {
   return {
     locales: Object.entries(localeTable).map(([code, l]) => ({
-      code, id: `${l.label}-${code}`, label: l.label, language: l.language, kind: l.kind })),
+      code, id: `${l.label}-${code}`, label: l.label, name: l.name, language: l.language, kind: l.kind })),
     default_locale: DEFAULT_LOCALE,
     features: { text: true, voice: true, speech_out: true, sign: true },
     services: { privacy: "ok", guardrails: "ok", answer: "ok", speech_in: "ok", tts: "ok", sign: "ok" },
@@ -218,7 +218,7 @@ export function baselTranscript(): TranscribeResult {
   return {
     text: "Meine Franchise ist 300 Franken und die Rechnung vom Arzt 1000 Franken, was zahle ich?",
     language: "de", locale: "gsw-BS",
-    dialect: { locale: "gsw-BS", label: "Basel", id: "Basel-gsw-BS", confidence: 1, source: "ui", use_for_voice: true },
+    dialect: { locale: "gsw-BS", label: "Basel", id: "Basel-gsw-BS", confidence: 1, source: "picker", use_for_voice: true },
     needs_confirmation: false,
     words: [
       { word: "Meine", p: 0.95 }, { word: "Franchise", p: 0.93 }, { word: "ist", p: 0.6, flag: "check" },
@@ -237,6 +237,55 @@ export function baselTranscript(): TranscribeResult {
     },
     trace_id: "7a1ce0000000000000000000000000aa",
     session_id: null,
+  };
+}
+
+/** A Bernese question with no hint: Speech-in's text dialect ID read the region in the words (source `text`). */
+export function bernTranscript(): TranscribeResult {
+  return {
+    text: "Muess i d Rächnig zersch süber zahle u när der Krankekasse schicke?",
+    language: "de", locale: "gsw-BE",
+    dialect: { locale: "gsw-BE", label: "Bern", id: "Bern-gsw-BE", confidence: 0.88, source: "text",
+               use_for_voice: true, confirm: true, classifier: null,
+               text: { locale: "gsw-BE", confidence: 0.88, region_validated: true, standard: false }, suggested: null },
+    needs_confirmation: false, words: [], read_back: null,
+    trace_id: "7a1ce0000000000000000000000000be", session_id: null,
+  };
+}
+
+/** Swiss German, region unknown (`gsw`): the region was not validated, so it is only `suggested` (Bern, 0.42). */
+export function unsureTranscript(): TranscribeResult {
+  return {
+    text: "Wie vill muess i sälber zahle, wenn d Franchise 300 Franke isch?",
+    language: "de", locale: "gsw",
+    dialect: { locale: "gsw", label: "Swiss German", id: "Swiss German-gsw", confidence: 0, source: "none",
+               use_for_voice: false, confirm: false, classifier: null,
+               text: { locale: "gsw-BE", confidence: 0.42, region_validated: false, standard: false },
+               suggested: { locale: "gsw-BE", label: "Bern", id: "Bern-gsw-BE", confidence: 0.42, source: "text" } },
+    needs_confirmation: false, words: [], read_back: null,
+    trace_id: "7a1ce0000000000000000000000000c1", session_id: null,
+  };
+}
+
+/** A spoken answer rendered in the turn's dialect (or Standard German for `gsw`), with its Standard German speech
+ * for /v1/respeak and the voice choice the orchestrator adds to voice turns. */
+export function voiceAnswer(req: TurnRequest): WireTurnResult {
+  const dialect = req.locale?.startsWith("gsw-") ? req.locale : null;
+  const standard = "Bei einer Rechnung von 1000 Franken und einer Franchise von 300 Franken zahlen Sie 370 Franken.";
+  const hint = req.dialect?.source;
+  return {
+    ...calculatedAnswer(req),
+    locale: req.locale ?? DEFAULT_LOCALE,
+    speech_locale_used: dialect ?? DEFAULT_LOCALE,
+    speech_text: dialect ? "Bi re Rächnig vo 1000 Franke u re Franchise vo 300 Franke zahlet Dir 370 Franke." : standard,
+    speech_text_standard: standard,
+    voice: dialect
+      ? { locale: dialect, speech_locale: dialect, dialect: true,
+          source: hint === "picker" || hint === "user" ? "picked" : "detected",
+          reason: hint === "text" ? `detected (text, 0.88): ${dialect}` : `picked by you: ${dialect} chosen in the UI`,
+          confidence: req.dialect?.confidence ?? null, method: hint === "text" ? "text" : null }
+      : { locale: "gsw", speech_locale: DEFAULT_LOCALE, dialect: false, source: "fallback",
+          reason: "Swiss German, region unknown: Standard German", confidence: null, method: null },
   };
 }
 

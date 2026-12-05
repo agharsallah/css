@@ -4,17 +4,25 @@
  * the fetch stops (the orchestrator cancels its downstream calls), the audio stops, the avatar stops.
  * The voice of an answer (its first playing, or a replay from any sheet) is one more piece of work: one voice at a
  * time. A replay runs outside the state machine (it has no idle -> speaking transition): the machine stays idle and
- * the sheet's listen control, Hören's Stopp and its state line follow the voice instead. */
+ * the sheet's listen control, Hören's Stopp and its state line follow the voice instead.
+ *
+ * The dialect: Speech-in reads the region of a spoken question (or the caller picked one). The dialect widget shows
+ * it in review and on the spoken turn's sheet; a correction becomes the session's dialect (settings.locale: kept in
+ * localStorage and sent as the picker hint, so no later detection overrides it) and, on a sheet, offers the answer
+ * again in that dialect (/v1/respeak, then /v1/speech). */
 
 import { newId, type OrchestratorClient } from "./api/client";
 import { ApiFailure, isAbort, type FailureCode } from "./api/errors";
 import { failureMessage } from "./api/messages";
-import type { ConfigInfo, DialectHint, InputMode, LocaleInfo, TranscribeHints, TurnResult } from "./api/types";
+import type {
+  ConfigInfo, DialectHint, DialectSource, HeardDialect, InputMode, LocaleInfo, TranscribeHints, TurnResult,
+} from "./api/types";
 import type { AvatarView } from "./avatar/types";
 import type { SignConfirmedDetail, SignPanel } from "./sign/panel";
 import type { Machine } from "./state/machine";
 import type { Sheet } from "./ui/answer-card";
 import type { Conversation } from "./ui/conversation";
+import { AUTO, DialectChip, dialectName, type DialectView } from "./ui/dialect-chip";
 import { spokenLines, type Hoeren } from "./ui/hoeren";
 import type { T } from "./ui/i18n";
 import type { InputBar } from "./ui/input-bar";
@@ -28,11 +36,17 @@ export const MIN_RECORDING_MS = 300;
 /** Speech-in's ceiling: at 60 s the recording stops and is sent. */
 export const MAX_RECORDING_MS = 60_000;
 
-/** What a voice turn carries from its transcript to /v1/turn: the same trace, the detected dialect. */
+const SOURCES = new Set<string>(["picker", "user", "classifier", "text", "language", "none"]);
+
+/** What a voice turn carries from its transcript to /v1/turn: the same trace, the detected (or corrected) dialect,
+ * and what the dialect widget shows. `heard` keeps Speech-in's own answer, for "Automatisch erkennen". */
 interface VoiceContext {
   trace_id: string;
   locale: string;
   dialect: DialectHint;
+  /** null: a language without dialects (no widget) */
+  view: DialectView | null;
+  heard: { locale: string; dialect: DialectHint; view: DialectView | null };
 }
 
 interface AskOptions {
@@ -61,6 +75,8 @@ export interface ControllerDeps {
   onLanguage: (language: string) => void;
   /** /v1/config arrived (or failed: null) */
   onConfig: (config: ConfigInfo | null) => void;
+  /** Speech-in found the region in this conversation (null: a new conversation) */
+  onDetected?: (code: string | null) => void;
 }
 
 export class Controller {
@@ -77,6 +93,10 @@ export class Controller {
   private speech: { ctrl: AbortController; sheet: Sheet } | null = null;
   private sign: SignPanel | null = null;
   private recordLimit = 0;
+  /** the region Speech-in detected in this conversation: the suggestion when a later turn is unsure */
+  private sessionRegion: string | null = null;
+  /** the dialect widget of the transcript under review */
+  private reviewChip: DialectChip | null = null;
   private configRefresh: Promise<void> | null = null;
 
   constructor(private readonly d: ControllerDeps) {
@@ -188,6 +208,7 @@ export class Controller {
   submit(text: string): void {
     const voice = this.voice ?? undefined;
     this.voice = null;
+    this.reviewChip = null;
     this.d.input.clear();
     void this.ask(text, voice ? "voice" : "text", { voice });
   }
@@ -240,6 +261,7 @@ export class Controller {
         retry: result.failures.length ? again : undefined,
         listen: mode === "sign" ? undefined : () => this.listen(result, sheet),
       });
+      this.showDialect(result, sheet, mode, opts.voice?.view ?? null);
       this.updateListen();
       if (result.failures.length) this.refreshConfig();
       if (sheet.state === "clarify") this.d.input.focusField();  // the customer can answer at once
@@ -430,14 +452,14 @@ export class Controller {
                                                   session_id: this.sessionId }, ctrl.signal);
       if (ctrl.signal.aborted) return;
       if (!tr.text.trim()) throw new ApiFailure("not_understood", { kind: "empty_transcript" });
-      const voice: VoiceContext = { trace_id: tr.trace_id, locale: tr.locale,
-                                    dialect: { locale: tr.dialect.locale, confidence: tr.dialect.confidence } };
+      const voice = this.voiceContext(tr.trace_id, tr.locale, tr.dialect);
       // numbers are always confirmed: an amount or a negation changes the calculation
       const review = settings.get().talkMode === "review" || tr.needs_confirmation || !!tr.read_back?.items.length;
       machine.send({ type: "TRANSCRIBED", review });
       if (review) {
         this.voice = voice;
-        input.showReview(tr.text, tr.words ?? [], tr.read_back ?? null, tr.dialect ?? null);
+        this.reviewChip = voice.view ? this.chip(voice.view, "up", (code) => this.pickInReview(code)) : null;
+        input.showReview(tr.text, tr.words ?? [], tr.read_back ?? null, this.reviewChip?.root ?? null);
         avatar.idle();
         return;
       }
@@ -451,6 +473,132 @@ export class Controller {
       avatar.idle();
       input.focusField();
       if (code !== "not_understood") this.refreshConfig();
+    }
+  }
+
+  // --- the dialect ------------------------------------------------------------------------------------------
+  private standardGerman(): string {
+    const std = this.locales.filter((l) => l.language === "de" && l.kind === "standard");
+    return (std.find((l) => l.code === this.config?.default_locale) ?? std.find((l) => l.code.endsWith("-CH"))
+      ?? std[0])?.code ?? "de-CH";
+  }
+
+  private isRegion(code: string | null | undefined): code is string {
+    const loc = this.locale(code);
+    return !!loc && loc.kind === "dialect" && loc.code.includes("-");
+  }
+
+  /** What the widget shows for Speech-in's answer: the caller's choice (the hint, or a Hochdeutsch picked in the
+   * voice panel), a region Speech-in detected, or "unsure" with the best guess preselected (Speech-in's suggestion,
+   * else the region detected earlier in this conversation, else Hochdeutsch when the words read as Standard German).
+   * A language without dialects (fr, it, en): null. */
+  private viewOf(d: HeardDialect): DialectView | null {
+    const picked = this.locale(this.d.settings.get().locale);
+    if (d.source === "picker" || d.source === "user") {
+      return this.isRegion(d.locale) ? { kind: "picked", code: d.locale } : { kind: "standard", code: d.locale };
+    }
+    const loc = this.locale(d.locale);
+    if (loc?.language !== "de") return null;
+    if (picked?.language === "de" && picked.kind === "standard") return { kind: "standard", code: picked.code };
+    // a region picked earlier that this answer did not echo (an older Speech-in): the choice still holds
+    if (this.isRegion(picked?.code)) return { kind: "picked", code: picked.code };
+    if ((d.source === "classifier" || d.source === "text") && d.use_for_voice !== false && this.isRegion(d.locale)) {
+      return { kind: "detected", code: d.locale, confidence: d.confidence, method: d.source };
+    }
+    if (loc.kind !== "dialect") return null;
+    const suggested = [d.suggested?.locale, this.sessionRegion].find((c) => this.isRegion(c))
+      ?? (d.text?.standard ? this.standardGerman() : null);
+    return { kind: "unsure", suggested };
+  }
+
+  private voiceContext(traceId: string, locale: string, d: HeardDialect): VoiceContext {
+    const source = d.source && SOURCES.has(d.source) ? (d.source as DialectSource) : null;
+    const view = this.viewOf(d);
+    const dialect: DialectHint = view?.kind === "picked" && source !== "picker" && source !== "user"
+      ? { locale: view.code, confidence: 1, source: "picker" }
+      : { locale: d.locale, confidence: d.confidence, source };
+    if (view?.kind === "detected") {
+      this.sessionRegion = view.code;
+      this.d.onDetected?.(view.code);
+    }
+    return { trace_id: traceId, locale, dialect, view, heard: { locale, dialect, view } };
+  }
+
+  private chip(view: DialectView, place: "up" | "down", onPick: (code: string) => void): DialectChip {
+    return new DialectChip({ t: this.d.t(), locales: this.locales, standard: this.standardGerman(), view, place,
+                             onPick });
+  }
+
+  /** A choice in the widget is the session's dialect: kept (localStorage) and sent as the picker hint from now on.
+   * "Automatisch erkennen" gives the region back to Speech-in. */
+  private choose(code: string): void {
+    this.d.settings.set({ locale: code === AUTO ? null : code });
+  }
+
+  /** Review: the correction also changes this turn (its locale and its dialect hint, `source: user`). */
+  pickInReview(code: string): void {
+    this.choose(code);
+    const v = this.voice;
+    if (!v) return;
+    if (code === AUTO) {
+      this.voice = { ...v, ...v.heard };
+      if (v.heard.view) this.reviewChip?.set(v.heard.view);
+      return;
+    }
+    this.voice = { ...v, locale: code, dialect: { locale: code, confidence: 1, source: "user" },
+                   view: this.reviewChip?.current ?? v.view };
+  }
+
+  /** The sheet of a spoken turn gets the widget; a typed turn a quiet note when a dialect was picked. */
+  private showDialect(result: TurnResult, sheet: Sheet, mode: InputMode, view: DialectView | null): void {
+    if (mode === "voice" && view) {
+      const chip = this.chip(view, "down", (code) => this.pickOnSheet(code, result, sheet, chip));
+      sheet.setDialect(chip.root);
+      return;
+    }
+    const picked = this.d.settings.get().locale;
+    sheet.setDialect(mode === "text" && this.isRegion(picked)
+      ? this.d.t()("dialectNote", { name: dialectName(this.locale(picked)) }) : null);
+  }
+
+  /** A correction after the answer: the next turns use it, and this answer can be heard again in it. */
+  private pickOnSheet(code: string, result: TurnResult, sheet: Sheet, chip: DialectChip): void {
+    this.choose(code);
+    if (code === AUTO || !result.speech_text_standard) return;
+    if (this.d.settings.get().muted || !this.features.speech_out) return;
+    const loc = this.locale(code);
+    const name = this.isRegion(code) ? dialectName(loc) : this.d.t()("standardGerman");
+    sheet.offerRespeak(this.d.t()("respeak", { name }), () => {
+      chip.focus();  // the offer goes away: the focus stays on the widget
+      void this.respeak(result, sheet, code);
+    });
+  }
+
+  /** The answer's Standard German speech rendered in `code` (answer-engine, same checks), then spoken; Antwort
+   * anhören replays that rendering from now on. */
+  async respeak(result: TurnResult, sheet: Sheet, code: string): Promise<void> {
+    const { api, hoeren } = this.d;
+    unlockAudio();
+    this.stopSpeaking();
+    const ctrl = new AbortController();
+    this.speech = { ctrl, sheet };
+    sheet.setSpeaking(true);
+    hoeren.speech("preparing");
+    try {
+      const r = await api.respeak({ text: result.speech_text_standard ?? result.speech_text, locale: code,
+                                    session_id: this.sessionId }, ctrl.signal);
+      if (ctrl.signal.aborted || this.speech?.ctrl !== ctrl) return;
+      const again: TurnResult = { ...result, locale: r.locale, speech_text: r.speech_text,
+                                  speech_locale_used: r.speech_locale_used, trace_id: r.trace_id, voice: r.voice };
+      sheet.setListen(() => this.listen(again, sheet));
+      this.speech = null;  // speak() takes the same voice slot
+      await this.speak(again, sheet, ctrl);
+    } catch (e) {
+      if (isAbort(e) || ctrl.signal.aborted) return;
+      console.warn("respeak failed", e);
+      hoeren.notice(this.message("service_unavailable"));
+      if (this.speech?.ctrl === ctrl) this.endSpeech();
+      this.refreshConfig();
     }
   }
 
@@ -512,6 +660,9 @@ export class Controller {
     this.lastLocale = null;
     this.lastLanguage = null;
     this.ttsNoticeShown = false;
+    this.sessionRegion = null;
+    this.reviewChip = null;
+    this.d.onDetected?.(null);
     conversation.clear();
     input.clear();
     input.say("", "info");

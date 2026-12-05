@@ -6,6 +6,8 @@ import { ApiFailure, fromErrorBody, fromResponse, toFailure, type FailureCode } 
 import { readSse } from "./sse";
 import type {
   ConfigInfo,
+  RespeakRequest,
+  RespeakResult,
   SessionTraces,
   SpeechRequest,
   Stage,
@@ -76,6 +78,18 @@ export class OrchestratorClient {
     for (const [k, v] of Object.entries(hints)) if (v) form.append(k, v);
     const res = await this.call("/v1/transcribe", { method: "POST", body: form, signal }, "speech_in_unavailable");
     return (await res.json()) as TranscribeResult;
+  }
+
+  /** The caller corrected the dialect after the answer: the same answer's speech rendered in that dialect, in its own
+   * trace (give that trace_id to /v1/speech, so the dialect voice may speak it). */
+  async respeak(request: RespeakRequest, signal?: AbortSignal): Promise<RespeakResult> {
+    const res = await this.call("/v1/respeak", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      signal,
+    }, "service_unavailable");
+    return (await res.json()) as RespeakResult;
   }
 
   /** The answer as an audio stream (mp3), relayed chunk by chunk: playback can start before it is complete. */
