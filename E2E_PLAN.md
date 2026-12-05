@@ -353,6 +353,9 @@ Bugs will show up in the existing modules once they run together. Handle them th
   the one-turn holdout drop on < 20 cases as noise, or allow a fresh holdout score after a general fix for
   clarify-then-calculate follow-up labels (worked on dev with fresh cases). Holdout budget and 5 of 6 eval runs are
   used, so attempt 3 cannot re-check holdout without that decision.
+- **Decision (person, 2026-12-05):** attempt 3 may look for the general cause of wrong follow-up labels in
+  clarify-then-calculate threads on dev (with fresh cases), then score holdout one more time: 1 dev eval run plus
+  1 holdout run for this attempt.
 
 ---
 
