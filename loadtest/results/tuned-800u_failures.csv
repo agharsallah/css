@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/v1/answer [frequent],"ConnectionRefusedError(10061, '[WinError 10061] Es konnte keine Verbindung hergestellt werden, da der Zielcomputer die Verbindung verweigerte.')",23,2026-12-05T05:32:03Z,2026-12-05T05:32:03Z
+POST,/v1/answer [new],"ConnectionRefusedError(10061, '[WinError 10061] Es konnte keine Verbindung hergestellt werden, da der Zielcomputer die Verbindung verweigerte.')",9,2026-12-05T05:32:03Z,2026-12-05T05:32:03Z

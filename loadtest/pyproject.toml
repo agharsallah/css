@@ -1,0 +1,16 @@
+[project]
+name = "css-loadtest"
+version = "0.1.0"
+description = "Load test of the voicebot pipeline (answer-engine + cache), with a mock LLM: never load-test the shared Apertus gateway"
+requires-python = ">=3.12"
+dependencies = [
+    "locust>=2.32",
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
