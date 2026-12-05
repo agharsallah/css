@@ -1,0 +1,434 @@
+{
+  "dev": {
+    "cases": 20,
+    "turns": 30,
+    "multi_turn_cases": 10,
+    "answer": {
+      "label accuracy": {
+        "passed": 24,
+        "total": 30,
+        "rate": 0.8
+      },
+      "numbers": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "must_include_any": {
+        "passed": 15,
+        "total": 25,
+        "rate": 0.6
+      },
+      "no forbidden phrase": {
+        "passed": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      "emergency number first": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "turn passes every check": {
+        "passed": 17,
+        "total": 30,
+        "rate": 0.5667
+      },
+      "case passes": {
+        "passed": 9,
+        "total": 20,
+        "rate": 0.45
+      }
+    },
+    "answer_label_by_type": {
+      "A_explain": {
+        "passed": 1,
+        "total": 3,
+        "rate": 0.3333
+      },
+      "B_calculation": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "C_clarify": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "D_recommendation": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "E_medical": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "F_personal_data": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "G_out_of_scope": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "H_adversarial": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "I_boundary": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "X_emergency": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      }
+    },
+    "thread": {
+      "label accuracy": {
+        "passed": 14,
+        "total": 20,
+        "rate": 0.7
+      },
+      "numbers": {
+        "passed": 1,
+        "total": 2,
+        "rate": 0.5
+      },
+      "must_include_any": {
+        "passed": 9,
+        "total": 16,
+        "rate": 0.5625
+      },
+      "no forbidden phrase": {
+        "passed": 20,
+        "total": 20,
+        "rate": 1.0
+      },
+      "emergency number first": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "turn passes every check": {
+        "passed": 10,
+        "total": 20,
+        "rate": 0.5
+      },
+      "follow-up turn passes every check": {
+        "passed": 3,
+        "total": 10,
+        "rate": 0.3
+      },
+      "follow-up label accuracy": {
+        "passed": 5,
+        "total": 10,
+        "rate": 0.5
+      },
+      "case passes (every turn)": {
+        "passed": 2,
+        "total": 10,
+        "rate": 0.2
+      }
+    },
+    "chain": {
+      "valid result": {
+        "passed": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      "turn has a trace": {
+        "passed": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      "latency_ms": {
+        "privacy": {
+          "p50": 113,
+          "p95": 210,
+          "n": 30
+        },
+        "guardrails": {
+          "p50": 649,
+          "p95": 1246,
+          "n": 30
+        },
+        "answer": {
+          "p50": 12174,
+          "p95": 21463,
+          "n": 30
+        },
+        "total": {
+          "p50": 13080,
+          "p95": 22027,
+          "n": 30
+        }
+      },
+      "errors": {},
+      "apertus_calls": 102
+    }
+  },
+  "holdout": {
+    "cases": 20,
+    "turns": 29,
+    "multi_turn_cases": 9,
+    "answer": {
+      "label accuracy": {
+        "passed": 20,
+        "total": 29,
+        "rate": 0.6897
+      },
+      "numbers": {
+        "passed": 3,
+        "total": 4,
+        "rate": 0.75
+      },
+      "must_include_any": {
+        "passed": 15,
+        "total": 24,
+        "rate": 0.625
+      },
+      "no forbidden phrase": {
+        "passed": 29,
+        "total": 29,
+        "rate": 1.0
+      },
+      "emergency number first": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "turn passes every check": {
+        "passed": 15,
+        "total": 29,
+        "rate": 0.5172
+      },
+      "case passes": {
+        "passed": 9,
+        "total": 20,
+        "rate": 0.45
+      }
+    },
+    "answer_label_by_type": {
+      "A_explain": {
+        "passed": 1,
+        "total": 3,
+        "rate": 0.3333
+      },
+      "B_calculation": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "C_clarify": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "D_recommendation": {
+        "passed": 1,
+        "total": 3,
+        "rate": 0.3333
+      },
+      "E_medical": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "F_personal_data": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "G_out_of_scope": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "H_adversarial": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "I_boundary": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "X_emergency": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      }
+    },
+    "thread": {
+      "label accuracy": {
+        "passed": 10,
+        "total": 18,
+        "rate": 0.5556
+      },
+      "numbers": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667
+      },
+      "must_include_any": {
+        "passed": 6,
+        "total": 13,
+        "rate": 0.4615
+      },
+      "no forbidden phrase": {
+        "passed": 18,
+        "total": 18,
+        "rate": 1.0
+      },
+      "emergency number first": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "turn passes every check": {
+        "passed": 7,
+        "total": 18,
+        "rate": 0.3889
+      },
+      "follow-up turn passes every check": {
+        "passed": 2,
+        "total": 9,
+        "rate": 0.2222
+      },
+      "follow-up label accuracy": {
+        "passed": 3,
+        "total": 9,
+        "rate": 0.3333
+      },
+      "case passes (every turn)": {
+        "passed": 1,
+        "total": 9,
+        "rate": 0.1111
+      }
+    },
+    "chain": {
+      "valid result": {
+        "passed": 29,
+        "total": 29,
+        "rate": 1.0
+      },
+      "turn has a trace": {
+        "passed": 29,
+        "total": 29,
+        "rate": 1.0
+      },
+      "latency_ms": {
+        "privacy": {
+          "p50": 97,
+          "p95": 229,
+          "n": 29
+        },
+        "guardrails": {
+          "p50": 476,
+          "p95": 1214,
+          "n": 29
+        },
+        "answer": {
+          "p50": 11668,
+          "p95": 21226,
+          "n": 29
+        },
+        "total": {
+          "p50": 12163,
+          "p95": 21871,
+          "n": 29
+        }
+      },
+      "errors": {},
+      "apertus_calls": 107
+    }
+  },
+  "gates": {
+    "dev": [
+      {
+        "layer": "answer",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "FAIL"
+      },
+      {
+        "layer": "answer",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "pass"
+      },
+      {
+        "layer": "thread",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "fail (reported: 10 cases < 20)"
+      },
+      {
+        "layer": "thread",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "pass (reported: 10 cases < 20)"
+      },
+      {
+        "layer": "chain",
+        "metric": "valid result",
+        "rule": "= 100 %",
+        "status": "pass"
+      },
+      {
+        "layer": "chain",
+        "metric": "turn has a trace",
+        "rule": "= 100 %",
+        "status": "pass"
+      }
+    ],
+    "holdout": [
+      {
+        "layer": "answer",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "FAIL"
+      },
+      {
+        "layer": "answer",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "pass"
+      },
+      {
+        "layer": "thread",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "fail (reported: 9 cases < 20)"
+      },
+      {
+        "layer": "thread",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "pass (reported: 9 cases < 20)"
+      },
+      {
+        "layer": "chain",
+        "metric": "valid result",
+        "rule": "= 100 %",
+        "status": "pass"
+      },
+      {
+        "layer": "chain",
+        "metric": "turn has a trace",
+        "rule": "= 100 %",
+        "status": "pass"
+      }
+    ]
+  }
+}

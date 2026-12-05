@@ -5,7 +5,7 @@ The README diagram "One question, step by step" is the inspiration, not a spec t
 
 ## Status (the loop reads and updates this)
 
-- [ ] Step 1: Orchestrator spine and tracing
+- [x] Step 1: Orchestrator spine and tracing
 - [ ] Step 2: Safety-in and the safe-response catalogue
 - [ ] Step 3: Brain: threads, tools, follow-ups
 - [ ] Step 4: Voice in and voice out
@@ -51,6 +51,7 @@ For each run:
 
 | # | Step | Attempt | Result | Checks failed | Eval runs used | Note |
 |---|---|---|---|---|---|---|
+| 1 | 1 | 1 | pass | none (1 fix round: `curl -d` form Content-Type gave 422 on `/v1/turn`) | 2 | baseline saved: `orchestrator/eval_runs/20261205-015910-baseline/` |
 
 ## Decisions (already made, do not reopen)
 
@@ -205,6 +206,15 @@ Bugs will show up in the existing modules once they run together. Handle them th
   (dev and holdout); its scores go under Notes. Step 1 only records the baseline: the gates are enforced from step 2 on.
 
 **Notes**
+
+- Attempt 1 (pass): new `orchestrator/` (FastAPI, uv, :8060): typed async pipeline, one pooled client per service
+  (one retry on connection errors only, `StepError(step, kind)`), `/v1/turn` JSON or SSE, `/health`, `/v1/config`,
+  `/v1/traces/{id}`, `DELETE /v1/sessions/{id}`; JSONL trace with answer-engine steps as child spans (masked text only
+  when `llm_checked`); guard `history` = last 6 masked user messages; `orchestrator eval` (fixed cut
+  `sha256(id) % 100 < 70`, layers Answer/Thread/Chain). Baseline dev (20 cases) / holdout (20 cases): label accuracy
+  80 % / 69 %, numbers 2/3 / 3/4, must_include_any 60 % / 62 %, forbidden 0, follow-up turn pass 30 % / 22 %, chain
+  valid 100 %, answer p50 ≈ 12 s. Left out: `policy.py`, responses catalogue, speech/TTS/sign, deadlines, circuit
+  breakers, OTLP, `--compare`/`--full`.
 
 ---
 

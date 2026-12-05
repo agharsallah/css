@@ -12,6 +12,7 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `guardrails-eval/` | Test bench for the guardrails: Evals + our suites, scores, run history, dashboard. uv. |
 | `apertus-client/` | Shared client for the Apertus LLM (reads `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`). |
 | `answer-engine/` | The Brain: grounded answers (screen + speech, dialect-checked), calculator, session memory (`POST /v1/answer`, port 8040). uv. |
+| `orchestrator/` | Wires the services into one traced turn (privacy-filter → guardrails → answer-engine): `POST /v1/turn` (JSON or SSE), `/health`, `/v1/config`, `/v1/traces/{id}`, port 8060; `orchestrator eval` = end-to-end eval (dev/holdout). The browser talks only to it. uv. See [orchestrator/README.md](orchestrator/README.md). |
 | `scrapping-pipeline/` | BAG corpus scraping and indexing. |
 | `knowledge-api/` | Retrieval tool for the answering LLM: hybrid search over the BAG + css.ch corpus (`POST /v1/search`, port 8030). uv. See [knowledge-api/README.md](knowledge-api/README.md). |
 | `sign-language/` | Sign language in: `backend/` = **sign-api** (`POST /v1/sign-in`, port 8050; MediaPipe landmarks → signs → German, uv), `frontend/` = front-camera web app (pnpm, Vite). DSGS first. See [sign-language/README.md](sign-language/README.md). |
@@ -68,6 +69,8 @@ cd knowledge-api && uv run pytest -q && uv run ruff check src tests   # offline;
 cd knowledge-api && uv run knowledge-api serve                        # :8030; `knowledge-api eval` = retrieval eval
 cd answer-engine && uv run pytest -q && uv run ruff check src tests
 python3 Evals/build.py --check
+cd orchestrator && uv run pytest -q && uv run ruff check src tests     # offline; `uv run orchestrator serve` = :8060
+cd orchestrator && uv run orchestrator eval --sample-per-type 2          # live chain + Apertus; runs in eval_runs/
 cd guardrails-eval && uv run pytest && uv run guard-eval run --target rules --data evals,probes   # free
 cd sign-language/backend && uv run pytest -q && uv run ruff check src tests   # `uv run sign-api serve` = :8050
 cd sign-language/frontend && pnpm install && pnpm build                 # `pnpm dev` = :5173, proxies to :8050

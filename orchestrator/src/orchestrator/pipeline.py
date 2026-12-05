@@ -1,0 +1,156 @@
+"""One turn: resolve the locale -> privacy-filter -> guardrails -> answer-engine, traced step by step.
+
+A plain async function per step, no framework. Each step is its own method, so later steps can wrap or replace
+one (policy.py for blocked or failed steps, speech in/out, deadlines) without touching the others.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from css_config import locales
+
+from .clients import Services
+from .clients.answer import AnswerRequest, AnswerResult, DialectInfo, GuardInfo
+from .clients.base import StepError
+from .clients.guardrails import GuardRequest, GuardResult
+from .clients.privacy import FilterResult
+from .models import DialectHint, GuardSummary, TurnRequest, TurnResult
+from .sessions import SessionHistory
+from .settings import Settings
+from .trace import Trace, TraceStore
+
+# Stage events streamed to the UI, in order. Span names in the trace: privacy, guardrails, answer.
+STAGES = ("privacy", "guard", "answer")
+
+StageCallback = Callable[[str], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class TurnLocale:
+    code: str  # the locale of the conversation (gsw-BS, fr-CH, ...), sent to answer-engine
+    language: str  # written language for privacy-filter and guardrails: de | fr | it | en
+    defaulted: bool  # the request had no locale css_config knows: the default was used
+
+
+def new_id() -> str:
+    return uuid.uuid4().hex
+
+
+class Pipeline:
+    def __init__(self, services: Services, store: TraceStore, history: SessionHistory, settings: Settings):
+        self.services, self.store, self.history, self.settings = services, store, history, settings
+
+    # ---------------------------------------------------------------------------------------------------- turn
+    async def run_turn(self, request: TurnRequest, on_stage: StageCallback | None = None) -> TurnResult:
+        """The answer, or a StepError naming the step that failed. The trace is saved either way."""
+        trace_id = request.trace_id or new_id()
+        session_id = request.session_id or new_id()
+        locale = self.resolve_locale(request.locale)
+        dialect = self.resolve_dialect(request.dialect)
+        trace = Trace(trace_id, session_id, input_mode=request.input_mode, locale=locale.code,
+                      locale_defaulted=locale.defaulted, chars=len(request.text),
+                      dialect=dialect.model_dump() if dialect else None)
+
+        async def stage(name: str) -> None:
+            if on_stage is not None:
+                await on_stage(name)
+
+        try:
+            await stage("privacy")
+            masked = await self.privacy(trace, request.text, locale)
+            await stage("guard")
+            guard = await self.guard(trace, masked, locale, session_id)
+            await stage("answer")
+            answer = await self.answer(trace, masked, locale, session_id, guard, dialect,
+                                       channel="voice" if request.input_mode == "voice" else "text")
+        except BaseException as exc:
+            self.store.save(trace.finish(ok=False, result={"error": _error_info(exc)}))
+            raise
+
+        result = TurnResult(
+            display_text=answer.display_text, speech_text=answer.speech_text, citations=answer.citations,
+            behaviour=answer.behaviour, label=answer.label, next_step=answer.next_step,
+            follow_up_question=answer.follow_up_question, uncertainty=answer.uncertainty, language=answer.language,
+            locale=answer.locale, speech_locale_used=answer.speech_locale_used, fallback=answer.fallback,
+            trace_id=trace_id, session_id=session_id,
+            guard=GuardSummary(verdict=guard.verdict, emergency_number=guard.emergency_number),
+            pii_found=masked.pii_found, timings_ms=trace.timings())
+        self.store.save(trace.finish(ok=True, result={
+            "behaviour": result.behaviour, "label": result.label, "fallback": result.fallback,
+            "verdict": guard.verdict, "pii_found": result.pii_found, "citations": len(result.citations),
+            "speech_locale_used": result.speech_locale_used}))
+        return result
+
+    # --------------------------------------------------------------------------------------------------- steps
+    async def privacy(self, trace: Trace, text: str, locale: TurnLocale) -> FilterResult:
+        with trace.span("privacy") as span:
+            masked = await self.services.privacy.anonymize(text, locale.language, trace.trace_id)
+            span.detail.update(pii_found=masked.pii_found, categories=masked.categories,
+                               llm_checked=masked.llm_checked, chars=len(masked.clean_text))
+            if masked.llm_checked:  # fully masked: the text may be logged; regex-only: lengths and labels only
+                span.detail["text"] = masked.clean_text
+                trace.apertus_calls += 1
+        return masked
+
+    async def guard(self, trace: Trace, masked: FilterResult, locale: TurnLocale, session_id: str) -> GuardResult:
+        history = self.history.get(session_id)
+        self.history.push(session_id, masked.clean_text)  # masked text only, never the raw message
+        with trace.span("guardrails", history=len(history)) as span:
+            guard = await self.services.guardrails.check(GuardRequest(
+                text=masked.clean_text, lang=locale.language, pii_categories=masked.categories, history=history,
+                trace_id=trace.trace_id))
+            span.detail.update(verdict=guard.verdict, rule=guard.rule, llm_checked=guard.llm_checked,
+                               injection_suspected=guard.injection_suspected, emergency_kind=guard.emergency_kind)
+            if guard.rule == "apertus":
+                trace.apertus_calls += 1
+        return guard
+
+    async def answer(self, trace: Trace, masked: FilterResult, locale: TurnLocale, session_id: str,
+                     guard: GuardResult, dialect: DialectInfo | None, channel: str) -> AnswerResult:
+        with trace.span("answer", channel=channel) as span:
+            answer = await self.services.answer.answer(AnswerRequest(
+                text=masked.clean_text, locale=locale.code, session_id=session_id, trace_id=trace.trace_id,
+                guard=GuardInfo(verdict=guard.verdict, injection_suspected=guard.injection_suspected,
+                                emergency_number=guard.emergency_number, emergency_kind=guard.emergency_kind),
+                dialect=dialect, channel=channel))
+            span.detail.update(behaviour=answer.behaviour, label=answer.label, fallback=answer.fallback,
+                               fail_reason=answer.trace.fail_reason, citations=len(answer.citations),
+                               tool_calls=answer.trace.tool_calls, speech_locale_used=answer.speech_locale_used,
+                               failed_checks=[c.name for c in answer.checks if not c.ok],
+                               service_ms=answer.trace.total_ms, usage=answer.trace.usage)
+        trace.add_children("answer", answer.trace.steps)
+        return answer
+
+    # --------------------------------------------------------------------------------------------------- input
+    def resolve_locale(self, value: str | None) -> TurnLocale:
+        """Any spelling -> a css_config code. Sign languages are input only: the answer is written in the standard
+        locale of their language."""
+        code = locales.resolve(value)
+        defaulted = code is None
+        loc = locales.get(code or self.settings.default_locale)
+        if loc.kind == "sign":
+            written = locales.resolve(locales.for_language(loc.language))
+            loc = locales.get(written) if written else locales.get(self.settings.default_locale)
+            if loc.is_dialect and loc.safe_fallback:
+                loc = locales.get(loc.safe_fallback)
+        return TurnLocale(code=loc.code, language=loc.language, defaulted=defaulted)
+
+    @staticmethod
+    def resolve_dialect(hint: DialectHint | None) -> DialectInfo | None:
+        if hint is None:
+            return None
+        return DialectInfo(locale=locales.resolve(hint.locale), confidence=hint.confidence)
+
+    async def forget(self, session_id: str) -> bool:
+        """Forget a conversation here and in answer-engine. True if answer-engine knew it."""
+        self.history.forget(session_id)
+        return await self.services.answer.forget(session_id)
+
+
+def _error_info(exc: BaseException) -> dict[str, object]:
+    if isinstance(exc, StepError):
+        return {"step": exc.step, "kind": exc.kind, "status": exc.status}
+    return {"step": None, "kind": "cancelled" if type(exc).__name__ == "CancelledError" else type(exc).__name__}
