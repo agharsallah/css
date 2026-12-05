@@ -1,7 +1,10 @@
 # One command per job for the whole repo. Each module keeps its own commands (see CLAUDE.md); these call them.
 #
+#   make up           the whole system: doctor, every process, a status table, the dashboards in the browser
+#   make down         stop what `make up` / `make dev` started (and nothing else)
+#   make open         open the dashboards again (those that answer)
 #   make doctor       is this laptop ready? keys (names only), hosted knowledge-api, Apertus, ports, uv/pnpm
-#   make dev          every service + web on its default port, one prefixed log (Procfile, scripts/dev.py)
+#   make dev          every process without doctor, table or browser: one prefixed log (Procfile, scripts/dev.py)
 #   make check        every module's tests and lints, offline (scripts/check.py); fails if any fails
 #   make health       the orchestrator's /health as a table
 #   make eval-smoke   the check before a demo and after a prompt/model/config change: dev, 2 cases per type, no audio
@@ -19,10 +22,20 @@ EVAL_SMOKE_ARGS = --split dev --sample-per-type 2 --robustness 2 --judge-sample 
 EVAL_FULL_ARGS  = --full --strict --max-calls 6000 --max-failures 20 --audio-limit 10 --speech-out-limit 3 \
                   --name full
 
-.PHONY: help doctor dev check health eval-smoke eval
+.PHONY: help up down open doctor dev check health eval-smoke eval
 
 help:
 	@sed -n 's/^#   //p' Makefile
+
+# ONLY="a b" / SKIP="a b": fewer processes (names from the Procfile); NO_OPEN=1: no browser; ARGS: any other option
+up:
+	@$(PYTHON) scripts/up.py $(ONLY) $(if $(SKIP),--skip $(SKIP)) $(if $(NO_OPEN),--no-open) $(ARGS)
+
+down:
+	@$(PYTHON) scripts/up.py down
+
+open:
+	@$(PYTHON) scripts/up.py open
 
 doctor:
 	@$(PYTHON) scripts/doctor.py $(ARGS)

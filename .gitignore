@@ -11,3 +11,7 @@ __pycache__/
 .ruff_cache/
 # Node (one pnpm workspace: pnpm-workspace.yaml)
 node_modules/
+
+# make up / make dev: logs/<service>.log, and what a runner started (.run/runner-<pid>.json, read by make down)
+logs/
+.run/

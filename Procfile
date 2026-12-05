@@ -1,7 +1,9 @@
-# Every process of the voicebot on its default port. `make dev` runs this file with scripts/dev.py: one prefixed
-# log stream, a process whose health URL already answers is left alone, and one process stopping does not stop the
-# others. Any Procfile runner also works (`uvx honcho start`), without those three.
-# A `#@ health <url>` line belongs to the process below it. Secrets stay in each module's .env.
+# Every process of the voicebot on its default port: the one list of processes, ports and dashboards.
+# `make up` (scripts/up.py) and `make dev` (scripts/dev.py) run this file: one prefixed log stream plus
+# logs/<name>.log, a process whose health URL already answers is left alone, and one process stopping does not stop
+# the others. Any Procfile runner also works (`uvx honcho start`), without those.
+# Comment lines above a process belong to it: `#@ health <url>` (ready when it answers) and `#@ open <url> <label>`
+# (a page `make up` / `make open` opens in the browser once it answers). Secrets stay in each module's .env.
 
 #@ health http://127.0.0.1:8000/healthz
 tts: cd tts-api && exec uv run uvicorn --factory tts_api.main:app_factory --app-dir src --host 127.0.0.1 --port 8000
@@ -25,7 +27,25 @@ answer: cd answer-engine && exec uv run answer-engine serve
 sign: cd sign-language/backend && exec uv run sign-api serve
 
 #@ health http://127.0.0.1:8060/health
+#@ open http://127.0.0.1:8060/docs orchestrator API docs
 orchestrator: cd orchestrator && exec uv run orchestrator serve
 
 #@ health http://localhost:5180/
+#@ open http://localhost:5180/ voicebot app
+#@ open http://localhost:5180/trace.html trace / audit view
 web: cd web && exec pnpm dev
+
+#@ health http://127.0.0.1:8070/api/meta
+devdash: cd devdash/server && exec uv run devdash serve
+
+#@ health http://localhost:5190/
+#@ open http://localhost:5190/ devdash
+devdash_web: cd devdash/web && exec pnpm dev
+
+#@ health http://127.0.0.1:8765/dashboard/
+#@ open http://127.0.0.1:8765/dashboard/ guardrails-eval dashboard
+guard_eval: cd guardrails-eval && exec uv run guard-eval dashboard --no-browser
+
+#@ health http://localhost:5173/
+#@ open http://localhost:5173/ sign-language app
+sign_web: cd sign-language/frontend && exec pnpm dev --port 5173 --strictPort

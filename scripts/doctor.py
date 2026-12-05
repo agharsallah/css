@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`make doctor`: is this machine ready for `make dev`? One table, with how to fix each problem.
+"""`make doctor`: is this machine ready for `make up` (or `make dev`)? One table, with how to fix each problem.
 
     python3 scripts/doctor.py [--procfile Procfile] [--offline] [--timeout 10]
 
@@ -125,7 +125,7 @@ def check_knowledge(root: Path, procs: list[dev.Proc], timeout: float) -> list[R
         return []  # reported by check_keys: nothing to reach
     status, data, err = http("GET", f"{url}/health", timeout=timeout)
     if status != 200:
-        fix = ("start it (`make dev`, with `make tunnel` open)" if local else
+        fix = ("start it (`make up`, with `make tunnel` open)" if local else
                "check your network; ask the team whether the hosted knowledge-api is up")
         return [Row("knowledge-api /health", FAIL, f"{where}: {err or f'HTTP {status}'}", fix)]
     health = data if isinstance(data, dict) else {}
@@ -182,9 +182,9 @@ def check_ports(root: Path, procs: list[dev.Proc]) -> list[Row]:
             rows.append(Row(f"port {port} ({p.name})", OK, f"ours: already running (/health {status})"))
         elif dev.port_taken(p.health):
             rows.append(Row(f"port {port} ({p.name})", FAIL, "taken by a program that is not this service",
-                            f"stop it (lsof -nP -iTCP:{port} -sTCP:LISTEN), or `make dev SKIP={p.name}`"))
+                            f"stop it (lsof -nP -iTCP:{port} -sTCP:LISTEN), or `make up SKIP={p.name}`"))
         elif reason:
-            rows.append(Row(f"port {port} ({p.name})", OK, "free; `make dev` will skip it: "
+            rows.append(Row(f"port {port} ({p.name})", OK, "free; `make up` will skip it: "
                             + reason.removeprefix("not started: ").split(";")[0]))
         else:
             rows.append(Row(f"port {port} ({p.name})", OK, "free"))
@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     print(render(rows))
     failed = [r for r in rows if r.status == FAIL]
     warned = [r for r in rows if r.status == WARN]
-    print(f"\n{len(failed)} failed, {len(warned)} warning(s)" + ("" if failed else ": ready for `make dev`"))
+    print(f"\n{len(failed)} failed, {len(warned)} warning(s)" + ("" if failed else ": ready for `make up`"))
     return 1 if failed else 0
 
 
