@@ -172,8 +172,9 @@ def setting(name: str, *files: Path) -> str:
 DEFAULT_KNOWLEDGE_URL = "http://127.0.0.1:8030"
 
 
-def knowledge_url(root: Path = ROOT) -> str:
+def knowledge_url(root: Path | None = None) -> str:
     """Where answer-engine sends its searches: KNOWLEDGE_API_URL (environment, then answer-engine/.env)."""
+    root = root or ROOT
     return setting("KNOWLEDGE_API_URL", root / "answer-engine" / ".env") or DEFAULT_KNOWLEDGE_URL
 
 
@@ -187,8 +188,9 @@ def same_endpoint(a: str, b: str) -> bool:
     return same_host and (pa.port or default.get(pa.scheme, 80)) == (pb.port or default.get(pb.scheme, 80))
 
 
-def skip_reason(proc: Proc, root: Path = ROOT) -> str | None:
+def skip_reason(proc: Proc, root: Path | None = None) -> str | None:
     """Why this process cannot work on this machine (one line, names only, never a value), else None."""
+    root = root or ROOT  # read at call time: tests point ROOT at a temporary repo
     if proc.name == "knowledge":
         url = knowledge_url(root)
         if proc.health and not same_endpoint(url, proc.health):
