@@ -139,7 +139,11 @@ def transcript(request: httpx.Request, text: str = "Ich habe eine Rechnung von 1
     dialect = request.url.params.get("dialect") or locale
     return {"trace_id": request.url.params.get("trace_id"), "text": text, "language": "de", "locale": dialect,
             "dialect": {"locale": dialect, "label": "Basel", "id": "Basel-gsw-BS", "confidence": 0.91,
-                        "source": "ui" if request.url.params.get("dialect") else "classifier", "use_for_voice": True},
+                        "source": "picker" if request.url.params.get("dialect") else "classifier",
+                        "use_for_voice": True,
+                        "confirm": not request.url.params.get("dialect"),
+                        "classifier": None if request.url.params.get("dialect") else
+                        {"locale": dialect, "confidence": 0.91, "region_validated": True}},
             "stt": {"model": "openai/whisper-large-v3", "confidence": 0.82, "language_confidence": 0.97,
                     "duration_s": 3.1},
             "needs_confirmation": False,

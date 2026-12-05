@@ -320,7 +320,7 @@ class FakeOrchestrator:
                 "text": "J'ai une facture de 300 francs." if french else "Ich ha e Rächnig vo 300 Franke.",
                 "language": "fr" if french else "de", "locale": locale, "needs_confirmation": False,
                 "dialect": {"locale": locale, "confidence": 1.0 if hint else 0.0,
-                            "source": "ui" if hint else "fallback", "use_for_voice": bool(hint)},
+                            "source": "picker" if hint else "none", "use_for_voice": bool(hint)},
                 "stt": {"model": "elevenlabs/scribe_v1"},
                 "read_back": None, "trace_id": trace_id})
         if path == "/v1/speech":

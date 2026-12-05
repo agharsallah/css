@@ -53,7 +53,7 @@ def test_transcribe_relays_the_recording_and_returns_speech_in_body_with_ids(api
 
     assert r.status_code == 200
     body = r.json()
-    assert body["text"] == TRANSCRIPT and body["locale"] == "gsw-BS" and body["dialect"]["source"] == "ui"
+    assert body["text"] == TRANSCRIPT and body["locale"] == "gsw-BS" and body["dialect"]["source"] == "picker"
     assert (body["trace_id"], body["session_id"]) == ("turn-1", "conv-1")
     assert body["read_back"]["facts"] and body["needs_confirmation"] is False and body["words"]
     assert chain.audio_received == [audio]  # the bytes as recorded, not re-encoded
@@ -328,3 +328,73 @@ def test_config_features_follow_the_voice_services(api, chain):
     features = api.get("/v1/config").json()["features"]
     assert (features["voice"], features["speech_out"], features["text"], features["sign"]) == (False, False, True,
                                                                                                True)
+
+
+# ------------------------------------------------------------------------------------ which voice speaks, and why
+def voice_turn(api, heard: dict, **extra) -> dict:
+    body = {"text": heard["text"], "locale": heard["locale"], "input_mode": "voice", "dialect": heard["dialect"],
+            "trace_id": heard["trace_id"], **extra}
+    return api.post("/v1/turn", json=body).json()
+
+
+def test_a_detected_dialect_is_spoken_and_the_turn_says_it_was_detected(api, chain):
+    heard = upload(api, trace_id="detected-1").json()  # no picker: the fake Speech-in's classifier says gsw-BS
+    assert heard["dialect"]["source"] == "classifier" and heard["dialect"]["confirm"] is True
+    turn = voice_turn(api, heard)
+    assert turn["voice"]["source"] == "detected" and turn["voice"]["dialect"] is True
+    assert turn["voice"]["speech_locale"] == "gsw-BS" and turn["voice"]["confidence"] == 0.91
+
+    api.post("/v1/speech", json={"text": turn["speech_text"], "locale": turn["speech_locale_used"],
+                                 "trace_id": turn["trace_id"]})
+    [sent] = chain.bodies("tts", "/v1/speech/stream")
+    assert (sent["locale"], sent["input_variety"]) == ("gsw-BS", "dialect")
+    trace = api.get("/v1/traces/detected-1").json()
+    assert trace["result"]["voice"]["source"] == "detected" and trace["input"]["voice_source"] == "detected"
+    speech_in = next(s for s in trace["spans"] if s["name"] == "speech_in")["detail"]
+    assert speech_in["dialect_source"] == "classifier" and speech_in["classifier_locale"] == "gsw-BS"
+    tts = next(s for s in trace["spans"] if s["name"] == "tts")["detail"]
+    assert tts["voice_source"] == "detected"
+
+
+def test_a_picked_dialect_says_picked(api):
+    heard = upload(api, dialect="Bern", trace_id="picked-1").json()
+    assert heard["dialect"]["source"] == "picker" and heard["dialect"]["confirm"] is False
+    turn = voice_turn(api, heard)
+    assert turn["voice"]["source"] == "picked" and turn["voice"]["speech_locale"] == "gsw-BE"
+
+
+def test_region_unknown_falls_back_to_standard_german_and_says_why(api, chain):
+    from fakes import answer_result, transcript
+
+    def unknown_region(request):
+        body = transcript(request, locale="gsw")
+        body["dialect"] = {"locale": "gsw", "label": "Swiss German", "id": "Swiss German-gsw", "confidence": 0.0,
+                           "source": "none", "use_for_voice": False, "confirm": False,
+                           "classifier": {"locale": "gsw-VS", "confidence": 0.55, "region_validated": True}}
+        return body
+
+    chain.speech_in = unknown_region
+    chain.answer = lambda body: {**answer_result(body), "speech_locale_used": "de-CH"}  # gsw: Standard German
+    heard = upload(api, trace_id="unknown-1").json()
+    turn = voice_turn(api, heard)
+    assert turn["voice"]["source"] == "fallback" and turn["voice"]["dialect"] is False
+    assert "region unknown" in turn["voice"]["reason"] and "gsw-VS" in turn["voice"]["reason"]
+
+
+def test_a_dialect_that_failed_its_checks_says_fallback(api, chain):
+    from fakes import answer_result
+
+    chain.answer = lambda body: {**answer_result(body), "speech_locale_used": "de-CH",
+                                 "checks": [{"name": "dialect_fallback", "ok": False, "severity": "soft"}]}
+    heard = upload(api, trace_id="failed-1").json()
+    turn = voice_turn(api, heard)
+    assert turn["voice"]["source"] == "fallback" and "failed its checks" in turn["voice"]["reason"]
+    assert turn["voice"]["confidence"] == 0.91  # it was detected, then could not be spoken
+
+
+def test_french_says_standard_and_typed_turns_have_no_voice(api):
+    turn = api.post("/v1/turn", json={"text": "Qu'est-ce que la franchise ?", "locale": "fr-CH",
+                                      "input_mode": "voice"}).json()
+    assert turn["voice"]["source"] == "standard"
+    typed = api.post("/v1/turn", json={"text": "Was ist die Franchise?", "locale": "gsw-BS"}).json()
+    assert typed["voice"] is None
