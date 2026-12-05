@@ -17,7 +17,6 @@ import pytest
 SRC = Path(__file__).resolve().parent.parent / "src"
 sys.path.insert(0, str(SRC))
 
-import dialect_id  # noqa: E402
 import scribe_client  # noqa: E402
 import speech_in  # noqa: E402
 from css_config import locales  # noqa: E402
@@ -45,12 +44,12 @@ class NoLocalModel:
 
 
 @pytest.fixture
-def scribe_only(monkeypatch):
+def scribe_only(monkeypatch, tmp_path):
     """build(answer, key="k", fail=False) -> (SpeechIn in scribe-only mode, list of language codes sent to Scribe)."""
     monkeypatch.setenv("STT_BACKEND", "scribe-only")
     monkeypatch.delenv("STT_DE_BACKEND", raising=False)
     monkeypatch.setattr(speech_in, "WhisperModel", NoLocalModel)
-    monkeypatch.setattr(dialect_id.DialectClassifier, "load", classmethod(lambda cls, *a, **k: NoLocalModel()))
+    monkeypatch.setenv("DIALECT_HEAD", str(tmp_path / "no-head.npz"))  # no laptop dialect head: no local model at all
 
     def build(answer: dict | None = None, key: str | None = "k", fail: bool = False):
         sent: list[str | None] = []
@@ -92,7 +91,7 @@ def test_swiss_german_without_a_hint_is_region_unknown(scribe_only):
     body = s.process(AUDIO).to_response()
     unknown = locales.unknown_dialect()
     assert body["locale"] == unknown and body["dialect"]["locale"] == unknown
-    assert body["dialect"]["source"] == "fallback" and body["dialect"]["use_for_voice"] is False
+    assert body["dialect"]["source"] == "none" and body["dialect"]["use_for_voice"] is False
     assert body["dialect"]["id"] == locales.get(unknown).id
 
 
@@ -100,7 +99,7 @@ def test_the_dialect_hint_gives_the_region_and_the_language(scribe_only):
     s, sent = scribe_only(scribe_answer("Was isch d Franchise?", "deu"))
     body = s.process(AUDIO, dialect_hint="Bern").to_response()
     assert sent == ["deu"]  # the picker fixes the language: Scribe is told
-    assert body["locale"] == "gsw-BE" and body["dialect"]["source"] == "ui"
+    assert body["locale"] == "gsw-BE" and body["dialect"]["source"] == "picker"
     assert body["dialect"]["use_for_voice"] is True
     assert body["language"] == "de" and body["stt"]["language_confidence"] == 1.0
 
