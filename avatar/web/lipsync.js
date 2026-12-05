@@ -1,4 +1,4 @@
-﻿// Lip sync for pre-recorded speech: NVIDIA Audio2Face when available (see a2fAnim), else the method below,
+// Lip sync for pre-recorded speech: NVIDIA Audio2Face when available (see a2fAnim), else the method below,
 // which is still better than TalkingHead's default.
 //
 // TalkingHead's speakAudio() only knows when each word starts and ends: it spreads the word's mouth shapes evenly
@@ -80,9 +80,8 @@ export function a2fAnim(a2f) {
   return { template: { name: "a2f" }, ts, vs };
 }
 
-// Emphasis, as people do it while talking: on the most stressed syllables (loudness peaks) the brows lift a
-// little and the head gives a small nod; at some pauses the eyes blink. Strength 0..1 scales it all.
-export function emphasisAnim(buffer, strength = 1) {
+// The loudness envelope (10 ms steps, smoothed over 70 ms: syllables, not single periods) and its 95th percentile.
+function syllableLoudness(buffer) {
   const data = buffer.getChannelData(0), hop = Math.round(buffer.sampleRate / 100);
   const env = [];
   for (let i = 0; i < data.length; i += hop) {
@@ -97,6 +96,13 @@ export function emphasisAnim(buffer, strength = 1) {
     return s / n;
   });
   const ref = [...sm].sort((a, b) => a - b)[Math.floor(sm.length * 0.95)] || 1;
+  return { sm, ref };
+}
+
+// The most stressed syllables: loudness peaks, the strongest at least 1.2 s apart, in time order.
+// [{t: ms from the start of the audio, v: loudness relative to the 95th percentile}]
+export function stressPeaks(buffer) {
+  const { sm, ref } = syllableLoudness(buffer);
   const peaks = [];
   for (let i = 15; i < sm.length - 15; i++) {
     const v = sm[i] / ref;
@@ -109,8 +115,15 @@ export function emphasisAnim(buffer, strength = 1) {
   peaks.sort((a, b) => b.v - a.v);
   const chosen = [];
   for (const p of peaks) if (chosen.every((c) => Math.abs(c.t - p.t) > 1200)) chosen.push(p);
+  return chosen.sort((a, b) => a.t - b.t);
+}
+
+// Emphasis, as people do it while talking: on the most stressed syllables the brows lift a little and the head
+// gives a small nod; at some pauses the eyes blink. Strength 0..1 scales it all.
+export function emphasisAnim(buffer, strength = 1) {
+  const { sm, ref } = syllableLoudness(buffer);
   const anim = [];
-  chosen.forEach((p, k) => {
+  stressPeaks(buffer).forEach((p, k) => {
     const a = Math.min(1, (p.v - 0.6) * 1.6) * strength;
     const nod = (k % 3 === 2 ? 0.5 : 1) * a;  // not every stress gets the same nod
     anim.push({

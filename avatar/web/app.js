@@ -5,7 +5,8 @@ import { HEAD_LIGHT_OPTIONS, applyLook, startIdleLife, studioLights } from "./lo
 import { applyHair } from "./hair.js";
 import { applySkin } from "./skin.js";
 import { applyRender } from "./render.js";
-import { speakWithLipsync } from "./lipsync.js";
+import { speakWithLipsync, stressPeaks } from "./lipsync.js";
+import { makeMotion } from "./motion.js";
 
 // Comparison switches: ?fx=old (no film rendering, skin and eye shading), ?emph=0 (no brows/nods/blinks on stress).
 const PARAMS = new URLSearchParams(location.search);
@@ -25,7 +26,7 @@ const TOON = new URLSearchParams(location.search).get("style") === "toon" ? "_to
 const STYLE = {
   ANSWER:         { mood: "happy",   gesture: "index",  later: "side",  after: "🙂", label: "freundlich, erklärend" },
   GUIDE:          { mood: "happy",   gesture: "side",   later: "index", after: "🙂", label: "freundlich, zeigt den Weg" },
-  CALCULATE:      { mood: "neutral", gesture: "index",  later: "index", after: "🙂", think: true, label: "konzentriert, rechnet vor" },
+  CALCULATE:      { mood: "neutral", gesture: "index",  later: "index", after: "🙂", label: "konzentriert, rechnet vor" },
   CLARIFY:        { mood: "neutral", gesture: "shrug",  after: "🙂", label: "fragt nach" },
   EMERGENCY:      { mood: "neutral", gesture: "handup", after: "😐", serious: true, label: "ernst, ruhig, klar" },
   MEDICAL_REFER:  { mood: "neutral", gesture: "side",   after: "🙂", label: "ruhig, verweist weiter" },
@@ -35,8 +36,8 @@ const STYLE = {
   REDIRECT:       { mood: "happy",   gesture: "shrug",  after: "🙂", label: "locker, lenkt zurück" },
   DISCLOSE:       { mood: "happy",   gesture: "index",  after: "🙂", label: "offen, erklärt sich" },
 };
-// Behaviours with a calm "talking" body animation (when animations/talking.fbx exists). The serious ones keep
-// their single, clear hand gesture instead.
+// Behaviours whose answers get small hand beats on the stressed words (motion.js). The serious ones keep their
+// single, clear hand gesture instead.
 const TALKING_ANIM = new Set(["ANSWER", "GUIDE", "CALCULATE", "DISCLOSE", "REDIRECT", "CLARIFY"]);
 
 // Rocketbox characters (MIT) converted by blender/rocketbox_rig.py. With the arms down, Rocketbox's suit shoulders
@@ -47,17 +48,21 @@ const AVATARS = {
   f: { label: "Frau", body: "F", candidates: [{ url: `/avatars/female${TOON}.glb`, ...lowerShoulders(0.3) }, { url: "/avatars/mpfb.glb", baseline: {} }],
        greeting: "Grüezi! Ich bin die digitale Assistentin der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und " +
                  "Prämien. Wie kann ich Ihnen helfen?" },
-  m: { label: "Mann", body: "M", candidates: [{ url: `/avatars/male${TOON}.glb`, ...lowerShoulders(0.4) }],
+  // The man's suit is very wide: lowered less (0.4 made a coat-hanger slope) and the arms set 15 % closer in.
+  m: { label: "Mann", body: "M", candidates: [{ url: `/avatars/male${TOON}.glb`, ...lowerShoulders(0.25), shoulders: 0.85 }],
        greeting: "Grüezi! Ich bin der digitale Assistent der CSS. Ich erkläre Ihnen Franchise, Selbstbehalt und " +
                  "Prämien. Wie kann ich Ihnen helfen?" },
 };
-// Optional Mixamo animations (FBX, "Without Skin"), see README. Each is used only if its file exists.
-const ANIMS = { talking: "/animations/talking.fbx", thinking: "/animations/thinking.fbx", greeting: "/animations/greeting.fbx" };
+// Body language (motion.js) rests on Mixamo's "Breathing Idle" (FBX, "Without Skin"), see README; used if the file
+// exists. ?anim=off: TalkingHead's own body movement and hand gestures only, to compare.
+const ANIMS = PARAMS.get("anim") === "off" ? {} : { idle: "/animations/idle.fbx" };
+// Behaviours that end with a short nod: the friendly, informative answers.
+const NOD_AFTER = new Set(["ANSWER", "GUIDE", "CALCULATE", "DISCLOSE"]);
 const DIALECTS = { basel: "Basel", bern: "Bern", wallis: "Wallis", innerschweiz: "Luzern", romandie: "Romandie (FR)" };
 
 const $ = (id) => document.getElementById(id);
 const audioCtx = new AudioContext();
-let head, cases = [], questionAudio = null, runId = 0;
+let head, motion, cases = [], questionAudio = null, runId = 0;
 let who = "f";           // which avatar is shown; its gender also picks the answer voice
 const files = {};        // avatar id -> the candidate that exists
 const anims = {};        // animation name -> url, only for files that exist
@@ -83,6 +88,9 @@ async function showAvatar(id) {
     { url: f.url, body: a.body, avatarMood: "neutral", lipsyncLang: "de", baseline: f.baseline, retarget: f.retarget },
     (ev) => { if (ev.lengthComputable) $("loading").textContent = `Avatar wird geladen … ${Math.round(100 * ev.loaded / ev.total)} %`; },
   );
+  // Narrower shoulders: the arm joints move towards the collar bones, and the mesh follows. (The clips animate
+  // only rotations and the hips' position, so this holds.)
+  if (f.shoulders) for (const n of ["LeftArm", "RightArm"]) head.armature.getObjectByName(n)?.position.multiplyScalar(f.shoulders);
   applyLook(head);
   // ?hair=old: the painted hair as it was, to compare
   if (new URLSearchParams(location.search).get("hair") !== "old") window.hair = applyHair(head, id, studioLights());
@@ -113,7 +121,10 @@ async function init() {
   if (!files.f && !files.m) throw new Error("Kein Avatar gefunden: siehe README (web/avatars/).");
   await showAvatar(files.f ? "f" : "m");
   $("who").value = who;
-  $("who").addEventListener("change", async (e) => { stopAll(); await showAvatar(e.target.value); });
+  motion = makeMotion(head, anims);
+  window.motion = motion;  // for tuning in the console: motion.pose
+  await motion.preload();
+  $("who").addEventListener("change", async (e) => { stopAll(); await showAvatar(e.target.value); motion.idle(); });
   startIdleLife(head, () => head.isSpeaking || (questionAudio && !questionAudio.paused));
   window.head = head;  // for trying moods and gestures in the browser console: head.playGesture("ok")
   document.addEventListener("visibilitychange", () => (document.hidden ? head.stop() : head.start()));
@@ -164,7 +175,7 @@ function stopAll() {
   if (questionAudio) { questionAudio.pause(); questionAudio = null; }
   head?.stopSpeaking();
   head?.stopGesture(300);
-  head?.stopAnimation();
+  motion?.idle();
   head?.setMood("neutral");
   setState("bereit");
 }
@@ -187,24 +198,25 @@ async function speak(text, lang, style, run) {
     words: speech.words, wtimes: speech.wtimes, wdurations: speech.wdurations,
     markers: [], mtimes: [],
   };
-  // With a Mixamo talking animation the body moves naturally on its own; otherwise TalkingHead's hand gestures.
-  const bodyAnim = anims.talking && style.anim !== false && TALKING_ANIM.has(style.behaviour) ? anims.talking : null;
+  // With Mixamo talking clips the body moves naturally on its own; otherwise TalkingHead's hand gestures.
+  const bodyAnim = motion.canTalk && style.anim !== false && TALKING_ANIM.has(style.behaviour);
   if (!bodyAnim && style.later && total > 7000) {  // a second gesture halfway through a long answer
-    audio.markers.push(() => head.playGesture(style.later, 2.5, true));
+    audio.markers.push(() => motion.gesture(style.later, 2.5, true));
     audio.mtimes.push(Math.round(total * 0.45));
   }
   head.setMood(style.mood);
   head.speakMarker(() => {
     setState(`spricht · ${style.label}`);
-    if (bodyAnim) head.playAnimation(bodyAnim, null, total / 1000);
-    else if (style.gesture) head.playGesture(style.gesture, style.serious ? 3.5 : 2.5);
+    if (!(bodyAnim && motion.talk(stressPeaks(audio.audio))) && style.gesture) {
+      motion.gesture(style.gesture, style.serious ? 3.5 : 2.5);
+    }
     head.makeEyeContact(total);
   });
   if (LIPSYNC === "old") head.speakAudio(audio, { lipsyncLang: lang });
   else speakWithLipsync(head, speech, audio.audio, lang, audio.markers, audio.mtimes, LIPSYNC, EMPHASIS);
   head.speakMarker(() => {
     if (run !== runId) return;
-    if (bodyAnim) head.stopAnimation();
+    motion.done(NOD_AFTER.has(style.behaviour));
     head.setMood("neutral");
     if (style.after) head.playGesture(style.after, 2);
     setState("bereit");
@@ -244,10 +256,6 @@ async function play(c, button) {
   }
 
   setState("denkt nach …");
-  if (style.think) {
-    head.playGesture("🤔", 1.4);
-    if (anims.thinking) head.playAnimation(anims.thinking, null, 2);
-  }
   const ready = await answerReady;
   if (run !== runId) return;
   if (ready instanceof Error) { showError(ready.message); setState("Fehler"); return; }
@@ -275,10 +283,10 @@ $("greet").addEventListener("click", async () => {
   const a = $("answer");
   a.textContent = greeting;
   a.hidden = false;
-  head.playGesture("👋", 2);
-  if (anims.greeting) head.playAnimation(anims.greeting, null, 3);
+  head.setMood("happy");
+  motion.wave();
   try {
-    await speak(greeting, "de", { mood: "happy", gesture: anims.greeting ? null : "handup", after: "🙂",
+    await speak(greeting, "de", { mood: "happy", gesture: null, after: "🙂",
                                   label: "begrüsst", behaviour: "GREETING" }, run);
   } catch (e) { showError(e.message); }
 });
