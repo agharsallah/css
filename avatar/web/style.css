@@ -4,6 +4,9 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh
 
 .stage { position: relative; background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #dfe7ef 70%); overflow: hidden; }
 #avatar { position: absolute; inset: 0; }
+/* Video mode: the photoreal video (or its still while idle) in place of the 3D avatar */
+#video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #e4e7ea; }
+.stage.video #avatar { visibility: hidden; }
 #loading { position: absolute; top: 50%; width: 100%; text-align: center; color: #5b6b7c; }
 .bubbles { position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 10px;
   pointer-events: none; }
