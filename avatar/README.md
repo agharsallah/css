@@ -22,7 +22,7 @@ evals50 case ──► synthetic dialect question (clip) ──► avatar listen
 
 ```powershell
 cd avatar
-npm install
+pnpm install              # one pnpm workspace for the repo (pnpm-workspace.yaml at the root)
 New-Item -ItemType Directory -Force web\avatars
 Invoke-WebRequest https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/mpfb.glb -OutFile web\avatars\mpfb.glb
 python server.py          # http://127.0.0.1:8030, needs ELEVENLABS_API_KEY in the environment
@@ -30,6 +30,28 @@ python server.py          # http://127.0.0.1:8030, needs ELEVENLABS_API_KEY in t
 
 No other Python packages are needed (standard library only). Answers are cached in `cache/`, so replaying a case
 costs no credit. `AVATAR_TTS_MODEL` changes the ElevenLabs model (default `eleven_v4`).
+
+## Using the avatar in an app (`web/avatar.js`)
+
+The avatar is a module; the demo page (`web/app.js`) and the voicebot app (`../web`) both use it:
+
+```js
+import { characters, findCharacters, createAvatar, pcmToAudioBuffer } from "./avatar.js";
+
+const files = await findCharacters(characters("/avatars/"));   // which .glb files exist (HEAD requests)
+const avatar = await createAvatar(el, { characters: files, lipsync: "letters" });
+avatar.listen();                                                // the user speaks
+avatar.think();                                                 // the answer is being prepared
+await avatar.speak({ audio, words, wtimes, wdurations, text, lang: "de", style: { mood: "happy", gesture: "index" } });
+avatar.stop();                                                  // barge-in
+```
+
+`audio` is an AudioBuffer (`pcmToAudioBuffer()` from 16-bit PCM, e.g. the orchestrator's `/v1/speech` with
+`timed: true`). With `words: null` (a voice without timings) the words of `text` are spread over the audio.
+`style` is `TurnResult.style.avatar` (mood, gesture) plus optional `later`, `after`, `serious`. `characters.js` has
+no three.js import, so an app can check for the model files before it loads the 3D code (the voicebot app shows a
+voice orb when there is none). Types: `web/avatar.d.ts`. Bare imports (`talkinghead`, `three`) follow the import map
+of `web/index.html`; a bundler aliases `talkinghead` to `@met4citizen/talkinghead/modules/talkinghead.mjs`.
 
 ## The two characters (Microsoft Rocketbox)
 
@@ -159,7 +181,8 @@ so `.gitignore` keeps them out of git.
 
 ## Behaviour → Mimik und Gestik
 
-Set in `STYLE` in [web/app.js](web/app.js), in one place, easy to change.
+Set in `STYLE` in [web/app.js](web/app.js) for the demo, in one place, easy to change. In the voicebot app the
+mood and gesture come with every answer (`style.avatar`, from `config/responses.yaml`).
 
 | Behaviour | Mood | Gesture at the start | Feel |
 |---|---|---|---|

@@ -197,8 +197,11 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def _inside(base: Path, rel: str) -> Path:
-    p = (base / rel).resolve()
-    if base.resolve() not in p.parents and p != base.resolve():
+    """base/rel, refusing `..` that leaves base. Checked on the normalised path, not the resolved one: pnpm links
+    node_modules/* into the workspace store (../node_modules/.pnpm), and those links must still be served."""
+    root = base.absolute()
+    p = Path(os.path.normpath(root / rel))
+    if root not in p.parents and p != root:
         return base / "__forbidden__"
     return p
 

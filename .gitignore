@@ -9,3 +9,5 @@ research/qa-sessions/raw/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+# Node (one pnpm workspace: pnpm-workspace.yaml)
+node_modules/

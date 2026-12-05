@@ -1,0 +1,6 @@
+# One pnpm workspace for every node package of the repo (one lockfile at the root: pnpm-lock.yaml).
+packages:
+  - web
+  - ui-design-token
+  - sign-language/frontend
+  - avatar

@@ -1,0 +1,102 @@
+/** The avatar on the stage. The voice orb shows at once (first paint stays fast); the 3D avatar (three.js +
+ * TalkingHead, a big chunk) is loaded only when a model file exists and WebGL works, then takes over. If it
+ * fails to load, the orb stays. The app talks to `AvatarHost` and does not care which one is shown. */
+
+import { characters, findCharacters, webglAvailable } from "css-avatar/web/characters.js";
+
+import type { ResponseStyle, TimedSpeech } from "../api/types";
+import { audioContext } from "../voice/audio";
+import { VoiceOrb } from "./orb";
+import type { AvatarView } from "./types";
+
+const serious = (style: ResponseStyle) => style.tts.tone === "serious";
+
+class OrbView implements AvatarView {
+  readonly kind = "orb" as const;
+  readonly lipSync = false;
+  constructor(readonly orb: VoiceOrb) {}
+  listen(level: () => number) { this.orb.set("listen", { level }); }
+  think() { this.orb.set("think"); }
+  idle() { this.orb.set("idle"); }
+  speaking(level: () => number, style: ResponseStyle) { this.orb.set("speak", { level, serious: serious(style) }); }
+  async speakTimed(): Promise<void> { /* the orb never asks for timed speech (lipSync is false) */ }
+  stop() { this.orb.set("idle"); }
+}
+
+/** The 3D avatar (avatar/web/avatar.js), loaded on demand. */
+async function load3d(el: HTMLElement, onProgress: (p: number) => void): Promise<AvatarView | null> {
+  if (!webglAvailable()) return null;
+  const chars = characters("/avatars/");
+  const found = await findCharacters(chars);
+  if (!Object.keys(found).length) return null;
+  const mod = await import("css-avatar/web/avatar.js");
+  const avatar = await mod.createAvatar(el, {
+    audioCtx: audioContext(),
+    characters: found,
+    bodies: Object.fromEntries(Object.entries(chars).map(([id, c]) => [id, c.body])),
+    lipsync: "letters",  // Audio2Face is baked offline: too slow for a live answer
+    onProgress,
+  });
+  return {
+    kind: "3d",
+    lipSync: true,
+    listen: () => avatar.listen(),
+    think: () => avatar.think(),
+    idle: () => {},
+    speaking: () => {},
+    stop: () => avatar.stop(),
+    speakTimed: (speech: TimedSpeech, { style, text, lang }) => avatar.speak({
+      audio: mod.pcmToAudioBuffer(audioContext(), speech.audio_b64, speech.sample_rate),
+      words: speech.words, wtimes: speech.wtimes, wdurations: speech.wdurations, wchars: speech.wchars ?? null,
+      text, lang,
+      style: { mood: style.avatar.mood, gesture: style.avatar.gesture, serious: serious(style),
+               after: serious(style) ? "😐" : "🙂" },
+    }),
+  };
+}
+
+export class AvatarHost implements AvatarView {
+  readonly root: HTMLElement;
+  private view: AvatarView;
+  private readonly orb = new VoiceOrb();
+
+  constructor(root: HTMLElement) {
+    this.root = root;
+    this.root.append(this.orb.root);
+    this.view = new OrbView(this.orb);
+  }
+
+  /** Try the 3D avatar in the background; the orb stays if there is no model, no WebGL, or it fails. */
+  async upgrade(onProgress: (percent: number) => void = () => {}): Promise<"3d" | "orb"> {
+    // laid out under the orb while it loads (TalkingHead measures its element), shown when ready
+    const box = document.createElement("div");
+    box.className = "avatar-3d";
+    this.root.prepend(box);
+    try {
+      const view = await load3d(box, onProgress);
+      if (!view) {
+        box.remove();
+        return "orb";
+      }
+      this.view.stop();
+      this.view = view;
+      this.orb.root.hidden = true;
+      return "3d";
+    } catch (e) {
+      console.warn("3D avatar not available, the voice orb stays", e);
+      box.remove();
+      return "orb";
+    }
+  }
+
+  get kind() { return this.view.kind; }
+  get lipSync() { return this.view.lipSync; }
+  listen(level: () => number) { this.view.listen(level); }
+  think() { this.view.think(); }
+  idle() { this.view.idle(); }
+  speaking(level: () => number, style: ResponseStyle) { this.view.speaking(level, style); }
+  speakTimed(speech: TimedSpeech, opts: { style: ResponseStyle; text: string; lang: string }) {
+    return this.view.speakTimed(speech, opts);
+  }
+  stop() { this.view.stop(); }
+}

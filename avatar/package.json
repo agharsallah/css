@@ -1,1 +1,19 @@
-{"name":"css-avatar","private":true,"type":"module","dependencies":{"@met4citizen/talkinghead":"^1.8.2"}}
+{
+  "name": "css-avatar",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./web/avatar.js": {
+      "types": "./web/avatar.d.ts",
+      "default": "./web/avatar.js"
+    },
+    "./web/characters.js": {
+      "types": "./web/characters.d.ts",
+      "default": "./web/characters.js"
+    }
+  },
+  "dependencies": {
+    "@met4citizen/talkinghead": "^1.8.2",
+    "three": "^0.186.1"
+  }
+}
