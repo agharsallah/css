@@ -19,6 +19,7 @@
 <main>
   <section class="stage">
     <div id="avatar"></div>
+    <video id="video" playsinline hidden></video>
     <div id="loading">Avatar wird geladen …</div>
     <div class="bubbles">
       <div id="question" class="bubble user" hidden></div>
@@ -35,6 +36,9 @@
     <div class="controls">
       <label>Avatar
         <select id="who"><option value="f">Frau</option><option value="m">Mann</option></select>
+      </label>
+      <label title="Video: fotorealistische, vorab gerechnete Videos (nur wo vorhanden, sonst 3D)">Darstellung
+        <select id="view"><option value="3d">3D (live)</option><option value="video">Video (fotorealistisch)</option></select>
       </label>
       <label>Fragestimme
         <select id="qvoice"><option value="f">weiblich</option><option value="m">männlich</option></select>

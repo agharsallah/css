@@ -1,4 +1,4 @@
-﻿// Avatar prototype: TalkingHead (three.js) + ElevenLabs voice with word timings for lip sync.
+// Avatar prototype: TalkingHead (three.js) + ElevenLabs voice with word timings for lip sync.
 // Facial expression (mood) and gestures follow the bot's behaviour label, i.e. the guardrails verdict / router route.
 import { TalkingHead } from "talkinghead";
 import { HEAD_LIGHT_OPTIONS, applyLook, startIdleLife, studioLights } from "./look.js";
@@ -64,6 +64,35 @@ const $ = (id) => document.getElementById(id);
 const audioCtx = new AudioContext();
 let head, motion, cases = [], questionAudio = null, runId = 0;
 let who = "f";           // which avatar is shown; its gender also picks the answer voice
+
+// Video mode (switch "Darstellung", or ?view=video): photoreal videos rendered in advance with LongCat-Video-Avatar
+// (research/longcat-avatar), web/videos/<answer key>.mp4; the server says which answer has one. While idle or
+// listening the avatar's still is shown. Answers without a video, and avatars without a still, use the 3D avatar.
+const STILLS = { f: "/videos/f.jpg", m: "/videos/m.jpg" };
+let view = PARAMS.get("view") === "video" ? "video" : "3d";
+const videoMode = () => view === "video" && !!STILLS[who];
+
+function showStage(mode) {
+  document.querySelector(".stage").classList.toggle("video", mode === "video");
+  $("video").hidden = mode !== "video";
+}
+
+// Back to rest: the still in video mode, else the 3D avatar.
+function videoRest() {
+  const v = $("video");
+  v.pause();
+  v.removeAttribute("src");
+  if (videoMode()) { v.poster = STILLS[who]; v.load(); showStage("video"); } else showStage("3d");
+}
+
+function playVideo(url, style, run) {
+  const v = $("video");
+  v.src = url;
+  showStage("video");
+  setState(`spricht · ${style.label} · Video`);
+  v.onended = () => { if (run === runId) { videoRest(); setState("bereit"); } };
+  return v.play();
+}
 const files = {};        // avatar id -> the candidate that exists
 const anims = {};        // animation name -> url, only for files that exist
 
@@ -124,7 +153,12 @@ async function init() {
   motion = makeMotion(head, anims);
   window.motion = motion;  // for tuning in the console: motion.pose
   await motion.preload();
-  $("who").addEventListener("change", async (e) => { stopAll(); await showAvatar(e.target.value); motion.idle(); });
+  $("who").addEventListener("change", async (e) => {
+    stopAll(); await showAvatar(e.target.value); motion.idle(); videoRest();
+  });
+  $("view").value = view;
+  $("view").addEventListener("change", (e) => { view = e.target.value; stopAll(); });
+  videoRest();
   startIdleLife(head, () => head.isSpeaking || (questionAudio && !questionAudio.paused));
   window.head = head;  // for trying moods and gestures in the browser console: head.playGesture("ok")
   document.addEventListener("visibilitychange", () => (document.hidden ? head.stop() : head.start()));
@@ -177,6 +211,7 @@ function stopAll() {
   head?.stopGesture(300);
   motion?.idle();
   head?.setMood("neutral");
+  videoRest();
   setState("bereit");
 }
 
@@ -192,6 +227,10 @@ function playClip(url) {
 async function speak(text, lang, style, run) {
   const speech = await fetchSpeech(text, lang);
   if (run !== runId) return;
+  if (videoMode()) {
+    if (speech.video) return playVideo(speech.video, style, run);
+    showStage("3d");  // no video for this answer: the 3D avatar answers, then the still comes back
+  }
   const total = speech.wtimes.length ? speech.wtimes.at(-1) + speech.wdurations.at(-1) : 0;
   const audio = {
     audio: toAudioBuffer(speech.audio, speech.sampleRate),
@@ -219,6 +258,7 @@ async function speak(text, lang, style, run) {
     motion.done(NOD_AFTER.has(style.behaviour));
     head.setMood("neutral");
     if (style.after) head.playGesture(style.after, 2);
+    if (videoMode()) videoRest();
     setState("bereit");
   });
 }

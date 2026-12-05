@@ -1,6 +1,7 @@
-"""Write the cached A-038 answer (woman's voice) as inputs/a038.wav for the LongCat test. Standard library only.
+"""Write the cached A-038 answer as a WAV for the LongCat test: inputs/a038.wav (woman, Heidi) or, with "m",
+inputs/a038_m.wav (man, Thomas). Standard library only.
 
-    python research/longcat-avatar/make_inputs.py
+    python research/longcat-avatar/make_inputs.py [f|m]
 """
 import base64
 import hashlib
@@ -19,10 +20,12 @@ TEXT = ("Nein, das stimmt nicht. Die Franchise und der Selbstbehalt sind gesetzl
         "Kassenwechsel. Wenn Sie Mühe haben zu zahlen, sprechen Sie früh mit Ihrer Kasse über eine Lösung und fragen "
         "Sie beim Kanton nach Prämienverbilligung.")
 
-key = hashlib.sha256(f"{MODEL}|{VOICES[('de', 'f')]}|{TEXT}".encode()).hexdigest()[:24]
+gender = sys.argv[1] if len(sys.argv) > 1 else "f"
+key = hashlib.sha256(f"{MODEL}|{VOICES[('de', gender)]}|{TEXT}".encode()).hexdigest()[:24]
 cached = json.loads((AVATAR / "cache" / f"{key}.json").read_text(encoding="utf-8"))
 pcm = base64.b64decode(cached["audio"])
-out = HERE / "inputs" / "a038.wav"
+out = HERE / "inputs" / ("a038.wav" if gender == "f" else f"a038_{gender}.wav")
+print("answer key", key)
 with wave.open(str(out), "wb") as w:
     w.setnchannels(1)
     w.setsampwidth(2)
