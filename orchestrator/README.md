@@ -149,6 +149,8 @@ connection errors only** (never on timeouts after sending, never on 4xx/5xx). Ev
 | `ORCHESTRATOR_GUARD_EVAL_RUNS_DIR` | `../guardrails-eval/runs` (the guardrails layer's reference) |
 | `CSS_RESPONSES_FILE` | optional overlay of `config/responses.yaml` (scenarios) |
 
+Each service variable can be set alone: `ORCHESTRATOR_ANSWER__URL` keeps the answer timeout of 120 s.
+
 ## Traces
 
 One JSON line per turn in `traces/<UTC date>.jsonl` (git-ignored), written in a worker thread; the last 1000 are

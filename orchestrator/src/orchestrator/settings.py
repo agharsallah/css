@@ -11,9 +11,10 @@ Only module settings live here (ports, URLs, timeouts, sizes). Locale codes come
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from css_config import locales
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]  # the orchestrator/ folder
@@ -34,6 +35,21 @@ class ServiceSettings(BaseModel):
         return value.rstrip("/")
 
 
+# Per-service defaults. A partial override (one env var such as ORCHESTRATOR_ANSWER__URL, or a dict) is merged
+# onto these, so setting the URL never resets that service's timeout to the class default.
+SERVICE_DEFAULTS: dict[str, dict[str, Any]] = {
+    "privacy": {"url": "http://127.0.0.1:8010", "timeout": 30},
+    "guardrails": {"url": "http://127.0.0.1:8020", "timeout": 30},
+    # compose (70B + tools) + dialect + one repair can take a minute on a busy gateway
+    "answer": {"url": "http://127.0.0.1:8040", "timeout": 120},
+    # Voice (step 4). Speech-in: up to 60 s of audio through whisper or Scribe. tts: the time between two audio
+    # chunks (the stream is relayed, not buffered). sign: sign-in and compose (compose may call Apertus).
+    "speech_in": {"url": "http://127.0.0.1:8001", "timeout": 60, "retries": 1},
+    "tts": {"url": "http://127.0.0.1:8000", "timeout": 30},
+    "sign": {"url": "http://127.0.0.1:8050", "timeout": 30},
+}
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ORCHESTRATOR_", env_nested_delimiter="__",
                                       env_file=ROOT / ".env", extra="ignore")
@@ -41,15 +57,12 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8060
 
-    privacy: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8010", timeout=30)
-    guardrails: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8020", timeout=30)
-    # compose (70B + tools) + dialect + one repair can take a minute on a busy gateway
-    answer: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8040", timeout=120)
-    # Voice (step 4). Speech-in: up to 60 s of audio through whisper or Scribe. tts: the time between two audio
-    # chunks (the stream is relayed, not buffered). sign: sign-in and compose (compose may call Apertus).
-    speech_in: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8001", timeout=60, retries=1)
-    tts: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8000", timeout=30)
-    sign: ServiceSettings = ServiceSettings(url="http://127.0.0.1:8050", timeout=30)
+    privacy: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["privacy"])
+    guardrails: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["guardrails"])
+    answer: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["answer"])
+    speech_in: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["speech_in"])
+    tts: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["tts"])
+    sign: ServiceSettings = ServiceSettings(**SERVICE_DEFAULTS["sign"])
     max_upload_bytes: int = Field(25 * 1024 * 1024, ge=1, description="largest recording /v1/transcribe accepts "
                                                                        "(Speech-in's own limit)")
     health_timeout: float = Field(2.0, gt=0, description="seconds per service for GET /health")
@@ -64,6 +77,19 @@ class Settings(BaseSettings):
     eval_runs_dir: Path = ROOT / "eval_runs"
     guard_eval_runs_dir: Path = Field(ROOT.parent / "guardrails-eval" / "runs",
                                       description="the guardrails layer's reference: the last guardrails-eval run")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _merge_service_defaults(cls, data: Any) -> Any:
+        """A service given in part (env or dict) keeps its own defaults for the fields not given."""
+        if not isinstance(data, dict):
+            return data
+        merged = dict(data)
+        for name, defaults in SERVICE_DEFAULTS.items():
+            value = merged.get(name)
+            if isinstance(value, dict):
+                merged[name] = {**defaults, **value}
+        return merged
 
     @field_validator("default_locale")
     @classmethod
