@@ -290,17 +290,26 @@
 
   /* ---- clips ---- */
   var playing = null;
-  function clipOf(btn) { if (!btn._a) { btn._a = new Audio(btn.dataset.audio); btn._a.preload = "auto"; btn._a.addEventListener("ended", function () { clipEnded(btn); }); } return btn._a; }
+  function clipOf(btn) {
+    if (!btn._a) {
+      // data-video="#id": the clip is a <video class="talk"> on the slide, shown with its own sound while it plays
+      btn._a = btn.dataset.video ? document.querySelector(btn.dataset.video) : new Audio(btn.dataset.audio);
+      btn._a.preload = "auto";
+      btn._a.addEventListener("ended", function () { clipEnded(btn); });
+    }
+    return btn._a;
+  }
+  function talkTile(btn, on) { var v = btn.dataset.video && btn._a, t = v && v.closest(".vtile"); if (t) t.classList.toggle("talking", on); }
   function playClip(btn) {
     if (playing && playing !== btn) stopClip(playing);
     var a = clipOf(btn);
     narHold();
-    a.currentTime = 0;
+    a.currentTime = 0; a.muted = false; talkTile(btn, true);
     var pr = a.play(); if (pr && pr.catch) pr.catch(function (err) { clipEnded(btn); toast("Audio clip blocked (" + (err && err.name || "error") + "): serve the repo root with python3 -m http.server. Narration continues."); });
     btn.classList.add("playing"); playing = btn; btn._played = true;
   }
-  function stopClip(btn) { if (btn._a) btn._a.pause(); btn.classList.remove("playing"); if (playing === btn) playing = null; }
-  function clipEnded(btn) { btn.classList.remove("playing"); if (playing === btn) playing = null; narResume(); }
+  function stopClip(btn) { if (btn._a) btn._a.pause(); talkTile(btn, false); btn.classList.remove("playing"); if (playing === btn) playing = null; }
+  function clipEnded(btn) { talkTile(btn, false); btn.classList.remove("playing"); if (playing === btn) playing = null; narResume(); }
   function stopAllClips() { Array.prototype.forEach.call(document.querySelectorAll(".clip.playing"), stopClip); nar.held = false; }
   document.addEventListener("click", function (e) {
     var b = e.target.closest(".clip"); if (!b) return;
@@ -370,7 +379,7 @@
     fs.forEach(function (f, j) { f.classList.toggle("on", j < frag); });
     chainsOf(slides[idx]).forEach(function (st) { updateChain(st, changed ? false : animate); });
     runCounters(slides[idx], document.documentElement.classList.contains("instant"));
-    Array.prototype.forEach.call(slides[idx].querySelectorAll("video"), function (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+    Array.prototype.forEach.call(slides[idx].querySelectorAll("video:not(.talk)"), function (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
     document.getElementById("hud-counter").textContent = (idx + 1) + " / " + slides.length;
     document.querySelector("#hud-progress i").style.width = ((idx + (fs.length ? frag / fs.length : 1)) / slides.length * 100).toFixed(2) + "%";
     if (!changed) autoClips();

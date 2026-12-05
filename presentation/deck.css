@@ -191,6 +191,11 @@ b, strong { font-weight: 700; color: #fff; }
 /* ---------- video tile ---------- */
 .vtile { border-radius: 28px; overflow: hidden; box-shadow: 0 30px 90px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.15); background: #0b1f45; }
 .vtile video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* a talking tile: a silent idle loop, and on top the spoken answer (<video class="talk">), shown while its clip plays */
+.vtile.duo { position: relative; }
+.vtile.duo video { position: absolute; inset: 0; }
+.vtile video.talk { opacity: 0; transition: opacity .3s; }
+.vtile.talking video.talk { opacity: 1; }
 
 /* ---------- the chain (boxes + connectors + travelling dot) ---------- */
 .chain { position: relative; }
