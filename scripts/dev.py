@@ -303,6 +303,12 @@ def skip_reason(proc: Proc, root: Path | None = None) -> str | None:
             return ("not started: no knowledge-api/.env (a local knowledge-api needs the SSH tunnel to the corpus). "
                     "Teammates: set KNOWLEDGE_API_URL/KEY in answer-engine/.env to the hosted one (SETUP.md); "
                     "without it answer-engine answers from the fact sheet")
+    if proc.name == "qdrant_ui":
+        import qdrant_ui  # here, not at the top: it imports this module
+
+        if not qdrant_ui.api_key(root):
+            return ("not started: no QDRANT_UI_API_KEY (environment) or BAGCORPUS_QDRANT_API_KEY in "
+                    "scrapping-pipeline/.env.server; the Qdrant dashboard would ask for the key")
     if proc.name == "speech_in":
         files = (root / "detection-transcription" / ".env", root / "tts-api" / ".env")
         if not setting("ELEVENLABS_API_KEY", *files):
