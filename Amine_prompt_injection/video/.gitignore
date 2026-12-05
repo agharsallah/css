@@ -1,0 +1,6 @@
+node_modules/
+out/
+public/audio/
+public/narration/
+public/music/
+public/broll/

@@ -1,0 +1,1436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CSS Voicebot — Avatar Picker</title>
+  <link rel="icon" type="image/svg+xml" href="../../ui-design-token/assets/brand/css-favicon.svg" />
+  <link rel="stylesheet" href="../../ui-design-token/css/index.css" />
+  <style>
+    :root {
+      --bg-page: var(--css-color-surface-page, #f7f7f4);
+      --bg-card: var(--css-color-surface-card, #ffffff);
+      --bg-subtle: var(--css-color-surface-subtle, #f2f2ed);
+      --bg-cyan-tint: var(--css-color-surface-tint-cyan, #e6f6fc);
+      --bg-purple-tint: var(--css-color-ai-surface, #f5eefa);
+      --brand-primary: var(--css-color-brand-primary, #00327d);
+      --brand-accent: var(--css-color-brand-accent, #00a4e0);
+      --brand-interactive: var(--css-color-brand-interactive, #0078bb);
+      --ai-primary: var(--css-color-ai-primary, #454f9a);
+      --ai-accent: var(--css-color-ai-accent, #8c439d);
+      --text-primary: var(--css-color-text-primary, #00327d);
+      --text-secondary: var(--css-color-text-secondary, #4d70a4);
+      --text-muted: var(--css-color-text-muted, #8098be);
+      --border-default: var(--css-color-border-default, #e8e9e7);
+      --border-strong: var(--css-color-border-input, #b3c2d8);
+      --success: var(--css-color-status-success, #007d57);
+      --danger: var(--css-color-status-error, #d53419);
+      --amber: #d98200;
+      --font-sans: var(--css-font-family-sans, "MuseoSans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      --radius-md: var(--css-radius-md, 12px);
+      --radius-lg: var(--css-radius-lg, 16px);
+      --shadow-card: 0 2px 10px rgba(0, 50, 125, 0.06), 0 1px 2px rgba(0, 50, 125, 0.04);
+      --shadow-lift: 0 12px 28px rgba(0, 50, 125, 0.12), 0 2px 6px rgba(0, 50, 125, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      padding-bottom: 96px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .topbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      height: 28px;
+      width: auto;
+      display: block;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border-default);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .stat-pill.is-star { background: #fff7e0; color: #8f5600; }
+    .stat-pill.is-crown { background: var(--bg-purple-tint); color: var(--ai-primary); }
+
+    /* Main container */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 32px;
+    }
+
+    /* Controls bar */
+    .toolbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .seg button:hover { color: var(--text-primary); }
+
+    .seg button.active {
+      background: var(--bg-card);
+      color: var(--brand-primary);
+      box-shadow: 0 1px 3px rgba(0, 50, 125, 0.12);
+    }
+
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+
+    .swatch-btn:hover { transform: scale(1.08); }
+    .swatch-btn.active {
+      border-color: var(--brand-accent);
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-accent);
+    }
+
+    /* Grid & Pair Layouts */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .pairs-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .pair-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .pair-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .pair-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .pair-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-cyan-tint);
+      color: var(--brand-primary);
+    }
+
+    .pair-badge.is-3d {
+      background: var(--bg-purple-tint);
+      color: var(--ai-primary);
+    }
+
+    .pair-note {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .pair-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 760px) {
+      .pair-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Avatar Card */
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, opacity 160ms ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+    }
+
+    .card.is-starred { border-color: #f0b429; }
+    .card.is-crowned {
+      border-color: var(--ai-accent);
+      box-shadow: 0 0 0 3px rgba(140, 67, 157, 0.16), var(--shadow-lift);
+    }
+    .card.is-rejected { opacity: 0.45; }
+
+    .card-stage {
+      position: relative;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 180ms ease;
+      min-height: 290px;
+    }
+
+    .surface-alabaster .card-stage { background: #f7f7f4; }
+    .surface-white .card-stage { background: #ffffff; }
+    .surface-navy .card-stage { background: #00327d; }
+    .surface-sia .card-stage { background: linear-gradient(135deg, #454f9a 0%, #8c439d 100%); }
+
+    .avatar-frame {
+      width: 100%;
+      max-width: 260px;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #e6ebf2;
+      box-shadow: 0 6px 18px rgba(0, 50, 125, 0.14);
+      transition: border-radius 180ms ease, aspect-ratio 180ms ease, max-width 180ms ease;
+    }
+
+    .shape-circle .avatar-frame {
+      border-radius: 50%;
+      max-width: 230px;
+      border: 4px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .shape-stage .avatar-frame {
+      aspect-ratio: 3 / 4;
+      max-width: 220px;
+      border-radius: 18px;
+    }
+
+    .avatar-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+
+    .stage-badges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--brand-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .chip.is-3d { color: var(--ai-primary); }
+    .chip.is-crown { background: linear-gradient(135deg, #454f9a, #8c439d); color: #fff; }
+
+    .compare-toggle {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--brand-primary);
+      border: 1px solid var(--border-default);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .compare-toggle.active {
+      background: var(--brand-primary);
+      color: #fff;
+      border-color: var(--brand-primary);
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-name {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .card-id {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-muted);
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Rating & Actions */
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-default);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border-default);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 120ms ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--brand-interactive);
+      color: var(--brand-primary);
+    }
+
+    .icon-btn.star.active {
+      background: #fff7e0;
+      border-color: #f0b429;
+      color: #8f5600;
+    }
+
+    .icon-btn.crown.active {
+      background: linear-gradient(135deg, #454f9a, #8c439d);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .icon-btn.reject.active {
+      background: #fee9e7;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .stars {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .stars button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px;
+      color: #d9e0ec;
+      transition: transform 100ms ease, color 100ms ease;
+    }
+
+    .stars button.filled { color: #f5a623; }
+    .stars button:hover { transform: scale(1.2); }
+
+    .note-input {
+      width: 100%;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      background: var(--bg-page);
+    }
+
+    .note-input:focus {
+      outline: none;
+      border-color: var(--brand-accent);
+      background: #fff;
+    }
+
+    /* Sticky Export Bar */
+    .export-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(0, 50, 125, 0.96);
+      color: #fff;
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 12px 24px;
+    }
+
+    .export-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .picked-thumbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .picked-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .picked-pill img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .export-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-cyan { background: var(--brand-accent); color: #fff; }
+    .btn-cyan:hover { background: #008bca; }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.24); }
+
+    .btn-sia {
+      background: linear-gradient(135deg, #454f9a, #8c439d);
+      color: #fff;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 22, 58, 0.62);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border-radius: 20px;
+      max-width: 1040px;
+      width: 100%;
+      max-height: 92vh;
+      overflow: auto;
+      box-shadow: 0 24px 64px rgba(0, 20, 60, 0.32);
+    }
+
+    .modal-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      z-index: 2;
+    }
+
+    .modal-body {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .modal-body { grid-template-columns: 1fr; }
+    }
+
+    .modal-portrait {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--bg-page);
+      border: 1px solid var(--border-default);
+    }
+
+    .modal-portrait img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Mini CSS Voicebot Context Preview */
+    .voicebot-mock {
+      background: var(--bg-page);
+      border: 1px solid var(--border-default);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .mock-head {
+      background: var(--brand-primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mock-head img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+      border: 2px solid var(--brand-accent);
+    }
+
+    .mock-stage {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 14px;
+      align-items: center;
+      background: #fff;
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .mock-stage-img {
+      width: 120px;
+      height: 150px;
+      border-radius: 14px;
+      object-fit: cover;
+      object-position: center 20%;
+      box-shadow: var(--shadow-card);
+    }
+
+    .mock-chat {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bubble-user {
+      align-self: flex-end;
+      background: var(--brand-primary);
+      color: #fff;
+      padding: 9px 13px;
+      border-radius: 14px 14px 4px 14px;
+      font-size: 13px;
+      max-width: 85%;
+    }
+
+    .bubble-bot-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .bubble-bot-row img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+      flex-shrink: 0;
+    }
+
+    .bubble-bot {
+      background: #fff;
+      border: 1px solid var(--border-default);
+      padding: 10px 13px;
+      border-radius: 14px 14px 14px 4px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .size-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-default);
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .size-dot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .size-dot img {
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 50, 125, 0.14);
+    }
+
+    /* Compare Grid inside Modal */
+    .compare-grid {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      top: 76px;
+      right: 24px;
+      z-index: 80;
+      background: var(--brand-primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lift);
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body class="surface-alabaster shape-square">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="../../ui-design-token/assets/brand/css-logo.svg" alt="CSS" onerror="this.style.display='none'" />
+        <div class="brand-divider"></div>
+        <div>
+          <div class="brand-title">Voicebot Avatar Picker</div>
+          <div class="brand-sub" id="brandSub">10 Swiss Adviser Candidates · Photorealistic &amp; Stylized 3D</div>
+        </div>
+      </div>
+      <div class="header-stats" id="headerStats"></div>
+      <a href="../talking/index.html" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:linear-gradient(135deg,#454f9a,#8c439d);color:#fff;font-size:13px;font-weight:700;text-decoration:none;">▶ Talking Avatars</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="toolbar" aria-label="Gallery controls">
+      <div class="control-group">
+        <span class="control-label">Style</span>
+        <div class="seg" data-filter="style">
+          <button class="active" data-val="all" id="allStyleBtn">All (10)</button>
+          <button data-val="photorealistic">Photorealistic</button>
+          <button data-val="stylized-3d">Stylized 3D</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Gender</span>
+        <div class="seg" data-filter="gender">
+          <button class="active" data-val="all">All</button>
+          <button data-val="female">Frau</button>
+          <button data-val="male">Mann</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Status</span>
+        <div class="seg" data-filter="status">
+          <button class="active" data-val="all">All</button>
+          <button data-val="starred">★ Shortlist</button>
+          <button data-val="crowned">👑 Top Picks</button>
+          <button data-val="unreviewed">Unreviewed</button>
+          <button data-val="rejected">Hidden</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">View</span>
+        <div class="seg" data-setting="view">
+          <button class="active" data-val="grid">Grid</button>
+          <button data-val="pairs">Frau / Mann Pairs</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Crop</span>
+        <div class="seg" data-setting="shape">
+          <button class="active" data-val="square">Square</button>
+          <button data-val="circle">Circle</button>
+          <button data-val="stage">Stage 3:4</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Surface</span>
+        <button class="swatch-btn active" data-surface="alabaster" title="Warm Alabaster (#f7f7f4)" style="background:#f7f7f4;"></button>
+        <button class="swatch-btn" data-surface="white" title="Pure White (#ffffff)" style="background:#ffffff;"></button>
+        <button class="swatch-btn" data-surface="navy" title="CSS Dark Blue (#00327d)" style="background:#00327d;"></button>
+        <button class="swatch-btn" data-surface="sia" title="CSS SIA AI Gradient" style="background:linear-gradient(135deg,#454f9a,#8c439d);"></button>
+      </div>
+    </section>
+
+    <div id="galleryRoot"></div>
+  </main>
+
+  <footer class="export-bar">
+    <div class="export-inner">
+      <div class="picked-thumbs" id="pickedThumbs">
+        <span style="font-size:13px;opacity:0.85;">Click ★ Shortlist or 👑 Top Pick on your favorites to build your selection.</span>
+      </div>
+      <div class="export-actions">
+        <button class="btn btn-sia" id="openCompareBtn" style="display:none;">Compare (<span id="compareCount">0</span>)</button>
+        <button class="btn btn-cyan" id="copySummaryBtn">Copy Selection Summary</button>
+        <button class="btn btn-ghost" id="downloadJsonBtn">Download JSON</button>
+        <button class="btn btn-ghost" id="resetBtn" title="Clear saved stars, ratings and notes">Reset</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- In-Context Detail Modal -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <strong id="modalTitle" style="font-size:18px;"></strong>
+          <span id="modalMeta" style="font-size:13px;color:var(--text-secondary);margin-left:8px;"></span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="icon-btn" id="prevModalBtn">← Prev</button>
+          <button class="icon-btn" id="nextModalBtn">Next →</button>
+          <button class="icon-btn" id="closeModalBtn">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Compare Modal -->
+  <div class="modal-backdrop" id="compareModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:1240px;">
+      <div class="modal-header">
+        <strong style="font-size:18px;">Side-by-Side Comparison</strong>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn" id="clearCompareBtn">Clear Selection</button>
+          <button class="icon-btn" id="closeCompareBtn">✕ Close</button>
+        </div>
+      </div>
+      <div class="compare-grid" id="compareGrid"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="avatars.js"></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "css-avatar-picker-v1";
+      const catalog = Array.isArray(window.AVATAR_CATALOG) ? window.AVATAR_CATALOG : [];
+
+      const state = {
+        style: "all",
+        gender: "all",
+        status: "all",
+        view: "grid",
+        shape: "square",
+        surface: "alabaster",
+        compareIds: [],
+        activeModalId: null,
+        picks: loadPicks()
+      };
+
+      function loadPicks() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function savePicks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.picks));
+        } catch {}
+      }
+
+      function getPick(id) {
+        if (!state.picks[id]) {
+          state.picks[id] = { starred: false, crowned: false, rejected: false, rating: 0, note: "" };
+        }
+        return state.picks[id];
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function getFiltered() {
+        return catalog.filter((item) => {
+          const p = getPick(item.id);
+          if (state.style !== "all" && item.style !== state.style) return false;
+          if (state.gender !== "all" && item.gender !== state.gender) return false;
+          if (state.status === "starred" && !p.starred && !p.crowned) return false;
+          if (state.status === "crowned" && !p.crowned) return false;
+          if (state.status === "rejected" && !p.rejected) return false;
+          if (state.status === "unreviewed" && (p.starred || p.crowned || p.rejected || p.rating > 0)) return false;
+          return true;
+        });
+      }
+
+      function renderCard(item) {
+        const p = getPick(item.id);
+        const inCompare = state.compareIds.includes(item.id);
+        const classes = ["card"];
+        if (p.starred) classes.push("is-starred");
+        if (p.crowned) classes.push("is-crowned");
+        if (p.rejected) classes.push("is-rejected");
+
+        const starsHtml = [1, 2, 3, 4, 5]
+          .map((n) => `<button type="button" class="${p.rating >= n ? "filled" : ""}" data-rate="${n}" title="Rate ${n}/5">★</button>`)
+          .join("");
+
+        return `
+          <article class="${classes.join(" ")}" data-id="${item.id}">
+            <div class="card-stage" data-open="${item.id}" title="Click for in-context Voicebot preview">
+              <div class="stage-badges">
+                <span class="chip ${item.style === "stylized-3d" ? "is-3d" : ""}">${item.styleLabel}</span>
+                <span class="chip">${item.pairId} · ${item.genderLabel}</span>
+                ${p.crowned ? `<span class="chip is-crown">👑 Top Pick</span>` : ""}
+              </div>
+              <button type="button" class="compare-toggle ${inCompare ? "active" : ""}" data-compare="${item.id}">
+                ${inCompare ? "✓ Comparing" : "+ Compare"}
+              </button>
+              <div class="avatar-frame">
+                <img src="${item.image}" alt="${item.name} (${item.styleLabel})" loading="lazy" />
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="card-head">
+                <h3 class="card-name">${item.name} <span style="font-weight:500;font-size:13px;color:var(--text-secondary);">· ${item.pairLabel}</span></h3>
+                <span class="card-id">${item.id}</span>
+              </div>
+              <p class="card-desc">${item.summary}</p>
+              <div class="action-row">
+                <div class="btn-group">
+                  <button type="button" class="icon-btn star ${p.starred ? "active" : ""}" data-action="star" title="Shortlist (S)">★ Shortlist</button>
+                  <button type="button" class="icon-btn crown ${p.crowned ? "active" : ""}" data-action="crown" title="Mark as Top Pick">👑 Top</button>
+                  <button type="button" class="icon-btn reject ${p.rejected ? "active" : ""}" data-action="reject" title="Hide / Reject (X)">✕</button>
+                </div>
+                <div class="stars" aria-label="Rating">${starsHtml}</div>
+              </div>
+              <input class="note-input" type="text" data-note="${item.id}" value="${escapeAttr(p.note)}" placeholder="Add note (e.g. love lighting, prefer warmer smile)…" />
+            </div>
+          </article>
+        `;
+      }
+
+      function escapeAttr(str) {
+        return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      }
+
+      function renderStats() {
+        const starred = catalog.filter((i) => getPick(i.id).starred || getPick(i.id).crowned);
+        const crowned = catalog.filter((i) => getPick(i.id).crowned);
+        document.getElementById("headerStats").innerHTML = `
+          <span class="stat-pill">Total: ${catalog.length}</span>
+          <span class="stat-pill is-star">★ Shortlisted: ${starred.length}</span>
+          <span class="stat-pill is-crown">👑 Top Picks: ${crowned.length}</span>
+        `;
+
+        const thumbsEl = document.getElementById("pickedThumbs");
+        if (starred.length === 0) {
+          thumbsEl.innerHTML = `<span style="font-size:13px;opacity:0.85;">Click ★ Shortlist or 👑 Top Pick on your favorites to build your selection.</span>`;
+        } else {
+          const ordered = [...crowned, ...starred.filter((i) => !getPick(i.id).crowned)];
+          thumbsEl.innerHTML = ordered
+            .map((item) => {
+              const p = getPick(item.id);
+              return `<span class="picked-pill" data-open="${item.id}">
+                <img src="${item.image}" alt="${item.name}" />
+                ${p.crowned ? "👑 " : "★ "}${item.name} (${item.pairId})
+              </span>`;
+            })
+            .join("");
+        }
+
+        const cmpBtn = document.getElementById("openCompareBtn");
+        const cmpCnt = document.getElementById("compareCount");
+        cmpCnt.textContent = String(state.compareIds.length);
+        cmpBtn.style.display = state.compareIds.length >= 2 ? "inline-block" : "none";
+      }
+
+      function renderGallery() {
+        const root = document.getElementById("galleryRoot");
+        const items = getFiltered();
+        if (items.length === 0) {
+          root.innerHTML = `<div class="empty-state"><strong>No avatars match the current filters.</strong><br/>Switch filters back to "All" to see all ${catalog.length} candidates.</div>`;
+          renderStats();
+          return;
+        }
+
+        if (state.view === "pairs") {
+          const byPair = new Map();
+          for (const item of items) {
+            if (!byPair.has(item.pairId)) byPair.set(item.pairId, []);
+            byPair.get(item.pairId).push(item);
+          }
+          root.innerHTML = `<div class="pairs-stack">${Array.from(byPair.entries())
+            .map(([pairId, pairItems]) => {
+              const first = pairItems[0];
+              return `
+                <section class="pair-section">
+                  <div class="pair-header">
+                    <div class="pair-title">
+                      <span class="pair-badge ${first.style === "stylized-3d" ? "is-3d" : ""}">${pairId} · ${first.styleLabel}</span>
+                      <span>${first.pairLabel}</span>
+                    </div>
+                    <span class="pair-note">${first.pairNote}</span>
+                  </div>
+                  <div class="pair-grid">${pairItems.map(renderCard).join("")}</div>
+                </section>
+              `;
+            })
+            .join("")}</div>`;
+        } else {
+          root.innerHTML = `<div class="grid">${items.map(renderCard).join("")}</div>`;
+        }
+
+        renderStats();
+      }
+
+      function openDetailModal(id) {
+        const item = catalog.find((x) => x.id === id);
+        if (!item) return;
+        state.activeModalId = id;
+        const p = getPick(id);
+        document.getElementById("modalTitle").textContent = `${item.name} — ${item.pairLabel}`;
+        document.getElementById("modalMeta").textContent = `${item.styleLabel} · ${item.genderLabel} · ${item.image}`;
+
+        const greeting = item.gender === "female"
+          ? "Grüezi! Ich bin Ihre digitale CSS Beraterin. Wie kann ich Ihnen heute helfen?"
+          : "Grüezi! Ich bin Ihr digitaler CSS Berater. Wie kann ich Ihnen heute helfen?";
+
+        document.getElementById("modalBody").innerHTML = `
+          <div>
+            <div class="modal-portrait">
+              <img src="${item.image}" alt="${item.name}" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+              <button type="button" class="icon-btn star ${p.starred ? "active" : ""}" id="modalStarBtn">★ ${p.starred ? "Shortlisted" : "Shortlist"}</button>
+              <button type="button" class="icon-btn crown ${p.crowned ? "active" : ""}" id="modalCrownBtn">👑 ${p.crowned ? "Top Pick" : "Set Top Pick"}</button>
+              <button type="button" class="icon-btn reject ${p.rejected ? "active" : ""}" id="modalRejectBtn">✕ ${p.rejected ? "Hidden" : "Hide"}</button>
+            </div>
+            <p style="font-size:13px;color:var(--text-secondary);margin:12px 0 8px;">${item.summary}</p>
+            <input class="note-input" id="modalNoteInput" type="text" value="${escapeAttr(p.note)}" placeholder="Add feedback for ${item.name}…" />
+          </div>
+
+          <div class="voicebot-mock">
+            <div class="mock-head">
+              <img src="${item.image}" alt="${item.name}" />
+              <div>
+                <div style="font-weight:700;font-size:14px;">CSS Voicebot · ${item.name}</div>
+                <div style="font-size:12px;opacity:0.82;">Innerschweiz · Deutsch · Aktiv</div>
+              </div>
+            </div>
+            <div class="mock-stage">
+              <img class="mock-stage-img" src="${item.image}" alt="${item.name} stage" />
+              <div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--ai-primary);margin-bottom:4px;">Voicebot Stage Preview</div>
+                <div style="font-size:14px;font-weight:700;margin-bottom:6px;">${greeting}</div>
+                <div style="font-size:12px;color:var(--text-secondary);">Checks visual presence, eye contact, and warmth in the main CSS app stage.</div>
+              </div>
+            </div>
+            <div class="mock-chat">
+              <div class="bubble-user">Was zahlt d'Grundversicherig bi Physiotherapie?</div>
+              <div class="bubble-bot-row">
+                <img src="${item.image}" alt="${item.name} chat" />
+                <div class="bubble-bot">
+                  Mit ärztlicher Verordnung übernimmt die Grundversicherung <strong>9 Sitzungen</strong> (abzüglich Franchise &amp; 10% Selbstbehalt). <span style="color:var(--brand-interactive);font-weight:600;">[BAG]</span>
+                </div>
+              </div>
+            </div>
+            <div class="size-strip">
+              <span>Scale check:</span>
+              <div class="size-dot"><img src="${item.image}" style="width:64px;height:64px;" /><span>64px</span></div>
+              <div class="size-dot"><img src="${item.image}" style="width:44px;height:44px;" /><span>44px</span></div>
+              <div class="size-dot"><img src="${item.image}" style="width:32px;height:32px;" /><span>32px</span></div>
+              <div class="size-dot"><img src="${item.image}" style="width:24px;height:24px;" /><span>24px</span></div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("modalStarBtn").onclick = () => { toggleAction(id, "star"); openDetailModal(id); };
+        document.getElementById("modalCrownBtn").onclick = () => { toggleAction(id, "crown"); openDetailModal(id); };
+        document.getElementById("modalRejectBtn").onclick = () => { toggleAction(id, "reject"); openDetailModal(id); };
+        document.getElementById("modalNoteInput").oninput = (e) => {
+          getPick(id).note = e.target.value;
+          savePicks();
+          const cardInput = document.querySelector(`.note-input[data-note="${id}"]`);
+          if (cardInput) cardInput.value = e.target.value;
+        };
+
+        document.getElementById("detailModal").classList.add("open");
+      }
+
+      function stepModal(delta) {
+        const list = getFiltered();
+        if (!list.length) return;
+        const idx = list.findIndex((i) => i.id === state.activeModalId);
+        const next = list[(idx + delta + list.length) % list.length];
+        openDetailModal(next.id);
+      }
+
+      function openCompareModal() {
+        const items = state.compareIds.map((id) => catalog.find((i) => i.id === id)).filter(Boolean);
+        document.getElementById("compareGrid").innerHTML = items.map(renderCard).join("");
+        document.getElementById("compareModal").classList.add("open");
+      }
+
+      function toggleAction(id, action) {
+        const p = getPick(id);
+        if (action === "star") {
+          p.starred = !p.starred;
+          if (p.starred) p.rejected = false;
+        } else if (action === "crown") {
+          p.crowned = !p.crowned;
+          if (p.crowned) {
+            p.starred = true;
+            p.rejected = false;
+          }
+        } else if (action === "reject") {
+          p.rejected = !p.rejected;
+          if (p.rejected) {
+            p.starred = false;
+            p.crowned = false;
+          }
+        }
+        savePicks();
+        renderGallery();
+      }
+
+      function buildSelectionPayload() {
+        const selected = catalog
+          .map((item) => ({ ...item, ...getPick(item.id) }))
+          .filter((x) => x.crowned || x.starred || x.rating > 0 || (x.note && x.note.trim()))
+          .sort((a, b) => Number(b.crowned) - Number(a.crowned) || Number(b.starred) - Number(a.starred) || b.rating - a.rating);
+        return {
+          exportedAt: new Date().toISOString(),
+          topPicks: selected.filter((x) => x.crowned),
+          shortlisted: selected.filter((x) => x.starred && !x.crowned),
+          otherRatedOrNoted: selected.filter((x) => !x.starred && !x.crowned),
+          rejectedIds: catalog.filter((i) => getPick(i.id).rejected).map((i) => i.id)
+        };
+      }
+
+      function buildMarkdownSummary() {
+        const data = buildSelectionPayload();
+        const lines = ["# CSS Voicebot Avatar Selection", ""];
+        const fmt = (x) =>
+          `- **${x.name}** (\`${x.id}\` · ${x.styleLabel} · ${x.genderLabel} · ${x.pairId} ${x.pairLabel})` +
+          (x.rating ? ` — ${"★".repeat(x.rating)} (${x.rating}/5)` : "") +
+          (x.note ? `\n  - Note: ${x.note}` : "") +
+          `\n  - File: \`avatar/gallery/${x.image}\``;
+
+        if (data.topPicks.length) {
+          lines.push("## 👑 Top Picks", ...data.topPicks.map(fmt), "");
+        }
+        if (data.shortlisted.length) {
+          lines.push("## ★ Shortlisted", ...data.shortlisted.map(fmt), "");
+        }
+        if (data.otherRatedOrNoted.length) {
+          lines.push("## Other Rated / Noted", ...data.otherRatedOrNoted.map(fmt), "");
+        }
+        if (!data.topPicks.length && !data.shortlisted.length && !data.otherRatedOrNoted.length) {
+          lines.push("_No avatars starred yet._");
+        }
+        return lines.join("\n");
+      }
+
+      // Toolbar event listeners
+      document.querySelectorAll(".seg[data-filter]").forEach((seg) => {
+        const key = seg.dataset.filter;
+        seg.addEventListener("click", (e) => {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+          seg.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state[key] = btn.dataset.val;
+          renderGallery();
+        });
+      });
+
+      document.querySelectorAll(".seg[data-setting]").forEach((seg) => {
+        const key = seg.dataset.setting;
+        seg.addEventListener("click", (e) => {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+          seg.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state[key] = btn.dataset.val;
+          if (key === "shape") {
+            document.body.classList.remove("shape-square", "shape-circle", "shape-stage");
+            document.body.classList.add(`shape-${state.shape}`);
+          } else {
+            renderGallery();
+          }
+        });
+      });
+
+      document.querySelectorAll(".swatch-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".swatch-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.surface = btn.dataset.surface;
+          document.body.classList.remove("surface-alabaster", "surface-white", "surface-navy", "surface-sia");
+          document.body.classList.add(`surface-${state.surface}`);
+        });
+      });
+
+      // Delegated clicks for gallery & compare modal
+      function handleCardContainerClick(e) {
+        const cmpBtn = e.target.closest("[data-compare]");
+        if (cmpBtn) {
+          e.stopPropagation();
+          const id = cmpBtn.dataset.compare;
+          if (state.compareIds.includes(id)) {
+            state.compareIds = state.compareIds.filter((x) => x !== id);
+          } else if (state.compareIds.length < 4) {
+            state.compareIds.push(id);
+          } else {
+            showToast("Compare up to 4 avatars at once.");
+            return;
+          }
+          renderGallery();
+          if (document.getElementById("compareModal").classList.contains("open")) openCompareModal();
+          return;
+        }
+
+        const openEl = e.target.closest("[data-open]");
+        if (openEl) {
+          openDetailModal(openEl.dataset.open);
+          return;
+        }
+
+        const card = e.target.closest(".card");
+        if (!card) return;
+        const id = card.dataset.id;
+
+        const actionBtn = e.target.closest("[data-action]");
+        if (actionBtn) {
+          toggleAction(id, actionBtn.dataset.action);
+          if (document.getElementById("compareModal").classList.contains("open")) openCompareModal();
+          return;
+        }
+
+        const rateBtn = e.target.closest("[data-rate]");
+        if (rateBtn) {
+          const val = Number(rateBtn.dataset.rate);
+          const p = getPick(id);
+          p.rating = p.rating === val ? 0 : val;
+          savePicks();
+          renderGallery();
+          if (document.getElementById("compareModal").classList.contains("open")) openCompareModal();
+        }
+      }
+
+      document.getElementById("galleryRoot").addEventListener("click", handleCardContainerClick);
+      document.getElementById("compareGrid").addEventListener("click", handleCardContainerClick);
+      document.getElementById("pickedThumbs").addEventListener("click", (e) => {
+        const el = e.target.closest("[data-open]");
+        if (el) openDetailModal(el.dataset.open);
+      });
+
+      document.addEventListener("input", (e) => {
+        const noteEl = e.target.closest(".note-input[data-note]");
+        if (!noteEl) return;
+        getPick(noteEl.dataset.note).note = noteEl.value;
+        savePicks();
+      });
+
+      // Modal controls
+      document.getElementById("closeModalBtn").onclick = () => document.getElementById("detailModal").classList.remove("open");
+      document.getElementById("prevModalBtn").onclick = () => stepModal(-1);
+      document.getElementById("nextModalBtn").onclick = () => stepModal(1);
+      document.getElementById("detailModal").addEventListener("click", (e) => {
+        if (e.target.id === "detailModal") e.target.classList.remove("open");
+      });
+
+      document.getElementById("openCompareBtn").onclick = openCompareModal;
+      document.getElementById("closeCompareBtn").onclick = () => document.getElementById("compareModal").classList.remove("open");
+      document.getElementById("clearCompareBtn").onclick = () => {
+        state.compareIds = [];
+        document.getElementById("compareModal").classList.remove("open");
+        renderGallery();
+      };
+      document.getElementById("compareModal").addEventListener("click", (e) => {
+        if (e.target.id === "compareModal") e.target.classList.remove("open");
+      });
+
+      // Keyboard shortcuts in detail modal
+      document.addEventListener("keydown", (e) => {
+        if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+        const modalOpen = document.getElementById("detailModal").classList.contains("open");
+        if (e.key === "Escape") {
+          document.getElementById("detailModal").classList.remove("open");
+          document.getElementById("compareModal").classList.remove("open");
+          return;
+        }
+        if (!modalOpen || !state.activeModalId) return;
+        if (e.key === "ArrowRight") stepModal(1);
+        else if (e.key === "ArrowLeft") stepModal(-1);
+        else if (e.key.toLowerCase() === "s") { toggleAction(state.activeModalId, "star"); openDetailModal(state.activeModalId); }
+        else if (e.key.toLowerCase() === "x") { toggleAction(state.activeModalId, "reject"); openDetailModal(state.activeModalId); }
+      });
+
+      // Export actions
+      document.getElementById("copySummaryBtn").onclick = async () => {
+        const md = buildMarkdownSummary();
+        try {
+          await navigator.clipboard.writeText(md);
+          showToast("Copied Markdown selection summary!");
+        } catch {
+          prompt("Copy your selection summary:", md);
+        }
+      };
+
+      document.getElementById("downloadJsonBtn").onclick = () => {
+        const blob = new Blob([JSON.stringify(buildSelectionPayload(), null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "selected-avatars.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("Downloaded selected-avatars.json");
+      };
+
+      document.getElementById("resetBtn").onclick = () => {
+        if (!confirm("Reset all stars, top picks, ratings, and notes?")) return;
+        state.picks = {};
+        state.compareIds = [];
+        savePicks();
+        renderGallery();
+        showToast("Selection reset.");
+      };
+
+      renderGallery();
+    })();
+  </script>
+</body>
+</html>

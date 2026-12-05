@@ -1,0 +1,104 @@
+.btn {
+  --btn-h: 2.5rem;
+  --btn-px: var(--css-space-5);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--css-space-2);
+  min-height: var(--btn-h);
+  padding: 0 var(--btn-px);
+  border: 1px solid transparent;
+  border-radius: var(--css-radius-full);
+  font-family: var(--css-font-family-sans);
+  font-size: 0.9375rem;
+  font-weight: var(--css-font-weight-medium);
+  line-height: 1.2;
+  letter-spacing: var(--css-letter-spacing-normal);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--css-duration-fast) var(--css-easing-standard),
+    border-color var(--css-duration-fast) var(--css-easing-standard),
+    color var(--css-duration-fast) var(--css-easing-standard),
+    box-shadow var(--css-duration-fast) var(--css-easing-standard),
+    transform var(--css-duration-instant) var(--css-easing-decelerate);
+}
+.btn > .icon { width: 1.15em; height: 1.15em; flex: none; }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid transparent; box-shadow: var(--css-focus-ring-primary); }
+
+.btn kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4em;
+  padding: 0 0.3em;
+  border-radius: var(--css-radius-xs);
+  border: 0;
+  background: var(--css-primitive-white-20);
+  color: inherit;
+  font-family: var(--css-font-family-sans);
+  font-size: 0.75em;
+  line-height: 1.5;
+}
+
+/* sizes */
+.btn--sm { --btn-h: 2rem; --btn-px: var(--css-space-3); font-size: 0.875rem; gap: var(--css-space-1); }
+.btn--lg { --btn-h: 3rem; --btn-px: var(--css-space-8); font-size: 1.0625rem; }
+.btn--block { width: 100%; }
+.btn--icon { --btn-px: 0; width: var(--btn-h); }
+@media (pointer: coarse) {
+  .btn--sm { --btn-h: 2.5rem; }
+}
+
+/* variants */
+.btn--primary {
+  background: var(--css-color-action-primary-bg);
+  color: var(--css-color-action-primary-text);
+}
+.btn--primary:hover:not(:disabled) { background: var(--css-color-action-primary-bg-hover); }
+.btn--primary:active:not(:disabled) { background: var(--css-color-action-primary-bg-active); }
+
+.btn--secondary {
+  background: var(--css-color-surface-card);
+  border-color: var(--css-color-action-secondary-border);
+  color: var(--css-color-action-secondary-text);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: var(--css-color-surface-tint-blue);
+  border-color: var(--css-color-brand-primary);
+}
+.btn--secondary kbd { background: var(--css-color-surface-tint-blue); }
+
+.btn--ghost { background: transparent; color: var(--css-color-text-primary); }
+.btn--ghost:hover:not(:disabled) { background: var(--css-color-surface-tint-blue); }
+.btn--ghost kbd { background: var(--css-color-surface-subtle); }
+
+.btn--ai {
+  background: var(--css-gradient-ai-sia);
+  color: var(--css-color-text-inverse);
+  box-shadow: var(--css-shadow-sm);
+}
+.btn--ai:hover:not(:disabled) { background: var(--css-color-ai-hover); }
+.btn--ai:active:not(:disabled) { background: var(--css-color-ai-active); }
+.btn--ai:focus-visible { box-shadow: var(--css-focus-ring-primary); }
+
+.btn--danger { background: var(--css-color-status-error); color: var(--css-color-text-inverse); }
+.btn--danger:hover:not(:disabled) { background: var(--css-color-status-error-dark); }
+
+.btn--link {
+  --btn-h: auto;
+  --btn-px: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--css-radius-xs);
+  color: var(--css-color-brand-interactive);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.btn--link:hover:not(:disabled) { color: var(--css-color-brand-primary); }
+.btn--link:active:not(:disabled) { transform: none; }

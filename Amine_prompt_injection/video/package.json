@@ -1,0 +1,24 @@
+{
+  "name": "css-voicebot-film",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --port 3010",
+    "render": "remotion render src/index.ts Film out/film.mp4 --concurrency=2",
+    "still": "remotion still src/index.ts Film out/still.png",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "@remotion/media-utils": "4.0.548",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

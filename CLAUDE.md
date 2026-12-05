@@ -20,6 +20,7 @@ Voicebot for Swiss health-insurance customers (Hack Apertus, challenge partner C
 | `web/` | The voicebot app (port 5180): avatar stage, conversation, one input bar (keyboard, push-to-talk / review-first voice, sign panel), and `trace.html` (audit view of a turn or a conversation). Vite + strict TypeScript, no framework, tokens only. Talks only to the orchestrator (`/api` proxy). See [web/README.md](web/README.md). |
 | `avatar/` | 3D avatar (TalkingHead/three.js): `web/avatar.js` = `createAvatar(el) → {listen, think, speak, stop}` (used by `web/`), `web/app.js` = demo page. `.glb` files are git-ignored. |
 | `ui-design-token/` | CSS brand tokens (colours, MuseoSans, spacing, motion) as CSS/TS/JSON. |
+| `Amine_prompt_injection/` | Amine's contributions, kept in one folder: `video/` (2-minute presentation film, transcript, subtitles; Remotion), `sign-language-frontend/` (token redesign of the sign app, a standalone copy), `gallery/` and `talking/` (avatar picker, Wan2.2-S2V talking heads). See [Amine_prompt_injection/README.md](Amine_prompt_injection/README.md). |
 | `Evals/` | Eval cases for the bot (`python3 Evals/build.py --check`). |
 | `research/` | Experiments and their recorded runs. Do not refactor them; their keys match their results. |
 | `Makefile`, `Procfile`, `scripts/` | Root commands: `make up` / `down` / `open` / `dev` / `check` / `health` / `eval-smoke` / `eval` (below); the Procfile is the one list of processes, ports and dashboards. `scripts/` = their stdlib-only helpers, tested by `python3 -m unittest discover -s scripts/tests`. |

@@ -1,0 +1,3 @@
+# Standalone: the film is not part of the root workspace (its Remotion deps stay out of the shared lockfile).
+packages:
+  - "."

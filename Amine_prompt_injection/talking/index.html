@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CSS Voicebot — Talking Avatars (Wan2.2-S2V-14B)</title>
+  <link rel="icon" type="image/svg+xml" href="../../ui-design-token/assets/brand/css-favicon.svg" />
+  <link rel="stylesheet" href="../../ui-design-token/css/index.css" />
+  <style>
+    :root {
+      --bg-page: var(--css-color-surface-page, #f7f7f4);
+      --bg-card: var(--css-color-surface-card, #ffffff);
+      --bg-subtle: var(--css-color-surface-subtle, #f2f2ed);
+      --bg-cyan-tint: var(--css-color-surface-tint-cyan, #e6f6fc);
+      --bg-purple-tint: var(--css-color-ai-surface, #f5eefa);
+      --brand-primary: var(--css-color-brand-primary, #00327d);
+      --brand-accent: var(--css-color-brand-accent, #00a4e0);
+      --brand-interactive: var(--css-color-brand-interactive, #0078bb);
+      --ai-primary: var(--css-color-ai-primary, #454f9a);
+      --ai-accent: var(--css-color-ai-accent, #8c439d);
+      --text-primary: var(--css-color-text-primary, #00327d);
+      --text-secondary: var(--css-color-text-secondary, #4d70a4);
+      --border-default: var(--css-color-border-default, #e8e9e7);
+      --font-sans: var(--css-font-family-sans, "MuseoSans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      --shadow-card: 0 2px 12px rgba(0, 50, 125, 0.07), 0 1px 2px rgba(0, 50, 125, 0.04);
+      --shadow-lift: 0 14px 32px rgba(0, 50, 125, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      padding-bottom: 64px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img { height: 28px; }
+    .divider { width: 1px; height: 24px; background: var(--border-default); }
+    .title { font-size: 18px; font-weight: 700; }
+    .sub { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+    .nav-link {
+      color: var(--brand-interactive);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--bg-cyan-tint);
+    }
+
+    .container { max-width: 1380px; margin: 0 auto; padding: 22px 24px; }
+
+    /* Hero Voicebot Stage */
+    .hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      margin-bottom: 26px;
+      display: grid;
+      grid-template-columns: minmax(320px, 460px) 1fr;
+    }
+
+    @media (max-width: 880px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    .hero-stage {
+      background: #f2f5f9;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .hero-video-wrap {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lift);
+      background: #001a44;
+      position: relative;
+    }
+
+    .hero-video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-panel {
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ai-primary);
+      background: var(--bg-purple-tint);
+      padding: 4px 10px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .hero-switcher {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .switcher-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px 7px 7px;
+      border-radius: 999px;
+      border: 2px solid var(--border-default);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+
+    .switcher-btn img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .switcher-btn.active {
+      border-color: var(--brand-primary);
+      background: var(--brand-primary);
+      color: #fff;
+    }
+
+    .transcript-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-default);
+      border-left: 4px solid var(--brand-accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .transcript-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .transcript-text { font-size: 16px; font-weight: 600; margin: 0; }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .seg button.active {
+      background: #fff;
+      color: var(--brand-primary);
+      box-shadow: 0 1px 3px rgba(0, 50, 125, 0.14);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--brand-primary); color: #fff; }
+    .btn-primary:hover { background: var(--brand-interactive); }
+    .btn-cyan { background: var(--brand-accent); color: #fff; }
+    .btn-subtle { background: var(--bg-subtle); color: var(--brand-primary); }
+
+    /* 3-up Comparison Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-default);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card.is-winner {
+      border-color: var(--ai-accent);
+      box-shadow: 0 0 0 3px rgba(140, 67, 157, 0.16), var(--shadow-lift);
+    }
+
+    .media-stage {
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      transition: background 160ms ease;
+    }
+
+    .surface-alabaster .media-stage { background: #f7f7f4; }
+    .surface-white .media-stage { background: #ffffff; }
+    .surface-navy .media-stage { background: #00327d; }
+    .surface-sia .media-stage { background: linear-gradient(135deg, #454f9a, #8c439d); }
+
+    .media-frame {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #001a44;
+      box-shadow: 0 8px 24px rgba(0, 50, 125, 0.16);
+      position: relative;
+    }
+
+    .shape-circle .media-frame {
+      border-radius: 50%;
+      max-width: 300px;
+      border: 4px solid rgba(255, 255, 255, 0.92);
+    }
+
+    .shape-stage .media-frame {
+      aspect-ratio: 3 / 4;
+      max-width: 270px;
+    }
+
+    .media-frame video,
+    .media-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-name { font-size: 19px; font-weight: 700; margin: 0; }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-cyan-tint);
+      color: var(--brand-primary);
+    }
+
+    .badge.is-3d { background: var(--bg-purple-tint); color: var(--ai-primary); }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-default);
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body class="surface-alabaster shape-square">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="../../ui-design-token/assets/brand/css-logo.svg" alt="CSS" onerror="this.style.display='none'" />
+        <div class="divider"></div>
+        <div>
+          <div class="title">Talking Avatar Showcase</div>
+          <div class="sub">Audio-Driven Lip Sync &amp; Expressions · Wan2.2-S2V-14B (H200 BF16)</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <a class="nav-link" href="../gallery/index.html">← Back to Static Gallery</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Live Voicebot Hero Preview -->
+    <section class="hero" aria-label="Live Voicebot Stage">
+      <div class="hero-stage">
+        <div class="hero-video-wrap">
+          <video id="heroVideo" controls playsinline preload="auto"></video>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button class="btn btn-primary" id="heroPlayBtn">▶ Play with Sound</button>
+          <button class="btn btn-subtle" id="heroSlowBtn">0.5× Lip-Sync Check</button>
+        </div>
+      </div>
+      <div class="hero-panel">
+        <div>
+          <span class="eyebrow">● CSS Voicebot Live Stage Preview</span>
+          <h1 id="heroTitle" style="margin:10px 0 6px;font-size:26px;"></h1>
+          <p id="heroMeta" style="margin:0 0 16px;color:var(--text-secondary);font-size:14px;"></p>
+
+          <div class="hero-switcher" id="heroSwitcher"></div>
+        </div>
+
+        <div class="transcript-box">
+          <div class="transcript-label" id="heroLocale">Spoken Answer</div>
+          <p class="transcript-text" id="heroTranscript"></p>
+        </div>
+
+        <div style="font-size:13px;color:var(--text-secondary);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span>Model: <strong>Wan-AI/Wan2.2-S2V-14B</strong> (Apache 2.0 · 768×768 · 40 steps)</span>
+          <span id="heroFile" class="meta-line"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Controls -->
+    <section class="toolbar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Playback</span>
+        <button class="btn btn-primary" id="playAllBtn">▶ Play All (Muted)</button>
+        <button class="btn btn-subtle" id="pauseAllBtn">⏸ Pause All</button>
+        <button class="btn btn-subtle" id="toggleStaticBtn">Show Static Portraits</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Speed</span>
+        <div class="seg" id="speedSeg">
+          <button data-speed="0.25">0.25×</button>
+          <button data-speed="0.5">0.5×</button>
+          <button class="active" data-speed="1">1×</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Crop</span>
+        <div class="seg" id="cropSeg">
+          <button class="active" data-shape="square">Square</button>
+          <button data-shape="circle">Circle</button>
+          <button data-shape="stage">Stage 3:4</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Surface</span>
+        <div class="seg" id="surfaceSeg">
+          <button class="active" data-surface="alabaster">Alabaster</button>
+          <button data-surface="white">White</button>
+          <button data-surface="navy">CSS Blue</button>
+          <button data-surface="sia">SIA</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-up Side-by-Side Comparison -->
+    <section class="grid" id="cardsGrid"></section>
+  </main>
+
+  <script>
+    const AVATARS = [
+      {
+        id: "lukas",
+        name: "Lukas",
+        style: "Photorealistic · Warm Classic",
+        is3d: false,
+        gender: "Mann",
+        locale: "de-CH (Swiss German)",
+        portrait: "../gallery/images/photo-male-01.jpg",
+        video: "videos/lukas_talking.mp4",
+        transcript: "Grüezi! Bei tausend Franken Rechnung und dreihundert Franken Franchise zahlen Sie dreihundertsiebzig Franken."
+      },
+      {
+        id: "jonas",
+        name: "Jonas",
+        style: "Photorealistic · Modern Bright",
+        is3d: false,
+        gender: "Mann",
+        locale: "de-CH (Swiss German)",
+        portrait: "../gallery/images/photo-male-02.jpg",
+        video: "videos/jonas_talking.mp4",
+        transcript: "Sehr gerne! Mit ärztlicher Verordnung übernimmt die Grundversicherung neun Sitzungen Physiotherapie."
+      },
+      {
+        id: "nora",
+        name: "Nora",
+        style: "Stylized 3D · Animated Film",
+        is3d: true,
+        gender: "Frau",
+        locale: "gsw-BS (Baseldytsch · ElevenLabs v4)",
+        portrait: "../gallery/images/3d-female-01.jpg",
+        video: "videos/nora_talking.mp4",
+        transcript: "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge."
+      }
+    ];
+
+    let activeHeroId = "lukas";
+    let showStatic = false;
+    let playbackSpeed = 1.0;
+    let winnerId = localStorage.getItem("css-talking-winner") || "";
+
+    function selectHero(id, autoplay = false) {
+      activeHeroId = id;
+      const item = AVATARS.find((a) => a.id === id) || AVATARS[0];
+      const v = document.getElementById("heroVideo");
+      v.src = item.video;
+      v.poster = item.portrait;
+      v.playbackRate = playbackSpeed;
+      document.getElementById("heroTitle").textContent = `${item.name} — ${item.style}`;
+      document.getElementById("heroMeta").textContent = `${item.gender} · ${item.locale}`;
+      document.getElementById("heroLocale").textContent = `Spoken Answer (${item.locale})`;
+      document.getElementById("heroTranscript").textContent = `“${item.transcript}”`;
+      document.getElementById("heroFile").textContent = `avatar/talking/${item.video}`;
+
+      document.getElementById("heroSwitcher").innerHTML = AVATARS.map(
+        (a) => `<button class="switcher-btn ${a.id === id ? "active" : ""}" data-hero="${a.id}">
+          <img src="${a.portrait}" alt="${a.name}" />${a.name}
+        </button>`
+      ).join("");
+
+      if (autoplay) {
+        v.muted = false;
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = AVATARS.map(
+        (a) => `
+          <article class="card ${winnerId === a.id ? "is-winner" : ""}" data-id="${a.id}">
+            <div class="media-stage">
+              <div class="media-frame">
+                ${
+                  showStatic
+                    ? `<img src="${a.portrait}" alt="${a.name} static portrait" />`
+                    : `<video src="${a.video}" poster="${a.portrait}" controls loop playsinline preload="metadata"></video>`
+                }
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="card-head">
+                <h2 class="card-name">${a.name}</h2>
+                <span class="badge ${a.is3d ? "is-3d" : ""}">${a.style}</span>
+              </div>
+              <div style="font-size:13px;color:var(--text-secondary);">“${a.transcript}”</div>
+              <div class="meta-line">${a.locale} · ${a.video}</div>
+              <div class="card-actions">
+                <button class="btn btn-primary" data-focus="${a.id}">▶ Focus in Stage</button>
+                <button class="btn ${winnerId === a.id ? "btn-cyan" : "btn-subtle"}" data-win="${a.id}">
+                  ${winnerId === a.id ? "👑 Selected Winner" : "👑 Pick Winner"}
+                </button>
+              </div>
+            </div>
+          </article>
+        `
+      ).join("");
+
+      grid.querySelectorAll("video").forEach((v) => {
+        v.playbackRate = playbackSpeed;
+      });
+    }
+
+    document.getElementById("heroSwitcher").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-hero]");
+      if (btn) selectHero(btn.dataset.hero, true);
+    });
+
+    document.getElementById("heroPlayBtn").onclick = () => {
+      const v = document.getElementById("heroVideo");
+      v.playbackRate = 1.0;
+      v.muted = false;
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    };
+
+    document.getElementById("heroSlowBtn").onclick = () => {
+      const v = document.getElementById("heroVideo");
+      v.playbackRate = 0.5;
+      v.muted = false;
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    };
+
+    document.getElementById("playAllBtn").onclick = () => {
+      document.querySelectorAll("#cardsGrid video").forEach((v) => {
+        v.muted = true;
+        v.playbackRate = playbackSpeed;
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      });
+    };
+
+    document.getElementById("pauseAllBtn").onclick = () => {
+      document.querySelectorAll("video").forEach((v) => v.pause());
+    };
+
+    document.getElementById("toggleStaticBtn").onclick = (e) => {
+      showStatic = !showStatic;
+      e.target.textContent = showStatic ? "Show Talking Videos" : "Show Static Portraits";
+      renderGrid();
+    };
+
+    document.getElementById("speedSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      playbackSpeed = Number(btn.dataset.speed);
+      document.querySelectorAll("#speedSeg button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll("video").forEach((v) => (v.playbackRate = playbackSpeed));
+    });
+
+    document.getElementById("cropSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      document.querySelectorAll("#cropSeg button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.body.classList.remove("shape-square", "shape-circle", "shape-stage");
+      document.body.classList.add(`shape-${btn.dataset.shape}`);
+    });
+
+    document.getElementById("surfaceSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      document.querySelectorAll("#surfaceSeg button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.body.classList.remove("surface-alabaster", "surface-white", "surface-navy", "surface-sia");
+      document.body.classList.add(`surface-${btn.dataset.surface}`);
+    });
+
+    document.getElementById("cardsGrid").addEventListener("click", (e) => {
+      const focusBtn = e.target.closest("[data-focus]");
+      if (focusBtn) {
+        selectHero(focusBtn.dataset.focus, true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      const winBtn = e.target.closest("[data-win]");
+      if (winBtn) {
+        winnerId = winnerId === winBtn.dataset.win ? "" : winBtn.dataset.win;
+        localStorage.setItem("css-talking-winner", winnerId);
+        renderGrid();
+      }
+    });
+
+    selectHero(activeHeroId, false);
+    renderGrid();
+  </script>
+</body>
+</html>

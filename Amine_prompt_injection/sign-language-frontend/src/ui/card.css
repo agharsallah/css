@@ -1,0 +1,65 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-4);
+  min-width: 0;
+  padding: var(--css-space-6);
+  background: var(--css-color-surface-card);
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-xl);
+  box-shadow: var(--css-shadow-card);
+  transition: box-shadow var(--css-duration-base) var(--css-easing-mycss);
+}
+.card--flush { padding: var(--css-space-3); gap: var(--css-space-3); }
+.card--subtle { background: var(--css-color-surface-subtle); border-color: transparent; box-shadow: none; }
+.card--ai {
+  border-color: var(--css-primitive-purple-bright-20);
+  background:
+    var(--css-gradient-ai-sia) top / 100% 4px no-repeat,
+    linear-gradient(180deg, var(--css-color-surface-card) 40%, var(--css-color-surface-tint-purple));
+}
+.card--dark {
+  background: var(--css-gradient-brand-primary);
+  border-color: transparent;
+  color: var(--css-color-text-inverse);
+}
+
+.card__header { display: flex; align-items: flex-start; gap: var(--css-space-3); }
+.card__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--css-radius-lg);
+  background: var(--css-color-surface-tint-blue);
+  color: var(--css-color-brand-primary);
+}
+.card__icon .icon { width: 1.35rem; height: 1.35rem; }
+.card--ai .card__icon { background: var(--css-gradient-ai-sia); color: var(--css-color-text-inverse); }
+.card__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+.card__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: var(--css-font-weight-medium);
+  line-height: var(--css-line-height-heading-tight);
+  color: var(--css-color-text-primary);
+}
+h3.card__title { font-size: 1.0625rem; }
+.card__subtitle { margin: 0; font-size: 0.9375rem; color: var(--css-color-text-secondary); line-height: var(--css-line-height-heading); }
+.card__actions { display: flex; align-items: center; gap: var(--css-space-2); flex-wrap: wrap; margin-left: auto; }
+
+.card__section { display: flex; flex-direction: column; gap: var(--css-space-3); }
+.card__section-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: var(--css-font-weight-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--css-color-text-secondary);
+}
+
+@media (max-width: 37.5em) {
+  .card { padding: var(--css-space-4); border-radius: var(--css-radius-lg); }
+  .card--flush { padding: var(--css-space-2); }
+}

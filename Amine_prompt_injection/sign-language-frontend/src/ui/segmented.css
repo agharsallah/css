@@ -1,0 +1,61 @@
+.segmented {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px;
+  gap: 2px;
+  background: var(--css-color-surface-subtle);
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-full);
+  isolation: isolate;
+}
+.segmented > .thumb,
+.tabs > .thumb {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: var(--thumb-w, 0);
+  height: var(--thumb-h, 0);
+  transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+  border-radius: var(--css-radius-full);
+  background: var(--css-color-surface-card);
+  box-shadow: var(--css-shadow-nav-item);
+  opacity: 0;
+}
+.segmented.has-thumb > .thumb,
+.tabs.has-thumb > .thumb {
+  opacity: 1;
+  transition:
+    transform var(--css-duration-medium) var(--css-easing-mycss),
+    width var(--css-duration-medium) var(--css-easing-mycss);
+}
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--css-space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--css-space-4);
+  border: 0;
+  border-radius: var(--css-radius-full);
+  background: none;
+  color: var(--css-color-text-secondary);
+  font-size: 0.9375rem;
+  font-weight: var(--css-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--css-duration-fast) var(--css-easing-standard), background-color var(--css-duration-fast) var(--css-easing-standard);
+}
+.segmented button .icon { width: 1.1em; height: 1.1em; }
+.segmented button:hover { color: var(--css-color-brand-primary); }
+.segmented button[aria-checked="true"] { color: var(--css-color-brand-primary); }
+/* before the thumb is measured (or without JS layout), the chosen option carries the surface itself */
+.segmented:not(.has-thumb) button[aria-checked="true"] { background: var(--css-color-surface-card); box-shadow: var(--css-shadow-nav-item); }
+.segmented button:focus-visible { outline: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--css-color-border-focus); }
+
+.segmented--sm button { min-height: 1.875rem; padding: 0 var(--css-space-3); font-size: 0.8125rem; }
+@media (pointer: coarse) {
+  .segmented--sm button { min-height: 2.25rem; }
+}

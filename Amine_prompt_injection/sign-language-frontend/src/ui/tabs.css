@@ -1,0 +1,67 @@
+.tabs {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  background: var(--css-color-surface-subtle);
+  border-radius: var(--css-radius-full);
+  isolation: isolate;
+}
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--css-space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--css-space-4);
+  border: 0;
+  border-radius: var(--css-radius-full);
+  background: none;
+  color: var(--css-color-text-secondary);
+  font-size: 0.9375rem;
+  font-weight: var(--css-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--css-duration-fast) var(--css-easing-standard);
+}
+.tabs button .icon { width: 1.15rem; height: 1.15rem; }
+.tabs button:hover,
+.tabs button[aria-selected="true"] { color: var(--css-color-brand-primary); }
+.tabs:not(.has-thumb) button[aria-selected="true"] { background: var(--css-color-surface-card); }
+.tabs button:focus-visible { outline: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--css-color-border-focus); }
+
+/* phones: fixed bottom navigation (like the myCSS app), icon above the label, thumb = bar on top */
+@media (max-width: 37.5em) {
+  .tabs {
+    position: fixed;
+    z-index: var(--css-layer-sticky);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border-radius: 0;
+    background: var(--css-color-surface-card);
+    border-top: 1px solid var(--css-color-border-default);
+    box-shadow: var(--css-shadow-xl-up);
+  }
+  .tabs button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 4rem;
+    padding: var(--css-space-2) var(--css-space-1);
+    border-radius: 0;
+    font-size: 0.75rem;
+  }
+  .tabs button .icon { width: 1.5rem; height: 1.5rem; }
+  .tabs > .thumb {
+    height: 3px;
+    border-radius: 0 0 var(--css-radius-sm) var(--css-radius-sm);
+    background: var(--css-color-brand-primary);
+    box-shadow: none;
+  }
+  .tabs:not(.has-thumb) button[aria-selected="true"] { background: none; }
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "lukas",
+    "name": "Lukas",
+    "source_id": "photo-male-01",
+    "style": "Photorealistic · Warm Classic",
+    "gender": "Mann",
+    "locale": "de-CH",
+    "image": "lukas.jpg",
+    "audio": "lukas_de_ch.wav",
+    "output": "lukas_talking.mp4",
+    "transcript": "Grüezi! Bei tausend Franken Rechnung und dreihundert Franken Franchise zahlen Sie dreihundertsiebzig Franken.",
+    "seed": 4201,
+    "prompt": "Close-up studio portrait video of a friendly Swiss man customer adviser in a dark navy blazer and crisp white open-collar shirt against a clean solid warm beige studio backdrop. He speaks directly to the camera with warm, natural, expressive facial movements, realistic mouth and lip articulation showing natural teeth and jaw movement, authentic blinking, subtle reassuring head nods, gentle eyebrow raises on emphasized words, and a trustworthy warm smile. Static locked-off studio camera, sharp 85mm commercial video look, steady soft studio lighting.",
+    "negative_prompt": "static frozen face, stiff mouth, blurry lips, distorted teeth, warping face, flickering background, camera movement, hands entering frame, extra limbs, text, subtitles, watermark, low quality, artifacts, unnatural twitching, head turning away from camera"
+  },
+  {
+    "id": "jonas",
+    "name": "Jonas",
+    "source_id": "photo-male-02",
+    "style": "Photorealistic · Modern Bright",
+    "gender": "Mann",
+    "locale": "de-CH",
+    "image": "jonas.jpg",
+    "audio": "jonas_de_ch.wav",
+    "output": "jonas_talking.mp4",
+    "transcript": "Sehr gerne! Mit ärztlicher Verordnung übernimmt die Grundversicherung neun Sitzungen Physiotherapie.",
+    "seed": 4202,
+    "prompt": "Close-up studio portrait video of an approachable modern Swiss man customer adviser in a dark navy overshirt over a crisp white crew-neck against a bright soft pale cyan-to-white studio backdrop. He speaks warmly and clearly directly to the camera with ultra-realistic mouth, lip, and jaw movement, authentic eye contact, natural blinks, friendly subtle head tilts, and expressive lively eyebrows. Static locked-off studio camera, sharp 85mm commercial video look, clean steady studio lighting.",
+    "negative_prompt": "static frozen face, stiff mouth, blurry lips, distorted teeth, warping face, flickering background, camera movement, hands entering frame, extra limbs, text, subtitles, watermark, low quality, artifacts, unnatural twitching, head turning away from camera"
+  },
+  {
+    "id": "nora",
+    "name": "Nora",
+    "source_id": "3d-female-01",
+    "style": "Stylized 3D · Animated Film",
+    "gender": "Frau",
+    "locale": "gsw-BS",
+    "image": "nora.jpg",
+    "audio": "nora_gsw_bs.wav",
+    "output": "nora_talking.mp4",
+    "transcript": "Bi ere Rächnig vo 1000 Frangge und 300 Frangge Franchise zahle Si 370 Frangge.",
+    "seed": 4203,
+    "prompt": "Close-up studio portrait video of a charming Pixar-style stylized 3D animated Swiss woman adviser in a tailored deep navy blue blazer and white shirt with cyan collar trim against a clean warm alabaster studio backdrop. She speaks warmly and clearly directly to the camera with rich expressive animated facial acting, crisp realistic lip sync, lively natural blinking, warm smile, subtle eyebrow lifts, and gentle encouraging head nods. Static locked-off camera, feature-film 3D animation polish, smooth consistent studio lighting.",
+    "negative_prompt": "static frozen face, stiff mouth, blurry lips, distorted teeth, morphing face, flickering background, camera shake, hands entering frame, extra limbs, text, subtitles, watermark, low quality, artifacts, photorealistic shift, head turning away from camera"
+  }
+]

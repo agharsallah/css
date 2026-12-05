@@ -1,0 +1,75 @@
+.chip {
+  --chip-bg: var(--css-color-surface-card);
+  --chip-border: var(--css-color-border-default);
+  --chip-fg: var(--css-color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--css-space-2);
+  min-height: 2rem;
+  max-width: 100%;
+  padding: var(--css-space-1) var(--css-space-3);
+  border: 1px solid var(--chip-border);
+  border-radius: var(--css-radius-full);
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  animation: chip-in var(--css-duration-medium) var(--css-easing-hover-bounce) both;
+}
+.chip > .icon { width: 1rem; height: 1rem; flex: none; }
+.chip__label { font-weight: var(--css-font-weight-medium); overflow-wrap: anywhere; }
+.chip__meta { color: var(--css-color-text-secondary); font-size: 0.8125rem; }
+.chip--neutral .chip__meta,
+.chip--brand .chip__meta { color: var(--css-color-text-secondary); }
+.chip__dot { width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; background: currentColor; }
+.chip .meter { min-width: 4.5rem; }
+
+.chip__remove {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: calc(-1 * var(--css-space-1));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--css-color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--css-duration-fast) var(--css-easing-standard), color var(--css-duration-fast) var(--css-easing-standard);
+}
+.chip__remove .icon { width: 0.9rem; height: 0.9rem; }
+.chip__remove:hover { background: var(--css-color-status-error-bg); color: var(--css-color-status-error); }
+.chip__remove:focus-visible { outline: 2px solid transparent; box-shadow: var(--css-focus-ring-primary); }
+
+.chip--brand { --chip-bg: var(--css-color-surface-tint-blue); --chip-border: var(--css-primitive-blue-15); }
+.chip--info { --chip-bg: var(--css-color-status-info-bg); --chip-border: var(--css-primitive-cyan-30); --chip-fg: var(--css-color-text-primary); }
+.chip--success { --chip-bg: var(--css-color-status-success-bg); --chip-border: transparent; --chip-fg: var(--css-color-status-success); }
+.chip--warning { --chip-bg: var(--css-color-status-warning-bg); --chip-border: var(--css-primitive-orange-20); --chip-fg: var(--css-color-status-warning); }
+.chip--error { --chip-bg: var(--css-color-status-error-bg); --chip-border: transparent; --chip-fg: var(--css-color-status-error); }
+.chip--ai { --chip-bg: var(--css-color-ai-surface); --chip-border: var(--css-primitive-purple-bright-20); --chip-fg: var(--css-color-ai-primary); }
+
+@keyframes chip-in {
+  from { opacity: 0; transform: scale(0.85); }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--css-space-1);
+  padding: 0.125rem var(--css-space-2);
+  border-radius: var(--css-radius-full);
+  font-size: 0.75rem;
+  font-weight: var(--css-font-weight-medium);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.badge .icon { width: 0.85rem; height: 0.85rem; }
+.badge--neutral { background: var(--css-color-surface-subtle); color: var(--css-color-text-secondary); }
+.badge--brand { background: var(--css-color-surface-tint-blue); color: var(--css-color-brand-primary); }
+.badge--info { background: var(--css-color-status-info-bg); color: var(--css-color-status-info); }
+.badge--success { background: var(--css-color-status-success-bg); color: var(--css-color-status-success); }
+.badge--warning { background: var(--css-color-status-warning-bg); color: var(--css-color-status-warning); }
+.badge--error { background: var(--css-color-status-error-bg); color: var(--css-color-status-error); }
+.badge--ai { background: var(--css-color-ai-surface); color: var(--css-color-ai-primary); }

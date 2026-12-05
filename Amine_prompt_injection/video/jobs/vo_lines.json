@@ -1,0 +1,72 @@
+[
+ {
+  "scene": "bill",
+  "offset": 0.4,
+  "text": "Your first medical bill of your own."
+ },
+ {
+  "scene": "bill",
+  "offset": 2.6,
+  "text": "Franchise. Selbstbehalt. What do you actually pay?"
+ },
+ {
+  "scene": "phone",
+  "offset": 0.2,
+  "text": "You could search a website. Or you could simply ask."
+ },
+ {
+  "scene": "answer",
+  "offset": 1.0,
+  "text": "In her own dialect. Step by step. With the source."
+ },
+ {
+  "scene": "followUp",
+  "offset": 1.5,
+  "text": "It remembers the conversation. No need to start again."
+ },
+ {
+  "scene": "recommend",
+  "offset": 7.0,
+  "text": "No sales pitch. It helps you decide, and knows when a person should."
+ },
+ {
+  "scene": "limit",
+  "offset": 6.7,
+  "text": "And when it reaches its limits, it says so, and hands over safely."
+ },
+ {
+  "scene": "hood",
+  "offset": 0.6,
+  "text": "First, the dialect is recognised, personal data is removed, and guardrails decide if we may answer."
+ },
+ {
+  "scene": "hood",
+  "offset": 6.2,
+  "text": "Emergencies always go to a human."
+ },
+ {
+  "scene": "hood",
+  "offset": 9.0,
+  "text": "Apertus explains, grounded in official sources. Code does the maths: the model never invents a number."
+ },
+ {
+  "scene": "hood",
+  "offset": 16.0,
+  "text": "The spoken dialect is checked against the written answer. And Deaf customers can sign."
+ },
+ {
+  "scene": "hood",
+  "offset": 22.0,
+  "text": "Every layer is tested. Every part is open and replaceable. CSS stays in control."
+ },
+ {
+  "scene": "close",
+  "offset": 0.3,
+  "text": "Not a chatbot that can speak."
+ },
+ {
+  "scene": "close",
+  "offset": 2.5,
+  "text": "A better way to be heard, understood and supported."
+ }
+]

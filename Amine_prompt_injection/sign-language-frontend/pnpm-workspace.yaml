@@ -1,0 +1,3 @@
+# Standalone: Amine's redesign of the sign-language app, not part of the root workspace.
+packages:
+  - "."
