@@ -16,6 +16,8 @@ const SPINE_SWAY = 0.6;  // and of its spine lean (~3 degrees per spine bone)
 // TalkingHead's moods turn the whole upper body and head around (up to +-17 degrees while waiting): a character
 // looking about. Keep this share of the turn and the side tilt, so the adviser faces the customer.
 const BODY_TURN = 0.35;
+// TalkingHead's body poses the avatar may take; the others (hands behind the back, on the hip, ...) are mapped to "side".
+const CALM_POSES = ["side", "straight"];
 
 // The poses, as rotations (local Euler x, y, z, radians) added to the right arm's bones; the left arm mirrors them
 // (x, -y, -z). Found by trying on both Rocketbox avatars, which share the skeleton. "fingers" is added to each
@@ -44,6 +46,12 @@ export function makeMotion(head, anims) {
 
     // Load the idle clip once (TalkingHead caches it), calm it down, and start it.
     async preload() {
+      // TalkingHead's moods switch now and then to a random body pose; some put the hands behind the back
+      // ("back"), on the hip, spread wide, or kneel. An adviser stands calmly: every such pose becomes "side".
+      // Aliasing the templates covers every mood, the gender variants and any later playPose("back").
+      for (const name of Object.keys(head.poseTemplates)) {
+        if (!CALM_POSES.includes(name)) head.poseTemplates[name] = head.poseTemplates.side;
+      }
       if (!natural) return;
       for (const mood of Object.values(head.animMoods)) {
         for (const a of mood.anims || []) {
