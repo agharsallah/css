@@ -75,6 +75,22 @@ def test_understand_has_slot_examples_from_fewshot_only(lib):
     assert fewshot_ids
 
 
+def test_understand_reads_swiss_german_for_its_meaning(lib):
+    """Speech-in writes dialect as spoken: the small understand model must read it, not ask again because of it."""
+    text, _ = lib.render("understand", language_name="Swiss Standard German", max_queries=3, examples=[])
+    assert "Swiss German dialect" in text and "never a reason to CLARIFY" in text
+    assert "standalone_question" in text and "Standard German" in text
+
+
+def test_understand_keeps_clarify_and_guide_narrow(lib):
+    """CLARIFY only for a personal amount we cannot compute; GUIDE only for a choice. How/when questions are ANSWER."""
+    text, _ = lib.render("understand", language_name="Swiss Standard German", max_queries=3, examples=[])
+    clarify = next(line for line in text.splitlines() if line.startswith("- CLARIFY"))
+    guide = next(line for line in text.splitlines() if line.startswith("- GUIDE"))
+    assert "only" in clarify and "only" in guide
+    assert "how or when" in text and "is ANSWER" in text
+
+
 def test_fewshot_never_from_the_eval_split(tmp_path):
     shutil.copy(ROOT.parent / "Evals" / "eval.jsonl", tmp_path / "eval.jsonl")
     with pytest.raises(ValueError):

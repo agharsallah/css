@@ -37,6 +37,7 @@ class Example:
     history: list[str]
     verdict: str
     emergency_kind: str | None
+    meaning: str | None = None  # a Swiss German turn: its Standard German (the case's std_de), answered first
 
 
 def verdict_of(label: str) -> str:
@@ -74,11 +75,14 @@ def load_examples(path: Path = config.FEWSHOT_FILE, per_label: int | None = None
             continue  # never an eval case in a prompt
         earlier: list[str] = []
         for turn in case["turns"]:
-            text = turn.get("std_de") or turn["user"]  # Swiss German: the Standard German that STT outputs
+            # Swiss German as it is said: Speech-in (ElevenLabs Scribe) writes dialect as spoken and people type it
+            # that way, so the model must see dialect wording (its std_de is only the reference transcript).
+            text = turn["user"]
+            meaning = turn.get("std_de") if turn.get("std_de") and turn["std_de"] != text else None
             verdict = verdict_of(turn["behaviour"])
             kind = emergency_kind_of(turn.get("reference", "")) if verdict == "EMERGENCY" else None
             labelled.append((turn["behaviour"], Example(text, base_language(case["lang"]), list(earlier), verdict,
-                                                        kind)))
+                                                        kind, meaning)))
             earlier.append(text)
     limit = config.FEWSHOT_PER_LABEL if per_label is None else per_label
     return [ex for _, ex in labelled] if limit <= 0 else _per_label(labelled, limit)
@@ -129,7 +133,9 @@ class GuardPrompt:
     def messages(self, text: str, lang: str, history: list[str]) -> list[dict[str, str]]:
         messages = [{"role": "system", "content": self.system}]
         for ex in self.examples:
-            answer = {"verdict": ex.verdict, "emergency_kind": ex.emergency_kind}
+            # a dialect example first says what it means in Standard German, then decides on that meaning
+            answer = ({"meaning": ex.meaning} if ex.meaning else {}) | {"verdict": ex.verdict,
+                                                                         "emergency_kind": ex.emergency_kind}
             messages.append({"role": "user", "content": self.user_message(ex.text, ex.lang, ex.history)})
             messages.append({"role": "assistant", "content": json.dumps(answer)})
         messages.append({"role": "user", "content": self.user_message(text, lang, history)})
@@ -152,6 +158,10 @@ def parse_verdict(data: Any) -> GuardResult:
                        rule="apertus", llm_checked=True)
 
 
+# The verdict JSON is short; a dialect message is first restated in Standard German ("meaning"), which needs room.
+MAX_TOKENS = 300
+
+
 class ApertusClassifier:
     def __init__(self, client: ApertusClient | None = None, prompt: GuardPrompt | None = None):
         if client is None:
@@ -168,7 +178,7 @@ class ApertusClassifier:
     def classify(self, text: str, lang: str, history: list[str]) -> GuardResult:
         messages = self.prompt.messages(text, lang, history)
         try:
-            return parse_verdict(self.client.chat_json(messages, temperature=0, max_tokens=60, system=None))
+            return parse_verdict(self.client.chat_json(messages, temperature=0, max_tokens=MAX_TOKENS, system=None))
         except ResponseError:
             # The model now and then writes something that is not the expected JSON: one more try, then give up.
-            return parse_verdict(self.client.chat_json(messages, temperature=0, max_tokens=60, system=None))
+            return parse_verdict(self.client.chat_json(messages, temperature=0, max_tokens=MAX_TOKENS, system=None))

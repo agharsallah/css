@@ -344,6 +344,36 @@ uv run orchestrator eval --split dev --limit 20 --speech-out 5  # Speech-out on 
   Speech-in. **Gate**: "amounts heard (Standard German)" = 100 %; dialects and other languages are reported.
   Misses: `speech_out_failures.jsonl`.
 
+## Dialect suite: `orchestrator dialects`
+
+A small end-to-end check of the dialects to re-run before a demo (`eval/dialects.py`). Unlike `eval`, it talks to a
+**running** orchestrator over HTTP (`--url`, default `http://127.0.0.1:8060`), so it tests exactly what the UI gets.
+
+```sh
+uv run orchestrator dialects                                 # text + 12 clips + 3 speech-out round trips
+uv run orchestrator dialects --no-audio                      # text level only: no ElevenLabs call
+uv run orchestrator dialects --reuse-audio eval_runs/<run> --round-trips 0   # re-score, no new ElevenLabs call
+```
+
+- **Text** (free of ElevenLabs): the 10 questions of `research/synthetic-dialects/dataset.json` in each variety's
+  dialect wording (Basel, Bern, Wallis, Innerschweiz, Romandie) and in their Standard German and French
+  references, each in its own session, as voice turns with the variety's locale and dialect hint. Per wording,
+  against the answer to the reference wording of its language: same label, same CHF amounts; citations on
+  ANSWER/CALCULATE/GUIDE; no forbidden phrase (`Evals/rules.json`); answer and speech in the right language; for a
+  dialect, spoken in it (fallback reported) with no number spoken that is not on the screen. Plus the evals50 cases'
+  dialect wordings in the **dev** split (holdout is never read), scored by `Evals/score.py`. The judge (frozen
+  prompt) scores a sample (`--judge-sample`, default 15; gate mean >= 4).
+- **Audio** (ElevenLabs Scribe through Speech-in): per variety one themed clip and one evals50 dev clip, voices
+  alternating; the Basel and Romandie themed clips again without the dialect hint (12 Scribe calls).
+  `/v1/transcribe` -> `/v1/turn` in one trace. Scored: amounts, negations, emergency numbers kept or
+  `needs_confirmation`; language; locale (the hint, else Speech-in's region-unknown default); label and CHF amounts
+  equal to the text run of the same wording; trace `speech_in -> privacy -> guardrails -> answer`.
+- **Speech-out**: 3 answers (a dialect, Standard German, French) -> `/v1/speech` -> `/v1/transcribe`: amounts heard
+  again, trace ends with `tts` (3 TTS + 3 Scribe calls).
+- Saved: `eval_runs/<YYYYMMDD-HHMMSS>-dialects/report.md` (per-variety table, per-question labels, evals50 table,
+  audio and speech-out scores) and `report.json` (every row; every miss with its `trace_id` and the first stage that
+  went wrong). The ElevenLabs calls made are counted in the report header.
+
 ## Code map
 
 ```
@@ -368,5 +398,6 @@ src/orchestrator/
                      compare), layers.py (privacy-filter, guardrails), retrieval.py, judge.py +
                      judge_prompt.md, speech.py (the Step 3 layers),
                      audio.py (Speech-in layer), speech_out.py (round trip), heard.py (amounts, negations kept)
-  cli.py             orchestrator serve | eval | judge-calibrate | traces prune
+                     dialects.py (`orchestrator dialects`: the dialect suite over HTTP)
+  cli.py             orchestrator serve | eval | judge-calibrate | dialects | traces prune
 ```

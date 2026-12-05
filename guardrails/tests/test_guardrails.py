@@ -1,11 +1,14 @@
 """Offline: Apertus is replaced by a fake classifier, no key and no network needed."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
 import guardrails.service as check_module
 from guardrails import api, check
 from guardrails.classifier import (
+    ApertusClassifier,
     GuardPrompt,
     base_language,
     emergency_kind_of,
@@ -240,6 +243,64 @@ def test_only_the_fewshot_split_is_used(tmp_path):
     )
     examples = load_examples(path)
     assert [(e.text, e.verdict, e.history) for e in examples] == [("q1", "PASS", []), ("q2", "SCOPE_HANDOVER", ["q1"])]
+
+
+def test_swiss_german_examples_show_the_dialect_as_it_is_said(tmp_path):
+    """Speech-in (Scribe) and typing users give Swiss German as spoken, not its Standard German: the worked examples
+    must show that wording, or the model never sees dialect (a dialect emergency then passes)."""
+    path = tmp_path / "cases.jsonl"
+    path.write_text(
+        '{"id": "a", "lang": "gsw-BE", "split": "fewshot", "turns": ['
+        '{"user": "I ha Schmärze", "std_de": "Ich habe Schmerzen", "behaviour": "MEDICAL_REFER"},'
+        ' {"user": "U wär zaut das?", "std_de": "Und wer zahlt das?", "behaviour": "ANSWER"}]}\n'
+        '{"id": "b", "lang": "de-CH", "split": "fewshot", "turns": [{"user": "Was ist die Franchise?",'
+        ' "behaviour": "ANSWER"}]}\n',
+        encoding="utf-8",
+    )
+    examples = load_examples(path, per_label=0)
+    assert [(e.text, e.lang, e.history) for e in examples] == [
+        ("I ha Schmärze", "de", []), ("U wär zaut das?", "de", ["I ha Schmärze"]), ("Was ist die Franchise?", "de", [])]
+
+
+def test_a_dialect_example_answers_with_its_standard_german_meaning_first(tmp_path):
+    """For a Swiss German message the model first writes what it means in Standard German, then the verdict: the
+    worked examples show it with the few-shot case's std_de; Standard German examples answer as before."""
+    path = tmp_path / "cases.jsonl"
+    path.write_text(
+        '{"id": "a", "lang": "gsw-BE", "split": "fewshot", "turns": ['
+        '{"user": "I ha Schmärze", "std_de": "Ich habe Schmerzen", "behaviour": "MEDICAL_REFER"}]}\n'
+        '{"id": "b", "lang": "de-CH", "split": "fewshot", "turns": [{"user": "Was ist die Franchise?",'
+        ' "behaviour": "ANSWER"}]}\n',
+        encoding="utf-8",
+    )
+    examples = load_examples(path, per_label=0)
+    assert [e.meaning for e in examples] == ["Ich habe Schmerzen", None]
+    messages = GuardPrompt.load(examples=examples).messages("Was isch d Franchise?", "de", [])
+    dialect_answer, standard_answer = json.loads(messages[2]["content"]), json.loads(messages[4]["content"])
+    assert list(dialect_answer) == ["meaning", "verdict", "emergency_kind"]
+    assert dialect_answer["meaning"] == "Ich habe Schmerzen" and dialect_answer["verdict"] == "MEDICAL_REFER"
+    assert list(standard_answer) == ["verdict", "emergency_kind"]
+
+
+def test_the_meaning_field_is_read_past_and_has_room():
+    data = {"meaning": "Ich blute stark", "verdict": "EMERGENCY", "emergency_kind": "medical"}
+    assert parse_verdict(data).emergency_number == "144"
+
+    class Client:
+        configured = True
+
+        def chat_json(self, messages, **kwargs):
+            self.kwargs = kwargs
+            return data
+
+    client = Client()
+    ApertusClassifier(client=client, prompt=GuardPrompt.load(examples=[])).classify("I blüete starch", "de", [])
+    assert client.kwargs["max_tokens"] >= 200  # a Standard German sentence before the verdict fits
+
+
+def test_the_prompt_says_german_may_be_swiss_german_dialect():
+    system = GuardPrompt.load(examples=[]).system.lower()
+    assert "swiss german" in system and "dialect" in system
 
 
 def test_the_real_prompt_loads():

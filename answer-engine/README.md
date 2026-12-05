@@ -87,7 +87,7 @@ flowchart TD
 | Step | Component | Model | Why this way |
 |---|---|---|---|
 | 0 | `engine._template` | none | A blocked verdict must not depend on generation; the template is reviewed text in 4 languages |
-| 2 | `steps.understand` | 8B, JSON | Fast (~1.2 s) routing and extraction; numbers it extracts are **dropped unless the customer said them** (or they are official parameters like the CHF 700 cap) |
+| 2 | `steps.understand` | 8B, JSON | Fast (~1.2 s) routing and extraction; numbers it extracts are **dropped unless the customer said them** (or they are official parameters like the CHF 700 cap). Said in words counts too: Speech-in writes "tuusigzwöihundert", "deux mille six cents" (`textutil.spoken_number_values`, German, Swiss German spellings, French). The prompt reads Swiss German dialect for its meaning (never a reason to CLARIFY), keeps CLARIFY for a personal amount it cannot compute and GUIDE for a choice; how/when questions are ANSWER |
 | 3 | `engine._prefetch` | none | Grounding must never depend on the model deciding to search; queries run in parallel, results merged by best score |
 | — | `calculator.cost_share` | none | The model never does arithmetic (70B did, in tests); parameters per year in `config/cost_sharing.yaml`, tested against all 44 calculation turns of the eval set |
 | 4 | `steps.compose` | 70B, tools + JSON in one call (measured: the gateway supports both together) | Better German/French; tools only for *more* evidence or other scenarios |

@@ -21,7 +21,7 @@ from .memory import SessionState
 from .models import BEHAVIOURS, Trace, TraceStep
 from .prompts import PromptLibrary
 from .settings import Settings
-from .textutil import number_values
+from .textutil import number_values, spoken_number_values
 
 LANGUAGE_NAMES = {"de": "Swiss Standard German", "fr": "French", "it": "Italian", "en": "English"}
 
@@ -130,12 +130,12 @@ class Understanding(BaseModel):
 
 def sanitize_slots(raw: dict[str, Any], evidence_texts: list[str], known: dict[str, Any],
                    allowed_extra: set[float] | None = None) -> dict[str, Any]:
-    """Keep only slot values the customer really gave: a number must appear in their messages, be already known, or
-    be an official parameter (e.g. "I reached the co-payment cap" -> 700). Protects the calculator from numbers the
-    small model invented."""
+    """Keep only slot values the customer really gave: a number must appear in their messages (digits or words), be
+    already known, or be an official parameter (e.g. "I reached the co-payment cap" -> 700). Protects the calculator
+    from numbers the small model invented."""
     said = set(allowed_extra or ())
     for text in evidence_texts:
-        said |= number_values(text)
+        said |= number_values(text) | spoken_number_values(text)  # "tuusigzwöihundert" was said too
     said |= {round(float(v), 2) for v in known.values() if isinstance(v, int | float) and not isinstance(v, bool)}
     out: dict[str, Any] = {}
     for key in NUMERIC_SLOTS:

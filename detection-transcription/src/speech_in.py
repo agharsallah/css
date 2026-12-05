@@ -46,10 +46,14 @@ for _sub in ("cublas", "cudnn", "cuda_nvrtc"):
         os.add_dll_directory(str(_d))
         os.environ["PATH"] = str(_d) + os.pathsep + os.environ["PATH"]
 
-import ctranslate2
 import av
 import numpy as np
-from faster_whisper import WhisperModel
+
+try:  # whisper (STT_BACKEND scribe / whisper / nemotron). A scribe-only deployment installs neither package.
+    import ctranslate2
+    from faster_whisper import WhisperModel
+except ImportError:
+    ctranslate2 = WhisperModel = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from confirm import LOW, flag_words, read_back
@@ -79,12 +83,21 @@ LOW_WORD_SHARE = 0.1  # >= 10% unsure words: only Basel clip 01 (the dropped "ni
 UNKNOWN_DIALECT = locales.unknown_dialect()  # "gsw": Swiss German, region not known
 
 # Which engine transcribes (results on the 10 CSS clips: technical_report.md, results/*_css.json):
-#   scribe    ElevenLabs Scribe, all languages. Closed model, the audio goes to ElevenLabs. Default for the
-#             hackathon: the audio is test data and black-box STT is allowed. Needs ELEVENLABS_API_KEY.
-#   whisper   openai/whisper-large-v3, open weights, runs here (Apache-2.0): the sovereign option.
-#   nemotron  Flurin17 Nemotron for Swiss German only (CC-BY-NC, an 80 GB GPU job); whisper for the rest.
-STT_BACKENDS = ("scribe", "whisper", "nemotron")
+#   scribe       ElevenLabs Scribe, all languages. Closed model, the audio goes to ElevenLabs. Default for the
+#                hackathon: the audio is test data and black-box STT is allowed. Needs ELEVENLABS_API_KEY.
+#                whisper still runs here for language ID and dialect ID, and transcribes when Scribe fails.
+#   scribe-only  ElevenLabs Scribe for everything: transcription AND language ID (its language_code). No local
+#                model is loaded (no whisper download): for a laptop. The dialect region comes only from the UI
+#                picker; without it Swiss German is "gsw" (region unknown). Scribe down = 503.
+#   whisper      openai/whisper-large-v3, open weights, runs here (Apache-2.0): the sovereign option.
+#   nemotron     Flurin17 Nemotron for Swiss German only (CC-BY-NC, an 80 GB GPU job); whisper for the rest.
+SCRIBE_ONLY = "scribe-only"
+STT_BACKENDS = ("scribe", SCRIBE_ONLY, "whisper", "nemotron")
 DEFAULT_STT_BACKEND = "scribe"
+
+
+class SttUnavailable(RuntimeError):
+    """No engine could transcribe (scribe-only: ElevenLabs down, refusing, or no key). The server answers 503."""
 
 
 def stt_backend() -> str:
@@ -182,19 +195,38 @@ def load_audio(source: str | Path | bytes | BinaryIO) -> np.ndarray:
     return np.concatenate(chunks).astype(np.float32) if chunks else np.zeros(0, np.float32)
 
 
+def hinted_language(lang_hint: str | None, dialect_hint: str | None) -> str | None:
+    """The language the UI fixed: `lang` (de/fr/it/en or a locale such as fr-CH), else the picker's locale
+    ("French-fr-CH", "gsw-BE"). None: detect it."""
+    if lang_hint and lang_hint not in SUPPORTED and (code := resolve(lang_hint)):
+        lang_hint = get(code).language  # "fr-CH" -> "fr"
+    if lang_hint in SUPPORTED:
+        return lang_hint
+    picked = resolve(dialect_hint)
+    return get(picked).language if picked else None
+
+
 class SpeechIn:
     def __init__(self, device: str | None = None, dialect_classifier: DialectClassifier | bool | None = None):
-        device = device or ("cuda" if ctranslate2.get_cuda_device_count() else "cpu")
-        self.model = WhisperModel(MODEL_CT2, device=device, compute_type="float16" if device == "cuda" else "int8")
-        if dialect_classifier is None or dialect_classifier is True:
-            dialect_classifier = DialectClassifier.load()
-        self.dialects: DialectClassifier | None = dialect_classifier or None
-        # The transcription engine (STT_BACKEND, see stt_backend()). Whatever it is, whisper keeps language ID and
-        # dialect ID (one encoder pass), and transcribes itself when the engine is off, not configured or fails.
+        # The transcription engine (STT_BACKEND, see stt_backend()). Except in scribe-only, whisper keeps language
+        # ID and dialect ID (one encoder pass), and transcribes itself when the engine is off, not configured or fails.
         self.backend = stt_backend()
         self.remote = None  # the engine's client, None = whisper transcribes
         self.remote_name = ""  # reported as stt.model
         self.remote_languages: set[str] = set()  # languages the engine transcribes; whisper does the others
+        self.model = None  # whisper; None in scribe-only
+        self.dialects: DialectClassifier | None = None
+        if self.backend == SCRIBE_ONLY:
+            self._init_scribe_only()
+            return
+        if WhisperModel is None:
+            raise RuntimeError(f"STT_BACKEND={self.backend} needs faster-whisper (pip install -r requirements.txt); "
+                               f"or use STT_BACKEND={SCRIBE_ONLY}")
+        device = device or ("cuda" if ctranslate2.get_cuda_device_count() else "cpu")
+        self.model = WhisperModel(MODEL_CT2, device=device, compute_type="float16" if device == "cuda" else "int8")
+        if dialect_classifier is None or dialect_classifier is True:
+            dialect_classifier = DialectClassifier.load()
+        self.dialects = dialect_classifier or None
         if self.backend == "scribe":
             from scribe_client import NAME as SCRIBE_NAME
             from scribe_client import ScribeClient, api_key
@@ -215,6 +247,50 @@ class SpeechIn:
                 log.info("Swiss German transcription via Nemotron at %s", url)
             else:
                 log.warning("no Nemotron endpoint (python src/nemotron_job.py serve); Swiss German uses whisper")
+
+    def _init_scribe_only(self) -> None:
+        """No local model: Scribe transcribes and identifies the language; the dialect classifier (it reads whisper's
+        encoder) is off, so the region comes from the UI picker or stays "gsw" (region unknown)."""
+        from scribe_client import NAME as SCRIBE_NAME
+        from scribe_client import ScribeClient, api_key
+
+        self.remote_name, self.remote_languages = SCRIBE_NAME, set(SUPPORTED)
+        key = api_key()
+        if key:
+            self.remote = ScribeClient(key)
+            log.info("STT_BACKEND=%s: ElevenLabs Scribe transcribes and identifies the language; no local model "
+                     "(audio leaves the server)", SCRIBE_ONLY)
+        else:
+            log.error("STT_BACKEND=%s but no ELEVENLABS_API_KEY (.env): every request gets 503", SCRIBE_ONLY)
+
+    @property
+    def model_name(self) -> str:
+        """The model that writes the text by default (/health)."""
+        return self.remote_name if self.backend == SCRIBE_ONLY else MODEL_NAME
+
+    @property
+    def language_id_model(self) -> str:
+        return self.remote_name if self.backend == SCRIBE_ONLY else MODEL_NAME
+
+    def process_scribe_only(self, audio: np.ndarray, lang_hint: str | None, dialect_hint: str | None,
+                            trace_id: str | None) -> SpeechInResult:
+        """Scribe is told the language when the UI fixed it, else it detects it (language_code + probability)."""
+        if self.remote is None:
+            raise SttUnavailable("no ELEVENLABS_API_KEY")
+        lang = hinted_language(lang_hint, dialect_hint)
+        try:
+            text, stt_conf, words, code, prob = self.remote.transcribe_detect(audio, lang)
+        except Exception as exc:  # down, 4xx/5xx after retries, bad answer: no local engine to take over
+            raise SttUnavailable(f"{self.remote_name} failed: {exc}") from exc
+        if lang:
+            lid_conf = 1.0
+        else:
+            from scribe_client import speech_in_language
+
+            lang, lid_conf = speech_in_language(code, prob, SUPPORTED, GERMANIC)
+        dialect = self.detect_dialect(lang, None, dialect_hint)
+        return SpeechInResult(trace_id or uuid.uuid4().hex[:8], text, lang, lid_conf, dialect, stt_conf,
+                              len(audio) / SAMPLE_RATE, words, model=self.remote_name)
 
     def transcribe_remote(self, audio: np.ndarray, lang: str) -> tuple[str, float, list[dict]]:
         """The configured engine, same answer shape as transcribe(). Scribe is told the language; Nemotron is
@@ -244,7 +320,7 @@ class SpeechIn:
         voiced = max(1, min(frames.shape[0], n_frames // 2))  # encoder halves the mel frame rate
         return lang, probs.get(lang, 0.0), pool(frames[:voiced])
 
-    def detect_dialect(self, lang: str, embedding: np.ndarray, hint: str | None = None,
+    def detect_dialect(self, lang: str, embedding: np.ndarray | None, hint: str | None = None,
                        classifier: DialectClassifier | None = None) -> Dialect:
         if hint and (code := resolve(hint)):
             return Dialect(code, get(code).label, 1.0, "ui")
@@ -289,14 +365,11 @@ class SpeechIn:
         if not isinstance(audio, np.ndarray):
             audio = load_audio(audio)
         audio = audio[: MAX_AUDIO_S * SAMPLE_RATE]
+        if self.backend == SCRIBE_ONLY:
+            return self.process_scribe_only(audio, lang_hint, dialect_hint, trace_id)
         lang, lid_conf, emb = self.analyze(audio)
-        picked = resolve(dialect_hint)
-        if lang_hint and lang_hint not in SUPPORTED and (code := resolve(lang_hint)):
-            lang_hint = get(code).language  # "fr-CH" -> "fr"
-        if lang_hint in SUPPORTED:
-            lang, lid_conf = lang_hint, 1.0
-        elif picked:  # the UI picker chose a locale ("French-fr-CH", "gsw-BE"): that fixes the language too
-            lang, lid_conf = get(picked).language, 1.0
+        if hinted := hinted_language(lang_hint, dialect_hint):  # the UI fixed the language (lang or picker)
+            lang, lid_conf = hinted, 1.0
         dialect = self.detect_dialect(lang, emb, dialect_hint, classifier)
         model_used = MODEL_NAME
         if self.remote is not None and lang in self.remote_languages:

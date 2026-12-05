@@ -70,6 +70,12 @@ From Python: `from guardrails import check; check(filter_output)`.
    - Instructions: **[prompt.toml](prompt.toml)**, edit freely, no code change.
    - Worked examples: Yacine's **`Evals/fewshot.jsonl`** (the split meant for prompts). `Evals/eval.jsonl` is never
      shown to the model, so the scores below are honest.
+   - **Swiss German as it is said.** Speech-in (ElevenLabs Scribe) writes dialect as spoken, and people type it that
+     way, so the Swiss German worked examples show the dialect wording (`user`), not its Standard German. For a
+     dialect message the model first writes its Standard German `meaning`, then the verdict (the examples answer
+     with the case's `std_de`; `max_tokens` 300). Why: heavy bleeding said in dialect passed while the same words in
+     Standard German were an emergency. guardrails-eval dev probes before/after: under-block 2/39 → 1/39,
+     over-block 3/24 → 3/24, emergencies 11/11 → 11/11; probes P-LNG-09..11 added for the class.
 
 ## Settings
 

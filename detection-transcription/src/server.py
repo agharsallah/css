@@ -4,7 +4,8 @@
   Orchestrator <--(4) 200 {text, language, locale, dialect {locale, label, id, confidence}, ...}
 
 The orchestrator then shows `text` to the user as "Did I understand you correctly?" (step 5)
-and sends the confirmed text to Safety-in. whisper-large-v3 is loaded once at start-up.
+and sends the confirmed text to Safety-in. whisper-large-v3 is loaded once at start-up, except with
+STT_BACKEND=scribe-only: then nothing is loaded and ElevenLabs Scribe does transcription and language ID.
 
 Locale codes are the repo-wide ones from config/locales.yaml (gsw-BS, gsw-BE, gsw-VS, gsw-LU, fr-CH, ...).
 Hints accept any spelling that file knows (gsw-LU, LU, innerschweiz, "Innerschweiz-gsw-LU").
@@ -14,7 +15,7 @@ Request, either form works:
   raw body              Content-Type: audio/*   hints as query parameters (?lang=&dialect=&trace_id=)
 
 Errors: 400 no or undecodable audio, 413 longer than 60 s or file too big, 422 unknown hint,
-503 model still loading.
+503 model still loading, or (scribe-only) ElevenLabs down or no ELEVENLABS_API_KEY.
 
 Usage:
   python src/server.py            # http://127.0.0.1:8001  (SPEECH_IN_HOST / SPEECH_IN_PORT to change)
@@ -26,11 +27,20 @@ import os
 import sys
 import threading
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from speech_in import MAX_AUDIO_S, MODEL_NAME, SAMPLE_RATE, SUPPORTED, SpeechIn, load_audio  # noqa: E402
+from speech_in import (  # noqa: E402
+    MAX_AUDIO_S,
+    SAMPLE_RATE,
+    SCRIBE_ONLY,
+    SUPPORTED,
+    SpeechIn,
+    SttUnavailable,
+    load_audio,
+    stt_backend,
+)
 from css_config import locales  # noqa: E402
 from css_config.locales import resolve  # noqa: E402
 
@@ -95,11 +105,15 @@ async def speech_in(request: Request) -> JSONResponse:
         return error(413, f"audio is {duration:.0f} s; the limit is {MAX_AUDIO_S} s")
 
     def run():
-        with gpu_lock:
+        with gpu_lock if speech.model is not None else nullcontext():  # scribe-only: no local model to share
             return speech.process(audio, lang_hint=lang, dialect_hint=dialect, trace_id=hints["trace_id"])
 
     t0 = time.perf_counter()
-    result = await run_in_threadpool(run)
+    try:
+        result = await run_in_threadpool(run)
+    except SttUnavailable as exc:
+        log.warning("trace=%s speech-to-text unavailable: %s", hints["trace_id"], exc)
+        return error(503, "speech-to-text service unavailable")
     body = result.to_response()
     log.info("trace=%s lang=%s dialect=%s(%.2f,%s) stt_conf=%.2f %.1fs audio in %.1fs",
              body["trace_id"], body["language"], body["locale"], body["dialect"]["confidence"],
@@ -109,25 +123,29 @@ async def speech_in(request: Request) -> JSONResponse:
 
 async def health(request: Request) -> JSONResponse:
     speech: SpeechIn | None = state["speech"]
+    # scribe-only without a key cannot transcribe at all: not ok
+    usable = bool(speech) and (speech.backend != SCRIBE_ONLY or speech.remote is not None)
+
+    def writer(lang: str) -> str:  # which model writes the text (whisper wherever the engine is off or not configured)
+        return speech.remote_name if speech.remote and lang in speech.remote_languages else speech.model_name
+
     return JSONResponse({
-        "status": "ok" if speech else "loading",
-        "model": MODEL_NAME,
-        "stt_backend": speech.backend if speech else None,  # STT_BACKEND: scribe / whisper / nemotron
-        # Which model writes the text, per language (whisper wherever the engine is off or not configured)
-        "transcription": {lang: (speech.remote_name if speech and speech.remote and lang in speech.remote_languages
-                                 else MODEL_NAME) for lang in sorted(SUPPORTED)},
-        "swiss_german_model": speech.remote_name if speech and speech.remote and "de" in speech.remote_languages
-                              else MODEL_NAME,
+        "status": "ok" if usable else "no_stt" if speech else "loading",
+        "model": speech.model_name if speech else None,
+        "stt_backend": speech.backend if speech else None,  # STT_BACKEND: scribe / scribe-only / whisper / nemotron
+        "language_id": speech.language_id_model if speech else None,
+        "transcription": {lang: writer(lang) for lang in sorted(SUPPORTED)} if speech else {},
+        "swiss_german_model": writer("de") if speech else None,
         "dialect_classifier": bool(speech and speech.dialects),
         "dialect_classifier_validated": bool(speech and speech.dialects and speech.dialects.validated),
         "dialect_tags": speech.dialects.tags if speech and speech.dialects else [],
         "max_audio_s": MAX_AUDIO_S,
-    }, status_code=200 if speech else 503)
+    }, status_code=200 if usable else 503)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    log.info("loading %s ...", MODEL_NAME)
+    log.info("starting Speech-in, STT_BACKEND=%s ...", stt_backend())
     state["speech"] = await run_in_threadpool(SpeechIn)
     log.info("ready")
     yield

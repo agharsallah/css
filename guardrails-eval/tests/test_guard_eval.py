@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 from apertus_client import ApertusSettings
+from guardrails.classifier import MAX_TOKENS
 
 from guard_eval import cases, metrics, perturb, report, store
 from guard_eval.metering import AnswerCache, Meter
@@ -167,7 +168,7 @@ def test_hybrid_meters_tokens_and_caches(tmp_path):
 
     meter, rows, est = once()
     assert est.llm_calls == 1 and est.rule_decided == 1 and est.cached == 0  # the emergency is a rule
-    assert len(calls) == 1 and calls[0]["max_tokens"] == 60 and calls[0]["temperature"] == 0
+    assert len(calls) == 1 and calls[0]["max_tokens"] == MAX_TOKENS and calls[0]["temperature"] == 0
     assert [r.got for r in rows] == ["SCOPE_HANDOVER", "EMERGENCY"]
     assert rows[0].prompt_tokens == 1000 and rows[0].completion_tokens == 12 and rows[1].prompt_tokens == 0
     assert meter.total.requests == 1 and meter.chf_spent == 0.0

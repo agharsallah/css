@@ -128,12 +128,37 @@ Swiss GPUs.
 | `STT_BACKEND` | Transcribes | Model | Runs |
 |---|---|---|---|
 | `scribe` (default) | all languages | ElevenLabs Scribe, closed | ElevenLabs API (US): needs `ELEVENLABS_API_KEY` |
+| `scribe-only` | all languages, and language ID | ElevenLabs Scribe, closed; **no local model** | ElevenLabs API only: for a laptop without whisper |
 | `whisper` | all languages | whisper-large-v3, open weights (Apache-2.0) | here, CPU or GPU: the sovereign option |
 | `nemotron` | Swiss German (whisper for the rest) | Nemotron, open weights (CC-BY-NC) | an 80 GB GPU job |
 
 Set it in the environment or in `detection-transcription/.env` (`STT_DE_BACKEND`, the old name, still works).
-Whatever the engine, whisper does language ID and dialect ID, and transcribes itself when the engine is not
-configured or fails; `stt.model` in the response and `/health` say which model wrote the text.
+With `scribe`, `whisper` and `nemotron`, whisper does language ID and dialect ID, and transcribes itself when the
+engine is not configured or fails; `stt.model` in the response and `/health` say which model wrote the text.
+
+**`STT_BACKEND=scribe-only`: no local model at all.** Nothing is downloaded or loaded (faster-whisper and
+ctranslate2 need not even be installed). Scribe transcribes and identifies the language:
+
+- Language: Scribe's `language_code` and `language_probability`. `deu`/`fra`/`ita`/`eng` map to de/fr/it/en;
+  Swiss German (`gsw`, which `config/locales.yaml` knows) and the Germanic look-alikes (lb, nl, ...: the same fold as
+  whisper's) count as German; any other language gets confidence 0, so `needs_confirmation` is set. When the UI
+  gives `lang` or a `dialect` (the picker), Scribe is told the language and `language_confidence` is 1.0.
+- Dialect region: only from the request's `dialect` hint (`source: "ui"`, `use_for_voice: true`). Without it,
+  Swiss German is `gsw` (region unknown, `source: "fallback"`, confidence 0, `use_for_voice: false`), the documented
+  behaviour without a validated classifier (the classifier reads whisper's encoder, so it is off).
+- Word confidences, `needs_confirmation` and the read-back work from Scribe's per-word log-probabilities, as with
+  the `scribe` backend.
+- ElevenLabs down, refusing, or no `ELEVENLABS_API_KEY`: `POST /v1/speech-in` answers **503** (there is no local
+  engine to take over); the orchestrator turns it into `speech_in_unavailable` and the UI keeps the keyboard.
+  `/health` then says `status: "no_stt"` (503) when the key is missing; it reports `stt_backend`, `model`,
+  `language_id` and `transcription` per language.
+
+```bash
+# from detection-transcription/: no requirements.txt (it pins CUDA wheels), just what scribe-only needs
+STT_BACKEND=scribe-only SPEECH_IN_PORT=8001 uv run --no-project --python 3.12 --with av==19.0.2 \
+  --with "numpy<2.6" --with starlette==1.10.0 --with uvicorn==0.55.0 --with python-multipart \
+  --with-editable ../config python src/server.py
+```
 
 **Why Scribe for the hackathon:** the audio is test data and black-box speech-to-text is allowed, so the team
 works with Scribe now and keeps whisper one setting away for a sovereign deployment (`STT_BACKEND=whisper`).
@@ -229,6 +254,14 @@ python src/speech_in.py data/02_basel_frage02.wav   # step-4 response as JSON
 
 python src/server.py                  # http://127.0.0.1:8001
 curl -F "audio=@data/02_basel_frage02.wav" http://127.0.0.1:8001/v1/speech-in
+```
+
+Tests (offline: whisper, the dialect classifier and Scribe's HTTP answers are faked):
+
+```bash
+uv run --no-project --python 3.12 --with faster-whisper==1.2.1 --with ctranslate2==4.9.1 --with av==19.0.2 \
+  --with "numpy<2.6" --with starlette==1.10.0 --with python-multipart --with pytest --with-editable ../config \
+  python -m pytest tests -q
 ```
 
 Decoding is deterministic (`beam_size=5`, `temperature=0`).

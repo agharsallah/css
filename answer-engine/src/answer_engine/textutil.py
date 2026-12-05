@@ -73,6 +73,88 @@ def number_values(text: str) -> set[float]:
     return {n.value for n in numbers(text)}
 
 
+# ---------- amounts said in words ----------
+# Speech-to-text writes what was said: "tuusigzwöihundert", "zweitausendvierhundert", "deux mille six cents".
+# Standard German, the usual Swiss German spellings and French; Italian and English speakers are written as digits.
+_UNITS = {
+    1: "ein eins eis ei un une", 2: "zwei zwöi zwoi zwee zwo deux", 3: "drei drü drüü trois",
+    4: "vier quatre", 5: "fünf füf föif cinq", 6: "sechs sächs six", 7: "sieben siebe sibe sept",
+    8: "acht huit", 9: "neun nün nüün neuf", 10: "zehn zäh zää dix", 11: "elf öuf onze",
+    12: "zwölf zwöuf douze", 13: "dreizehn drizäh dryzäh treize", 14: "vierzehn vierzäh quatorze",
+    15: "fünfzehn füfzäh föifzäh quinze", 16: "sechzehn sächzäh seize", 17: "siebzehn sibezäh",
+    18: "achtzehn achtzäh", 19: "neunzehn nünzäh",
+    20: "zwanzig zwänzg zwänzig zwanzg vingt vingts", 30: "dreissig dreißig drissg drissig trente",
+    40: "vierzig vierzg quarante", 50: "fünfzig füfzg föifzg cinquante", 60: "sechzig sächzg soixante",
+    70: "siebzig sibezg septante", 80: "achtzig achtzg huitante octante", 90: "neunzig nünzg nonante",
+}
+_SCALES = {100: "hundert hunnert hundat cent cents", 1000: "tausend tuusig tusig tuusend tausig tausänd mille"}
+_FILLERS = ("und", "e", "a", "ä", "u", "i")  # "fünfundzwanzig", "füfezwänzg", "drüüezwänzg"
+_ARTICLES = {"ein", "eins", "eis", "ei", "un", "une"}  # alone they are usually "a"/"one": not an amount
+_MORPHEMES = {w: v for v, ws in (_UNITS | _SCALES).items() for w in ws.split()}
+_BY_LENGTH = sorted(_MORPHEMES, key=len, reverse=True)
+_WORD = re.compile(r"[a-zäöüàâçéèêëîïôûß]+|\d+", re.I)
+
+
+def _morphemes(word: str, i: int = 0) -> list[int] | None:
+    """Split one written word into number parts ("tuusigzwöihundert" -> 1000, 2, 100), or None if it is not one.
+    Backtracks, so "einundzwanzig" is ein + und + zwanzig, not ein + un + ..."""
+    if i == len(word):
+        return []
+    for m in _BY_LENGTH:
+        if word.startswith(m, i) and (rest := _morphemes(word, i + len(m))) is not None:
+            return [_MORPHEMES[m], *rest]
+    if i:  # a filler only joins two number parts
+        for f in _FILLERS:
+            if word.startswith(f, i) and i + len(f) < len(word) and (rest := _morphemes(word, i + len(f))):
+                return rest
+    return None
+
+
+def _value(parts: list[int]) -> int:
+    total, current = 0, 0
+    for i, p in enumerate(parts):
+        if p == 1000:
+            total, current = total + (current or 1) * 1000, 0
+        elif p == 100:
+            current = (current or 1) * 100
+        elif p == 20 and i and parts[i - 1] == 4:  # quatre-vingt(s) = 80
+            current += 76
+        else:
+            current += p
+    return total + current
+
+
+def spoken_number_values(text: str) -> set[float]:
+    """Numbers written as words, in one word or several ("zwei tausend", "mille deux cents", "2 Tuusig")."""
+    out: set[float] = set()
+    run: list[int] = []
+    words_in_run: list[str] = []
+
+    def close() -> None:
+        if run and not (len(words_in_run) == 1 and words_in_run[0] in _ARTICLES):
+            out.add(float(_value(run)))
+        run.clear()
+        words_in_run.clear()
+
+    tokens = _WORD.findall(text.lower())
+    for i, token in enumerate(tokens):
+        if token.isdigit():
+            nxt = _morphemes(tokens[i + 1]) if i + 1 < len(tokens) else None
+            close()
+            if nxt and nxt[0] in _SCALES:  # "2 Tuusig" = 2000
+                run.append(int(token))
+                words_in_run.append(token)
+            continue
+        parts = _morphemes(token) if len(token) < 40 else None
+        if parts:
+            run.extend(parts)
+            words_in_run.append(token)
+        elif not (run and token in ("und", "et")):  # "vingt et un", "hundert und zwanzig"
+            close()
+    close()
+    return out
+
+
 def values_in(obj: Any) -> set[float]:
     """Every number inside a JSON-like value (calculator results, slots). A rate 0.1 also yields 10."""
     out: set[float] = set()

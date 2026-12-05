@@ -1,4 +1,4 @@
-"""Command line: orchestrator serve | eval | judge-calibrate. Run `orchestrator <command> --help`."""
+"""Command line: orchestrator serve | eval | judge-calibrate | dialects. Run `orchestrator <command> --help`."""
 
 from __future__ import annotations
 
@@ -118,6 +118,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--dry-run", action="store_true", help="only print what would be removed")
     p.add_argument("--dir", help="trace folder (default: the settings' traces_dir, orchestrator/traces)")
     p.set_defaults(func=cmd_traces_prune)
+
+    from .eval.dialects import register as register_dialects
+
+    register_dialects(sub)  # orchestrator dialects: the dialect end-to-end suite (eval/dialects.py)
 
     args = parser.parse_args(argv)
     try:

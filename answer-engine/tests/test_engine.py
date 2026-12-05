@@ -86,6 +86,16 @@ def test_invented_slot_numbers_are_dropped(make_engine):
     assert result.behaviour == "CLARIFY"  # 100 was never said: no calculation with it
 
 
+def test_amounts_said_in_words_are_calculated(make_engine):
+    display = ("Sie zahlen CHF 390, die Krankenkasse übernimmt CHF 810 [1]. Zuerst die Franchise von CHF 300, "
+               "dann 10 % Selbstbehalt auf CHF 900, also CHF 90 [1].")
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 1200, "franchise": 300}),
+                     compose=composed(display, "Sie zahlen 390 Franken.", "CALCULATE"))
+    result = ask(make_engine(gw), "Ich ha e Rächnig vo tuusigzwöihundert Franke, Franchise drüühundert. Was zahl ich?")
+    assert result.behaviour == "CALCULATE"  # the bill was said in words: not dropped as invented
+    assert result.numbers["calculator"]["customer"] == 390
+
+
 # ---------- checks, repair, fail closed ----------
 
 
