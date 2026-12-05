@@ -146,6 +146,16 @@ class Packing(BaseModel):
     min_passage_chars: int = 250
 
 
+class Supplements(BaseModel):
+    """Curated official pages beyond the BAG / css.ch corpus (corpus/supplements): cantons, other countries."""
+
+    enabled: bool = True
+    dir: str = "../corpus/supplements"  # relative to knowledge.yaml
+    limit: int = 2  # supplement passages per answer at most
+    min_score: float = 4.0  # BM25 score to add a passage when the question names no region
+    max_chars: int = 1400  # per supplement passage
+
+
 class KnowledgeConfig(BaseModel):
     """Everything in ``config/knowledge.yaml``."""
 
@@ -156,6 +166,7 @@ class KnowledgeConfig(BaseModel):
     diversify: Diversify = Field(default_factory=Diversify)
     context: Context = Field(default_factory=Context)
     packing: Packing = Field(default_factory=Packing)
+    supplements: Supplements = Field(default_factory=Supplements)
     source: str | None = None  # path it was read from
 
     @classmethod
@@ -168,6 +179,10 @@ class KnowledgeConfig(BaseModel):
             return override
         base = Path(self.source).parent if self.source else PROJECT_ROOT / "config"
         return base / self.query.lexicon_file
+
+    def supplements_path(self) -> Path:
+        base = Path(self.source).parent if self.source else PROJECT_ROOT / "config"
+        return (base / self.supplements.dir).resolve()
 
 
 @functools.cache

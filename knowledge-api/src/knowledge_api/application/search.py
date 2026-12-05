@@ -19,7 +19,9 @@ import re
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, wait
+from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlparse
 
 from ..domain.lexicon import Lexicon
 from ..domain.models import Candidate, Passage, QueryAnalysis, SearchRequest, SearchResponse, Signals, publisher_of
@@ -27,7 +29,8 @@ from ..domain.packing import diversify, pack
 from ..domain.ports import CorpusStore, Embedder, Reranker, SemanticIndex, StoreUnavailable
 from ..domain.query import AnalyzedQuery, ExactTerm, analyze
 from ..domain.scoring import apply_prior, rrf_fuse, sigmoid
-from ..domain.text import content_words, score_window, stem_key, windows
+from ..domain.supplements import SupplementIndex
+from ..domain.text import content_words, score_window, stem_key, trim, windows
 from ..settings import KnowledgeConfig
 
 log = logging.getLogger(__name__)
@@ -40,7 +43,8 @@ class SearchService:
 
     def __init__(self, *, store: CorpusStore, semantic: SemanticIndex | None, embedder: Embedder | None,
                  lexicon: Lexicon | None, config: KnowledgeConfig, reranker: Reranker | None = None,
-                 executor: ThreadPoolExecutor | None = None) -> None:
+                 executor: ThreadPoolExecutor | None = None, supplements: SupplementIndex | None = None) -> None:
+        self.supplements = supplements
         self.store = store
         self.semantic = semantic
         self.embedder = embedder
@@ -110,7 +114,7 @@ class SearchService:
         urls = self._urls_in_lang(chosen, req.lang)
         timings["finish"] = _ms(t)
 
-        results = [self._passage(c, urls) for c in chosen]
+        results = self._with_supplements([self._passage(c, urls) for c in chosen], req)
         took = _ms(t0)
         timings["total"] = took
         log.info("search mode=%s qlen=%d lang=%s qlang=%s results=%d chars=%d took_ms=%d timings=%s warnings=%d",
@@ -122,6 +126,32 @@ class SearchService:
             analysis=QueryAnalysis(query_lang=aq.query_lang, exact_terms=[e.label for e in aq.exact],
                                    concepts=aq.concepts, keyword_langs=list(aq.keyword_terms)),
             timings_ms=timings)
+
+    def _with_supplements(self, results: list[Passage], req: SearchRequest) -> list[Passage]:
+        """Add curated cantonal / international passages (corpus/supplements). A question that names a canton or a
+        country gets that region's passages first: the federal corpus cannot answer it. Otherwise a supplement only
+        fills a free place. Then top_k and the character budget hold again."""
+        s = self.cfg.supplements
+        if self.supplements is None or not s.enabled or req.sites or req.mode == "exact":
+            return results
+        hits = self.supplements.search(req.query, lang=req.lang, limit=s.limit, min_score=s.min_score,
+                                       exclude=set(req.exclude_ids))
+        if not hits:
+            return results
+        top = max((p.score for p in results), default=0.8)
+        extra = [(h.region_match, Passage(
+            id=h.chunk.id, content_id=h.chunk.doc_id, title=h.chunk.title, section=h.chunk.section, url=h.chunk.url,
+            url_in_lang=h.chunk.url, site=(urlparse(h.chunk.url).hostname or "").removeprefix("www."),
+            publisher=h.chunk.publisher, kind="supplement", content_type=h.chunk.kind, lang=h.chunk.lang,
+            text=trim(h.chunk.text, s.max_chars), score=round(top if h.region_match else 0.5 * top, 4),
+            updated_at=_fetched(h.chunk.fetched), source="supplement")) for h in hits]
+        named = [p for match, p in extra if match]
+        merged = named + [p for p in results if p.id not in {x.id for x in named}]
+        merged += [p for match, p in extra if not match][: max(0, req.top_k - len(merged))]
+        merged = merged[: req.top_k]
+        while len(merged) > 1 and sum(len(p.text) for p in merged) > req.max_chars:
+            merged.pop()  # the lowest-ranked passage goes first, as in pack()
+        return merged
 
     # ------------------------------------------------------------------ steps
 
@@ -363,6 +393,13 @@ class SearchService:
                             semantic_score=round(c.semantic_score, 4) if c.semantic_score is not None else None,
                             page_keyword=c.page_keyword_rank is not None, lang_match=c.lang_match,
                             expanded=c.expanded))
+
+
+def _fetched(value: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value).replace(tzinfo=UTC) if value else None
+    except ValueError:
+        return None
 
 
 def _interleave(*lists: list[Candidate]) -> list[Candidate]:

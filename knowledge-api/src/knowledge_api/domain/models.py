@@ -111,7 +111,7 @@ class Passage(BaseModel):
     signals: Signals = Field(default_factory=Signals)
     # additions
     translation_group: str | None = None
-    source: Literal["chunk", "page"] = "chunk"
+    source: Literal["chunk", "page", "supplement"] = "chunk"  # supplement: corpus/supplements (cantons, countries)
 
 
 class QueryAnalysis(BaseModel):

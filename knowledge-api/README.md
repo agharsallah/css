@@ -180,11 +180,26 @@ Callers use `KNOWLEDGE_API_URL` (default `http://127.0.0.1:8030`) and `KNOWLEDGE
 | `context.neighbour_min_chars` / `neighbour_max_add_chars` / `neighbour_window` | 500 / 1200 / 1 | Neighbour expansion |
 | `context.page_window_chars` / `page_candidates` | 1400 / 12 | Whole-page windows |
 | `packing.min_passage_chars` | 250 | Smallest passage worth returning |
+| `supplements.enabled` / `dir` / `limit` / `min_score` / `max_chars` | true / `../corpus/supplements` / 2 / 4.0 / 1400 | Cantonal and international official pages (below) |
 
 The **lexicon** ([config/lexicon.yaml](config/lexicon.yaml)) holds 35 concept groups; add a word or a concept there,
 no code change. Vocabulary that other modules need too (privacy-filter, Speech-in) lives in
 [../config/glossary.yaml](../config/glossary.yaml); this module reads locale codes through css-config
 (`lang: "fr-CH"` or `"gsw-BE"` is accepted and reduced to `fr` / `de`).
+
+## Cantons and other countries (supplements)
+
+The federal corpus cannot say where to apply for a premium reduction in Zug, or how co-payments work in Germany.
+[corpus/supplements/](corpus/supplements/README.md) holds 15 official pages for that: BAG premium reductions
+(de/fr/it, EU/EFTA), the AHV/IV list of the 26 cantonal offices, the cantonal pages of Zürich, Basel-Stadt, Vaud
+and Valais, and Germany (gesund.bund.de, BMG), France (service-public.fr) and Italy (Regione Lombardia). They are
+searched in process (BM25) and merged into every `/v1/search`:
+
+- A question that names a canton or a country (`"im Kanton Zug"`, `"en France"`, `"Grenzgänger"`) gets that
+  region's passage first. Other regions' pages are never returned.
+- Otherwise a federal supplement only fills a free place. `top_k` and `max_chars` hold as before.
+- Supplement passages have `source: "supplement"`, the official `url`, `publisher` and `updated_at` = fetch date.
+- `sites=[…]` or `mode: "exact"` leave them out. To add a page, see the folder README; no code change.
 
 ## Evaluation
 
@@ -220,6 +235,7 @@ src/knowledge_api/
   interfaces/    api.py (FastAPI), tools.py (LLM tool schemas), cli.py
   client.py      KnowledgeClient for other modules
 config/          knowledge.yaml (ranking), lexicon.yaml (multilingual insurance lexicon)
+corpus/supplements/  official cantonal / international pages (Markdown + front matter)
 eval/            run_eval.py, results/, REPORT.md
 tests/           offline tests with fakes; test_live.py (-m live)
 ```

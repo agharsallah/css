@@ -100,3 +100,10 @@ context:
 
 packing:
   min_passage_chars: 250      # rather drop the last passage than return one shorter than this
+
+supplements:              # curated cantonal / international official pages (corpus/supplements, see its README)
+  enabled: true
+  dir: ../corpus/supplements
+  limit: 2                # at most this many supplement passages per search
+  min_score: 4.0          # BM25 floor (half of it when the question names the page's region)
+  max_chars: 1400         # per supplement passage

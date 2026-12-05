@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from ..domain.lexicon import Lexicon
 from ..domain.ports import CorpusStore, Embedder, Reranker, SemanticIndex
+from ..domain.supplements import SupplementIndex
 from ..settings import KnowledgeConfig, Settings
 from .documents import DocumentService
 from .search import SearchService
@@ -106,8 +107,15 @@ def build(settings: Settings, *, config: KnowledgeConfig | None = None, store: C
             warnings.append(f"reranker unavailable ({e.__class__.__name__})")
             reranker = None
 
+    supplements = None
+    if cfg.supplements.enabled:
+        folder = cfg.supplements_path()
+        if folder.is_dir():
+            supplements = SupplementIndex.load(folder)
+        else:
+            warnings.append(f"supplements folder not found: {folder}")
     search = SearchService(store=store, semantic=semantic, embedder=embedder, lexicon=lexicon, config=cfg,
-                           reranker=reranker)
+                           reranker=reranker, supplements=supplements)
     return Container(settings=settings, config=cfg, store=store, semantic=semantic, embedder=embedder,
                      reranker=reranker, lexicon=lexicon, search=search, documents=DocumentService(store),
                      startup_warnings=warnings)
