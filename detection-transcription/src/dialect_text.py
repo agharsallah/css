@@ -87,7 +87,7 @@ ALS_CATEGORIES = {
     "Ostschwizertütsch": "ostschweiz", "St. Gallerdütsch": "ostschweiz", "Alttoggeburgerisch": "ostschweiz",
     "Pündnertütsch": "graubünden",
 }
-ARTICLES_PER_REGION = 250  # Baseldytsch alone has 1100: a sample keeps one region from drowning the others
+ARTICLES_PER_REGION = 400  # Baseldytsch alone has 1100: a sample keeps one region from drowning the others
 USER_AGENT = "dialect-text-research/0.1 (offline corpus build; polite, cached)"
 
 
