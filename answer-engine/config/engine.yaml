@@ -45,6 +45,9 @@ budget:
 retrieval:
   enabled: true
   backend: http                    # http (knowledge-api) | static (a Markdown fact sheet, offline dev/eval)
+  fallback: static                 # backend=http and knowledge-api unavailable (down, timeout, 5xx, 401): answer
+                                   # that search from the fact sheet (trace: source static-fallback) | off: fail closed
+  fallback_cooldown_seconds: 30    # after such a failure, skip knowledge-api this long (no timeout on every turn)
   url: http://127.0.0.1:8030       # KNOWLEDGE_API_URL in .env wins
   top_k: 5                         # passages per query
   max_chars: 6000                  # text budget per query (knowledge-api trims to it)

@@ -65,6 +65,32 @@ cache already holds it; loading then takes ≈1 s, the term statistics (IDF) loa
 | `uv run pytest -q -m live` | Against the real corpus (tunnel + `.env`) |
 | `uv run ruff check src tests` | Lint |
 
+## Hosted on the VPS
+
+Teammates without an SSH key do not run knowledge-api: answer-engine calls the hosted one.
+
+| | |
+|---|---|
+| URL | `https://knowledge.38-242-217-131.sslip.io` (`/v1/*` needs `X-API-Key`; `/health` is open: status, dependency booleans, model name; everything else 404) |
+| Key | `KNOWLEDGE_API_KEY` in `/etc/knowledge-api/knowledge-api.env` on the server (root:knowledgeapi, 640): `ssh -p 3333 root@38.242.217.131 grep KNOWLEDGE_API_KEY /etc/knowledge-api/knowledge-api.env`. Hand it over privately; teammates put it in `answer-engine/.env` |
+| Process | systemd unit `knowledge-api` ([deploy/knowledge-api.service](deploy/knowledge-api.service)), user `knowledgeapi`, `127.0.0.1:8030`, `MemoryMax=3G`, `CPUQuota=200%` (≈1.7 GB resident) |
+| Code | `/srv/knowledge-api/app/{knowledge-api,config}` (rsync of this checkout, root-owned, read-only to the service), venv `/srv/knowledge-api/venv` (`uv sync --frozen`, CPython 3.14.6 of the server), model cache `/srv/knowledge-api/models` |
+| Corpus credentials | not copied: [deploy/start.sh](deploy/start.sh) maps the read-only login and Qdrant from the Ansible-managed `/etc/bagcorpus/bagcorpus.env` (`BAGCORPUS_READ_DATABASE_URL`, `BAGCORPUS_QDRANT_*`) and drops the other `BAGCORPUS_*` variables |
+| Proxy | nginx site `/etc/nginx/sites-available/knowledge-api` ([deploy/nginx-knowledge-api.conf](deploy/nginx-knowledge-api.conf)): Let's Encrypt cert `knowledge-api` (certbot webroot, renewed by the certbot timer), 10 req/s per IP (burst 30, then 429), 16 KB bodies, requests without `X-API-Key` refused at nginx (401) |
+| Firewall | unchanged: 80/443 were already open; Postgres and Qdrant stay on 127.0.0.1 |
+
+```sh
+knowledge-api/deploy/deploy.sh                # redeploy this checkout (idempotent): rsync, uv sync, unit, nginx, checks
+knowledge-api/deploy/deploy.sh --check        # health, 401 without/with a wrong key, 200 with the key
+knowledge-api/deploy/deploy.sh --rotate-key   # new key; then give it to every teammate (answer-engine/.env)
+ssh -p 3333 root@38.242.217.131 journalctl -u knowledge-api -f            # logs (lengths and timings, never queries)
+ssh -p 3333 root@38.242.217.131 tail -f /var/log/nginx/access.log         # requests through the proxy
+```
+
+The deploy script needs the SSH key of `make tunnel`. After the corpus secrets are rotated with Ansible
+(`make apply TAGS=bag_corpus` in vps-contabo), restart the service: `systemctl restart knowledge-api`. The server is
+otherwise managed from the vps-contabo repository; this service is deployed from here and is not in its roles yet.
+
 ## How ranking works
 
 ```mermaid

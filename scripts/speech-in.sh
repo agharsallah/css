@@ -8,7 +8,8 @@
 set -eu
 cd "$(dirname "$0")/../detection-transcription"
 
-if [ -z "${ELEVENLABS_API_KEY:-}" ] && ! grep -qs '^[[:space:]]*ELEVENLABS_API_KEY[[:space:]]*=' .env \
+# (an empty `ELEVENLABS_API_KEY=` line, as copied from .env.example, counts as no key)
+if [ -z "${ELEVENLABS_API_KEY:-}" ] && ! grep -qs '^[[:space:]]*ELEVENLABS_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]#]' .env \
    && [ -f ../tts-api/.env ]; then
   ELEVENLABS_API_KEY=$(sed -n 's/^[[:space:]]*ELEVENLABS_API_KEY[[:space:]]*=[[:space:]]*//p' ../tts-api/.env \
     | tail -n 1 | sed -e 's/[[:space:]]*$//' -e 's/^["'\'']//' -e 's/["'\'']$//')

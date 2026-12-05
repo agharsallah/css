@@ -11,6 +11,9 @@ one process exits, and it starts a second copy of a service that is already runn
 - A process whose `/health` already answers (the `#@ health <url>` line above it in the Procfile) is left alone,
   with a log line: a knowledge-api or sign-api someone started by hand keeps running and is used as it is.
 - A port that is taken by something that does not answer its health URL: the process is not started (log line).
+- A process that cannot work on this machine is not started, with one line saying what is missing (skip_reason):
+  knowledge-api without `knowledge-api/.env` (it needs the SSH tunnel to the corpus) or when answer-engine's
+  KNOWLEDGE_API_URL points elsewhere (the hosted knowledge-api); Speech-in without an ElevenLabs key.
 - One process exiting (crash, or stopped on purpose to see the failure handling) is logged and the others keep
   running; start it again with `python3 scripts/dev.py <name>` in another terminal. No automatic restart: a
   service that is down stays visibly down.
@@ -136,15 +139,87 @@ def wait_ready(proc: Proc, log: Log, started: float) -> None:
         log.line(proc, f"not ready after {READY_TIMEOUT_S} s: {proc.health} does not answer")
 
 
+def read_env_file(path: Path) -> dict[str, str]:
+    """KEY=VALUE lines of a .env file (comments, `export`, quotes and ` # ...` after a value are handled).
+    The values are for checks only: never print one."""
+    values: dict[str, str] = {}
+    if not path.is_file():
+        return values
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.removeprefix("export ").partition("=")
+        value = value.strip()
+        if value[:1] in ("'", '"') and value[0] in value[1:]:
+            value = value[1:value.index(value[0], 1)]
+        else:
+            value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
+        values[key.strip()] = value
+    return values
+
+
+def setting(name: str, *files: Path) -> str:
+    """A variable from the environment, else from the first of `files` that sets it (non-empty), else ""."""
+    if os.environ.get(name):
+        return os.environ[name]
+    for f in files:
+        if value := read_env_file(f).get(name):
+            return value
+    return ""
+
+
+DEFAULT_KNOWLEDGE_URL = "http://127.0.0.1:8030"
+
+
+def knowledge_url(root: Path = ROOT) -> str:
+    """Where answer-engine sends its searches: KNOWLEDGE_API_URL (environment, then answer-engine/.env)."""
+    return setting("KNOWLEDGE_API_URL", root / "answer-engine" / ".env") or DEFAULT_KNOWLEDGE_URL
+
+
+def same_endpoint(a: str, b: str) -> bool:
+    """Same host (any loopback name counts as one) and port."""
+    local = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
+    pa, pb = urlsplit(a), urlsplit(b)
+    host_a, host_b = (pa.hostname or "").lower(), (pb.hostname or "").lower()
+    same_host = host_a == host_b or (host_a in local and host_b in local)
+    default = {"http": 80, "https": 443}
+    return same_host and (pa.port or default.get(pa.scheme, 80)) == (pb.port or default.get(pb.scheme, 80))
+
+
+def skip_reason(proc: Proc, root: Path = ROOT) -> str | None:
+    """Why this process cannot work on this machine (one line, names only, never a value), else None."""
+    if proc.name == "knowledge":
+        url = knowledge_url(root)
+        if proc.health and not same_endpoint(url, proc.health):
+            parts = urlsplit(url)
+            return (f"not started: answer-engine uses {parts.scheme}://{parts.netloc} (KNOWLEDGE_API_URL), no local "
+                    f"knowledge-api needed")
+        if not (root / "knowledge-api" / ".env").is_file():
+            return ("not started: no knowledge-api/.env (a local knowledge-api needs the SSH tunnel to the corpus). "
+                    "Teammates: set KNOWLEDGE_API_URL/KEY in answer-engine/.env to the hosted one (SETUP.md); "
+                    "without it answer-engine answers from the fact sheet")
+    if proc.name == "speech_in":
+        files = (root / "detection-transcription" / ".env", root / "tts-api" / ".env")
+        if not setting("ELEVENLABS_API_KEY", *files):
+            return ("not started: no ELEVENLABS_API_KEY (environment, detection-transcription/.env or tts-api/.env); "
+                    "voice input needs it, typed turns work without it")
+    return None
+
+
 def start(proc: Proc, log: Log) -> bool:
     if proc.health:
         status = probe(proc.health)
         if status is not None:
             log.line(proc, f"already running ({proc.health} answered {status}): not started, left alone")
             return False
-        if port_taken(proc.health):
-            log.line(proc, f"port of {proc.health} is taken by something that does not answer it: not started")
-            return False
+    reason = skip_reason(proc)
+    if reason:
+        log.line(proc, reason)
+        return False
+    if proc.health and port_taken(proc.health):
+        log.line(proc, f"port of {proc.health} is taken by something that does not answer it: not started")
+        return False
     env = {**os.environ, "PYTHONUNBUFFERED": "1"}
     proc.popen = subprocess.Popen(["/bin/sh", "-c", proc.command], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
@@ -206,10 +281,10 @@ def run(procs: list[Proc], log: Log, stopping: threading.Event) -> int:
     """Start what is not running yet, watch it until `stopping` is set (then stop it), log every exit."""
     started = [p for p in procs if start(p, log)]
     if not started:
-        log.line(None, "nothing to start: every process is already running")
+        log.line(None, "nothing to start: every process is already running or skipped (see above)")
         return 0
-    log.line(None, f"{len(started)} started, {len(procs) - len(started)} left alone; Ctrl-C stops the "
-                   f"{len(started)} started here")
+    log.line(None, f"{len(started)} started, {len(procs) - len(started)} not started (running already or skipped, "
+                   f"see above); Ctrl-C stops the {len(started)} started here")
     reported: set[str] = set()
     try:
         while not stopping.is_set():

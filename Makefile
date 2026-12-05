@@ -1,5 +1,6 @@
 # One command per job for the whole repo. Each module keeps its own commands (see CLAUDE.md); these call them.
 #
+#   make doctor       is this laptop ready? keys (names only), hosted knowledge-api, Apertus, ports, uv/pnpm
 #   make dev          every service + web on its default port, one prefixed log (Procfile, scripts/dev.py)
 #   make check        every module's tests and lints, offline (scripts/check.py); fails if any fails
 #   make health       the orchestrator's /health as a table
@@ -18,10 +19,13 @@ EVAL_SMOKE_ARGS = --split dev --sample-per-type 2 --robustness 2 --judge-sample 
 EVAL_FULL_ARGS  = --full --strict --max-calls 6000 --max-failures 20 --audio-limit 10 --speech-out-limit 3 \
                   --name full
 
-.PHONY: help dev check health eval-smoke eval
+.PHONY: help doctor dev check health eval-smoke eval
 
 help:
 	@sed -n 's/^#   //p' Makefile
+
+doctor:
+	@$(PYTHON) scripts/doctor.py $(ARGS)
 
 dev:
 	@$(PYTHON) scripts/dev.py $(ONLY) $(if $(SKIP),--skip $(SKIP))
