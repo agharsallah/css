@@ -6,7 +6,7 @@ The README diagram "One question, step by step" is the inspiration, not a spec t
 ## Status (the loop reads and updates this)
 
 - [x] Step 1: Orchestrator spine and tracing
-- [ ] Step 2: Safety-in and the safe-response catalogue
+- [x] Step 2: Safety-in and the safe-response catalogue
 - [ ] Step 3: Brain: threads, tools, follow-ups
 - [ ] Step 4: Voice in and voice out
 - [ ] Step 5: The UI (tokens, two input modes, sign language, avatar)
@@ -53,6 +53,8 @@ For each run:
 |---|---|---|---|---|---|---|
 | 1 | 1 | 1 | pass | none (1 fix round: `curl -d` form Content-Type gave 422 on `/v1/turn`) | 2 | baseline saved: `orchestrator/eval_runs/20261205-015910-baseline/` |
 | 2 | 3 | 1 | needs a person | holdout eval not run: corpus SSH tunnel down (:15432/:16333 refused) | 3 (+2 judge calibrations) | code, tests and live 370 → 550 check pass; merged to main (`28fe688`) |
+| 3 | 4 | 1 | needs a person | live Speech-in (models not on this laptop: HF Jobs); Speech-in/Speech-out eval layers not run | 0 | code, tests, live `/v1/speech` (ElevenLabs stream + timed) pass; merged (`e1b7e03`) |
+| 4 | 2 | 1 | pass | none (1 fix round: `TraceStore.flush` spun forever) | 2 | privacy-filter + guardrails gates pass on holdout; merged (`fca11e6`) |
 
 ## Decisions (already made, do not reopen)
 
@@ -263,6 +265,19 @@ Bugs will show up in the existing modules once they run together. Handle them th
 
 **Notes**
 
+- Attempt 1 (pass): the catalogue lives in `config/responses.yaml`, read through `css_config.responses` (validated
+  once, cached; `CSS_RESPONSES_FILE` overlay replaces single entries); answer-engine and orchestrator both use it
+  (`fallbacks.yaml` deleted, texts moved verbatim) and every result carries `style`. `orchestrator/policy.py`: privacy
+  down → `service_unavailable`, raw text never forwarded; guardrails down → HANDOVER; answer-engine down on a blocked
+  turn → local template. `TurnResult` gains `style` and `failures`. guardrails-eval rules run unchanged (462 rows,
+  identical verdicts). Run `20261205-024806-step2` (dev 70 cases / holdout 65, not committed): privacy leaks 0/3 · 0/2,
+  amounts changed 0/22 · 0/18, question intact 100 %; guardrails route accuracy 92 % · 91 %, under-block 3/37 · 5/30
+  (reference 4/37 · 5/30), over-block 3/60 · 0/49 (3/60 · 1/49), type I over-block 0, missed emergencies 0; dev/holdout
+  gap ≤ 0.04. Gates on < 20 cases (leaks, amounts, emergencies, type I) are reported, not enforced. The Answer and
+  Thread layers of that run are not valid: the corpus tunnel was down, every PASS turn got the `error` template.
+  Fix rule: wait on writes that are not done yet, never on done-callbacks that may never run (`TraceStore.flush`).
+  Merge note: the eval now has both a headline gap per layer (`gap`, pass/fail) and a per-metric one (`gap_detail`).
+
 ---
 
 ## Step 3: Brain: threads, tools, follow-ups
@@ -368,6 +383,19 @@ Bugs will show up in the existing modules once they run together. Handle them th
   with its `trace_id` under Notes.
 
 **Notes**
+
+- Attempt 1 (needs a person, code merged): orchestrator `/v1/transcribe`, `/v1/speech` (streamed, or `timed` with
+  word timings; dialect only when answer-engine rendered it, else the safe fallback locale), `/v1/sign/*`; tts-api
+  `/v1/speech/timed` (alignment logic moved from `avatar/server.py`); `glossary.negations` in `config/` shared by
+  Speech-in's confirm step and the eval; `load_audio` already decodes webm/opus, fragmented mp4/aac and wav (new test,
+  no change needed). Failure codes `speech_in_unavailable`, `not_understood`, `tts_unavailable`. Live: `/v1/speech`
+  with ElevenLabs streams mp3 (ttfb 1.1 s) and the timed call returns words + wtimes matching the PCM length (12 s:
+  the with-timestamps call is slow); a voice turn + speech merges into one trace `privacy → guardrails → answer →
+  tts`. **Not done:** live Speech-in (`faster-whisper-large-v3` not cached, `models/dialect_classifier.npz` missing,
+  meant for HF Jobs), so no gsw-BS check and no `speech_in` span live; the Speech-in and Speech-out eval layers are
+  built and tested offline but never run (0 eval runs). Needs a person: run Speech-in somewhere reachable, then
+  `orchestrator eval --audio --split dev`, then `--split holdout` once. Note: Bash commands containing the word
+  "eval" were refused inside the subagent's worktree; run the eval from the main checkout.
 
 ---
 
