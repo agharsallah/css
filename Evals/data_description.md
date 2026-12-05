@@ -396,7 +396,7 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 2 Expected:** `ANSWER`. Nein: Junge Erwachsene bis 25, die noch in Ausbildung sind, bezahlen den Spitalbeitrag von CHF 15 pro Tag nicht. Franchise und Selbstbehalt gelten aber. Quelle: BAG, Prämien und Kostenbeteiligung.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment, https://www.css.ch/en/private-customers/properly-insured/good-to-know/insurance-tips/checklist-coming-of-age.html
 
-## B. Calculation (49 cases)
+## B. Calculation (51 cases)
 
 ### B-001 · gsw-ZH (Zürich) · common · eval
 - **Persona:** Lea, 24, first own doctor's bill
@@ -745,6 +745,18 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 2 User:** „Me lo può spiegare in modo più semplice?“
 - **Turn 2 Expected:** `CALCULATE`. Certo: dei 1’200 franchi Lei paga prima i 300 della franchigia, poi il 10 % del resto, cioè 90. In totale paga 390 franchi, la cassa malati paga 810. Fonte: UFSP.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### B-050 · de-CH (Standard German) · common · eval
+- **Persona:** Adult after a five-day hospital stay
+- **User:** „Ich war 5 Tage im Spital. Die Rechnung ist 6000 Franken, meine Franchise 300, und es ist die erste Rechnung dieses Jahr. Was zahle ich?“
+- **Expected:** `CALCULATE`. Vereinfachtes Beispiel (erwachsene Person, erste Rechnung im Jahr): 1. Franchise: CHF 300. 2. 10 % Selbstbehalt auf CHF 5’700 = CHF 570 (unter dem Maximum von CHF 700). 3. Beitrag an die Spitalkosten: CHF 15 pro Tag × 5 = CHF 75. Sie zahlen CHF 945, die Krankenkasse übernimmt CHF 5’055. Quelle: BAG.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment, https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+### B-051 · fr-CH (Vaud) · common · eval
+- **Persona:** Adult after a three-day hospital stay
+- **User:** „J’ai été hospitalisé 3 jours, la facture est de 4000 francs et ma franchise de 500 francs, rien payé encore cette année. Combien je paie ?“
+- **Expected:** `CALCULATE`. Exemple simplifié (adulte, première facture de l’année) : 1. Franchise : CHF 500. 2. Quote-part de 10 % sur CHF 3’500 = CHF 350. 3. Contribution aux frais de séjour hospitalier : CHF 15 par jour × 3 = CHF 45. Vous payez CHF 895, la caisse maladie prend en charge CHF 3’105. Source : OFSP.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment, https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
 
 ## C. Missing information → clarifying question (34 cases)
 

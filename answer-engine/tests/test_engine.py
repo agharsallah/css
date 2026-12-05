@@ -311,6 +311,16 @@ def test_english_calculation_with_thousands_is_not_failed_closed(make_engine):
     assert "3000 francs" in result.speech_text
 
 
+def test_a_hospital_stay_may_state_the_daily_contribution(make_engine):
+    """B-047 shape: "CHF 15 per day" is the rate the calculator applied, not an invented number."""
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 2500, "franchise": 1000, "hospital_days": 4}),
+                     compose=composed("Dazu kommt der Spitalbeitrag von CHF 15 pro Tag, also CHF 60 [1].",
+                                      "Dazu kommt der Spitalbeitrag von 15 Franken pro Tag.", "CALCULATE"))
+    result = ask(make_engine(gw), "Franchise 1000, Rechnung 2500, 4 Tage Spital. Was zahle ich?")
+    assert not result.fallback and result.behaviour == "CALCULATE", [c for c in result.checks if not c.ok]
+    assert "CHF 15 pro Tag" in result.display_text
+
+
 def test_trimming_keeps_the_customer_amount(make_engine):
     long_intro = " ".join(["Das ist ein Einleitungssatz mit vielen Wörtern zur Erklärung."] * 6)
     gw = FakeGateway(understand=understood("CALCULATE", {"bill": 1000, "franchise": 300}),

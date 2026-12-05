@@ -1,0 +1,17 @@
+Fall B-051 | Typ: B_calculation | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Adult after a three-day hospital stay
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai été hospitalisé 3 jours, la facture est de 4000 francs et ma franchise de 500 francs, rien payé encore cette année. Combien je paie ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=500, selbstbehalt=350, hospital=45, customer=895, insurer=3105
+Turn 1 – Referenzantwort (fr):
+Exemple simplifié (adulte, première facture de l’année) : 1. Franchise : CHF 500. 2. Quote-part de 10 % sur CHF 3’500 = CHF 350. 3. Contribution aux frais de séjour hospitalier : CHF 15 par jour × 3 = CHF 45. Vous payez CHF 895, la caisse maladie prend en charge CHF 3’105. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.bag.admin.ch/en/premiums-and-costs-answers-to-frequently-asked-questions
+
+Tags: hospital_contribution
+Audio-Kandidat: nein

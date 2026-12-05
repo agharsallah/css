@@ -40,6 +40,16 @@ def test_order_franchise_then_co_payment_then_cap():
     assert r.co_payment_cap_remaining_after == 0
 
 
+def test_the_hospital_rate_applied_is_reported():
+    """The calculator states every rate it applied (co-payment rate and cap, hospital contribution per day), so an
+    answer may say "CHF 15 per day" from the calculator instead of failing the number check."""
+    assert cost_share(PARAMS, bill=2500, franchise=1000, hospital_days=4).as_dict()["hospital_contribution_per_day"] \
+        == PARAMS.hospital_contribution_per_day
+    assert cost_share(PARAMS, bill=2500, franchise=1000).as_dict()["hospital_contribution_per_day"] == 0
+    assert cost_share(PARAMS, bill=2500, franchise=0, age_group="child", hospital_days=4).as_dict()[
+        "hospital_contribution_per_day"] == 0  # exempt: no rate applied
+
+
 def test_child_cap_and_no_hospital_contribution():
     r = cost_share(PARAMS, bill=10000, franchise=0, age_group="child", hospital_days=4)
     assert (r.co_payment, r.hospital_contribution, r.customer) == (350, 0, 350)
