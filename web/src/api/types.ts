@@ -151,3 +151,62 @@ export interface TimedSpeech {
   wchars?: number[][] | null;
   locale: string;
 }
+
+// --- the audit view: GET /v1/traces/{id} and GET /v1/traces?session_id= (orchestrator/src/orchestrator/trace.py) ---
+
+/** Token counts of one model call (answer-engine's child spans), or of the whole answer (the `answer` span). */
+export interface TokenUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+}
+
+/** One step of a turn. Top-level spans (`parent: null`) start `start_ms` after the start of the trace; answer-engine's
+ * steps (`answer.*`, and tool calls `answer.tool.*` under `answer.compose`) `start_ms` after the start of their
+ * top-level ancestor (answer-engine's own clock). `detail` holds names, counts, verdicts and page ids, and the masked
+ * user text only when privacy-filter fully ran. */
+export interface TraceSpan {
+  name: string;
+  parent: string | null;
+  start_ms: number;
+  ms: number;
+  ok: boolean;
+  /** a step error kind (unreachable, timeout, http_4xx, http_5xx, bad_response), "cancelled", or an exception type */
+  error: string | null;
+  model: string | null;
+  detail: Record<string, unknown>;
+}
+
+/** One turn, its phases merged (`phase`: e.g. "speech_in+turn+tts"): every span on one time line. */
+export interface TraceRecord {
+  trace_id: string;
+  session_id: string | null;
+  /** ISO 8601, UTC */
+  started_at: string;
+  total_ms: number;
+  ok: boolean;
+  input: Record<string, unknown>;
+  spans: TraceSpan[];
+  result: Record<string, unknown>;
+  apertus_calls: number;
+  phase: string;
+}
+
+/** One turn of a session, as GET /v1/traces?session_id= lists it (newest first). */
+export interface TraceSummary {
+  trace_id: string;
+  /** ISO 8601 */
+  started_at: string;
+  phase: string;
+  ok: boolean;
+  total_ms: number | null;
+  input_mode: string | null;
+  verdict: string | null;
+  label: string | null;
+  template: string | null;
+}
+
+export interface SessionTraces {
+  session_id: string;
+  traces: TraceSummary[];
+}

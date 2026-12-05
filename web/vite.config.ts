@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 
@@ -37,6 +38,13 @@ export default defineConfig(({ mode }) => {
     preview: { port, strictPort: true, proxy: { "/api": api } },
     build: {
       target: "es2022",
+      // two pages: the app, and the audit view of its turns (the app's "Details" link)
+      rollupOptions: {
+        input: {
+          main: fileURLToPath(new URL("./index.html", import.meta.url)),
+          trace: fileURLToPath(new URL("./trace.html", import.meta.url)),
+        },
+      },
       // three.js (avatar) and MediaPipe (sign panel) are separate lazy chunks: they are big on purpose
       chunkSizeWarningLimit: 1200,
     },
