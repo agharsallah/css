@@ -1,41 +1,65 @@
-/* The sign panel: sign-language/frontend's stage and translate view, restyled with the tokens and scoped to the
-   dialog (its own style.css is global, so it is not loaded here). */
+/* Sign mode: sign-language/frontend's stage and translate view, restyled with the tokens and scoped to the dialog
+   (its own style.css is global, so it is not loaded here). From 64em the pane lies over Hören (a non-modal dialog
+   inside it); below it fills the screen (modal). No purple. */
 
 .sign {
-  inline-size: min(calc(100vw - var(--css-space-8)), calc(var(--css-space-24) * 11));
-  max-block-size: calc(100dvh - var(--css-space-8));
+  position: absolute;
+  inset: 0;
+  z-index: var(--css-layer-raised);
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: auto;
+  max-block-size: none;
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--css-color-border-default);
-  border-radius: var(--css-radius-lg);
+  overflow-y: auto;
+  border: 0;
   background: var(--css-color-surface-page);
   color: var(--css-color-text-primary);
-  box-shadow: var(--css-shadow-xl);
+}
+
+.sign:modal {
+  position: fixed;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 100dvh;
 }
 
 .sign::backdrop {
   background: var(--css-color-surface-overlay);
 }
 
+.sign :focus-visible {
+  outline: 0.125rem solid var(--css-color-border-focus);
+  outline-offset: 0.125rem;
+}
+
 .sign__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--css-layer-raised);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--css-space-4);
-  padding: var(--css-space-4) var(--css-space-6);
+  padding-block: var(--css-space-2);
+  padding-inline: var(--css-space-4);
   border-block-end: 1px solid var(--css-color-border-default);
+  background: var(--css-color-surface-card);
 }
 
 .sign__title {
   margin: 0;
-  font-size: var(--css-typo-large-size);
-  line-height: var(--css-typo-large-lh-heading);
+  font-size: var(--css-typo-medium-size);
+  line-height: var(--css-typo-medium-lh-heading);
+  font-weight: var(--css-font-weight-medium);
 }
 
 .sign__close {
   display: inline-grid;
   place-items: center;
-  inline-size: var(--css-space-10);
-  block-size: var(--css-space-10);
+  inline-size: var(--target);
+  block-size: var(--target);
   border: 0;
   border-radius: var(--css-radius-full);
   background: transparent;
@@ -48,17 +72,33 @@
 }
 
 .sign__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: var(--css-space-6);
-  padding: var(--css-space-6);
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-5);
+  max-inline-size: var(--css-app-width-narrow);
+  margin-inline: auto;
+  padding: var(--css-space-4);
 }
 
-@media (max-width: 52.5em) { /* --css-breakpoint-md (custom properties cannot be used in media queries) */
-  .sign__body {
-    grid-template-columns: 1fr;
-  }
+.sign__stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-2);
+}
+
+.sign__privacy,
+.sign__note {
+  margin: 0;
+  color: var(--css-color-text-secondary);
+  font-size: var(--css-typo-small-size);
+}
+
+.sign__error,
+.sign__warning {
+  margin: 0;
+  color: var(--css-color-status-warning);
+  font-size: var(--css-typo-small-size);
+  font-weight: var(--css-font-weight-medium);
 }
 
 /* --- sign-language/frontend's classes, inside the dialog --- */
@@ -68,7 +108,7 @@
   inline-size: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: var(--css-radius-md);
+  border-radius: var(--css-radius-lg);
   background: var(--css-color-surface-inverse);
 }
 
@@ -87,11 +127,12 @@
   inset-block-start: var(--css-space-3);
   inset-inline-start: var(--css-space-3);
   z-index: var(--css-layer-raised);
-  padding: var(--css-space-1) var(--css-space-3);
+  padding-block: var(--css-space-1);
+  padding-inline: var(--css-space-3);
   border-radius: var(--css-radius-full);
   background: var(--css-color-surface-card);
   color: var(--css-color-text-primary);
-  font-size: var(--css-typo-tiny-size);
+  font-size: var(--css-typo-small-size);
   font-weight: var(--css-font-weight-medium);
 }
 
@@ -108,32 +149,57 @@
 .sign .panel h2 {
   margin: 0;
   font-size: var(--css-typo-medium-size);
+  line-height: var(--css-typo-medium-lh-heading);
   font-weight: var(--css-font-weight-medium);
 }
 
-.sign .panel h3 {
-  margin: var(--css-space-2) 0 0;
-  font-size: var(--css-typo-regular-size);
+.sign .panel h3,
+.sign h4 {
+  margin: 0;
+  margin-block-start: var(--css-space-2);
+  font-size: var(--css-typo-small-size);
+  line-height: var(--css-typo-small-lh-heading);
   font-weight: var(--css-font-weight-medium);
+  color: var(--css-color-text-secondary);
 }
 
-.sign .panel button {
+.sign .panel button,
+.sign__btn {
   align-self: flex-start;
-  min-block-size: var(--css-space-10);
-  padding: var(--css-space-2) var(--css-space-4);
+  min-block-size: var(--target);
+  padding-block: var(--css-space-2);
+  padding-inline: var(--css-space-4);
   border: 1px solid var(--css-color-action-secondary-border);
   border-radius: var(--css-radius-button-sm);
   background: var(--css-color-surface-card);
   color: var(--css-color-action-secondary-text);
   font: inherit;
+  font-size: var(--css-typo-small-size);
   font-weight: var(--css-font-weight-medium);
   cursor: pointer;
 }
 
-.sign .panel button.primary {
+.sign .panel button:hover,
+.sign__btn:hover:not(:disabled) {
+  background: var(--css-color-surface-tint-blue);
+}
+
+.sign__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* the view's own main buttons (Start, Stimmt so) and "Stimmt so" of the tapped signs: the filled action */
+.sign .panel button.primary,
+.sign__btn--main {
   border-color: transparent;
-  background: var(--css-gradient-ai-sia);
-  color: var(--css-color-text-inverse);
+  background: var(--css-color-action-primary-bg);
+  color: var(--css-color-action-primary-text);
+}
+
+.sign .panel button.primary:hover,
+.sign__btn--main:hover:not(:disabled) {
+  background: var(--css-color-action-primary-bg-hover);
 }
 
 .sign .panel button.big {
@@ -143,6 +209,7 @@
 
 .sign .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
   align-self: flex-start;
   overflow: hidden;
   border: 1px solid var(--css-color-border-default);
@@ -155,8 +222,9 @@
 }
 
 .sign .segmented button[aria-checked="true"] {
-  background: var(--css-color-ai-surface);
-  color: var(--css-color-ai-primary);
+  background: var(--css-color-surface-tint-blue);
+  color: var(--css-color-text-primary);
+  box-shadow: inset 0 calc(var(--css-space-1) * -1) 0 var(--css-color-action-primary-bg);
 }
 
 .sign .hint,
@@ -165,11 +233,12 @@
   color: var(--css-color-text-secondary);
 }
 
-.sign .small { font-size: var(--css-typo-tiny-size); }
+.sign .small { font-size: var(--css-typo-small-size); }
 .sign .status { min-block-size: 1.4em; margin: 0; }
 .sign .warning { margin: 0; color: var(--css-color-status-warning); }
-.sign .check { display: flex; gap: var(--css-space-2); align-items: center; color: var(--css-color-text-secondary); }
-.sign .row { display: flex; flex-wrap: wrap; gap: var(--css-space-2); }
+.sign .check { display: flex; gap: var(--css-space-2); align-items: center; min-block-size: var(--target); color: var(--css-color-text-secondary); }
+.sign .row,
+.sign__row { display: flex; flex-wrap: wrap; gap: var(--css-space-2); }
 .sign .result { display: flex; flex-direction: column; gap: var(--css-space-3); }
 .sign .chips { display: flex; flex-wrap: wrap; gap: var(--css-space-2); }
 
@@ -177,31 +246,37 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--css-space-2);
-  padding: var(--css-space-1) var(--css-space-3);
+  padding-block: var(--css-space-1);
+  padding-inline: var(--css-space-3);
   border: 1px solid var(--css-color-border-default);
   border-radius: var(--css-radius-sm);
   background: var(--css-color-surface-card);
 }
 
-.sign .chip small { color: var(--css-color-text-muted); }
-.sign .chip.unsure { border-color: var(--css-color-status-warning); }
+.sign .chip small { color: var(--css-color-text-secondary); }
+.sign .chip.unsure { border-color: var(--css-color-status-warning); border-style: dashed; }
 .sign .chip.unknown { border-color: var(--css-color-status-error); color: var(--css-color-status-error); }
 
-.sign .field {
+.sign .field,
+.sign__field {
   display: flex;
   flex-direction: column;
   gap: var(--css-space-1);
   color: var(--css-color-text-secondary);
+  font-size: var(--css-typo-small-size);
+  font-weight: var(--css-font-weight-medium);
 }
 
 .sign textarea {
   inline-size: 100%;
-  padding: var(--css-space-3) var(--css-space-4);
+  padding-block: var(--css-space-3);
+  padding-inline: var(--css-space-4);
   border: 1px solid var(--css-color-border-input);
   border-radius: var(--css-radius-md);
   background: var(--css-color-surface-card);
   color: var(--css-color-text-primary);
   font: inherit;
+  font-size: var(--css-typo-medium-size);
   resize: vertical;
 }
 
@@ -209,4 +284,95 @@
   margin: 0;
   padding-inline-start: var(--css-space-5);
   color: var(--css-color-text-secondary);
+}
+
+/* --- "Diese Gebärden kenne ich" and "Gebärden antippen" --- */
+
+.sign__vocab {
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-lg);
+  background: var(--css-color-surface-card);
+}
+
+.sign__vocab-summary {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-inline: var(--css-space-4);
+  font-weight: var(--css-font-weight-medium);
+  cursor: pointer;
+}
+
+.sign__vocab-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-3);
+  padding: var(--css-space-4);
+  padding-block-start: 0;
+}
+
+.sign__signs,
+.sign__tapped {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--css-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sign__sign {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-block-size: var(--target);
+  padding-block: var(--css-space-1);
+  padding-inline: var(--css-space-3);
+  border: 1px solid var(--css-color-border-input);
+  border-radius: var(--css-radius-md);
+  background: var(--css-color-surface-card);
+  color: var(--css-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sign__sign:hover {
+  background: var(--css-color-surface-tint-blue);
+}
+
+.sign__gloss {
+  font-size: var(--css-typo-small-size);
+  font-weight: var(--css-font-weight-medium);
+}
+
+.sign__sign--untrained {
+  border-style: dashed;
+  color: var(--css-color-text-secondary);
+}
+
+.sign__untrained {
+  font-size: var(--css-typo-tiny-size);
+}
+
+.sign__compose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-2);
+  padding-block-start: var(--css-space-3);
+  border-block-start: 1px solid var(--css-color-border-default);
+}
+
+.sign__chip {
+  min-block-size: var(--target);
+  border: 1px solid currentColor;
+  font: inherit;
+  font-size: var(--css-typo-small-size);
+  cursor: pointer;
+}
+
+.sign__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-2);
 }

@@ -18,6 +18,7 @@ from __future__ import annotations
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 from css_config import locales
@@ -56,11 +57,13 @@ class SpeechPlan:
     request: TtsRequest  # what tts-api gets
     requested: str  # the locale code asked for (resolved)
     dialect_rendered: bool  # the turn's trace shows answer-engine rendered this dialect
+    voice_source: str | None = None  # the turn's VoiceChoice.source: detected | picked | fallback | standard
 
     def detail(self) -> dict[str, object]:
         r = self.request
         return {"locale_requested": self.requested, "locale": r.locale, "input_variety": r.input_variety,
-                "dialect_rendered": self.dialect_rendered, "tone": r.tone, "professionalism": r.professionalism,
+                "dialect_rendered": self.dialect_rendered, "voice_source": self.voice_source,
+                "tone": r.tone, "professionalism": r.professionalism,
                 "safe_mode": r.safe_mode, "format": r.format, "chars": len(r.text)}
 
 
@@ -91,7 +94,7 @@ class VoiceService:
             raise self._failed(trace, VoiceError("not_understood", "speech_in", "empty_transcript"))
         self.store.save(trace.finish(ok=True, result={
             "locale": result.locale, "language": result.language, "needs_confirmation": result.needs_confirmation,
-            "chars": len(result.text)}))
+            "dialect_source": result.dialect.source, "chars": len(result.text)}))
         return TranscribeResult(**result.model_dump(exclude={"trace_id"}), trace_id=trace_id, session_id=session_id)
 
     # -------------------------------------------------------------------------------------------- voice out
@@ -100,9 +103,8 @@ class VoiceService:
         code = self.pipeline.resolve_locale(request.locale).code  # unknown: default; a sign language: written one
         loc = locales.get(code)
         style = request.style.tts if request.style else None
-        rendered = False
-        if loc.is_dialect:
-            rendered = await self._rendered_locale(request.trace_id) == code
+        turn = await self._turn_result(request.trace_id) if loc.is_dialect else {}
+        rendered = loc.is_dialect and turn.get("speech_locale_used") == code
         if loc.is_dialect and not rendered:
             speak, variety = loc.safe_fallback or self.settings.default_locale, "standard"
         else:
@@ -111,7 +113,7 @@ class VoiceService:
                          format=request.format, tone=style.tone if style else "neutral",
                          professionalism=style.professionalism if style else "standard",
                          safe_mode=style.safe_mode if style else False)
-        return SpeechPlan(tts, code, rendered)
+        return SpeechPlan(tts, code, rendered, (turn.get("voice") or {}).get("source"))
 
     async def open_speech(self, request: SpeechRequest) -> SpeechStream:
         """tts-api's stream, opened (headers received, so a failure is still a clean `tts_unavailable`), not read:
@@ -152,12 +154,12 @@ class VoiceService:
                                  trace_id=trace.trace_id, session_id=trace.session_id)
 
     # -------------------------------------------------------------------------------------------- internals
-    async def _rendered_locale(self, trace_id: str | None) -> str | None:
-        """The `speech_locale_used` this turn's answer reported (in its trace), or None without a turn."""
+    async def _turn_result(self, trace_id: str | None) -> dict[str, Any]:
+        """The result this turn recorded in its trace (speech_locale_used, voice, ...), or {} without a turn."""
         if not trace_id:
-            return None
+            return {}
         record = await self.store.get(trace_id)
-        return record.result.get("speech_locale_used") if record else None
+        return record.result if record else {}
 
     def _failed(self, trace: Trace, error: VoiceError) -> VoiceError:
         self.store.save(trace.finish(ok=False, result={"error": {"code": error.code, "kind": error.kind,
@@ -203,8 +205,13 @@ class SpeechStream:
 
 def _speech_in_detail(result: SpeechInResult) -> dict[str, object]:
     """What of Speech-in's answer goes into the trace: no text, no words."""
+    guess = result.dialect.classifier or {}
     return {"language": result.language, "locale": result.locale, "dialect_confidence": result.dialect.confidence,
             "dialect_source": result.dialect.source, "use_for_voice": result.dialect.use_for_voice,
+            "dialect_confirm": result.dialect.confirm, "classifier_locale": guess.get("locale"),
+            "classifier_confidence": guess.get("confidence"), "classifier_region_validated": guess.get(
+                "region_validated"), "stt_ms": result.timings_ms.get("stt"),
+            "dialect_ms": result.timings_ms.get("dialect"),
             "stt_confidence": result.stt.confidence, "language_confidence": result.stt.language_confidence,
             "duration_s": result.stt.duration_s, "model": result.stt.model,
             "needs_confirmation": result.needs_confirmation, "words": len(result.words),

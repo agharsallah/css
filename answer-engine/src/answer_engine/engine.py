@@ -49,7 +49,7 @@ from .checks import (
     unsupported_numbers,
 )
 from .evidence import Evidence, ToolFailed, ToolLog, TracedToolbox, build_tools, page_ids
-from .knowledge import HttpKnowledge, Knowledge, KnowledgeError, StaticKnowledge
+from .knowledge import FallbackKnowledge, HttpKnowledge, Knowledge, KnowledgeError, StaticKnowledge
 from .locale import LocaleContext
 from .locale import resolve as resolve_locale
 from .memory import CitedSource, MemoryStore, SessionState, Turn, make_store
@@ -378,6 +378,11 @@ class AnswerEngine:
             passages = sorted(best.values(), key=lambda p: p.score, reverse=True)[: s.max_sources]
             rec.detail.update(found=len(best), kept=len(passages), pages=page_ids(passages),
                               warnings=sorted({w for r in results for w in r.warnings}))
+            sources = sorted({r.source for r in results if r.source})  # knowledge-api | static | static-fallback
+            if sources:
+                rec.detail["source"] = sources[0] if len(sources) == 1 else sources
+            if reasons := sorted({r.fallback_reason for r in results if r.fallback_reason}):
+                rec.detail["fallback_reason"] = reasons[0] if len(reasons) == 1 else reasons
         return passages
 
     def _result_sentence(self, calculation: dict[str, Any], language: str) -> dict[str, str]:
@@ -612,5 +617,9 @@ def make_knowledge(settings: Settings) -> Knowledge | None:
         return None
     if r.backend == "static":
         return StaticKnowledge(settings.path(r.static_file), settings.path(r.static_sources))
-    return HttpKnowledge(r.url, api_key=r.api_key, timeout=settings.timeouts.knowledge_seconds,
+    http = HttpKnowledge(r.url, api_key=r.api_key, timeout=settings.timeouts.knowledge_seconds,
                          insurance_focus=r.insurance_focus, expand_context=r.expand_context)
+    if r.fallback == "off":
+        return http
+    return FallbackKnowledge(http, StaticKnowledge(settings.path(r.static_file), settings.path(r.static_sources)),
+                             cooldown_s=r.fallback_cooldown_seconds)

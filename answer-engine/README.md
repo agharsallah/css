@@ -24,7 +24,7 @@ Module "Brain" of [archi-pt2](../research/architecture-exploration/archi-pt2.md)
 ```sh
 cd answer-engine
 uv sync
-cp .env.example .env            # optional: KNOWLEDGE_API_URL / KEY. The Apertus key comes from apertus-client/.env
+cp .env.example .env            # KNOWLEDGE_API_URL / KEY (the hosted one by default). Apertus key: apertus-client/.env
 
 uv run answer-engine ask "Meine Franchise ist 300, die Rechnung 1000 Franken. Was zahle ich?" --locale gsw-BS
 uv run answer-engine ask "Quelle est la différence entre franchise et quote-part ?" --locale fr-CH --json
@@ -187,6 +187,8 @@ only from css_config.
 | `budget.understand_memory_tokens` | 600 | memory in the understand prompt |
 | `retrieval.enabled` | true | false = no sources (the bot says it does not know) |
 | `retrieval.backend` | http | `http` (knowledge-api) or `static` (fact sheet) |
+| `retrieval.fallback` | static | `http` only: when knowledge-api is unavailable (connection error, timeout, 5xx, 401/403, 429) that search is answered by the fact sheet; `off` = fail closed. The `retrieve` step (span `answer.retrieve`) and `tool.search_knowledge` record `source` (`knowledge-api` / `static-fallback`) and `fallback_reason` (`unreachable`, `timeout`, `http_401`, `cooldown after …`). Both empty: fail closed |
+| `retrieval.fallback_cooldown_seconds` | 30 | after a failure, knowledge-api is skipped this long (one timeout per cooldown, not per turn) |
 | `retrieval.url` | http://127.0.0.1:8030 | `KNOWLEDGE_API_URL` wins; `KNOWLEDGE_API_KEY` → `X-API-Key` |
 | `retrieval.top_k` / `max_chars` | 5 / 6000 | per query |
 | `retrieval.max_queries` | 3 | queries from the understand step, run in parallel |

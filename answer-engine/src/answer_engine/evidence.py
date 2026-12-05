@@ -176,7 +176,7 @@ def build_tools(*, knowledge: Knowledge | None, evidence: Evidence, params: Cost
         finally:
             log.retrieval_ms += int((time.perf_counter() - started) * 1000)
         before = len(evidence.passages)
-        log.note.update(passages=len(result.passages), pages=page_ids(result.passages))
+        log.note.update(passages=len(result.passages), pages=page_ids(result.passages), **result.source_note())
         if not result.passages:
             return "No further passages found."
         numbers = evidence.add(result.passages)

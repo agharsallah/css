@@ -1,4 +1,4 @@
-﻿"""Local server for the avatar prototype. Standard library only.
+"""Local server for the avatar prototype. Standard library only.
 
     python server.py            # then open http://127.0.0.1:8030
 
@@ -105,6 +105,14 @@ def words_from_alignment(al: dict) -> dict:
 def tts(text: str, lang: str, gender: str) -> dict:
     voice = VOICES[(lang, gender)]
     key = hashlib.sha256(f"{MODEL}|{voice}|{text}".encode()).hexdigest()[:24]
+    out = speech(key, voice, text)
+    # Video mode: a photoreal video of this answer, rendered in advance (research/longcat-avatar), named by the key
+    if (WEB / "videos" / f"{key}.mp4").exists():
+        out["video"] = f"/videos/{key}.mp4"
+    return out
+
+
+def speech(key: str, voice: str, text: str) -> dict:
     cached = CACHE / f"{key}.json"
     if cached.exists():
         out = json.loads(cached.read_text(encoding="utf-8"))

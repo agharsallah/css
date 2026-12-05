@@ -65,6 +65,27 @@ cache already holds it; loading then takes ≈1 s, the term statistics (IDF) loa
 | `uv run pytest -q -m live` | Against the real corpus (tunnel + `.env`) |
 | `uv run ruff check src tests` | Lint |
 
+## Hosted on the VPS
+
+Teammates without an SSH key do not run knowledge-api: answer-engine calls the hosted one.
+
+| | |
+|---|---|
+| URL | `https://knowledge.38-242-217-131.sslip.io` (`/v1/*` needs `X-API-Key`; `/health` is open: status, dependency booleans, model name; everything else 404) |
+| Key | `KNOWLEDGE_API_KEY` in `answer-engine/.env`. Its source of truth is `vault_knowledge_api_key` in the vps-contabo Ansible vault (written to `/etc/knowledge-api/knowledge-api.env` on the server). Ask the server's owner; it is handed over privately |
+| Deployed by | Ansible role `knowledge_api` in the vps-contabo repository ([runbook](https://github.com/agharsallah/vps-contabo/blob/main/docs/runbooks/knowledge-api.md)): code synced from a css checkout next to vps-contabo (`knowledge-api/` + `config/`), `uv sync --frozen`, systemd unit `knowledge-api` (user `knowledgeapi`, `127.0.0.1:8030`, `MemoryMax=3G`, `CPUQuota=200%`), nginx with a Let's Encrypt certificate, 10 req/s per IP (burst 30), 16 KB bodies |
+| Corpus credentials | not copied: the role's launcher takes the read-only login and Qdrant from the bag corpus env file on the server |
+
+Redeploy (from vps-contabo's `ansible/`, with this repo checked out next to it):
+
+    make check TAGS=knowledge_api    # dry run: the diff, and whether it would restart
+    make apply TAGS=knowledge_api    # sync this checkout, uv sync, settings, unit, nginx, smoke checks
+
+A restart is a ~12 s gap while the model loads, so the role restarts only when the code, dependencies or settings
+changed, and only after the new release answered `/health` and a keyed search on a second port. Rotate the key:
+new key into the vault (`make vault-edit`), `make apply TAGS=knowledge_runtime`, then give the new key to every
+teammate. Logs: `ssh -p 3333 root@38.242.217.131 journalctl -u knowledge-api -f` (lengths and timings, never queries).
+
 ## How ranking works
 
 ```mermaid

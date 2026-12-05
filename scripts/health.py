@@ -48,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report = fetch(args.url, args.timeout)
     except (OSError, ValueError) as exc:
-        print(f"orchestrator does not answer at {args.url}/health ({exc.__class__.__name__}); `make dev` starts it",
+        print(f"orchestrator does not answer at {args.url}/health ({exc.__class__.__name__}); `make up` starts it",
               file=sys.stderr)
         return 1
     print(json.dumps(report, indent=2) if args.json else render(report))

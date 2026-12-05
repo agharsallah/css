@@ -23,7 +23,8 @@ import dev  # noqa: E402
 import health  # noqa: E402
 
 PORTS = {"tts": 8000, "speech_in": 8001, "privacy": 8010, "guardrails": 8020, "knowledge": 8030, "answer": 8040,
-         "sign": 8050, "orchestrator": 8060, "web": 5180}
+         "sign": 8050, "orchestrator": 8060, "web": 5180, "devdash": 8070, "devdash_web": 5190, "guard_eval": 8765,
+         "sign_web": 5173}
 
 
 class _Health(BaseHTTPRequestHandler):
@@ -137,7 +138,7 @@ class CheckTest(unittest.TestCase):
         names = {j.name for j in check.JOBS}
         for module in ("config", "tts-api", "privacy-filter", "guardrails", "guardrails-eval", "knowledge-api",
                        "answer-engine", "orchestrator", "sign-api", "speech-in", "evals", "web", "sign-frontend",
-                       "scripts"):
+                       "scripts", "devdash", "devdash-web"):
             self.assertIn(module, names)
         for job in check.JOBS:
             self.assertTrue((ROOT / job.cwd).is_dir(), job.cwd)

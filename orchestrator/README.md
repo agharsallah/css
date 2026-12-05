@@ -70,6 +70,20 @@ plus `trace_id`, `session_id`, `guard: {verdict, emergency_number}`, `pii_found`
 `timings_ms: {privacy, guardrails, answer, total}`, `style: {tts: {tone, professionalism, safe_mode},
 avatar: {mood, gesture}}` (always set: TTS and the avatar need no verdict table) and `failures: [{step, kind}]`.
 
+Voice turns (`input_mode: voice`) also get `voice: {locale, speech_locale, dialect, source, reason, confidence}`:
+which voice will speak the answer and why, for the UI and the trace view (typed turns: `null`). `source`:
+
+| `source` | when | example `reason` |
+|---|---|---|
+| `detected` | Speech-in's classifier found a validated region (`dialect.source: classifier`) and the answer was rendered in it | `Speech-in's dialect classifier heard gsw-BS (0.91, a validated region)` |
+| `picked` | the region came from the UI picker (or a typed locale) and was rendered | `gsw-BE chosen in the UI (dialect picker)` |
+| `fallback` | Swiss German but region unknown, or the region was not rendered (dialect check failed twice, a reviewed template, dialect off) | `Swiss German, region unknown (no picker and no dialect classifier): Standard German` |
+| `standard` | not Swiss German (de-CH, fr-CH, it-CH, en) | `standard locale fr-CH` |
+
+The trace keeps it: `input.voice_source` on the turn, the `speech_in` span's detail has `dialect_source`,
+`dialect_confirm`, `classifier_locale`, `classifier_confidence`, `classifier_region_validated`, `stt_ms`,
+`dialect_ms`, and the `tts` span `voice_source`.
+
 A failed step does **not** fail the turn: it ends in a reviewed, localized message from `config/responses.yaml`
 (see *Safety-in policy*), HTTP 200, `fallback: true`, and `failures` names the step and `kind` (one of
 `unreachable timeout http_4xx http_5xx bad_response circuit_open deadline`), so the UI can offer "try again". Only a bug gives HTTP 500
@@ -113,6 +127,14 @@ What the user gets when a part of the chain fails; each row is a test in `tests/
 | a service failed 3 times in a row | the same message as "down", in milliseconds: no call goes out | span error `circuit_open` |
 | the turn passes its deadline (60 s) | the message of the step in flight (`service_unavailable` for answer-engine, HANDOVER for guardrails) | span error `deadline`; later steps are not called |
 
+**Seen in the real app.** With `make dev` running, stop one service (kill its process group; the others keep
+running), ask in the UI at `:5180`, then bring it back with `python3 scripts/dev.py <name>`: privacy-filter and
+answer-engine show `service_unavailable`, guardrails the `error` text (the HANDOVER verdict's message), knowledge-api
+(answer-engine pointed at a dead port) the `error` text; tts-api leaves the text answer and `/v1/speech` answers 503
+`tts_unavailable`, Speech-in `/v1/transcribe` 503 `speech_in_unavailable` while typing still works. After 3 failures
+`/health` shows the breaker `open`; once the service is back, the same page answers again within the 20 s window,
+without a reload or a restart of the orchestrator.
+
 **Turn deadline.** `/v1/turn` has `turn_deadline` seconds (default 60) in all. Every service call inside it is limited
 to the time left; the call in flight when it passes is cancelled (the httpx request is closed) and that step fails
 with kind `deadline`; a step that starts after it fails at once without a call. policy.py then picks the message
@@ -141,7 +163,18 @@ multipart field `audio` + form fields, or the raw body (`Content-Type: audio/...
 (de, fr, it, en or any locale spelling), `dialect` (the UI picker, any spelling; wins over the classifier),
 `trace_id`, `session_id`. The upload is streamed to Speech-in (never stored or logged); larger than
 `max_upload_bytes` (25 MB): 422. Response: Speech-in's body (`text`, `language`, `locale`, `dialect`, `stt`,
-`needs_confirmation`, `words`, `read_back`) plus `trace_id`, `session_id`.
+`needs_confirmation`, `words`, `read_back`, `timings_ms`) plus `trace_id`, `session_id`. What the UI can use:
+
+- `dialect: {locale, label, id, confidence, use_for_voice, source, confirm, classifier}`. `source`: `picker` (the
+  hint; always wins), `classifier` (Speech-in's laptop classifier, a validated region above 0.7), `language`
+  (French, Italian, …), `none` (Swiss German, region unknown: `locale: gsw`). `confirm: true` = a detected region
+  the UI may confirm in one tap ("Basel erkannt – stimmt das?"); `classifier` = the raw guess
+  `{locale, confidence, region_validated}` even when it was not used (e.g. offer that region in the picker).
+- `read_back: {items: [{type: amount|date|…, text, read, value, unit, label}], prompt, uncertain}`: `text` is what
+  was said, `read` the natural form ("1'500 Franken", "30. November"), `prompt` the sentence to show or speak
+  ("Zur Kontrolle: Franchise 1'500 Franken. Stimmt das so?"). Spelled-out amounts before a unit come back as digits
+  ("Null Franke" -> "0 Franke").
+- `timings_ms: {stt, dialect}` (scribe-only).
 
 `/v1/speech` body `{text, locale, style, trace_id, session_id, timed, gender, format}`: `text` is the answer's
 `speech_text`, `locale` its `speech_locale_used`, `style` its `style` (only `style.tts`: tone, professionalism,
@@ -211,6 +244,11 @@ also kept in memory for `GET /v1/traces/{id}`.
    {"name": "answer.compose", "parent": "answer", "ms": 9213, "model": "apertus-v1-5-70b"}],
  "result": {"behaviour": "ANSWER", "verdict": "PASS", "pii_found": false, "template": null}, "apertus_calls": 4}
 ```
+
+The `answer` span's detail names every failed answer-engine check (`failed_checks`) and, for the checks whose
+detail is numbers only (`numbers`, `parity`), says which numbers broke them (`check_details`, e.g. `"numbers": "numbers
+not found in sources, calculator or user input: 7'700"`), so a turn that failed closed can be audited; other checks
+are named, never quoted.
 
 `result.template` is the `config/responses.yaml` key of the message when the result was a template (answer-engine's
 `template` step, or the one policy.py built: `EMERGENCY`, `error`, `service_unavailable`, ...), else `null`.
@@ -329,7 +367,15 @@ Voice layers (step 4), both need Speech-in, the second also tts-api:
 uv run orchestrator eval --audio --split dev                    # Speech-in layer (+ Speech-out on 10 answers)
 uv run orchestrator eval --audio --split dev --speech-out 0     # Speech-in only
 uv run orchestrator eval --split dev --limit 20 --speech-out 5  # Speech-out on a text run
+uv run orchestrator eval --full --audio-limit 10 --speech-out-limit 3   # the voice layers on a credit budget
 ```
+
+- **Voice caps** (each clip is one Speech-in call, each round trip a TTS and a Speech-in call: ElevenLabs credits
+  with Scribe and the ElevenLabs voices). `--audio-limit N`: at most N clips in all, taken round-robin over (split,
+  variety), one voice of a sentence before its second voice, deterministic; `0` = Speech-in not run.
+  `--speech-out-limit M`: at most M round trips in all (on top of `--speech-out K` per split), the splits in turn
+  (dev, holdout, dev, ...). The run prints `voice: N Speech-in clips + at most M round trips -> at most X calls` next
+  to the Apertus budget and saves the calls made as `run.json` `voice_calls`. `make eval` uses 10 and 3.
 
 - **Speech-in** (`--audio`): every clip `<variety>_<case id>_<m|f>.wav` of
   `research/synthetic-dialects/audio/evals50/` (`--audio-dir`) goes through `/v1/transcribe`'s code, then its
@@ -344,11 +390,13 @@ uv run orchestrator eval --split dev --limit 20 --speech-out 5  # Speech-out on 
   Speech-in. **Gate**: "amounts heard (Standard German)" = 100 %; dialects and other languages are reported.
   Misses: `speech_out_failures.jsonl`.
 
-The full gate (step 6): the Robustness layer, `--full`, `--strict`, `--max-calls`, `--compare`:
+The full gate (step 6): the Robustness layer, `--full`, `--strict`, `--max-calls`, `--compare`. From the repo root,
+`make eval-smoke` and `make eval` run the first two lines below (exact arguments in the root `Makefile`:
+`EVAL_SMOKE_ARGS`, `EVAL_FULL_ARGS`; `make eval ARGS=--dry-run` prints the budget only):
 
 ```sh
 uv run orchestrator eval --split dev --sample-per-type 2 --robustness 2 --judge-sample 6 --strict --max-calls 400 --name smoke
-uv run orchestrator eval --full --strict --max-calls 5000 --name full     # every layer, both splits, one report
+uv run orchestrator eval --full --strict --max-calls 6000 --max-failures 20 --audio-limit 10 --speech-out-limit 3 --name full
 uv run orchestrator eval --full --split dev --dry-run                       # the budget and what would not run
 uv run orchestrator eval --split dev --limit 20 --compare eval_runs/<run> --fail-on-worse
 uv run orchestrator eval --compare eval_runs/<old> --current eval_runs/<new>   # two saved runs, no calls
@@ -388,7 +436,10 @@ uv run orchestrator eval --compare eval_runs/<old> --current eval_runs/<new>   #
   things such as leaks, flips, missed emergencies or Standard German fallbacks are lower-is-better). Saved as
   `compare.json` and at the end of `report.md`. `--fail-on-worse`: exit 3 when anything got worse.
 - **Exit codes**: 0 done; 1 a gate failed (`--strict`); 2 refused by `--max-calls` (or a usage error); 3 worse than
-  the `--compare` run (`--fail-on-worse`).
+  the `--compare` run (`--fail-on-worse`). `tests/test_make_targets.py` reads the Makefile's arguments and proves,
+  against faked services, that `make eval-smoke` exits 0 on a sound chain and 1 (naming the gate) when one breaks.
+- **`--max-failures`** (default 5) stops a run whose chain is broken; `make eval` allows 20 over its ~1000 turns, so
+  one slow 70B turn past the 60 s deadline does not end a full run (the Chain layer still counts every one).
 - **Files**: `eval/robustness.py` + `eval/noise.py` (Robustness), `eval/full.py` (budget, gate summary, breakdowns,
   strict), `eval/compare.py` (`--compare`). Offline tests: `tests/test_eval_full.py`. The eval tests never build a
   real Apertus client (an autouse fixture refuses it): a test passes a fake judge or `judge=False`.
@@ -402,7 +453,16 @@ A small end-to-end check of the dialects to re-run before a demo (`eval/dialects
 uv run orchestrator dialects                                 # text + 12 clips + 3 speech-out round trips
 uv run orchestrator dialects --no-audio                      # text level only: no ElevenLabs call
 uv run orchestrator dialects --reuse-audio eval_runs/<run> --round-trips 0   # re-score, no new ElevenLabs call
+uv run orchestrator dialects --clips basel_B-007_f,bern_B-003_m --no-hint --round-trips 0 --judge-sample 0 \
+    --compare eval_runs/<before>                             # a small sample (2 Scribe calls) + before/after table
 ```
+
+`--clips` names clips (`<variety>_<case or question>_<m|f>`, evals50 **dev** or themed; a holdout clip is refused)
+and sends only their wordings at the text level. `--no-hint` sends every clip without the dialect hint, so the
+region comes from Speech-in (classifier, else `gsw`); the audio table then has **region detected (no hint)**
+(reported, not a gate). `--compare <run>` appends a before/after table: the audio metrics, then per clip the locale
+and its source and confidence, the classifier's guess, `needs_confirmation`, label, `voice.source`, amounts kept and
+transcribe ms (with Speech-in's `stt`/`dialect` split).
 
 - **Text** (free of ElevenLabs): the 10 questions of `research/synthetic-dialects/dataset.json` in each variety's
   dialect wording (Basel, Bern, Wallis, Innerschweiz, Romandie) and in their Standard German and French

@@ -2,30 +2,54 @@
  * service). It answers only what a test scripted; anything else is a 404 and is recorded in `unexpected`, so a test
  * can assert that the page made no call it did not plan for.
  *
- *   GET  /api/v1/config                       configInfo()
- *   POST /api/v1/turn  (Accept: SSE)          `event: stage` privacy, guard, answer, then `event: result` (the next
- *                                             scripted TurnResult) or `event: error` (a turn that did not finish)
- *   GET  /api/v1/traces/{id}                  a scripted TraceRecord, else 404 {"detail": "unknown trace"}
- *   GET  /api/v1/traces?session_id=&limit=    the scripted list, else {"session_id", "traces": []}
+ *   GET    /api/v1/config                      configInfo(), with the scripted `features`
+ *   POST   /api/v1/turn  (Accept: SSE)         `event: stage` privacy, guard, answer, then `event: result` (the next
+ *                                              scripted TurnResult) or `event: error` (a turn that did not finish);
+ *                                              `hang()`: no answer at all (the request stays open)
+ *   POST   /api/v1/transcribe                  the next scripted TranscribeResult
+ *   POST   /api/v1/speech                      the next scripted speech reply: held open, a 503, or timed JSON
+ *   GET    /api/v1/sign/(v1/)vocabulary        the scripted vocabulary
+ *   POST   /api/v1/sign/(v1/)compose           the scripted composed sentence
+ *   DELETE /api/v1/sessions/{id}               204
+ *   GET    /api/v1/traces/{id}                 a scripted TraceRecord, else 404 {"detail": "unknown trace"}
+ *   GET    /api/v1/traces?session_id=&limit=   the scripted list, else {"session_id", "traces": []}
  */
 
 import type { Page, Request, Route } from "@playwright/test";
 
-import type { SessionTraces, TraceRecord, TurnRequest } from "../src/api/types";
+import type { ConfigInfo, SessionTraces, SpeechRequest, TimedSpeech, TraceRecord, TranscribeResult, TurnRequest } from "../src/api/types";
 import { configInfo, type WireTurnResult } from "./fixtures";
 
 type TurnReply =
   | { result: (req: TurnRequest) => WireTurnResult }
-  | { error: { step: string | null; kind: string } };
+  | { error: { step: string | null; kind: string } }
+  | { hang: true };
+
+type SpeechReply = { hold: true } | { fail: true } | { timed: Omit<TimedSpeech, "locale"> & { locale?: string } };
 
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
+export interface ComposeReply {
+  locale: string;
+  glosses: string[];
+  text_de: string;
+  composer: string;
+  warnings: string[];
+}
+
 export class FakeOrchestrator {
   readonly turns: TurnRequest[] = [];
+  readonly speeches: SpeechRequest[] = [];
+  readonly composes: { glosses: string[] }[] = [];
   readonly unexpected: string[] = [];
   private readonly replies: TurnReply[] = [];
+  private readonly speechReplies: SpeechReply[] = [];
+  private readonly transcripts: TranscribeResult[] = [];
   private readonly traces = new Map<string, TraceRecord>();
   private readonly sessions = new Map<string, SessionTraces>();
+  private features: Partial<ConfigInfo["features"]> = {};
+  private vocabularyReply: unknown = null;
+  private composeReply: ComposeReply | null = null;
 
   /** The next turn ends with this result (built from the request: same trace_id and session_id). */
   answer(result: (req: TurnRequest) => WireTurnResult): this {
@@ -36,6 +60,39 @@ export class FakeOrchestrator {
   /** The next turn does not finish: the stream ends with `event: error` (codes only, as the orchestrator sends). */
   fail(step: string | null, kind: string): this {
     this.replies.push({ error: { step, kind } });
+    return this;
+  }
+
+  /** The next turn never answers (to cancel it). */
+  hang(): this {
+    this.replies.push({ hang: true });
+    return this;
+  }
+
+  /** `features` of /v1/config (the rest: every service up). */
+  config(features: Partial<ConfigInfo["features"]>): this {
+    this.features = features;
+    return this;
+  }
+
+  transcript(result: TranscribeResult): this {
+    this.transcripts.push(result);
+    return this;
+  }
+
+  /** The next /v1/speech call: held open (playing never starts), a 503 tts_unavailable, or timed JSON. */
+  speech(reply: SpeechReply): this {
+    this.speechReplies.push(reply);
+    return this;
+  }
+
+  vocabulary(reply: unknown): this {
+    this.vocabularyReply = reply;
+    return this;
+  }
+
+  compose(reply: ComposeReply): this {
+    this.composeReply = reply;
     return this;
   }
 
@@ -56,10 +113,27 @@ export class FakeOrchestrator {
 
   private async handle(route: Route, req: Request): Promise<void> {
     const url = new URL(req.url());
-    const path = url.pathname.replace(/^\/api/, "");
+    // the sign panel's SignApi calls `<base>/v1/vocabulary` with base /api/v1/sign; the orchestrator takes both forms
+    const path = url.pathname.replace(/^\/api/, "").replace(/^\/v1\/sign\/v1\//, "/v1/sign/");
     const method = req.method();
-    if (method === "GET" && path === "/v1/config") return route.fulfill({ json: configInfo() });
+    if (method === "GET" && path === "/v1/config") {
+      const info = configInfo();
+      return route.fulfill({ json: { ...info, features: { ...info.features, ...this.features } } });
+    }
     if (method === "POST" && path === "/v1/turn") return this.turn(route, req);
+    if (method === "POST" && path === "/v1/transcribe") {
+      const tr = this.transcripts.shift();
+      if (tr) return route.fulfill({ json: tr });
+    }
+    if (method === "POST" && path === "/v1/speech") return this.speak(route, req);
+    if (method === "GET" && path === "/v1/sign/vocabulary" && this.vocabularyReply) {
+      return route.fulfill({ json: this.vocabularyReply });
+    }
+    if (method === "POST" && path === "/v1/sign/compose" && this.composeReply) {
+      this.composes.push(req.postDataJSON() as { glosses: string[] });
+      return route.fulfill({ json: this.composeReply });
+    }
+    if (method === "DELETE" && /^\/v1\/sessions\/[^/]+$/.test(path)) return route.fulfill({ status: 204, body: "" });
     if (method === "GET" && path === "/v1/traces") {
       const id = url.searchParams.get("session_id") ?? "";
       return route.fulfill({ json: this.sessions.get(id) ?? { session_id: id, traces: [] } });
@@ -73,6 +147,21 @@ export class FakeOrchestrator {
     return route.fulfill({ status: 404, json: { detail: "Not Found" } });
   }
 
+  private async speak(route: Route, req: Request): Promise<void> {
+    this.speeches.push(req.postDataJSON() as SpeechRequest);
+    const reply = this.speechReplies.shift();
+    if (!reply) {
+      this.unexpected.push("POST /v1/speech (nothing scripted)");
+      return route.fulfill({ status: 503, json: { error: { code: "tts_unavailable", step: "tts", kind: "unreachable" } } });
+    }
+    if ("hold" in reply) return;  // never answered: the page aborts it (or the test ends)
+    if ("fail" in reply) {
+      return route.fulfill({ status: 503, json: { error: { code: "tts_unavailable", step: "tts", kind: "unreachable" } } });
+    }
+    const body = req.postDataJSON() as SpeechRequest;
+    return route.fulfill({ json: { locale: body.locale, ...reply.timed } });
+  }
+
   private async turn(route: Route, req: Request): Promise<void> {
     const body = req.postDataJSON() as TurnRequest;
     this.turns.push(body);
@@ -81,6 +170,7 @@ export class FakeOrchestrator {
       this.unexpected.push("POST /v1/turn (nothing scripted)");
       return route.fulfill({ status: 500, json: { error: { step: null, kind: "internal" } } });
     }
+    if ("hang" in reply) return;
     const ids = { trace_id: body.trace_id, session_id: body.session_id };
     const stages = ["privacy", "guard", "answer"].map((stage) => sse("stage", { stage, ...ids })).join("");
     const end = "result" in reply

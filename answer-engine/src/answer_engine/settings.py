@@ -77,6 +77,8 @@ class Budget(BaseModel):
 class Retrieval(BaseModel):
     enabled: bool = True
     backend: Literal["http", "static"] = "http"
+    fallback: Literal["static", "off"] = "static"  # backend=http: knowledge-api unavailable -> the fact sheet
+    fallback_cooldown_seconds: float = 30  # after a failure, knowledge-api is skipped this long
     url: str = "http://127.0.0.1:8030"
     api_key: str | None = Field(default=None, repr=False)
     top_k: int = 5

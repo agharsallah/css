@@ -20,7 +20,7 @@ from .clients.answer import AnswerRequest, AnswerResult, DialectInfo, GuardInfo
 from .clients.base import StepError
 from .clients.guardrails import GuardRequest, GuardResult
 from .clients.privacy import FilterResult
-from .models import DialectHint, GuardSummary, StepFailure, TurnRequest, TurnResult
+from .models import DialectHint, GuardSummary, StepFailure, TurnRequest, TurnResult, VoiceChoice
 from .policy import Policy
 from .resilience import Clock, Deadline, turn_deadline
 from .sessions import SessionHistory
@@ -100,7 +100,12 @@ class Pipeline:
             self.store.save(trace.finish(ok=False, result={"error": _error_info(exc)}))
             raise
 
+        voice = None
+        if request.input_mode == "voice":
+            voice = voice_choice(locale.code, await self.speech_in_detail(trace_id), answer)
+            trace.input["voice_source"] = voice.source
         result = TurnResult(
+            voice=voice,
             display_text=answer.display_text, speech_text=answer.speech_text, citations=answer.citations,
             behaviour=answer.behaviour, label=answer.label, next_step=answer.next_step,
             follow_up_question=answer.follow_up_question, uncertainty=answer.uncertainty, language=answer.language,
@@ -113,8 +118,15 @@ class Pipeline:
             "behaviour": result.behaviour, "label": result.label, "fallback": result.fallback,
             "verdict": guard.verdict, "pii_found": result.pii_found, "citations": len(result.citations),
             "speech_locale_used": result.speech_locale_used, "style": result.style.model_dump(),
-            "template": template_key(answer), "failures": [f.model_dump() for f in result.failures]}))
+            "template": template_key(answer), "failures": [f.model_dump() for f in result.failures],
+            **({"voice": voice.model_dump()} if voice else {})}))
         return result
+
+    async def speech_in_detail(self, trace_id: str) -> dict[str, object] | None:
+        """The `speech_in` span of this turn's /v1/transcribe (same trace_id), or None (typed, or not traced)."""
+        record = await self.store.get(trace_id)
+        span = next((s for s in record.spans if s.name == "speech_in" and not s.parent), None) if record else None
+        return span.detail if span else None
 
     # --------------------------------------------------------------------------------------------------- steps
     async def privacy(self, trace: Trace, text: str, locale: TurnLocale) -> FilterResult:
@@ -191,6 +203,40 @@ async def _attempt[T](failed: list[StepError], step: Awaitable[T]) -> T | None:
     except StepError as exc:
         failed.append(exc)
         return None
+
+
+def voice_choice(locale: str, speech_in: dict[str, object] | None, answer: AnswerResult) -> VoiceChoice:
+    """Which voice speaks a spoken turn and why. Who chose the region: Speech-in's classifier when its span says so
+    for this very locale (it reports a region only when validated and confident), else the UI (picker or a typed
+    locale). Whether it is spoken as dialect: answer-engine's speech_locale_used (it falls back to Standard German
+    when the region is unknown or the dialect version fails its checks)."""
+    loc, spoken = locales.get(locale), answer.speech_locale_used
+    if not loc.is_dialect:
+        return VoiceChoice(locale=locale, speech_locale=spoken, dialect=False, source="standard",
+                           reason=f"standard locale {locale}")
+    detected = bool(speech_in) and speech_in.get("dialect_source") == "classifier" and speech_in.get("locale") == locale
+    confidence = speech_in.get("dialect_confidence") if detected and speech_in else None
+    confidence = float(confidence) if isinstance(confidence, (int, float)) else None
+    if spoken == locale and locale != locales.unknown_dialect():
+        if detected:
+            return VoiceChoice(locale=locale, speech_locale=spoken, dialect=True, source="detected",
+                               confidence=confidence, reason=f"Speech-in's dialect classifier heard {locale} "
+                                                             f"({confidence or 0:.2f}, a validated region)")
+        return VoiceChoice(locale=locale, speech_locale=spoken, dialect=True, source="picked",
+                           reason=f"{locale} chosen in the UI (dialect picker)")
+    if locale == locales.unknown_dialect():
+        guess = speech_in.get("classifier_locale") if speech_in else None
+        why = (f"the classifier was unsure ({guess}, {speech_in.get('classifier_confidence')})" if guess and speech_in
+               else "no picker and no dialect classifier")
+        reason = f"Swiss German, region unknown ({why}): Standard German"
+    elif answer.fallback:
+        reason = "a reviewed template answered: Standard German"
+    elif any(c.name == "dialect_fallback" for c in answer.checks):
+        reason = f"the {locale} version failed its checks twice: Standard German"
+    else:
+        reason = f"answer-engine spoke {spoken} (dialect off or below its confidence)"
+    return VoiceChoice(locale=locale, speech_locale=spoken, dialect=False, source="fallback", reason=reason,
+                       confidence=confidence)
 
 
 def template_key(answer: AnswerResult) -> str | None:

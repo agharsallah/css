@@ -14,6 +14,7 @@ import type {
   SessionTraces,
   TraceRecord,
   TraceSpan,
+  TranscribeResult,
   TurnRequest,
   TurnResult,
 } from "../src/api/types";
@@ -145,6 +146,116 @@ export function answerTimedOut(req: TurnRequest): WireTurnResult {
     timings_ms: { privacy: 150, guardrails: 700, answer: 120_000, total: 120_900 },
   };
 }
+
+/** A spoken Basel German question whose dialect rendering failed its checks: the answer-engine reports
+ * `speech_locale_used: de-CH` for a `gsw-BS` turn (the voice then speaks Hochdeutsch). */
+export function spokenAnswer(req: TurnRequest): WireTurnResult {
+  return {
+    ...calculatedAnswer(req),
+    locale: "gsw-BS",
+    speech_locale_used: "de-CH",
+    speech_text: "Bei einer Rechnung von 1000 Franken und einer Franchise von 300 Franken zahlen Sie 370 Franken.",
+  };
+}
+
+/** A grounded explanation with an uncertainty note, personal data removed on the way, two sources from two
+ * publishers (BAG cited first). */
+export function explainedAnswer(req: TurnRequest): WireTurnResult {
+  return {
+    ...base(req),
+    pii_found: true,
+    display_text: "Die Franchise ist der feste Betrag, den Sie pro Kalenderjahr an Ihre Arztkosten selbst zahlen [1]. "
+      + "Danach zahlen Sie 10 % Selbstbehalt, höchstens CHF 700 im Jahr [1].\n\n"
+      + "Bei der CSS können Sie die Franchise jedes Jahr auf den 1. Januar wechseln [2].",
+    speech_text: "",
+    uncertainty: "Ob für Ihre Kinder eine andere Franchise gilt, weiss ich nicht sicher.",
+    citations: [
+      { n: 1, title: "Krankenversicherung: Prämien und Kostenbeteiligung", url: "https://www.bag.admin.ch/kostenbeteiligung",
+        publisher: "BAG", section: "Kostenbeteiligung", id: "bag:de/kostenbeteiligung#1",
+        content_id: "bag:de/kostenbeteiligung" },
+      { n: 2, title: "Franchise wechseln", url: "https://www.css.ch/franchise-wechseln", publisher: "CSS",
+        section: "Franchise", id: "css_page:de/franchise-wechseln#1", content_id: "css_page:de/franchise-wechseln" },
+    ],
+    behaviour: "ANSWER", label: "ANSWER", next_step: { type: "priminfo", label: "Prämien vergleichen auf priminfo" },
+    fallback: false, guard: { verdict: "PASS", emergency_number: null }, style: behaviourStyle("ANSWER"),
+  };
+}
+
+/** A normal answer that cites nothing: the absence is said, not hidden. */
+export function uncitedAnswer(req: TurnRequest): WireTurnResult {
+  return {
+    ...base(req),
+    display_text: "Gerne helfe ich Ihnen bei Fragen zu Franchise, Selbstbehalt und Prämien.",
+    speech_text: "", citations: [], behaviour: "ANSWER", label: "ANSWER", next_step: { type: "none", label: "" },
+    fallback: false, guard: { verdict: "PASS", emergency_number: null }, style: behaviourStyle("ANSWER"),
+  };
+}
+
+/** CLARIFY: the bot asks back (reviewed template, behaviour CLARIFY, not a fallback). */
+export function clarifyAnswer(req: TurnRequest): WireTurnResult {
+  const t = template("CLARIFY", "de");
+  return {
+    ...base(req),
+    display_text: t.display, speech_text: "", citations: [], behaviour: "CLARIFY", label: "CLARIFY",
+    next_step: t.next_step, fallback: false, guard: { verdict: "PASS", emergency_number: null }, style: t.style,
+  };
+}
+
+/** A blocked turn: MEDICAL_REFER, the reviewed template with its next step. */
+export function medicalAnswer(req: TurnRequest): WireTurnResult {
+  const t = template("MEDICAL_REFER", "de");
+  return {
+    ...base(req),
+    display_text: t.display, speech_text: "", citations: [], behaviour: t.behaviour, label: "MEDICAL_REFER",
+    next_step: t.next_step, fallback: true, guard: { verdict: "MEDICAL_REFER", emergency_number: null }, style: t.style,
+  };
+}
+
+// --- voice in -----------------------------------------------------------------------------------------------
+
+/** Speech-in's answer for a Basel German question with an amount to read back (the picker chose Basel). */
+export function baselTranscript(): TranscribeResult {
+  return {
+    text: "Meine Franchise ist 300 Franken und die Rechnung vom Arzt 1000 Franken, was zahle ich?",
+    language: "de", locale: "gsw-BS",
+    dialect: { locale: "gsw-BS", label: "Basel", id: "Basel-gsw-BS", confidence: 1, source: "ui", use_for_voice: true },
+    needs_confirmation: false,
+    words: [
+      { word: "Meine", p: 0.95 }, { word: "Franchise", p: 0.93 }, { word: "ist", p: 0.6, flag: "check" },
+      { word: "300", p: 0.9 }, { word: "Franken", p: 0.92 }, { word: "und", p: 0.97 }, { word: "die", p: 0.97 },
+      { word: "Rechnung", p: 0.4, flag: "low" }, { word: "vom", p: 0.9 }, { word: "Arzt", p: 0.9 },
+      { word: "1000", p: 0.45 }, { word: "Franken,", p: 0.9 }, { word: "was", p: 0.96 }, { word: "zahle", p: 0.95 },
+      { word: "ich?", p: 0.96 },
+    ],
+    read_back: {
+      prompt: "Zur Kontrolle: 300 Franken, 1000 Franken. Stimmt das so?",
+      items: [
+        { type: "amount", text: "300 Franken", label: "Franchise", value: 300, unit: "CHF", confidence: 0.9 },
+        { type: "amount", text: "1000 Franken", label: "Rechnung", value: 1000, unit: "CHF", confidence: 0.45 },
+      ],
+      uncertain: true,
+    },
+    trace_id: "7a1ce0000000000000000000000000aa",
+    session_id: null,
+  };
+}
+
+// --- sign language ------------------------------------------------------------------------------------------
+
+/** GET /v1/sign/vocabulary (sign-api's shape): a few signs of each kind, one without samples. */
+export const signVocabulary = {
+  locale: "sgg-CH",
+  signs: [
+    { gloss: "WAS", text: "was", kind: "sign", topic: "question", samples: 4 },
+    { gloss: "FRANCHISE", text: "Franchise", kind: "sign", topic: "insurance", samples: 3 },
+    { gloss: "PRAEMIE", text: "Prämie", kind: "sign", topic: "insurance", samples: 0 },
+    { gloss: "HALLO", text: "hallo", kind: "sign", topic: "conversation", samples: 5 },
+    { gloss: "A", text: "A", kind: "letter", topic: "alphabet", samples: 2 },
+    { gloss: "3", text: "3", kind: "number", topic: "numbers", samples: 2 },
+  ],
+  trained_glosses: 5,
+  total_samples: 16,
+};
 
 // --- traces -------------------------------------------------------------------------------------------------
 

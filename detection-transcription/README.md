@@ -55,6 +55,43 @@ model: for a laptop; the dialect region comes from the UI picker, else `gsw`; El
 `nemotron`. Details, run and test commands: [technical_report.md](technical_report.md) (*Choosing the transcription
 engine*, *Reproducibility*).
 
+### Dialect classifier (laptop, optional)
+
+In `scribe-only` Speech-in can also guess the Swiss German region on the laptop: a small trained head (logistic
+regression, `models/dialect_classifier_<encoder>.npz` + its training card `.md`) on the pooled encoder of
+`Systran/faster-whisper-small` (CTranslate2 int8 on CPU, 4 threads, the first 10 s of the clip without padding to
+30 s: **64 ms for 5 s of audio, 118 ms for 9 s** on an M-series laptop). It runs in a thread **at the same time as
+the Scribe call** (it waits at most `DIALECT_WAIT_S` = 3 s after Scribe), so it adds no latency to a request.
+
+- **No head file = today's behaviour**: nothing is downloaded, Swiss German is `gsw` (region unknown) and only the
+  UI picker sets a region. **No head is committed yet**: training data needs a signed licence (below).
+- With a head, the encoder weights (~486 MB) are downloaded from Hugging Face on first start, in the background
+  (health: `dialect_status` `loading` → `ready`; `scripts/speech-in.sh` adds faster-whisper only then).
+- The response says where the region came from: `dialect.source` = `picker` (the UI, always wins; no encoder call),
+  `classifier`, `language` (French, Italian…), or `none` (Swiss German, region unknown). `use_for_voice` is true
+  only for a confident (> 0.7, the existing `DIALECT_MIN_CONF`) guess of a **validated region**; then
+  `dialect.confirm` is true (the UI may ask "Basel erkannt – stimmt das?"). `dialect.classifier` always carries the
+  raw guess `{locale, confidence, region_validated}`, also when it is not used. `timings_ms` = `{stt, dialect}`.
+- **Validation gate (unchanged thresholds)**: speaker-grouped 5-fold CV with a cross-fitted temperature; the head is
+  validated when every region has ≥ 5 speakers and ≥ 90% of held-out predictions above 0.7 are right. A region is
+  usable only if it also has ≥ 20 confident held-out predictions (fewer is reported, not enforced). The card lists
+  per-region precision/recall, the confusion matrix and calibration (ECE, reliability bins). The CSS clips and the
+  synthetic evals50/themed clips are never trained on; `check` scores them separately (synthetic = indicative).
+
+Train (CPU, ~15–20 min for STT4SG-350's ~12.6k clips at 40 per speaker; embeddings cached in `work/`):
+
+```bash
+python src/finetune/manifest.py tsv --index <stt4sg-350>/train.tsv --audio-dir <stt4sg-350>/clips \
+    --dialect-col <its region column> --speaker-col <its speaker column> --source stt4sg --out work/dialect.jsonl
+python src/dialect_id.py train work/dialect.jsonl --encoder whisper-small --per-speaker 40 \
+    --data-note "STT4SG-350 v1, train split"            # writes models/dialect_classifier_whisper-small.npz + .md
+python src/dialect_id.py check data --encoder whisper-small   # unseen: the CSS clips (never trained on)
+python src/dialect_id.py bench --encoder whisper-small --wav data/<clip>.wav --seconds 5
+```
+
+Settings: `DIALECT_CLASSIFIER=off` (never load it), `DIALECT_ENCODER` (`whisper-tiny` | `whisper-base` |
+`whisper-small`, default), `DIALECT_HEAD` (another head file), `DIALECT_CPU_THREADS` (default 4).
+
 ## 📦 Submission Requirements & Deliverables
 
 The submission must:

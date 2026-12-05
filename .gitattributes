@@ -6,3 +6,6 @@
 *.wav  binary
 *.mp3  binary
 *.npz  binary
+# Shell scripts run on Linux (Hugging Face Jobs, Docker): always check them out with LF line endings, also on
+# Windows, or bash fails on the carriage returns.
+*.sh text eol=lf

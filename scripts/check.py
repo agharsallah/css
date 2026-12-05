@@ -54,11 +54,13 @@ JOBS: tuple[Job, ...] = (
     Job("answer-engine", "answer-engine", (PYTEST, RUFF)),
     Job("orchestrator", "orchestrator", (PYTEST, RUFF)),
     Job("sign-api", "sign-language/backend", (PYTEST, RUFF)),
+    Job("devdash", "devdash/server", (PYTEST, RUFF)),
     Job("speech-in", "detection-transcription", (SPEECH_IN_TESTS,)),
     Job("evals", ".", ("python3 Evals/build.py --check",)),
     Job("scripts", ".", ("python3 -m unittest discover -s scripts/tests -q",)),
     Job("web", "web", ("pnpm build", "pnpm test:e2e"), needs_pnpm_install=True),
     Job("sign-frontend", "sign-language/frontend", ("pnpm build",), needs_pnpm_install=True),
+    Job("devdash-web", "devdash/web", ("pnpm build",), needs_pnpm_install=True),
 )
 
 

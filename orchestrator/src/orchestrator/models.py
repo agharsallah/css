@@ -32,6 +32,23 @@ class TurnRequest(BaseModel):
     dialect: DialectHint | None = None
 
 
+VoiceSource = Literal["detected", "picked", "fallback", "standard"]
+
+
+class VoiceChoice(BaseModel):
+    """Which voice speaks a spoken turn's answer, and why. In the turn's result and its trace (`result.voice`)."""
+
+    locale: str = Field(description="the conversation's locale (what the turn asked for)")
+    speech_locale: str = Field(description="what the answer is spoken in (answer-engine's speech_locale_used)")
+    dialect: bool = Field(description="spoken in a Swiss German dialect")
+    source: VoiceSource = Field(description="detected: the region Speech-in's dialect classifier heard (validated, "
+                                            "confident); picked: the UI picker's region; fallback: Standard German "
+                                            "although the caller speaks Swiss German (see reason); standard: a "
+                                            "standard locale (fr-CH, de-CH, ...)")
+    reason: str = Field(description="one line, English, for the trace and the audit view (not for the caller)")
+    confidence: float | None = Field(None, description="the classifier's confidence when source is detected")
+
+
 class GuardSummary(BaseModel):
     verdict: str
     emergency_number: str | None = None
@@ -69,6 +86,8 @@ class TurnResult(BaseModel):
     failures: list[StepFailure] = Field(default_factory=list,
                                         description="steps that failed; the text is then a reviewed template "
                                                     "(service_unavailable, the verdict's, HANDOVER's)")
+    voice: VoiceChoice | None = Field(None, description="spoken turns (input_mode voice): which voice speaks the "
+                                                        "answer and why (detected / picked / fallback / standard)")
 
 
 class TurnError(BaseModel):

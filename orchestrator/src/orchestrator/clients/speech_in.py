@@ -21,8 +21,10 @@ class SpeechInDialect(BaseModel):
     label: str = ""
     id: str = ""
     confidence: float = 0.0
-    source: str = ""  # ui (hint) | classifier | language | fallback
+    source: str = ""  # picker (the UI's hint) | classifier | language | none (gsw: region unknown)
     use_for_voice: bool = False
+    confirm: bool = False  # the region was detected, not picked: the UI may ask the caller to confirm it
+    classifier: dict[str, Any] | None = None  # what the classifier heard: {locale, confidence, region_validated}
 
 
 class SpeechInStt(BaseModel):
@@ -48,6 +50,7 @@ class SpeechInResult(BaseModel):
     needs_confirmation: bool = True
     words: list[dict[str, Any]] = []
     read_back: dict[str, Any] | None = None
+    timings_ms: dict[str, int] = {}  # stt (the engine), dialect (the classifier, run alongside it)
 
 
 class SpeechInClient(ServiceClient):
@@ -61,5 +64,5 @@ class SpeechInClient(ServiceClient):
         return self.parse(response, SpeechInResult)
 
     def health_detail(self, body: dict[str, Any]) -> dict[str, Any]:
-        return {k: body[k] for k in ("model", "stt_backend", "dialect_classifier", "dialect_classifier_validated")
-                if k in body}
+        return {k: body[k] for k in ("model", "stt_backend", "dialect_classifier", "dialect_classifier_validated",
+                                     "dialect_regions_validated", "dialect_status") if k in body}

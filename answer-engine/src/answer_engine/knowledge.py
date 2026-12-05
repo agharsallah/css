@@ -10,7 +10,11 @@ GET /v1/tools is not used: the compose tools are defined here, with this module'
 from __future__ import annotations
 
 import json
+import logging
 import re
+import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -18,9 +22,19 @@ from urllib.parse import quote
 
 import httpx
 
+log = logging.getLogger(__name__)
+
 
 class KnowledgeError(RuntimeError):
-    """knowledge-api unreachable, too slow, or answered with an error: the engine fails closed."""
+    """knowledge-api unreachable, too slow, or answered with an error: the engine fails closed (or, with
+    retrieval.fallback=static, FallbackKnowledge answers from the fact sheet when `unavailable` is set).
+
+    `reason` is a short label for traces (timeout, unreachable, http_401, http_503 ...), never a URL or a body."""
+
+    def __init__(self, message: str, *, reason: str = "error", unavailable: bool = False):
+        super().__init__(message)
+        self.reason = reason
+        self.unavailable = unavailable
 
 
 @dataclass
@@ -56,6 +70,19 @@ class SearchResult:
     passages: list[Passage] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     took_ms: int = 0
+    source: str = ""  # who answered: "knowledge-api", "static" or "static-fallback"
+    fallback_reason: str | None = None  # why knowledge-api was not used (FallbackKnowledge), e.g. "timeout"
+
+    def source_note(self) -> dict[str, Any]:
+        """The trace fields for this result: which source answered and, after a fallback, why."""
+        note: dict[str, Any] = {"source": self.source} if self.source else {}
+        if self.fallback_reason:
+            note["fallback_reason"] = self.fallback_reason
+        return note
+
+
+# HTTP statuses that mean "the service is not usable now" (not "this request was wrong"): fall back on them.
+UNAVAILABLE_STATUSES = frozenset({401, 403, 408, 429})
 
 
 @dataclass
@@ -88,7 +115,9 @@ class HttpKnowledge:
     def __init__(self, url: str, *, api_key: str | None = None, timeout: float = 8.0, insurance_focus: bool = True,
                  expand_context: bool = True, http: httpx.Client | None = None):
         headers = {"X-API-Key": api_key} if api_key else {}
-        self.http = http or httpx.Client(base_url=url.rstrip("/"), timeout=timeout, headers=headers)
+        # a dead host fails in 3 s, not after the whole read timeout (the fallback then answers sooner)
+        self.http = http or httpx.Client(base_url=url.rstrip("/"), headers=headers,
+                                         timeout=httpx.Timeout(timeout, connect=min(3.0, timeout)))
         if http is not None:
             self.http.base_url = url.rstrip("/")
             self.http.headers.update(headers)
@@ -98,14 +127,20 @@ class HttpKnowledge:
     def _call(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         try:
             response = self.http.request(method, path, **kwargs)
+        except httpx.TimeoutException as exc:
+            raise KnowledgeError(f"knowledge-api timed out: {type(exc).__name__}", reason="timeout",
+                                 unavailable=True) from exc
         except httpx.HTTPError as exc:
-            raise KnowledgeError(f"knowledge-api unreachable: {type(exc).__name__}") from exc
-        if response.status_code >= 400:
-            raise KnowledgeError(f"knowledge-api answered {response.status_code} on {path}")
+            raise KnowledgeError(f"knowledge-api unreachable: {type(exc).__name__}", reason="unreachable",
+                                 unavailable=True) from exc
+        status = response.status_code
+        if status >= 400:
+            raise KnowledgeError(f"knowledge-api answered {status} on {path}",
+                                 reason=f"http_{status}", unavailable=status >= 500 or status in UNAVAILABLE_STATUSES)
         try:
             return response.json()
         except ValueError as exc:
-            raise KnowledgeError("knowledge-api answered non-JSON") from exc
+            raise KnowledgeError("knowledge-api answered non-JSON", reason="bad_response", unavailable=True) from exc
 
     def search(self, query: str, *, lang: str | None = None, top_k: int = 5, max_chars: int = 6000,
                exclude_ids: list[str] | None = None, trace_id: str | None = None) -> SearchResult:
@@ -116,7 +151,8 @@ class HttpKnowledge:
             body["trace_id"] = trace_id
         data = self._call("POST", "/v1/search", json=body, headers=_trace_header(trace_id))
         return SearchResult(query=query, passages=[Passage.from_api(r) for r in data.get("results") or []],
-                            warnings=list(data.get("warnings") or []), took_ms=int(data.get("took_ms") or 0))
+                            warnings=list(data.get("warnings") or []), took_ms=int(data.get("took_ms") or 0),
+                            source="knowledge-api")
 
     def read_document(self, content_id: str, *, lang: str | None = None, section: str | None = None,
                       max_chars: int = 6000, trace_id: str | None = None) -> Document:
@@ -172,7 +208,7 @@ class StaticKnowledge:
                 break
             used += len(p.text)
             out.append(Passage(**{**p.__dict__, "score": round(0.3 + 0.7 * overlap / best, 3)}))
-        return SearchResult(query=query, passages=out)
+        return SearchResult(query=query, passages=out, source="static")
 
     def read_document(self, content_id: str, *, lang: str | None = None, section: str | None = None,
                       max_chars: int = 6000, trace_id: str | None = None) -> Document:
@@ -185,6 +221,82 @@ class StaticKnowledge:
 
     def health(self) -> dict[str, Any]:
         return {"status": "ok", "backend": "static", "passages": len(self.passages)}
+
+
+class FallbackKnowledge:
+    """knowledge-api first, the fact sheet when knowledge-api is unavailable (retrieval.fallback: static).
+
+    Unavailable = connection error, timeout, 5xx, 401/403 (wrong or missing key), 408/429, or a non-JSON answer
+    (KnowledgeError.unavailable). Such a search is answered by the fact sheet: `source` "static-fallback" and
+    `fallback_reason` (timeout, unreachable, http_401 ...) on the result, which the engine writes to the trace. For
+    `cooldown_s` after a failure knowledge-api is not called at all (reason "cooldown after <reason>"), so a dead
+    endpoint costs one timeout per cooldown, not one per turn. A request knowledge-api rejects as wrong (400, 404,
+    422) is not an outage and raises as before. Sources stay mandatory: when the fact sheet has nothing either, this
+    raises KnowledgeError and the engine fails closed."""
+
+    def __init__(self, primary: Knowledge, fallback: Knowledge, *, cooldown_s: float = 30.0,
+                 clock: Callable[[], float] = time.monotonic):
+        self.primary, self.fallback = primary, fallback
+        self.cooldown_s, self.clock = cooldown_s, clock
+        self._lock = threading.Lock()
+        self._down_until = 0.0
+        self._down_reason = ""
+
+    def _cooldown(self) -> str | None:
+        """The reason knowledge-api is skipped right now, else None."""
+        with self._lock:
+            if self.clock() < self._down_until:
+                return f"cooldown after {self._down_reason}"
+        return None
+
+    def _mark_down(self, reason: str) -> None:
+        with self._lock:
+            self._down_until, self._down_reason = self.clock() + self.cooldown_s, reason
+        log.warning("knowledge-api unavailable (%s): the fact sheet answers for the next %.0f s", reason,
+                    self.cooldown_s)
+
+    def search(self, query: str, *, lang: str | None = None, top_k: int = 5, max_chars: int = 6000,
+               exclude_ids: list[str] | None = None, trace_id: str | None = None) -> SearchResult:
+        kwargs = dict(lang=lang, top_k=top_k, max_chars=max_chars, exclude_ids=exclude_ids, trace_id=trace_id)
+        reason = self._cooldown()
+        if reason is None:
+            try:
+                result = self.primary.search(query, **kwargs)
+                result.source = result.source or "knowledge-api"
+                return result
+            except KnowledgeError as exc:
+                if not exc.unavailable:
+                    raise
+                reason = exc.reason
+                self._mark_down(reason)
+        result = self.fallback.search(query, **kwargs)
+        if not result.passages:
+            raise KnowledgeError(f"knowledge-api unavailable ({reason}) and the fact sheet has nothing",
+                                 reason=reason)
+        result.source, result.fallback_reason = "static-fallback", reason
+        return result
+
+    def read_document(self, content_id: str, *, lang: str | None = None, section: str | None = None,
+                      max_chars: int = 6000, trace_id: str | None = None) -> Document:
+        kwargs = dict(lang=lang, section=section, max_chars=max_chars, trace_id=trace_id)
+        if content_id.startswith("static:"):  # a fact-sheet passage found during a fallback
+            return self.fallback.read_document(content_id, **kwargs)
+        if reason := self._cooldown():
+            raise KnowledgeError(f"knowledge-api unavailable ({reason})", reason=reason, unavailable=True)
+        try:
+            return self.primary.read_document(content_id, **kwargs)
+        except KnowledgeError as exc:
+            if exc.unavailable:
+                self._mark_down(exc.reason)
+            raise
+
+    def health(self) -> dict[str, Any]:
+        reason = self._cooldown()
+        primary = {"status": "down", "error": reason} if reason else self.primary.health()
+        if primary.get("status") in ("ok", "degraded"):
+            return primary
+        return {"status": "degraded", "backend": "static-fallback", "knowledge_api": primary,
+                "fallback": self.fallback.health()}
 
 
 def _parse_fact_sheet(markdown: str, sources: dict[str, Any]) -> list[Passage]:

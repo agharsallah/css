@@ -1,0 +1,77 @@
+/* The dashboard's roles, mapped onto ui-design-token primitives. Light = the product's own palette (warm canvas,
+   navy ink, cyan action). Dark = the same navy pushed down to a night ground, ink lifted to blue-5. */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--css-primitive-background-primary);
+  --panel: var(--css-primitive-white);
+  --panel-2: var(--css-primitive-warm-alabaster);
+  --sunken: var(--css-primitive-gray-warm-bright);
+  --line: var(--css-primitive-card-border);
+  --line-strong: var(--css-primitive-gray-warm-dark);
+  --ink: var(--css-primitive-blue-100);
+  --ink-2: var(--css-primitive-blue-70);
+  --ink-3: var(--css-primitive-blue-slate);
+  --accent: var(--css-primitive-cyan-aa);
+  --accent-strong: var(--css-primitive-blue-100);
+  --accent-soft: var(--css-primitive-cyan-10);
+  --select: var(--css-primitive-blue-5);
+  --ok: var(--css-primitive-green-dark-aa);
+  --ok-soft: var(--css-primitive-green-dark-10);
+  --warn: var(--css-primitive-orange);
+  --warn-soft: var(--css-primitive-orange-10);
+  --err: var(--css-primitive-red);
+  --err-soft: var(--css-primitive-red-10);
+  --mute-soft: var(--css-primitive-gray-bright);
+  --c1: var(--css-primitive-blue-100);
+  --c2: var(--css-primitive-cyan-100);
+  --c3: var(--css-primitive-magenta-vivid);
+  --c4: var(--css-primitive-green-dark-100);
+  --c5: var(--css-primitive-amber);
+  --c6: var(--css-primitive-blue-50);
+  --rail: var(--css-primitive-blue-100);
+  --rail-ink: var(--css-primitive-blue-20);
+  --rail-ink-strong: var(--css-primitive-white);
+  --rail-hover: var(--css-primitive-white-10);
+  --scrim: var(--css-primitive-black-25);
+  --shadow: var(--css-shadow-xl);
+  --focus: var(--css-focus-ring-primary);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: color-mix(in srgb, var(--css-primitive-blue-100) 14%, var(--css-primitive-black));
+  --panel: color-mix(in srgb, var(--css-primitive-blue-100) 22%, var(--css-primitive-black));
+  --panel-2: color-mix(in srgb, var(--css-primitive-blue-100) 27%, var(--css-primitive-black));
+  --sunken: color-mix(in srgb, var(--css-primitive-blue-100) 10%, var(--css-primitive-black));
+  --line: color-mix(in srgb, var(--css-primitive-blue-50) 22%, transparent);
+  --line-strong: color-mix(in srgb, var(--css-primitive-blue-50) 38%, transparent);
+  --ink: var(--css-primitive-blue-5);
+  --ink-2: var(--css-primitive-blue-30);
+  --ink-3: var(--css-primitive-blue-50);
+  --accent: var(--css-primitive-cyan-100);
+  --accent-strong: var(--css-primitive-cyan-40);
+  --accent-soft: color-mix(in srgb, var(--css-primitive-cyan-100) 16%, transparent);
+  --select: color-mix(in srgb, var(--css-primitive-cyan-100) 12%, transparent);
+  --ok: color-mix(in srgb, var(--css-primitive-green-dark-100) 70%, var(--css-primitive-white));
+  --ok-soft: color-mix(in srgb, var(--css-primitive-green-dark-100) 18%, transparent);
+  --warn: var(--css-primitive-amber);
+  --warn-soft: color-mix(in srgb, var(--css-primitive-amber) 16%, transparent);
+  --err: color-mix(in srgb, var(--css-primitive-red) 70%, var(--css-primitive-white));
+  --err-soft: color-mix(in srgb, var(--css-primitive-red) 20%, transparent);
+  --mute-soft: color-mix(in srgb, var(--css-primitive-blue-50) 14%, transparent);
+  --c1: var(--css-primitive-cyan-40);
+  --c2: var(--css-primitive-cyan-100);
+  --c3: var(--css-primitive-magenta-bright-100);
+  --c4: color-mix(in srgb, var(--css-primitive-green-dark-100) 70%, var(--css-primitive-white));
+  --c5: var(--css-primitive-amber);
+  --c6: var(--css-primitive-blue-50);
+  --rail: color-mix(in srgb, var(--css-primitive-blue-100) 9%, var(--css-primitive-black));
+  --rail-ink: var(--css-primitive-blue-40);
+  --rail-ink-strong: var(--css-primitive-white);
+  --rail-hover: var(--css-primitive-white-10);
+  --scrim: var(--css-primitive-black-50);
+  --shadow: 0 12px 48px -8px var(--css-primitive-black-50);
+  --focus: 0 0 0 0.125rem var(--css-primitive-cyan-100);
+}

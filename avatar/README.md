@@ -22,14 +22,17 @@ evals50 case ──► synthetic dialect question (clip) ──► avatar listen
 
 ```powershell
 cd avatar
-pnpm install              # one pnpm workspace for the repo (pnpm-workspace.yaml at the root)
-New-Item -ItemType Directory -Force web\avatars
-Invoke-WebRequest https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/mpfb.glb -OutFile web\avatars\mpfb.glb
-python server.py          # http://127.0.0.1:8030, needs ELEVENLABS_API_KEY in the environment
+pnpm install              # three.js and TalkingHead (one pnpm workspace for the repo, pnpm-workspace.yaml at the root)
+python server.py          # http://127.0.0.1:8030
 ```
 
-No other Python packages are needed (standard library only). Answers are cached in `cache/`, so replaying a case
-costs no credit. `AVATAR_TTS_MODEL` changes the ElevenLabs model (default `eleven_v4`).
+Everything else is in git: the two avatars (`web/avatars/female.glb`, `male.glb`), the idle animation
+(`web/animations/idle.fbx`) and the cached answers (`cache/`, with audio and lip sync). No other Python packages
+are needed (standard library only). The cached cases play without any key and cost no credit; only new answers
+need `ELEVENLABS_API_KEY` in the environment.
+
+Optional, the CC0 fallback avatar:
+`Invoke-WebRequest https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/mpfb.glb -OutFile web\avatars\mpfb.glb`. `AVATAR_TTS_MODEL` changes the ElevenLabs model (default `eleven_v4`).
 
 ## Using the avatar in an app (`web/avatar.js`)
 
@@ -204,7 +207,8 @@ Rocketbox suit.
 Setup: on [mixamo.com](https://www.mixamo.com) (free, Adobe account) download **"Breathing Idle"** as **FBX
 Binary, Without Skin, 30 fps, keyframe reduction none** (~1 MB) and save it as `web/animations/idle.fbx`. Without
 it the avatar uses TalkingHead's own body movement. Mixamo's terms allow use in projects, but the raw files may
-not be shared outside the team, so `.gitignore` keeps them out of git.
+not be shared outside the team. `idle.fbx` is in git only because the repo is private: **remove it before the
+repo is ever made public.**
 
 ## Behaviour → Mimik und Gestik
 
@@ -227,6 +231,22 @@ While the question plays, the avatar keeps eye contact. "👋 Begrüssen" waves 
 assistant. In the browser console, `head.playGesture("ok")`, `head.setMood("sad")` or `head.playGesture("🙂")`
 try everything else (gestures: handup, index, ok, thumbup, thumbdown, side, shrug, namaste; moods: neutral,
 happy, angry, sad, fear, disgust, love, sleep).
+
+## Video mode: photoreal, rendered in advance
+
+The switch "Darstellung: Video (fotorealistisch)" (or `?view=video`) replaces the 3D avatar with a photoreal
+video, for answers that have one. While idle or listening the page shows the person's still
+(`web/videos/f.jpg`, `m.jpg`). When an answer has a video, it plays with its own sound. Answers without one
+(every live answer) are spoken by the 3D avatar, and the still comes back afterwards.
+
+- The videos are made with LongCat-Video-Avatar 1.6 (MIT) on a Hugging Face Job from a portrait and the cached
+  answer audio: see [research/longcat-avatar](../research/longcat-avatar/README.md). About 3.5 min on an H200
+  per 3 s of speech at 720p, so only for cached answers.
+- The people are invented: the woman is our Rocketbox woman turned into a photo (Qwen-Image-Edit), the man is
+  generated from a description (Qwen-Image). No photos of real people.
+- `web/videos/<answer key>.mp4`: the key is the answer's cache key (`cache/<key>.json`); `server.py` adds
+  `"video"` to `/api/tts` when the file exists. Now: A-038 and the greeting ("Begrüssen"), for the woman and
+  the man. One video per answer is enough; no more are planned.
 
 ## Next steps
 

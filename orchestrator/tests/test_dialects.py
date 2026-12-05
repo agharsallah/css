@@ -320,7 +320,7 @@ class FakeOrchestrator:
                 "text": "J'ai une facture de 300 francs." if french else "Ich ha e Rächnig vo 300 Franke.",
                 "language": "fr" if french else "de", "locale": locale, "needs_confirmation": False,
                 "dialect": {"locale": locale, "confidence": 1.0 if hint else 0.0,
-                            "source": "ui" if hint else "fallback", "use_for_voice": bool(hint)},
+                            "source": "picker" if hint else "none", "use_for_voice": bool(hint)},
                 "stt": {"model": "elevenlabs/scribe_v1"},
                 "read_back": None, "trace_id": trace_id})
         if path == "/v1/speech":
@@ -422,3 +422,52 @@ def test_the_judge_is_never_built_for_real_in_tests(suite_files):
     client = httpx.AsyncClient(transport=httpx.MockTransport(FakeOrchestrator()), base_url="http://fake")
     with pytest.raises(AssertionError, match="real ApertusClient"):
         asyncio.run(d.run_suite(suite_files, judge=None, client=client, echo=lambda _: None))
+
+
+# ------------------------------------------------------------------------------------------------- a small sample
+def test_named_clips_refuse_a_holdout_case_and_an_unknown_name(suite_files):
+    _, variants = d.load_variants(suite_files)
+    (suite_files.audio_dir / "evals50" / f"basel_{HOLDOUT[0]}_f.wav").write_bytes(b"RIFF")
+    with pytest.raises(SystemExit, match="holdout"):
+        d.select_clips([f"basel_{HOLDOUT[0]}_f"], variants, suite_files.audio_dir)
+    with pytest.raises(SystemExit, match="not <variety>"):
+        d.select_clips(["basel"], variants, suite_files.audio_dir)
+    clips = d.select_clips([f"basel_{DEV[0]}_f", "bern_02_m.wav"], variants, suite_files.audio_dir)
+    assert [(c.variant, c.voice) for c in clips] == [(DEV[0], "f"), ("q02:gsw-BE", "m")]
+
+
+def test_a_small_no_hint_sample_compared_with_an_earlier_run(suite_files):
+    suite_files.clips = (f"basel_{DEV[0]}_f", f"bern_{DEV[1]}_m")
+    suite_files.no_hint, suite_files.round_trips, suite_files.judge_sample = True, 0, 0
+    suite_files.name = "before"
+    fake = FakeOrchestrator()
+    before = run(suite_files, fake)
+    assert before["meta"]["clips"] == 2 and before["meta"]["elevenlabs"] == {"stt": 2, "tts": 0}
+    assert before["meta"]["text_turns"] < 14  # only the clips' wordings and what they are compared with
+    assert all(c["hint"] is False for c in json.loads((Path(before["folder"]) / "report.json").read_text())["clips"])
+    assert before["summary"]["audio"]["locale"]["rate"] == 1.0  # gsw without the hint is expected
+
+    fake = FakeOrchestrator()
+    original = fake.__call__
+
+    def detected(request: httpx.Request) -> httpx.Response:  # Speech-in's classifier hears Basel
+        response = original(request)
+        if request.url.path == "/v1/transcribe" and b"basel" in request.content:
+            body = response.json()
+            body["locale"] = "gsw-BS"
+            body["dialect"] = {"locale": "gsw-BS", "confidence": 0.93, "source": "classifier", "use_for_voice": True,
+                               "classifier": {"locale": "gsw-BS", "confidence": 0.93}}
+            body["timings_ms"] = {"stt": 900, "dialect": 140}
+            return httpx.Response(200, json=body)
+        return response
+
+    suite_files.name, suite_files.compare = "after", Path(before["folder"])
+    after = run(suite_files, detected)  # type: ignore[arg-type]
+    assert after["summary"]["audio"]["region detected (no hint)"]["rate"] == 0.5
+    report = (Path(after["folder"]) / "report.md").read_text(encoding="utf-8")
+    assert "## Compared with" in report and "| region detected (no hint) |" in report
+    basel = next(line for line in report.splitlines() if line.startswith(f"| basel_{DEV[0]}_f-nohint |"))
+    assert "gsw (none) → gsw-BS (classifier 0.93)" in basel and "gsw-BS 0.93" in basel
+    assert "stt 900, dialect 140" in basel
+    bern = next(line for line in report.splitlines() if line.startswith(f"| bern_{DEV[1]}_m-nohint |"))
+    assert "→" not in bern.split("|")[2]  # the same locale before and after
