@@ -21,8 +21,8 @@ def amounts(text: str, lang: str = "de") -> dict[float, dict]:
     return {it["value"]: it for it in rb["items"] if it["type"] == "amount"}
 
 
-@pytest.mark.parametrize("text", ["e Rechnig vo 380 Franke", "öppis vo 15 Franku pro Tag", "250 Frangsche zahlt",
-                                  "das choschtet 40 Stutz"])
+@pytest.mark.parametrize("text", ["e Rechnig vo 380 Franke", "scho 250 Franche zahlt", "öppis vo 15 Franku pro Tag",
+                                  "250 Frangsche zahlt", "das choschtet 40 Stutz"])
 def test_swiss_german_franc_spellings_are_read_back(text):
     [(value, item)] = amounts(text).items()
     assert item["unit"] == "CHF" and value in (380, 15, 250, 40)

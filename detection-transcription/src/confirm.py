@@ -39,8 +39,8 @@ NUMBER = re.compile(r"^\d[\d'’]*(?:[.,]\d+)?%?$")
 # Swiss German as Scribe writes it: "Franke" (most regions), "Franku" (Wallis), "Frangsche" (Basel), "Stutz".
 UNITS = {
     "franken": "CHF", "fr": "CHF", "chf": "CHF", "francs": "CHF", "franc": "CHF", "franchi": "CHF", "franco": "CHF",
-    "franks": "CHF", "franke": "CHF", "franku": "CHF", "frangge": "CHF", "frangsche": "CHF", "fränkli": "CHF",
-    "stutz": "CHF",
+    "franks": "CHF", "franke": "CHF", "franku": "CHF", "frangge": "CHF", "franche": "CHF", "frangsche": "CHF",
+    "fränkli": "CHF", "stutz": "CHF",
     "prozent": "%", "%": "%", "percento": "%", "percent": "%", "pourcent": "%",
 }
 # "1.200 von 2.500 Franken", "von 300 auf 1500 Franken": the unit after the last number is the unit of all of them.
