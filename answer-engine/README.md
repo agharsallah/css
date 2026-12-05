@@ -270,7 +270,8 @@ then the `checks_failed` handover template.
 | `speech_length` / `display_length` | soft | speech trimmed to whole sentences; display flagged |
 | `speech_format` | soft | no URL, Markdown, citation, `CHF` or `%` left in speech after normalisation |
 | `facts` | hard | directional fact rules ([`config/fact_rules.yaml`](config/fact_rules.yaml), de/fr/it/en): no "low / CHF 300 franchise → lower premium" (inverted trade-off) and no "there is no cap" on the co-payment |
-| `dialect_parity` | soft (falls back) | dialect keeps the same numbers, the protected terms and the negations, and uses no marker word of another dialect ([`config/dialect_markers.yaml`](config/dialect_markers.yaml), e.g. Zürich "nöd"/"hät" in Bernese); else regenerate once with the reason, then Standard German speech |
+| `dialect_parity` | soft (falls back) | dialect keeps the same numbers, the protected terms (any dialect spelling: "Rächnig") and the negations; else regenerate once with the reason, then Standard German speech |
+| `dialect_wording` | soft (rewrite only) | no marker word of another dialect (Zürich "nöd"/"hät" in Bernese) and no Standard German left over ("ist", "nicht", "Sie"), from [`config/dialect_markers.yaml`](config/dialect_markers.yaml); else regenerate once with the reason; if only this still fails, the dialect is spoken anyway |
 | `result_sentence` | soft (fixed) | a calculation must start with the code-built sentence saying who pays what; put first if missing |
 | `result_restated` | soft (fixed) | sentences of the model that only restate the totals again are removed (the result is said once) |
 | `speech_rebuilt` | soft | only the speech failed: spoken from the checked display text instead (no repair call) |

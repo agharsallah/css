@@ -47,7 +47,10 @@ class ElevenLabsProvider:
         }
         if self._settings.elevenlabs_seed is not None:
             body["seed"] = self._settings.elevenlabs_seed
-        if self._settings.elevenlabs_send_language_code:
+        # language_code "de" makes the model read the text as Standard German (normalisation and pronunciation), so a
+        # dialect text sounds like Hochdeutsch read aloud: dialect text goes without it, as in the voice research.
+        if self._settings.elevenlabs_send_language_code and (not job.dialect
+                                                             or self._settings.elevenlabs_language_code_for_dialects):
             body["language_code"] = job.language
         return body
 

@@ -76,6 +76,19 @@ async def test_language_code_is_omitted_when_disabled(api, provider_for):
     assert "language_code" not in json.loads(route.calls.last.request.content)
 
 
+async def test_dialect_text_goes_without_language_code(api, provider_for):
+    """language_code "de" makes eleven_v4 read Swiss German text as Standard German."""
+    route = api.post(STREAM_PATH).respond(200, content=b"\x01\x02")
+    dialect_job = SynthesisJob(text="Dir zahlet zersch d Franchise.", provider_voice_id="voice-123", language="de",
+                               dialect=True)
+
+    await collect(provider_for(), dialect_job)
+    assert "language_code" not in json.loads(route.calls.last.request.content)
+
+    await collect(provider_for(elevenlabs_language_code_for_dialects=True), dialect_job)
+    assert json.loads(route.calls.last.request.content)["language_code"] == "de"
+
+
 async def test_seed_is_sent_only_when_configured(api, provider_for):
     route = api.post(STREAM_PATH).respond(200, content=b"\x01\x02")
 

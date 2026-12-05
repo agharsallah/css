@@ -3,6 +3,7 @@
  *   Sprache         Automatisch, Deutsch, Français, Italiano, English  (the languages /v1/config has)
  *   Mundart         only with Deutsch: Hochdeutsch, then every dialect by its label (bare `gsw` is Speech-in only)
  *   Figur           only when both characters of the 3D avatar exist: Frau, Mann
+ *   Darstellung     only when a photoreal figure exists (avatar/web/videos): 3D, Video (fotorealistisch)
  *   Spracheingabe   "Erst prüfen, dann senden" / "Gedrückt halten, sofort senden"
  *
  * Codes are stored (settings.locale: `de-CH`, `gsw-BS`, ...), labels are shown. "Automatisch": Speech-in finds the
@@ -28,6 +29,7 @@ export class VoicePanel {
   private locales: LocaleInfo[] = [];
   private defaultLocale = "de-CH";
   private characters: readonly string[] = [];
+  private videoFigures: readonly string[] = [];
   /** the region Speech-in detected in this conversation (shown with "Automatisch") */
   private detected: string | null = null;
   private t: T;
@@ -66,6 +68,12 @@ export class VoicePanel {
 
   setCharacters(ids: readonly string[]): void {
     this.characters = ids;
+    this.render(this.store.get());
+  }
+
+  /** The characters with a photoreal figure: "Darstellung" is offered when there is one. */
+  setVideoFigures(ids: readonly string[]): void {
+    this.videoFigures = ids;
     this.render(this.store.get());
   }
 
@@ -142,6 +150,12 @@ export class VoicePanel {
       parts.push(group(t("figure"),
         ...this.characters.map((id) => radio("figure", id, id === "m" ? t("male") : t("female"), current === id,
           () => this.handlers.figure(id)))));
+    }
+
+    if (this.videoFigures.length) {
+      parts.push(group(t("display"),
+        radio("display", "3d", t("display3d"), s.view === "3d", () => this.store.set({ view: "3d" })),
+        radio("display", "video", t("displayVideo"), s.view === "video", () => this.store.set({ view: "video" }))));
     }
 
     const mode = (value: TalkMode, label: string) =>

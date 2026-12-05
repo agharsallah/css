@@ -68,6 +68,7 @@ class SynthesisService:
             provider_voice_id=res.voice.provider_voice_id,
             language=res.locale.language,
             params=style_params(self.catalog, res.voice.provider, req),
+            dialect=res.locale.kind == "dialect",
         )
         warnings = warnings_for(text, res.locale, req.input_variety, req.safe_mode)
         gain = res.voice.gain_db if self.settings.loudness_normalization else 0.0

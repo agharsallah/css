@@ -1,0 +1,33 @@
+/* The photoreal person (video.ts): in the figure's grid cell, over the 3D avatar, the same size. Seen only while an
+   answer is spoken: it fades in over the 3D avatar and out again, so between answers the 3D avatar listens as usual.
+   The person stands in a portrait frame: in a wide pane it is cut to the upper body, the face kept in view. */
+
+.avatar-video {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--css-duration-short) var(--css-easing-standard);
+}
+
+.avatar-video[data-talking="true"] {
+  opacity: 1;
+}
+
+.avatar-video__still,
+.avatar-video__loop {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-video {
+    transition: none;
+  }
+}

@@ -22,11 +22,14 @@ interface Opts {
   muted?: boolean;
   talkMode?: "ptt" | "review";
   locale?: string | null;
+  /** "Darstellung": left out = the app's default (the photoreal person, where its files exist) */
+  view?: "3d" | "video";
 }
 
 async function open(page: Page, fake: FakeOrchestrator, opts: Opts = {}): Promise<void> {
   await fake.install(page);
-  const settings = { talkMode: opts.talkMode ?? "ptt", muted: opts.muted ?? true, locale: opts.locale ?? null };
+  const settings = { talkMode: opts.talkMode ?? "ptt", muted: opts.muted ?? true, locale: opts.locale ?? null,
+                    ...(opts.view ? { view: opts.view } : {}) };
   await page.addInitScript(([key, value]) => window.localStorage.setItem(key!, value!),
     [SETTINGS_KEY, JSON.stringify(settings)]);
   await page.goto("/");
@@ -596,6 +599,9 @@ test("a muted app makes no speech call", async ({ page }) => {
 
 test("a confirmed signed sentence becomes a sheet with its glosses, answered as text only", async ({ page }) => {
   const fake = new FakeOrchestrator().answer(followUpAnswer);
+  // the voice orb, also where the .glb files exist: a 3D avatar would sign the answer and the pane step aside
+  // (the 3D case is tested below with a fake avatar)
+  await page.route((url) => url.pathname.startsWith("/avatars/"), (route) => route.fulfill({ status: 404 }));
   await open(page, fake, { muted: false });
   await page.getByRole("button", { name: "Gebärden" }).click();
   const dialog = page.getByRole("dialog");
@@ -693,7 +699,7 @@ test("the avatar gets each answer's style and label; Figur Mann shows m and spea
     .answer(long).speech({ timed })
     .speech({ timed });
   await withFakeAvatar(page);
-  await open(page, fake, { muted: false });
+  await open(page, fake, { muted: false, view: "3d" });
   const calls = () => page.evaluate(() => (window as unknown as { __avatarCalls?: Call[] }).__avatarCalls ?? []);
   await expect.poll(async () => (await calls()).map((c) => c[0])).toContain("wave");
   await expect(page.locator(".hoeren")).toHaveAttribute("data-figure", "3d");
@@ -724,6 +730,40 @@ test("the avatar gets each answer's style and label; Figur Mann shows m and spea
   await currentSheet(page).getByRole("button", { name: "Antwort anhören" }).click();
   await expect.poll(() => fake.speeches.length).toBe(3);
   expect(fake.speeches[2]!.gender).toBe("male");
+  expect(fake.unexpected).toEqual([]);
+});
+
+test("Darstellung Video (default): the photoreal person speaks every answer, the 3D avatar is seen between answers", async ({ page }) => {
+  // one second of silence as the answer's voice (16-bit PCM)
+  const timed = { audio_b64: Buffer.alloc(32000).toString("base64"), sample_rate: 16000, duration_ms: 1000,
+                  words: ["Bitte"], wtimes: [0], wdurations: [300] };
+  const fake = new FakeOrchestrator().answer(calculatedAnswer).speech({ timed });
+  await withFakeAvatar(page);
+  await open(page, fake, { muted: false });
+  const calls = () => page.evaluate(() => (window as unknown as { __avatarCalls?: Call[] }).__avatarCalls ?? []);
+  await expect(page.locator(".hoeren")).toHaveAttribute("data-figure", "3d");
+
+  // offered because avatar/web/videos has the loops (make_video_loops.py), and the default
+  await page.locator(".voice__chip").click();
+  await expect(page.getByRole("radio", { name: "Video (fotorealistisch)" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".hoeren__figure")).toHaveAttribute("data-display", "video");
+  await expect(page.locator(".avatar-video__still")).toHaveAttribute("src", "/videos/still_f.jpg");
+  // between answers the 3D avatar is seen (the person is faded out)
+  const figure = page.locator(".avatar-video");
+  await expect(figure).toHaveAttribute("data-talking", "false");
+  await expect(figure).toHaveCSS("opacity", "0");
+
+  await ask(page, "Rechnung 1000 Franken, Franchise 300: wie viel zahle ich?");
+  await expect(figure).toHaveAttribute("data-talking", "true");
+  await expect(figure).toHaveCSS("opacity", "1");
+  await expect.poll(() => page.locator(".avatar-video__loop")
+    .evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0)).toBe(true);
+  // the voice is over: the person fades out, the 3D avatar listens again; it spoke nothing
+  await expect(figure).toHaveAttribute("data-talking", "false");
+  await expect(figure).toHaveCSS("opacity", "0");
+  expect((await calls()).filter((c) => c[0] === "speak")).toHaveLength(0);
+  expect(fake.speeches).toHaveLength(1);
   expect(fake.unexpected).toEqual([]);
 });
 

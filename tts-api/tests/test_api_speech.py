@@ -84,6 +84,18 @@ def test_provider_receives_normalised_text_voice_language_and_style(make_client)
     [job] = el.jobs
     assert (job.text, job.provider_voice_id, job.language) == ("Bonjour à tous", "UrmXiS7SMCsG30833AQb", "fr")
     assert job.params == {"stability": 0.9, "style": 0.0, "similarity_boost": 0.75, "speed": 0.892}
+    assert job.dialect is False
+
+
+def test_dialect_locale_marks_the_job_as_dialect_text(make_client):
+    el = FakeProvider("elevenlabs")
+    client = make_client(providers=providers(elevenlabs=el))
+
+    client.post("/v1/speech", json={"text": "Dir zahlet zersch d Franchise.", "locale": "gsw-BE",
+                                    "input_variety": "dialect"})
+
+    [job] = el.jobs
+    assert (job.language, job.dialect) == ("de", True)
 
 
 def test_dialect_fallbacks_and_warnings_are_reported_in_headers(make_settings, make_client):

@@ -239,16 +239,23 @@ def check_speech_format(speech: str) -> CheckResult:
     return CheckResult(name="speech_format", ok=not problems, severity="soft", detail="; ".join(problems))
 
 
+STANDARD_GERMAN = "standard_german"  # key in dialect_markers.yaml: Standard German words no dialect uses
+
+
 def load_dialect_markers(path: Path) -> dict[str, dict[str, str]]:
-    """locale -> {word of another dialect: word to use}, all keys lower-case."""
+    """locale -> {word to avoid: word to use}, all keys lower-case. The `standard_german` list applies to every
+    dialect; a locale's own entries win (Bern says 'Dir', not 'Si')."""
     if not path.is_file():
         return {}
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    return {loc: {str(k).lower(): str(v) for k, v in (words or {}).items()} for loc, words in data.items()}
+    markers = {loc: {str(k).lower(): str(v) for k, v in (words or {}).items()} for loc, words in data.items()}
+    shared = markers.pop(STANDARD_GERMAN, {})
+    return {loc: {**shared, **words} for loc, words in markers.items()} | ({"*": shared} if shared else {})
 
 
 def foreign_dialect_words(text: str, avoid: dict[str, str]) -> list[str]:
-    """Words from another dialect, e.g. Zürich 'nöd' in a Bernese text."""
+    """Words that do not belong in this dialect: another region's (Zürich 'nöd' in a Bernese text) or Standard
+    German left over ('ist', 'nicht', 'Sie')."""
     seen: list[str] = []
     for w in re.findall(r"\w+", text.lower()):
         if w in avoid and w not in seen:
@@ -256,26 +263,39 @@ def foreign_dialect_words(text: str, avoid: dict[str, str]) -> list[str]:
     return seen
 
 
-def check_dialect(standard: str, dialect: str, protected_terms: list[str],
-                  avoid: dict[str, str] | None = None) -> CheckResult:
-    """The dialect rendering must keep every number, the protected terms and the negations of the original,
-    and must not use marker words of another dialect."""
+def _dialect_fold(text: str) -> str:
+    """Spellings a protected term takes in dialect, folded onto the Standard German one: Rechnung = Rächnig =
+    Rechnige, Selbstbehalt = Sälbschtbehalt. The voice must keep the term recognisable, not spelled as in German."""
+    t = text.lower().replace("ä", "e").replace("scht", "st")
+    return t.replace("ung", "ig")
+
+
+def check_dialect(standard: str, dialect: str, protected_terms: list[str]) -> CheckResult:
+    """The dialect rendering must mean the same: every number, the protected terms (in any dialect spelling) and
+    the negations of the original. A failure here means Standard German speech."""
     problems = []
     a, b = number_values(standard), number_values(dialect)
     if a != b:
         problems.append(f"numbers changed: {_fmt(sorted(a))} -> {_fmt(sorted(b))}")
-    low_std, low_dia = standard.lower(), dialect.lower()
-    lost = [t for t in protected_terms if t in low_std and t not in low_dia]
+    fold_std, fold_dia = _dialect_fold(standard), _dialect_fold(dialect)
+    lost = [t for t in protected_terms if _dialect_fold(t) in fold_std and _dialect_fold(t) not in fold_dia]
     if lost:
         problems.append(f"terms lost: {lost}")
     if NEGATION_STANDARD.search(standard) and not NEGATION_DIALECT.search(dialect):
         problems.append("negation lost")
     if not dialect.strip():
         problems.append("empty")
-    foreign = foreign_dialect_words(dialect, avoid or {})
-    if foreign:
-        problems.append("words from another dialect: " + ", ".join(f"'{w}' (say '{avoid[w]}')" for w in foreign))
     return CheckResult(name="dialect_parity", ok=not problems, detail="; ".join(problems))
+
+
+def check_dialect_wording(dialect: str, avoid: dict[str, str]) -> CheckResult:
+    """The rendering should sound native: no word of another dialect, no Standard German left over. A failure
+    asks for a rewrite; it never means Standard German speech (a few German words still beat Hochdeutsch)."""
+    words = foreign_dialect_words(dialect, avoid)
+    detail = ""
+    if words:
+        detail = "words that are not this dialect: " + ", ".join(f"'{w}' (say '{avoid[w]}')" for w in words)
+    return CheckResult(name="dialect_wording", ok=not words, detail=detail, severity="soft")
 
 
 def run_checks(answer: ComposedAnswer, ctx: CheckContext, rules: dict[str, Any]) -> list[CheckResult]:

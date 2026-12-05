@@ -112,11 +112,15 @@ instead of paying for a repair call.
 
 For `gsw-*` the dialect step rewrites that checked Standard German speech. It is told to keep digits, the
 protected terms (from css_config: amount labels that are domain terms → Franchise, Prämie, Rechnung,
-Selbstbehalt, Spitalbeitrag) and negations; `check_dialect` verifies all three, and also flags marker words of
-another dialect ([`config/dialect_markers.yaml`](../config/dialect_markers.yaml), AI-written, conservative: e.g.
-"nöd", "hät", "händ", "chönd", "muessed" in Bernese). The same list is shown in the dialect prompt as a do/don't
-table, and the Bern/Basel/Zürich/Wallis notes have do/don't words and extra few-shot pairs (with negations).
-Failure → regenerate once with the reason ("'nöd' (say 'nid')") → Standard German speech
+Selbstbehalt, Spitalbeitrag; any dialect spelling counts, "Rächnig", "Sälbschtbehalt") and negations, and to
+rewrite every word, leaving no Standard German. Two checks: `check_dialect` (meaning: numbers, terms, negations)
+and `check_dialect_wording` (sounds native: no marker word of another dialect, e.g. "nöd", "hät", "chönd" in
+Bernese, and no Standard German left over, e.g. "ist", "nicht", "Sie", "zuerst", from
+[`config/dialect_markers.yaml`](../config/dialect_markers.yaml), AI-written, conservative). The same list is
+shown in the dialect prompt as a do/don't table, and the Bern/Basel/Zürich/Wallis notes have do/don't words and
+extra few-shot pairs (with negations). Any failure → regenerate once with the reason ("'nöd' (say 'nid')").
+Still a meaning failure → Standard German speech; still only a wording failure → the dialect is spoken anyway
+(a few German words sound closer to home than Hochdeutsch)
 (`speech_locale_used = de-CH`).
 
 ## Adding things

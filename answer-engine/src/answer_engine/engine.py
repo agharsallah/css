@@ -37,6 +37,7 @@ from .checks import (
     CheckContext,
     ComposedAnswer,
     check_dialect,
+    check_dialect_wording,
     fact_violation,
     fact_violations,
     hard_failures,
@@ -511,15 +512,21 @@ class AnswerEngine:
                                                               detail=f"{reason}: Standard German speech")]
         checks: list[CheckResult] = []
         feedback = None
-        avoid = self.dialect_markers.get(loc.code, {})
+        avoid = self.dialect_markers.get(loc.code) or self.dialect_markers.get("*", {})
+        meaning_kept = ""  # the last rendering that kept the meaning but did not sound native yet
         for _attempt in range(1 + s.dialect_retries):
             dialect = render_dialect(turn.run, standard, loc.code, self.protected_terms, feedback, avoid)
             dialect = to_speech(dialect, "de", self.speech_rules) if dialect else ""
-            result = check_dialect(standard, dialect, self.protected_terms, avoid)
-            checks.append(result.model_copy(update={"severity": "soft"}))
-            if result.ok:
+            parity = check_dialect(standard, dialect, self.protected_terms)
+            wording = check_dialect_wording(dialect, avoid)
+            checks += [parity.model_copy(update={"severity": "soft"}), wording]
+            if parity.ok and wording.ok:
                 return dialect, loc.code, checks
-            feedback = result.detail
+            if parity.ok:
+                meaning_kept = dialect
+            feedback = "; ".join(r.detail for r in (parity, wording) if not r.ok)
+        if meaning_kept:  # same meaning, a few words off: still far closer to the caller's dialect than Hochdeutsch
+            return meaning_kept, loc.code, checks
         checks.append(CheckResult(name="dialect_fallback", ok=False, severity="soft",
                                   detail=f"dialect failed its checks twice: speaking {loc.written_locale}"))
         return standard, loc.written_locale, checks

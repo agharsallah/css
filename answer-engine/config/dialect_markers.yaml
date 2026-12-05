@@ -1,10 +1,50 @@
 # AI-written, to be checked by native speakers.
-# Words that belong to ANOTHER dialect and must not appear in the rendering for this locale.
-# Format: locale -> {wrong word: word to use instead}. Matching is per whole word, case-insensitive.
-# The dialect prompt shows these as a "do / don't" table; check_dialect flags any hit, which triggers one
-# rewrite with feedback and, if it still fails, Standard German speech (de-CH).
-# Keep this list conservative: only words that are clearly wrong for the region (no false alarms).
+# Words that must not appear in the rendering for this locale: words of ANOTHER dialect, and (standard_german,
+# for every dialect) Standard German spellings left over, which make the voice sound like Hochdeutsch.
+# Format: locale -> {wrong word: word to use instead}. Matching is per whole word, case-insensitive; a locale's
+# own entry overrides the standard_german one (Bern: Sie -> Dir).
+# The dialect prompt shows these as a "do / don't" table; check_dialect_wording flags any hit, which triggers one
+# rewrite with feedback. If the rewrite still has one, the dialect is spoken anyway when it kept the meaning
+# (numbers, terms, negations: check_dialect): a few German words still sound closer to home than Hochdeutsch.
+# Keep this list conservative: only words that no Swiss German dialect writes (no false alarms). Not here,
+# because some dialect writes them: sind, das, die, der, wird, eine, einer, ich (Basel), Ihrem.
+standard_german:
+  ist: isch
+  nicht: nid / nit / nöd
+  nichts: nüt / nyt
+  auch: au / o
+  haben: hei / händ / hän
+  habe: ha
+  hat: het
+  sie: Si
+  ihnen: Ihne
+  einen: en / e
+  einem: eme
+  kein: kei
+  keine: kei
+  keinen: kei
+  können: chönd / chöit / kenne
+  müssen: müend / müesst / mien
+  bekommen: überchöme / bechöme
+  zuerst: zersch / zerscht
+  danach: nachär / nochher
+  etwas: öppis
+  bezahlen: zahle
+  zahlen: zahle
+  auf: uf / uff
+  aus: us
+  bei: bi
+  von: vo
+  noch: no
+  geht: goht / geit
+  gehen: goh / gah
+  möchten: möchte
 gsw-BE:
+  nicht: nid
+  sie: Dir
+  ihnen: Öich
+  ich: i
+  nit: nid
   nöd: nid
   hät: het
   händ: heit
@@ -13,6 +53,7 @@ gsw-BE:
   muessed: müesst
   zahled: zahlet
 gsw-BS:
+  nicht: nit
   nöd: nit
   nid: nit
   hät: het
@@ -22,26 +63,34 @@ gsw-BS:
   muessed: mien
   chrankekasse: Krankekasse
 gsw-ZH:
+  nicht: nöd
   nid: nöd
   nit: nöd
   chöit: chönd
   gäng: immer
   heit: händ
 gsw-VS:
+  nicht: nit
+  zahlen: zalu
+  bezahlen: zalu
   nöd: nit
   chönd: chännt
   händ: hent
   chöit: chännt
 gsw-LU:
+  nicht: ned
   chöit: chönd
   gäng: immer
 gsw-AG:
+  nicht: nöd
   chöit: chönd
   gäng: immer
 gsw-GR:
+  nicht: nit
   chöit: chönd
   gäng: immer
 gsw-SG:
+  nicht: nöd
   nid: nöd
   chöit: chönd
   gäng: immer

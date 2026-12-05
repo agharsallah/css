@@ -17,6 +17,7 @@ class SynthesisJob:
     provider_voice_id: str
     language: str  # ISO 639-1 of the locale actually spoken (de, fr, it, en)
     params: dict = field(default_factory=dict)  # provider-specific style parameters
+    dialect: bool = False  # the text is Swiss German dialect (a gsw-* locale), not the standard language
 
 
 @dataclass(frozen=True)

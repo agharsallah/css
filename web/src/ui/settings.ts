@@ -14,12 +14,18 @@ export interface Settings {
   character: string | null;
   /** under 64em with the 3D avatar: the band is folded to the strip */
   bandFolded: boolean;
+  /** who speaks the answers: the photoreal person (a talking loop under the voice; the 3D avatar between answers)
+   * or the 3D avatar throughout (lip-synced). Named `view`: an earlier `display: "3d"` was saved without a choice. */
+  view: Display;
 }
+
+export type Display = "3d" | "video";
 
 const KEY = "css-voicebot.settings";
 // Review is the default: on Swiss German the transcriber's word error rate is high, and confirming the transcript is
 // the first safety layer. Push-to-talk stays one tap away in the voice panel.
-const DEFAULTS: Settings = { talkMode: "review", muted: false, locale: null, character: null, bandFolded: false };
+const DEFAULTS: Settings = { talkMode: "review", muted: false, locale: null, character: null, bandFolded: false,
+                            view: "video" };
 
 export class SettingsStore {
   private value: Settings;
@@ -66,6 +72,7 @@ function read(storage: Storage | null): Partial<Settings> {
     if (typeof raw.locale === "string" || raw.locale === null) out.locale = raw.locale;
     if (typeof raw.character === "string" || raw.character === null) out.character = raw.character;
     if (typeof raw.bandFolded === "boolean") out.bandFolded = raw.bandFolded;
+    if (raw.view === "3d" || raw.view === "video") out.view = raw.view;
     return out;
   } catch {
     return {};

@@ -6,10 +6,14 @@
 
 import { animations, characters, findAnimations, findCharacters, webglAvailable } from "css-avatar/web/characters.js";
 
+import "./video.css";
+
 import type { ResponseStyle, TimedSpeech } from "../api/types";
+import type { Display } from "../ui/settings";
 import { audioContext } from "../voice/audio";
 import { VoiceOrb } from "./orb";
 import type { AvatarView, SpeakOptions } from "./types";
+import { findVideos, pcmToAudioBuffer, VideoFigure } from "./video";
 
 const serious = (style: ResponseStyle) => style.tts.tone === "serious";
 
@@ -81,10 +85,15 @@ async function load3d(el: HTMLElement, character: string | null, onProgress: (p:
   };
 }
 
+/** The figure on Hören: the orb, then the 3D avatar. With "Darstellung: Video" (the default, for the characters
+ * that have its files) the photoreal person (video.ts) speaks every answer: it fades in over the 3D avatar for the
+ * answer's voice and out after it. Between answers the 3D avatar is seen and listens, thinks and signs as usual. */
 export class AvatarHost implements AvatarView {
   readonly root: HTMLElement;
   private view: AvatarView;
   private readonly orb = new VoiceOrb();
+  private video: VideoFigure | null = null;
+  private display: Display = "3d";
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -108,6 +117,7 @@ export class AvatarHost implements AvatarView {
       this.view.stop();
       this.view = view;
       this.orb.root.hidden = true;
+      await this.findVideo(view);
       view.wave();
       return "3d";
     } catch (e) {
@@ -117,19 +127,67 @@ export class AvatarHost implements AvatarView {
     }
   }
 
+  /** The photoreal figures' files, if any exist (only with the 3D avatar: the pane is laid out for a figure). */
+  private async findVideo(view: AvatarView): Promise<void> {
+    try {
+      const files = await findVideos(view.characters);
+      if (!Object.keys(files).length) return;
+      this.video = new VideoFigure(files);
+      this.root.append(this.video.root);
+      this.video.setFigure(view.character);
+      this.applyDisplay();
+    } catch (e) {
+      console.warn("photoreal figure not available", e);
+    }
+  }
+
+  /** The characters that have a photoreal figure ("Darstellung" is offered for them). */
+  get videoFigures(): readonly string[] {
+    return this.video ? Object.keys(this.video.files) : [];
+  }
+
+  /** "Darstellung": the 3D avatar or the photoreal video (when the shown character has one). */
+  setDisplay(display: Display): void {
+    this.display = display;
+    this.applyDisplay();
+  }
+
+  private get videoOn(): boolean {
+    return this.display === "video" && !!this.video?.has(this.view.character);
+  }
+
+  private applyDisplay(): void {
+    this.root.dataset.display = this.videoOn ? "video" : "3d";
+    if (!this.videoOn) this.video?.stop();
+  }
+
   get kind() { return this.view.kind; }
   get lipSync() { return this.view.lipSync; }
   get characters() { return this.view.characters; }
   get character() { return this.view.character; }
-  listen(level: () => number) { this.view.listen(level); }
-  think() { this.view.think(); }
-  idle() { this.view.idle(); }
+  listen(level: () => number) { this.video?.rest(); this.view.listen(level); }
+  think() { this.video?.rest(); this.view.think(); }
+  idle() { this.video?.rest(); this.view.idle(); }
   speaking(level: () => number, style: ResponseStyle) { this.view.speaking(level, style); }
   speakTimed(speech: TimedSpeech, opts: SpeakOptions) {
+    if (this.video && this.videoOn) {
+      this.view.stop();
+      const ctx = audioContext();
+      return this.video.speak(ctx, pcmToAudioBuffer(ctx, speech.audio_b64, speech.sample_rate));
+    }
     return this.view.speakTimed(speech, opts);
   }
-  stop() { this.view.stop(); }
+  stop() { this.video?.stop(); this.view.stop(); }
   wave() { this.view.wave(); }
-  sign(text: string) { return this.view.sign(text); }
-  show(id: string) { return this.view.show(id); }
+  /** Signed answers: the 3D avatar signs (the photoreal person is only seen while a voice plays). */
+  sign(text: string) {
+    this.video?.stop();
+    return this.view.sign(text);
+  }
+  async show(id: string) {
+    this.video?.stop();
+    await this.view.show(id);
+    this.video?.setFigure(id);
+    this.applyDisplay();
+  }
 }

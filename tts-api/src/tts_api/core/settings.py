@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     elevenlabs_base_url: str = "https://api.elevenlabs.io"
     elevenlabs_timeout_s: float = 60.0
     elevenlabs_send_language_code: bool = True
+    # Also send it ("de") for Swiss German dialect text. Off: "de" pulls dialect towards Standard German pronunciation.
+    elevenlabs_language_code_for_dialects: bool = False
     # Fixed seed: the same text, voice and settings give (nearly) the same audio. None = ElevenLabs picks one.
     elevenlabs_seed: int | None = Field(None, ge=0, le=4294967295)
 

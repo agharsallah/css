@@ -139,7 +139,10 @@ controller = new Controller({
   onDetected: (code) => voicePanel.setDetected(code),
 });
 machine.subscribe(render);
-settings.subscribe((s) => input.setTalkMode(s.talkMode));
+settings.subscribe((s) => {
+  input.setTalkMode(s.talkMode);
+  avatar.setDisplay(s.view);
+});
 
 document.querySelector("#app")!.append(header.root, hoeren.root, conversation.root, input.root);
 input.setTalkMode(settings.get().talkMode);
@@ -155,10 +158,12 @@ api.config()
 // loads, Hören says so with the percentage; when it takes over it waves once.
 const later = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 200));
 later(() => {
-  void avatar.upgrade(settings.get().character, (p) => hoeren.setLoading(p)).then((kind) => {
+  void avatar.upgrade(settings.get().character, (p) => hoeren.setLoading(p >= 100 ? null : p)).then((kind) => {
     hoeren.setLoading(null);
     hoeren.setFigure(kind);
     voicePanel.setCharacters(avatar.characters);
+    voicePanel.setVideoFigures(avatar.videoFigures);
+    avatar.setDisplay(settings.get().view);
     greet();
   });
 });

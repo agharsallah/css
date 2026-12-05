@@ -386,3 +386,18 @@ def test_bernese_speech_with_zurich_words_is_rewritten(make_engine):
     assert gw.steps().count("dialect") == 2 and result.speech_locale_used == "gsw-BE"
     assert "nöd" not in result.speech_text
     assert "say 'nid'" in gw.bodies("dialect")[1]["messages"][1]["content"]
+
+
+def test_dialect_with_some_standard_german_left_is_still_spoken_in_dialect(make_engine):
+    """Wording problems ask for one rewrite; if it keeps the meaning, a few German words beat Hochdeutsch."""
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 1000, "franchise": 300}),
+                     compose=composed(CALC_DISPLAY, CALC_SPEECH, "CALCULATE"),
+                     dialect=[{"speech_text": "Sie zahlen 370 Franke, d Chrankekasse übernimmt 630 Franke. Zersch "
+                                              "chunnt d Franchise."},
+                              {"speech_text": "Dir zahlet 370 Franke, d Chrankekasse übernimmt 630 Franke. Zuerst "
+                                              "chunnt d Franchise."}])
+    result = ask(make_engine(gw), "Rechnung 1000, Franchise 300", "gsw-BE")
+    assert gw.steps().count("dialect") == 2 and result.speech_locale_used == "gsw-BE"
+    assert result.speech_text.startswith("Dir zahlet")
+    assert "say 'Dir'" in gw.bodies("dialect")[1]["messages"][1]["content"]
+    assert not any(c.name == "dialect_fallback" for c in result.checks)

@@ -40,7 +40,8 @@ prefix `TTS_` (matching is case-insensitive). Start from `.env.example`.
 | `TTS_ELEVENLABS_MODEL` | `eleven_v4` | ElevenLabs model id. `eleven_v4` won the dialect benchmark; do not switch to `eleven_multilingual_v2` or `eleven_v3` for dialects (they got amounts and negations wrong). |
 | `TTS_ELEVENLABS_BASE_URL` | `https://api.elevenlabs.io` | API base URL. |
 | `TTS_ELEVENLABS_TIMEOUT_S` | `60.0` | HTTP read, write and pool timeout in seconds. The connect timeout is fixed at 10 s. |
-| `TTS_ELEVENLABS_SEND_LANGUAGE_CODE` | `true` | Send `language_code` (`de`, `fr`, `it`, `en`, from the spoken locale) with each request. Set to `false` if a model rejects it. |
+| `TTS_ELEVENLABS_SEND_LANGUAGE_CODE` | `true` | Send `language_code` (`de`, `fr`, `it`, `en`, from the spoken locale) with each request. Set to `false` if a model rejects it. Never sent for dialect text (`gsw-*`), see the next line. |
+| `TTS_ELEVENLABS_LANGUAGE_CODE_FOR_DIALECTS` | `false` | Also send `language_code=de` for Swiss German dialect text. Off by default: `de` makes the model read dialect as Standard German (pronunciation, normalisation); the dialect voices were measured without it (research/synthetic-dialects). |
 | `TTS_ELEVENLABS_SEED` | not set | Fixed seed sent with each request (0 to 4294967295), so the same text, voice and settings give nearly the same audio. Useful for demos, cached prompts and regression listening. research/synthetic-dialects used `42`. |
 
 ### Audio

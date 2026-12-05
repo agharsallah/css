@@ -105,6 +105,12 @@ what is queued and the recordings received (size and type).
   loads after first paint (a progress line in Hören), waves when it takes over and speaks the greeting. Each answer
   passes `style.avatar` and the behaviour label unchanged (and a later gesture on long answers); serious answers
   end on a serious face. States: listen, think, speak, idle.
+  **Darstellung: Video (fotorealistisch)**, the default (voice panel, offered when
+  `avatar/web/videos/talk_<id>.mp4` and `still_<id>.jpg` exist, served at `/videos/`; made by
+  `avatar/make_video_loops.py`; setting `view`): every answer is spoken by the photoreal person from
+  LongCat-Video-Avatar (`src/avatar/video.ts`): it fades in over the 3D avatar, the same timed PCM plays with a talking
+  loop under it (no render, no extra call; the mouth is not word-accurate), and it fades out after. Between answers
+  the 3D avatar is seen: it listens, thinks and signs as usual. "3D" in the panel: the 3D avatar speaks too.
 - **Barge-in**: a new recording or Send aborts whatever is in flight (the turn's fetch, the audio, the avatar).
 - **Errors**: every failure shows a message from `config/responses.yaml` (in the `TurnResult`, or
   `virtual:responses` when the orchestrator is unreachable), with "Nochmal" where trying again can help. The input

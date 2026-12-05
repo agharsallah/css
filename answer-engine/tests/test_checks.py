@@ -4,6 +4,7 @@ from answer_engine.checks import (
     CheckContext,
     check_citations,
     check_dialect,
+    check_dialect_wording,
     check_facts,
     check_forbidden,
     check_numbers,
@@ -11,6 +12,7 @@ from answer_engine.checks import (
     fact_violation,
     foreign_dialect_words,
     hard_failures,
+    load_dialect_markers,
     load_fact_rules,
     load_rules,
     parse_answer,
@@ -146,6 +148,26 @@ def test_only_marked_citations_are_kept_and_missing_markers_are_attached():
 def test_foreign_dialect_words_are_flagged():
     avoid = {"nöd": "nid", "hät": "het"}
     assert foreign_dialect_words("Das isch nöd versicheret, d Kasse hät zahlt.", avoid) == ["nöd", "hät"]
-    result = check_dialect("Das ist nicht versichert.", "Das isch nöd versicheret.", TERMS, avoid)
-    assert not result.ok and "'nöd' (say 'nid')" in result.detail
-    assert check_dialect("Das ist nicht versichert.", "Das isch nid versicheret.", TERMS, avoid).ok
+    result = check_dialect_wording("Das isch nöd versicheret.", avoid)
+    assert not result.ok and "'nöd' (say 'nid')" in result.detail and result.severity == "soft"
+    assert check_dialect_wording("Das isch nid versicheret.", avoid).ok
+    # wording is not meaning: the parity check does not look at it
+    assert check_dialect("Das ist nicht versichert.", "Das isch nöd versicheret.", TERMS).ok
+
+
+def test_protected_terms_may_take_their_dialect_spelling():
+    terms = ["rechnung", "selbstbehalt", "franchise"]
+    std = "Sammeln Sie die Originalrechnungen. Der Selbstbehalt kommt nach der Franchise."
+    assert check_dialect(std, "Sammlet d Originalrächnige. Dr Sälbschtbehalt chunnt nach dr Franchise.", terms).ok
+    assert check_dialect("Die Rechnung kommt.", "D Rechnig chunnt.", terms).ok
+    assert "terms lost" in check_dialect("Die Rechnung kommt.", "Dr Zettel chunnt.", terms).detail
+
+
+def test_standard_german_left_over_is_flagged_per_dialect():
+    markers = load_dialect_markers(ROOT / "config" / "dialect_markers.yaml")
+    be, bs = markers["gsw-BE"], markers["gsw-BS"]
+    assert foreign_dialect_words("Sie zahlen zuerst die Franchise, das ist nicht viel.", be) == [
+        "sie", "zahlen", "zuerst", "ist", "nicht"]
+    assert be["sie"] == "Dir" and bs["sie"] == "Si" and be["nicht"] == "nid" and bs["nicht"] == "nit"
+    assert check_dialect_wording("Dir zahlet zersch d Franchise vo 300 Franke. Das isch nid viu.", be).ok
+    assert check_dialect_wording("Si zahle zerscht d Franchise vo 300 Franke. Das isch nit vyl.", bs).ok
