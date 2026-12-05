@@ -137,7 +137,7 @@ class CheckTest(unittest.TestCase):
         names = {j.name for j in check.JOBS}
         for module in ("config", "tts-api", "privacy-filter", "guardrails", "guardrails-eval", "knowledge-api",
                        "answer-engine", "orchestrator", "sign-api", "speech-in", "evals", "web", "sign-frontend",
-                       "scripts"):
+                       "scripts", "devdash", "devdash-web"):
             self.assertIn(module, names)
         for job in check.JOBS:
             self.assertTrue((ROOT / job.cwd).is_dir(), job.cwd)
