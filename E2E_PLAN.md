@@ -55,6 +55,7 @@ For each run:
 | 2 | 3 | 1 | needs a person | holdout eval not run: corpus SSH tunnel down (:15432/:16333 refused) | 3 (+2 judge calibrations) | code, tests and live 370 → 550 check pass; merged to main (`28fe688`) |
 | 3 | 4 | 1 | needs a person | live Speech-in (models not on this laptop: HF Jobs); Speech-in/Speech-out eval layers not run | 0 | code, tests, live `/v1/speech` (ElevenLabs stream + timed) pass; merged (`e1b7e03`) |
 | 4 | 2 | 1 | pass | none (1 fix round: `TraceStore.flush` spun forever) | 2 | privacy-filter + guardrails gates pass on holdout; merged (`fca11e6`) |
+| 5 | 3 | 2 | fail, needs a person | holdout: 8 of 18 metrics below baseline, all from one turn (C-010 t2); answer label gap 0.178 > 0.10 (baseline gap already 0.11) | 2 (step total 5 of 6; holdout used) | settings bug fixed; dev 0 of 18 metrics worse; commit `98e7ea5` |
 
 ## Decisions (already made, do not reopen)
 
@@ -339,6 +340,19 @@ Bugs will show up in the existing modules once they run together. Handle them th
   list in `config/`); guardrails re-flag on history (H-020, H-038: Step 2/6); `must_include_any` wording on
   SCOPE/REDIRECT/GUIDE. Orchestrator bug found: setting `ORCHESTRATOR_<SVC>__URL` resets that service's timeout to
   the class default (workaround: also set `__TIMEOUT`).
+- Attempt 2 (fail, needs a person; `98e7ea5`): settings bug fixed test-first (rule: a partial service override keeps
+  that service's other defaults). Real index, the baseline's exact 20 + 20 case ids. Dev `20261205-030136-a2-dev1`:
+  0 of 18 metrics worse than baseline (label 83 %, numbers 3/3, follow-up pass 40 %, judge 4.76, retrieval prefetch
+  hit 8/10 vs reference 60 %, speech 0 mismatches). Holdout `20261205-030319-a2-holdout` (scored once): judge 4.75,
+  retrieval 7/9, speech 0 mismatches, chain 100 %, privacy/guardrails gates pass; but 8 of 18 metrics are below the
+  baseline, every one from a single turn, C-010 t2 (clarify-then-calculate follow-up: label and numbers pass → fail;
+  trace not opened, by the holdout rule). Enforced gap gate fails: answer label accuracy dev 0.833 vs holdout 0.655
+  (+0.178 > 0.10; the baseline already had +0.11 on the same cases). The 12 dev failures are the same turns and checks
+  as in the baseline (must_include_any wording on templated/GUIDE answers; understand labels A-026 t1, D-009 t2,
+  I-017 t2; guardrails over-block on history F-014 t2, H-020 t2), none from Steps 2–4. **A person decides:** accept
+  the one-turn holdout drop on < 20 cases as noise, or allow a fresh holdout score after a general fix for
+  clarify-then-calculate follow-up labels (worked on dev with fresh cases). Holdout budget and 5 of 6 eval runs are
+  used, so attempt 3 cannot re-check holdout without that decision.
 
 ---
 
