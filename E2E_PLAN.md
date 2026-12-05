@@ -52,6 +52,7 @@ For each run:
 | # | Step | Attempt | Result | Checks failed | Eval runs used | Note |
 |---|---|---|---|---|---|---|
 | 1 | 1 | 1 | pass | none (1 fix round: `curl -d` form Content-Type gave 422 on `/v1/turn`) | 2 | baseline saved: `orchestrator/eval_runs/20261205-015910-baseline/` |
+| 2 | 3 | 1 | needs a person | holdout eval not run: corpus SSH tunnel down (:15432/:16333 refused) | 3 (+2 judge calibrations) | code, tests and live 370 → 550 check pass; merged to main (`28fe688`) |
 
 ## Decisions (already made, do not reopen)
 
@@ -304,6 +305,25 @@ Bugs will show up in the existing modules once they run together. Handle them th
   run: no layer got worse on holdout; the multi-turn cases meet the gates.
 
 **Notes**
+
+- Attempt 1 (needs a person, code merged): answer-engine sessions with a per-session lock and a SQLite store (WAL,
+  one locked connection); tool spans `answer.tool.*` under compose, no passage text; `channel=text` skips the
+  dialect step; `trace_id` passed to knowledge-api. Eval layers Retrieval, Answer: meaningful (judge calibrated on
+  40 dev references, mean 4.925, min 4; prompt frozen at `4787b09b98b6`) and Speech text, plus the dev/holdout gap
+  table and `--compare-to`. Fix rules: (1) a further bill in the same year adds what earlier bills already paid
+  toward franchise and co-payment, in code; (2) a reply that gives what our clarifying question asked for is
+  calculated; (3) a templated turn is remembered by its label, never as a fact; (4) the bill asked about is never
+  also counted as already paid. New cases B-040..B-043, C-031, G-035, H-038 (cut now 213 dev / 75 holdout).
+  Live through the orchestrator: CHF 370, then "und mit 500?" CHF 550, turn 2 trace lists `answer.calculator`.
+  Dev run `20261205-024656-fix1` (dev corpus, 42 pages, so retrieval and content are not comparable): label 83 %
+  (baseline 80 %), follow-up label 60 % (50 %), follow-up turn pass 30 % (30 %), judge mean 5.0, speech 0
+  mismatches / 0 fallbacks. **Not done:** the dev re-run and the single holdout run on the real index. Needs a
+  person: `cd scrapping-pipeline && make tunnel`, then `orchestrator eval --split dev --sample-per-type 2`
+  and `--split holdout` once. Open causes for the next attempt: understand over-predicts CLARIFY (A-026, B-040 t1,
+  G-035 t2); the 8B understand step misses further-bill cues (B-017 t2; idea: move that flag to the 70B or a cue
+  list in `config/`); guardrails re-flag on history (H-020, H-038: Step 2/6); `must_include_any` wording on
+  SCOPE/REDIRECT/GUIDE. Orchestrator bug found: setting `ORCHESTRATOR_<SVC>__URL` resets that service's timeout to
+  the class default (workaround: also set `__TIMEOUT`).
 
 ---
 
