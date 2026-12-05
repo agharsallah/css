@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import re
 import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
     @app.middleware("http")
     async def auth_and_timing(request: Request, call_next):
         t = time.perf_counter()
+        request.state.trace_id = trace_id_of(request.headers.get("x-trace-id"))
         if settings.api_key and request.url.path.startswith("/v1/"):
             given = request.headers.get("x-api-key", "")
             if not hmac.compare_digest(given.encode(), settings.api_key.encode()):
@@ -82,7 +84,11 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
         ms = (time.perf_counter() - t) * 1000
         response.headers["Server-Timing"] = f"app;dur={ms:.1f}"
         response.headers["X-Response-Time-Ms"] = f"{ms:.0f}"
-        log.info("%s %s %d %.0fms", request.method, request.url.path, response.status_code, ms)
+        trace = getattr(request.state, "trace_id", None)  # the search body's trace_id may have set it
+        if trace:
+            response.headers["X-Trace-Id"] = trace
+        log.info("%s %s %d %.0fms trace=%s", request.method, request.url.path, response.status_code, ms,
+                 trace or "-")
         return response
 
     @app.exception_handler(RequestValidationError)
@@ -114,9 +120,15 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
               summary="Find the most relevant passages for a question")
     def search(body: SearchRequest, request: Request) -> SearchResponse:
         cont = c(request)
+        trace = body.trace_id or request.state.trace_id
+        request.state.trace_id = trace
         resp = cont.search.search(body)
         if cont.startup_warnings:
             resp.warnings = list(dict.fromkeys(resp.warnings + cont.startup_warnings))
+        resp.trace_id = trace
+        # counts and timings only: the query is a masked transcript, still never logged
+        log.info("search trace=%s lang=%s results=%d chars=%d took_ms=%d", trace or "-", resp.lang,
+                 len(resp.results), resp.total_chars, resp.took_ms)
         return resp
 
     @app.get("/v1/documents/{content_id:path}", response_model=DocumentResponse,
@@ -151,6 +163,14 @@ def create_app(settings: Settings | None = None, *, container: Container | None 
                       reranker=cont.reranker.name if cont.reranker else None, version=__version__)
 
     return app
+
+
+_TRACE_ID = re.compile(r"^[A-Za-z0-9._:\-]{1,128}$")
+
+
+def trace_id_of(value: str | None) -> str | None:
+    """A caller's trace id (X-Trace-Id), if it is a plain id: anything else is ignored, never logged."""
+    return value if value and _TRACE_ID.match(value) else None
 
 
 def _title(status: int) -> str:

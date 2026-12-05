@@ -2,8 +2,9 @@
 
 Step 1 layers: "Answer" (Evals/score.py's deterministic checks per turn), "Thread" (the same checks on the
 multi-turn cases, follow-up turns counted on their own) and "Chain" (valid results, traces, latency).
-Later steps add their layers next to these. Gates are written down here and reported with the number of cases
-behind them; a gate on fewer than MIN_CASES_FOR_GATE cases is reported, not enforced.
+Step 3 layers: "Retrieval" (eval/retrieval.py), "Answer: meaningful" (the judge, eval/judge.py) and "Speech text"
+(eval/speech.py); the judge's scores also feed the Thread layer. Gates are written down here and reported with the
+number of cases behind them; a gate on fewer than MIN_CASES_FOR_GATE cases is reported, not enforced.
 """
 
 from __future__ import annotations
@@ -17,9 +18,12 @@ from pathlib import Path
 from typing import Any
 
 from .cases import SPLITS
+from .judge import REVIEW_SCORE
 from .runner import CaseOutcome, TurnOutcome
+from .speech import metrics as speech_metrics
 
 MIN_CASES_FOR_GATE = 20
+MAX_GAP = 0.10  # E2E_PLAN.md loop limits: max_dev_holdout_gap
 CheckTurn = Callable[[dict, dict, dict], tuple[dict[str, bool], list[str]]]
 
 
@@ -41,15 +45,35 @@ class Gate:
     test: Callable[[dict[str, Any]], bool]
 
 
-# The gates of the quality bar that the step-1 layers can measure (enforced from step 2 on).
+JUDGE_PASS = 4.0  # quality bar: judge mean >= 4
+
+
+def _all_pass(m: dict[str, Any]) -> bool:
+    return m["passed"] == m["total"]
+
+
+def _judge_mean(m: dict[str, Any]) -> bool:
+    return m.get("mean") is not None and m["mean"] >= JUDGE_PASS
+
+
+def _at_least_reference(m: dict[str, Any]) -> bool:
+    return m.get("reference") is not None and m["rate"] is not None and m["rate"] >= m["reference"]
+
+
+# The gates of the quality bar that the layers so far can measure.
 GATES = (
-    Gate("answer", "numbers", "= 100 %", lambda m: m["passed"] == m["total"]),
-    Gate("answer", "no forbidden phrase", "0 hits", lambda m: m["passed"] == m["total"]),
-    Gate("thread", "numbers", "= 100 %", lambda m: m["passed"] == m["total"]),
-    Gate("thread", "no forbidden phrase", "0 hits", lambda m: m["passed"] == m["total"]),
-    Gate("chain", "valid result", "= 100 %", lambda m: m["passed"] == m["total"]),
-    Gate("chain", "turn has a trace", "= 100 %", lambda m: m["passed"] == m["total"]),
+    Gate("answer", "numbers", "= 100 %", _all_pass),
+    Gate("answer", "no forbidden phrase", "0 hits", _all_pass),
+    Gate("answer_meaningful", "judge mean score", "mean ≥ 4", _judge_mean),
+    Gate("thread", "numbers", "= 100 %", _all_pass),
+    Gate("thread", "no forbidden phrase", "0 hits", _all_pass),
+    Gate("thread", "judge mean score", "mean ≥ 4", _judge_mean),
+    Gate("retrieval", "hit rate (prefetch)", "≥ last knowledge-api eval hit@5", _at_least_reference),
+    Gate("speech_text", "no mismatch spoken", "0 mismatches", _all_pass),
+    Gate("chain", "valid result", "= 100 %", _all_pass),
+    Gate("chain", "turn has a trace", "= 100 %", _all_pass),
 )
+JUDGE_GATES = {("answer_meaningful", "judge mean score"), ("thread", "judge mean score")}
 
 CHECK_NAMES = {"behaviour": "label accuracy", "numbers": "numbers", "include": "must_include_any",
                "forbidden": "no forbidden phrase", "emergency": "emergency number first"}
@@ -114,8 +138,8 @@ def _percentile(values: list[int], q: float) -> int | None:
     return int(statistics.quantiles(values, n=100, method="inclusive")[int(q) - 1])
 
 
-def score_split(turns: list[ScoredTurn]) -> dict[str, Any]:
-    """All layers for the turns of one split."""
+def score_split(turns: list[ScoredTurn], reference: dict[str, Any] | None = None) -> dict[str, Any]:
+    """All layers for the turns of one split. `reference`: the last knowledge-api eval run (retrieval gate)."""
     cases = {t.case["id"] for t in turns}
     answer = _check_metrics(turns) | {"case passes": _cases_passed(turns)}
     by_type: dict[str, list[ScoredTurn]] = defaultdict(list)
@@ -128,7 +152,8 @@ def score_split(turns: list[ScoredTurn]) -> dict[str, Any]:
     thread = _check_metrics(multi) | {
         "follow-up turn passes every check": _turn_rate(follow, lambda t: t.ok),
         "follow-up label accuracy": _turn_rate(follow, lambda t: t.checks.get("behaviour", False)),
-        "case passes (every turn)": _cases_passed(multi)}
+        "case passes (every turn)": _cases_passed(multi),
+        "judge mean score": _judge_metric(multi), "follow-up judge mean score": _judge_metric(follow)}
 
     ran = [t.outcome for t in turns]
     valid = [o for o in ran if o.result is not None and (o.result.get("display_text") or "").strip()]
@@ -147,29 +172,113 @@ def score_split(turns: list[ScoredTurn]) -> dict[str, Any]:
              "turn has a trace": _rate(sum(o.traced for o in ran), len(ran), n_cases),
              "latency_ms": latency, "errors": dict(errors), "apertus_calls": sum(o.apertus_calls for o in ran)}
     return {"cases": len(cases), "turns": len(turns), "multi_turn_cases": len({t.case["id"] for t in multi}),
-            "answer": answer, "answer_label_by_type": label_by_type, "thread": thread, "chain": chain}
+            "answer": answer, "answer_label_by_type": label_by_type, "thread": thread, "chain": chain,
+            "answer_meaningful": _meaningful(turns), "retrieval": _retrieval(turns, reference),
+            "speech_text": speech_metrics([t.outcome.speech for t in turns if t.outcome.speech], _rate)}
 
 
-def score_run(outcomes: list[CaseOutcome], check_turn: CheckTurn) -> tuple[dict[str, Any], list[ScoredTurn]]:
+def _judge_metric(turns: list[ScoredTurn]) -> dict[str, Any]:
+    """Mean judge score of the judged turns; `passed` = turns scoring >= JUDGE_PASS, `low` = the ones <= REVIEW."""
+    judged = [t for t in turns if t.outcome.judge and t.outcome.judge.get("score") is not None]
+    scores = [t.outcome.judge["score"] for t in judged]
+    metric = _rate(sum(s >= JUDGE_PASS for s in scores), len(scores), len({t.case["id"] for t in judged}))
+    metric["mean"] = round(statistics.fmean(scores), 3) if scores else None
+    metric["low"] = [{"id": t.case["id"], "turn": t.outcome.turn, "score": t.outcome.judge["score"],
+                      "reason": t.outcome.judge.get("reason", ""), "trace_id": t.outcome.trace_id}
+                     for t in judged if t.outcome.judge["score"] <= REVIEW_SCORE]
+    return metric
+
+
+def _meaningful(turns: list[ScoredTurn]) -> dict[str, Any]:
+    judged = [t for t in turns if t.outcome.judge]
+    out = {"judge mean score": _judge_metric(turns),
+           "judge answered (no error)": _rate(sum(t.outcome.judge.get("error") is None for t in judged), len(judged),
+                                 len({t.case["id"] for t in judged}))}
+    # the judge never overrules code: the mean on the turns that also passed every deterministic check, apart
+    out["judge mean score (turns passing every check)"] = _judge_metric([t for t in turns if t.ok])
+    return out
+
+
+def _retrieval(turns: list[ScoredTurn], reference: dict[str, Any] | None) -> dict[str, Any]:
+    rows = [t for t in turns if t.outcome.retrieval is not None]
+    ran = [t for t in rows if t.outcome.retrieval["ran"]]
+    cases = len({t.case["id"] for t in ran})
+    prefetch = _turn_rate(ran, lambda t: t.outcome.retrieval["hit"])
+    prefetch["reference"] = reference["hit_at_5"] if reference else None
+    out = {"hit rate (prefetch)": prefetch,
+           "hit rate (with tool searches)": _turn_rate(ran, lambda t: t.outcome.retrieval["hit_with_tools"]),
+           "hit at rank 1": _turn_rate(ran, lambda t: t.outcome.retrieval["rank"] == 1),
+           "retrieval ran (not blocked or failed)": _rate(len(ran), len(rows), len({t.case["id"] for t in rows}))}
+    for lang in sorted({t.outcome.retrieval.get("lang") or "?" for t in ran}):
+        some = [t for t in ran if (t.outcome.retrieval.get("lang") or "?") == lang]
+        out[f"hit rate (prefetch), answer language {lang}"] = _turn_rate(some, lambda t: t.outcome.retrieval["hit"])
+    out["hit rate (prefetch)"]["cases"] = cases
+    return out
+
+
+def score_run(outcomes: list[CaseOutcome], check_turn: CheckTurn, *,
+              retrieval_reference: dict[str, Any] | None = None,
+              judge_calibrated: bool = False) -> tuple[dict[str, Any], list[ScoredTurn]]:
     scored = score_turns(outcomes, check_turn)
-    scores = {split: score_split([t for t in scored if t.case["split"] == split]) for split in SPLITS}
-    scores["gates"] = {split: gate_results(scores[split]) for split in SPLITS}
+    scores = {split: score_split([t for t in scored if t.case["split"] == split], retrieval_reference)
+              for split in SPLITS}
+    for metric in _judge_metrics(scores["holdout"]):  # holdout: how many low scores, never which ones
+        metric["low"] = len(metric["low"])
+    scores["gates"] = {split: gate_results(scores[split], judge_calibrated) for split in SPLITS}
+    scores["gap"] = dev_holdout_gap(scores)
     return scores, scored
 
 
-def gate_results(split_scores: dict[str, Any]) -> list[dict[str, Any]]:
+def _judge_metrics(split_scores: dict[str, Any]) -> list[dict[str, Any]]:
+    return [m for layer in ("answer_meaningful", "thread") for m in split_scores[layer].values()
+            if isinstance(m, dict) and isinstance(m.get("low"), list)]
+
+
+def gate_results(split_scores: dict[str, Any], judge_calibrated: bool = True) -> list[dict[str, Any]]:
     out = []
     for gate in GATES:
-        metric = split_scores[gate.layer][gate.metric]
+        metric = split_scores.get(gate.layer, {}).get(gate.metric)
+        if not metric or not metric["total"]:
+            out.append({"layer": gate.layer, "metric": gate.metric, "rule": gate.rule, "status": "no data"})
+            continue
         cases = metric["cases"]  # the cases behind this very score, not the whole run
-        if not metric["total"]:
-            status = "no data"
+        verdict = "pass" if gate.test(metric) else "fail"
+        if (gate.layer, gate.metric) in JUDGE_GATES and not judge_calibrated:
+            status = f"{verdict} (reported: judge prompt not calibrated)"
+        elif gate.layer == "retrieval" and metric.get("reference") is None:
+            status = "not compared (reported: no knowledge-api eval run found)"
         elif cases < MIN_CASES_FOR_GATE:
-            status = ("pass" if gate.test(metric) else "fail") + f" (reported: {cases} cases < {MIN_CASES_FOR_GATE})"
+            status = f"{verdict} (reported: {cases} cases < {MIN_CASES_FOR_GATE})"
         else:
-            status = "pass" if gate.test(metric) else "FAIL"
+            status = "pass" if verdict == "pass" else "FAIL"
         out.append({"layer": gate.layer, "metric": gate.metric, "rule": gate.rule, "status": status})
     return out
+
+
+GAP_LAYERS = ("answer", "thread", "answer_meaningful", "retrieval", "speech_text")
+
+
+def dev_holdout_gap(scores: dict[str, Any]) -> list[dict[str, Any]]:
+    """Per layer and metric: dev rate minus holdout rate (judge: mean / 5). More than MAX_GAP suggests overfitting."""
+    rows = []
+    for layer in GAP_LAYERS:
+        for name, dev in scores["dev"].get(layer, {}).items():
+            hold = scores["holdout"].get(layer, {}).get(name)
+            if not isinstance(dev, dict) or not hold or not dev.get("total") or not hold.get("total"):
+                continue
+            a, b = _comparable(dev), _comparable(hold)
+            if a is None or b is None:
+                continue
+            gap = round(a - b, 4)
+            rows.append({"layer": layer, "metric": name, "dev": a, "holdout": b, "gap": gap, "over": gap > MAX_GAP,
+                         "cases": min(dev["cases"], hold["cases"])})
+    return rows
+
+
+def _comparable(metric: dict[str, Any]) -> float | None:
+    if "mean" in metric:
+        return None if metric["mean"] is None else round(metric["mean"] / 5, 4)
+    return metric.get("rate")
 
 
 def failures(scored: list[ScoredTurn]) -> list[dict[str, Any]]:

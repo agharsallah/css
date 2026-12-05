@@ -41,6 +41,23 @@ async def test_children_and_apertus_calls():
     assert trace.apertus_calls == 1 + 3  # understand, compose with two tool rounds
 
 
+async def test_children_with_start_times_and_tool_calls_inside_compose():
+    trace = Trace("t1")
+    # answer-engine records a tool call before the compose step that contains it (compose ends last)
+    trace.add_children("answer", [
+        TraceStep(name="understand", ms=10, model="m", start_ms=0),
+        TraceStep(name="calculator", ms=0, start_ms=11),
+        TraceStep(name="tool.search_knowledge", ms=7, start_ms=30, parent="compose",
+                  detail={"result_chars": 900, "pages": ["page:1"]}),
+        TraceStep(name="compose", ms=40, model="m", start_ms=12, detail={"tool_calls": ["search_knowledge"]})])
+    spans = [(s.name, s.parent, s.start_ms, s.ms) for s in trace.spans]
+    assert spans == [("answer.understand", "answer", 0, 10), ("answer.calculator", "answer", 11, 0),
+                     ("answer.compose", "answer", 12, 40),
+                     ("answer.tool.search_knowledge", "answer.compose", 30, 7)]
+    assert trace.spans[-1].detail == {"result_chars": 900, "pages": ["page:1"]}
+    assert trace.apertus_calls == 1 + 2  # tool calls are not model calls; the compose round after one is
+
+
 async def test_store_writes_jsonl_and_reads_back(tmp_path):
     store = TraceStore(tmp_path, cache_size=1)
     records = []

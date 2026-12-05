@@ -66,7 +66,7 @@ speech:
   dialect_retries: 1               # regenerate once if numbers/terms changed, then fall back
 
 memory:
-  backend: memory                  # memory | sqlite
+  backend: sqlite                  # memory | sqlite (one file: a restart keeps open conversations)
   sqlite_path: .data/sessions.sqlite3
   ttl_seconds: 1800                # a session is forgotten 30 min after its last turn
   max_sessions: 10000              # in-memory store: oldest sessions evicted beyond this

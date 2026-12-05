@@ -44,6 +44,7 @@ Find the passages that best answer `query`, from bag.admin.ch (BAG) and css.ch (
 | `published_after` | date (`YYYY-MM-DD`) \| null | null | Only content published or updated after this date (content without a date is excluded). |
 | `expand_query` | bool | true | *Addition.* Multilingual insurance-lexicon expansion of the keyword query. |
 | `rerank` | bool \| null | null | *Addition.* Cross-encoder rerank. null = server default (`rerank.enabled`, off). `true` when the server has no reranker loaded adds a warning and ranks without it. |
+| `trace_id` | string \| null (≤ 128, `[A-Za-z0-9._:-]`) | null | *Addition.* The caller's turn id (the orchestrator's `trace_id`, passed on by answer-engine). Echoed in the response and in the `X-Trace-Id` header, written to the log lines of this request; changes nothing else. The `X-Trace-Id` request header does the same on every endpoint (the body field wins). The query itself is never logged. |
 
 ### Response 200
 
@@ -59,6 +60,7 @@ Find the passages that best answer `query`, from bag.admin.ch (BAG) and css.ch (
 | `mode` | string | *Addition.* The mode used. |
 | `analysis` | object | *Addition.* `query_lang` (guessed language of the query), `exact_terms` (amounts / articles detected), `concepts` (lexicon concept ids, e.g. `deductible`, `copayment`), `keyword_langs`. |
 | `timings_ms` | object | *Addition.* Per step: `semantic`, `keyword`, `page_keyword`, `exact`, `retrieve`, `hydrate`, `rerank`, `finish`, `total`. |
+| `trace_id` | string \| null | *Addition.* The request's `trace_id` (or `X-Trace-Id` header), echoed. |
 
 #### Passage
 

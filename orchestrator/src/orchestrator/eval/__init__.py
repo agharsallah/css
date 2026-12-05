@@ -3,16 +3,20 @@
     orchestrator eval --sample-per-type 2            # 2 cases per type in dev and in holdout
     orchestrator eval --split dev --limit 20         # work on dev only
     orchestrator eval --split holdout                # once per step, at its end: read the scores only
+    orchestrator judge-calibrate --sample-per-type 3 # score the reference answers; freezes the judge prompt
 
-See report.py for what a run folder holds and scoring.py for the layers and gates.
+After the chain ran, three layers annotate the turns: speech.py (no model call), retrieval.py (one knowledge-api
+`GET /v1/documents/{id}` per retrieved page) and judge.py (one Apertus 70B call per generated answer, off with
+`--no-judge`). See report.py for what a run folder holds and scoring.py for the layers and gates.
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -23,12 +27,20 @@ from ..pipeline import Pipeline
 from ..sessions import SessionHistory
 from ..settings import ROOT, Settings
 from ..trace import TraceStore
+from . import judge as judge_layer
+from . import retrieval, speech
 from .cases import counts, load_cases, select
-from .report import compare, previous_run, save_run
+from .report import compare, compare_metrics, previous_run, save_run
 from .runner import CALLS_PER_TURN_MAX, CALLS_PER_TURN_TYPICAL, run_cases
 from .scoring import load_check_turn, score_run
 
 DEFAULT_DATA = ROOT.parent / "Evals" / "eval.jsonl"
+KNOWLEDGE_RESULTS = ROOT.parent / "knowledge-api" / "eval" / "results"
+
+
+def _knowledge_url() -> str:
+    return os.environ.get("ORCHESTRATOR_KNOWLEDGE_URL") or os.environ.get("KNOWLEDGE_API_URL") \
+        or "http://127.0.0.1:8030"
 
 
 @dataclass
@@ -42,6 +54,11 @@ class EvalOptions:
     concurrency: int = 4
     name: str = "run"
     scorer: Path | None = None  # Evals/score.py; default: score.py next to the data file
+    knowledge_url: str = field(default_factory=_knowledge_url)  # resolves retrieved pages to URLs
+    knowledge_api_key: str | None = field(default_factory=lambda: os.environ.get("KNOWLEDGE_API_KEY") or None)
+    judge: bool = True  # Answer: meaningful (one Apertus call per generated answer)
+    judge_sample: int | None = None  # judge at most N answers per split
+    compare_to: Path | None = None  # per layer metric comparison; default: the last saved run
 
 
 def _git_commit() -> str | None:
@@ -55,7 +72,8 @@ def _git_commit() -> str | None:
 
 async def run_eval(options: EvalOptions, settings: Settings | None = None,
                    transports: dict[str, httpx.AsyncBaseTransport] | None = None,
-                   echo: Callable[[str], None] = print) -> dict[str, Any]:
+                   echo: Callable[[str], None] = print,
+                   judge: judge_layer.Judge | None = None) -> dict[str, Any]:
     """Run, score, compare with the last saved run, save. Returns {"run_dir", "scores", "report", "meta"}."""
     settings = settings or Settings()
     check_turn = load_check_turn(options.scorer or options.data.parent / "score.py")  # fails before any call
@@ -90,9 +108,16 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
         await store.flush()
         await services.aclose()
 
-    scores, scored = score_run(outcomes, check_turn)
+    layers = await annotate_layers(outcomes, options, transports or {}, judge, echo)
+    calibration = judge_layer.last_calibration(settings.eval_runs_dir)
+    calibrated = bool(layers["judge"]["ran"] and calibration and calibration["frozen"] and calibration["passed"])
+    layers["judge"]["calibration"] = calibration
+    reference = retrieval.reference(KNOWLEDGE_RESULTS)
+    scores, scored = score_run(outcomes, check_turn, retrieval_reference=reference, judge_calibrated=calibrated)
     previous = previous_run(settings.eval_runs_dir, run_dir)
     comparison = compare(previous, scored) if previous else None
+    against = options.compare_to or previous
+    layer_changes = compare_metrics(against, scores) if against and (against / "scores.json").is_file() else None
     meta = {"name": options.name, "run_dir": str(run_dir.relative_to(ROOT) if run_dir.is_relative_to(ROOT)
                                                  else run_dir),
             "started_at": stamp, "duration_s": round(time.perf_counter() - started, 1),
@@ -102,9 +127,41 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
             "commit": _git_commit(), "services": {k: v.url for k, v in settings.services().items()},
             "service_health": {k: v.model_dump() for k, v in health.items()},
             "cases_per_type": per_type, "turns_selected": turns,
-            "apertus_calls": sum(t.apertus_calls for co in outcomes for t in co.turns)}
-    report = save_run(run_dir, meta, scores, outcomes, scored, comparison)
+            "apertus_calls": sum(t.apertus_calls for co in outcomes for t in co.turns),
+            "judge": layers["judge"], "retrieval": layers["retrieval"], "retrieval_reference": reference}
+    report = save_run(run_dir, meta, scores, outcomes, scored, comparison, layer_changes)
     return {"run_dir": run_dir, "scores": scores, "report": report, "meta": meta}
 
 
-__all__ = ["EvalOptions", "run_eval"]
+async def annotate_layers(outcomes: list, options: EvalOptions, transports: dict[str, httpx.AsyncBaseTransport],
+                          judge: judge_layer.Judge | None, echo: Callable[[str], None]) -> dict[str, Any]:
+    """Speech text, Retrieval and (unless off) the judge on the finished turns. Returns run-level notes."""
+    speech.annotate(outcomes)
+    resolver = retrieval.PageResolver(options.knowledge_url, api_key=options.knowledge_api_key,
+                                      transport=transports.get("knowledge"))
+    try:
+        notes = {"retrieval": await retrieval.annotate(outcomes, resolver) | {"knowledge_url": options.knowledge_url}}
+    finally:
+        await resolver.aclose()
+    if notes["retrieval"]["unresolved_pages"]:
+        echo(f"warning: {notes['retrieval']['unresolved_pages']} retrieved pages could not be resolved "
+             f"at {options.knowledge_url}")
+    if not options.judge:
+        notes["judge"] = {"ran": False}
+        return notes
+    judge = judge or judge_layer.Judge(session=f"eval-judge-{options.name}")
+    notes["judge"] = {"ran": True, **await judge_layer.annotate(outcomes, judge, options.judge_sample, echo)}
+    return notes
+
+
+async def calibrate_judge(data: Path = DEFAULT_DATA, sample_per_type: int | None = None,
+                          settings: Settings | None = None, judge: judge_layer.Judge | None = None,
+                          echo: Callable[[str], None] = print) -> dict[str, Any]:
+    """Score the reference answers of the dev cases (the first K per type) and save the calibration."""
+    settings = settings or Settings()
+    cases = select(load_cases(data), "dev", sample_per_type)
+    return await judge_layer.calibrate(cases, judge or judge_layer.Judge(session="eval-judge-calibration"),
+                                       settings.eval_runs_dir, echo)
+
+
+__all__ = ["EvalOptions", "calibrate_judge", "run_eval"]

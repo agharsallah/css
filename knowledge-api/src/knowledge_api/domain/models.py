@@ -59,6 +59,9 @@ class SearchRequest(BaseModel):
     # additions to the contract (optional)
     expand_query: bool = Field(True, description="Multilingual insurance-lexicon query expansion (keyword search).")
     rerank: bool | None = Field(None, description="Cross-encoder rerank: null = server default (config).")
+    trace_id: str | None = Field(None, max_length=128, pattern=r"^[A-Za-z0-9._:\-]+$",
+                                 description="The caller's turn id (orchestrator trace): logged and echoed, nothing "
+                                             "else. The X-Trace-Id header works on every endpoint.")
 
     @field_validator("lang", mode="before")
     @classmethod
@@ -137,6 +140,7 @@ class SearchResponse(BaseModel):
     mode: str = "hybrid"
     analysis: QueryAnalysis | None = None
     timings_ms: dict[str, int] = Field(default_factory=dict)
+    trace_id: str | None = None  # the request's trace_id (or X-Trace-Id header), echoed
 
 
 class DocumentResponse(BaseModel):

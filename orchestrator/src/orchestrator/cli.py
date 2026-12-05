@@ -1,4 +1,4 @@
-"""Command line: orchestrator serve | eval. Run `orchestrator <command> --help`."""
+"""Command line: orchestrator serve | eval | judge-calibrate. Run `orchestrator <command> --help`."""
 
 from __future__ import annotations
 
@@ -24,10 +24,30 @@ def cmd_eval(args: argparse.Namespace) -> None:
 
     options = EvalOptions(data=Path(args.data).resolve(), split=args.split, sample_per_type=args.sample_per_type,
                           limit=args.limit, ids=args.ids, max_failures=args.max_failures,
-                          concurrency=args.concurrency, name=args.name)
+                          concurrency=args.concurrency, name=args.name, judge=not args.no_judge,
+                          judge_sample=args.judge_sample,
+                          compare_to=Path(args.compare_to).resolve() if args.compare_to else None)
+    if args.knowledge_url:
+        options.knowledge_url = args.knowledge_url
     out = asyncio.run(run_eval(options))
     print(out["report"])
     print(f"saved: {out['run_dir']}")
+
+
+def cmd_judge_calibrate(args: argparse.Namespace) -> None:
+    import json
+
+    from .eval import calibrate_judge
+
+    result = asyncio.run(calibrate_judge(Path(args.data).resolve(), args.sample_per_type))
+    summary = {k: result[k] for k in ("prompt_version", "model", "cases", "answers", "scored", "errors", "mean",
+                                      "min", "distribution", "passed")}
+    print(json.dumps(summary, indent=2))
+    for row in result["below_pass"]:
+        print(f"below {row['id']} t{row['turn']} ({row['behaviour']}): {row['score']} {row['reason']}")
+    print(f"saved: {result['folder']}")
+    if not result["passed"]:
+        sys.exit(1)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -55,7 +75,18 @@ def main(argv: list[str] | None = None) -> None:
                    help="stop when this many turns failed in the chain (a service is down); 0 = never")
     p.add_argument("--concurrency", type=int, default=4, help="cases in flight at once")
     p.add_argument("--name", default="run", help="suffix of the run folder: eval_runs/<timestamp>-<name>")
+    p.add_argument("--knowledge-url", help="knowledge-api for the Retrieval layer (default: $KNOWLEDGE_API_URL "
+                                           "or http://127.0.0.1:8030)")
+    p.add_argument("--no-judge", action="store_true", help="skip the Answer: meaningful layer (no judge calls)")
+    p.add_argument("--judge-sample", type=int, help="judge at most N generated answers per split")
+    p.add_argument("--compare-to", help="run folder to compare every layer metric with (default: the last run)")
     p.set_defaults(func=cmd_eval)
+
+    p = sub.add_parser("judge-calibrate", help="score the dev cases' reference answers with the judge; saves the "
+                                               "calibration that freezes the judge prompt")
+    p.add_argument("--data", default=str(DEFAULT_DATA))
+    p.add_argument("--sample-per-type", type=int, help="first K dev cases of each type")
+    p.set_defaults(func=cmd_judge_calibrate)
 
     args = parser.parse_args(argv)
     try:

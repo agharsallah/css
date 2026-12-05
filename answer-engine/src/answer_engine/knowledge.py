@@ -71,11 +71,13 @@ class Document:
 
 
 class Knowledge(Protocol):
+    """`trace_id`: the turn's id, so knowledge-api's log lines can be joined to the orchestrator's trace."""
+
     def search(self, query: str, *, lang: str | None = None, top_k: int = 5, max_chars: int = 6000,
-               exclude_ids: list[str] | None = None) -> SearchResult: ...
+               exclude_ids: list[str] | None = None, trace_id: str | None = None) -> SearchResult: ...
 
     def read_document(self, content_id: str, *, lang: str | None = None, section: str | None = None,
-                      max_chars: int = 6000) -> Document: ...
+                      max_chars: int = 6000, trace_id: str | None = None) -> Document: ...
 
     def health(self) -> dict[str, Any]: ...
 
@@ -106,22 +108,25 @@ class HttpKnowledge:
             raise KnowledgeError("knowledge-api answered non-JSON") from exc
 
     def search(self, query: str, *, lang: str | None = None, top_k: int = 5, max_chars: int = 6000,
-               exclude_ids: list[str] | None = None) -> SearchResult:
+               exclude_ids: list[str] | None = None, trace_id: str | None = None) -> SearchResult:
         body = {"query": query[:500], "lang": lang, "top_k": max(1, min(top_k, 15)),
                 "max_chars": max(500, min(max_chars, 20000)), "insurance_focus": self.insurance_focus,
                 "expand_context": self.expand_context, "exclude_ids": list(exclude_ids or [])}
-        data = self._call("POST", "/v1/search", json=body)
+        if trace_id:
+            body["trace_id"] = trace_id
+        data = self._call("POST", "/v1/search", json=body, headers=_trace_header(trace_id))
         return SearchResult(query=query, passages=[Passage.from_api(r) for r in data.get("results") or []],
                             warnings=list(data.get("warnings") or []), took_ms=int(data.get("took_ms") or 0))
 
     def read_document(self, content_id: str, *, lang: str | None = None, section: str | None = None,
-                      max_chars: int = 6000) -> Document:
+                      max_chars: int = 6000, trace_id: str | None = None) -> Document:
         params: dict[str, Any] = {"max_chars": max(500, min(max_chars, 20000))}
         if lang:
             params["lang"] = lang
         if section:
             params["section"] = section
-        data = self._call("GET", f"/v1/documents/{quote(content_id, safe=':/')}", params=params)
+        data = self._call("GET", f"/v1/documents/{quote(content_id, safe=':/')}", params=params,
+                          headers=_trace_header(trace_id))
         return Document(content_id=str(data.get("content_id", content_id)), title=data.get("title") or "",
                         url=data.get("url") or "", text=data.get("text") or "", publisher=data.get("publisher") or "",
                         lang=data.get("lang") or "", truncated=bool(data.get("truncated")),
@@ -132,6 +137,10 @@ class HttpKnowledge:
             return self._call("GET", "/health")
         except KnowledgeError as exc:
             return {"status": "down", "error": str(exc)}
+
+
+def _trace_header(trace_id: str | None) -> dict[str, str]:
+    return {"X-Trace-Id": trace_id} if trace_id else {}
 
 
 class StaticKnowledge:
@@ -146,7 +155,7 @@ class StaticKnowledge:
         self.passages = _parse_fact_sheet(facts_file.read_text(encoding="utf-8"), sources)
 
     def search(self, query: str, *, lang: str | None = None, top_k: int = 5, max_chars: int = 6000,
-               exclude_ids: list[str] | None = None) -> SearchResult:
+               exclude_ids: list[str] | None = None, trace_id: str | None = None) -> SearchResult:
         words = {w for w in re.findall(r"\w{3,}", query.lower())}
         scored = []
         for i, p in enumerate(self.passages):
@@ -166,7 +175,7 @@ class StaticKnowledge:
         return SearchResult(query=query, passages=out)
 
     def read_document(self, content_id: str, *, lang: str | None = None, section: str | None = None,
-                      max_chars: int = 6000) -> Document:
+                      max_chars: int = 6000, trace_id: str | None = None) -> Document:
         rows = [p for p in self.passages if p.content_id == content_id]
         if not rows:
             raise KnowledgeError(f"unknown document {content_id}")

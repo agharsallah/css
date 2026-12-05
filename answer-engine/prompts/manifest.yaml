@@ -2,7 +2,7 @@
 # An entry is a file (relative to prompts/) or {file, fallback, optional}. {placeholders} are filled from the
 # render context: behaviour (answer|calculate|clarify|guide), written_locale (de-CH|fr-CH|it-CH|en|...),
 # dialect_locale (gsw-BS ...). Bump `version` when you change a section; the trace records it with a file hash.
-version: "2026-12-04.3"
+version: "2026-12-05.2"
 
 steps:
   understand:

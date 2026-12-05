@@ -62,6 +62,7 @@ class Timeouts(BaseModel):
 
 class ComposeSettings(BaseModel):
     max_tool_steps: int = 4
+    max_tool_failures: int = 2  # the first failed tool call goes back to the model; this many end the turn
     tools: list[str] = Field(default_factory=lambda: ["search_knowledge", "read_document", "calculate_cost_share"])
 
 

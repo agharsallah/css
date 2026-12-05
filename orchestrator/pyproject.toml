@@ -11,6 +11,7 @@ dependencies = [
     "pydantic>=2.10",
     "pydantic-settings>=2.4",
     "css-config",  # locale codes (../config)
+    "apertus-client",  # the eval judge (../apertus-client); the turn itself never calls Apertus from here
     # fastapi 0.165's built-in telemetry calls the pre-1.46 logs API (TypeError on every request with 1.46)
     "opentelemetry-api<1.46",
 ]
@@ -23,6 +24,7 @@ dev = ["pytest>=8.3", "ruff>=0.9"]
 
 [tool.uv.sources]
 css-config = { path = "../config", editable = true }
+apertus-client = { path = "../apertus-client", editable = true }
 
 [build-system]
 requires = ["hatchling"]

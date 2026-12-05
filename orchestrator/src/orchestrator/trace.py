@@ -82,12 +82,22 @@ class Trace:
             self.spans.append(span)
 
     def add_children(self, parent: str, steps: Iterable[TraceStep]) -> None:
-        """answer-engine's trace.steps as child spans of `parent` (they have durations, no start: laid end to end)."""
+        """answer-engine's trace.steps as child spans of `parent`, offsets from the parent's start. A step with its own
+        `start_ms` keeps it; older answer-engines send durations only: those steps are laid end to end. A step that
+        ran inside another (a tool call inside compose) becomes a grandchild: `answer.tool.search_knowledge` with
+        parent `answer.compose`."""
+        ordered = list(steps)
+        if all(s.start_ms is not None for s in ordered):
+            ordered.sort(key=lambda s: s.start_ms or 0)  # timeline order (tool calls are recorded before compose)
         offset = 0
-        for step in steps:
-            self.spans.append(Span(name=f"{parent}.{step.name}", parent=parent, start_ms=offset, ms=step.ms,
-                                   ok=step.ok, model=step.model, detail=_child_detail(step)))
-            offset += step.ms
+        for step in ordered:
+            start = step.start_ms if step.start_ms is not None else offset
+            self.spans.append(Span(name=f"{parent}.{step.name}",
+                                   parent=f"{parent}.{step.parent}" if step.parent else parent,
+                                   start_ms=start, ms=step.ms, ok=step.ok, model=step.model,
+                                   detail=_child_detail(step)))
+            if step.parent is None:
+                offset = max(offset, start + step.ms)
             if step.model:
                 self.apertus_calls += 1 + len(step.detail.get("tool_calls") or [])
 

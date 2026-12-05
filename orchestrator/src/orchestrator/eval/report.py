@@ -3,7 +3,8 @@
 <eval_runs>/<YYYYMMDD-HHMMSS>-<name>/
     run.json                 what ran: options, services, counts, Apertus calls, duration
     scores.json              every layer, per split, with the counts behind each score, and the gates
-    report.md                the same as a table, plus what got worse since the last run and the dev failures
+    report.md                the same as a table, plus what got worse since the last run (case by case and per
+                             layer metric), the dev/holdout gap, and the dev failures
     predictions.jsonl        dev answers in Evals/score.py's format ({"id", "turns": [{"text", "behaviour", ...}]})
     failures.jsonl           dev turns that failed, with the failed checks and the trace_id
     cases.jsonl              dev: pass/fail per case and turn (for the next comparison)
@@ -19,7 +20,7 @@ from typing import Any
 
 from .cases import SPLITS
 from .runner import CaseOutcome
-from .scoring import ScoredTurn, failures
+from .scoring import GAP_LAYERS, MAX_GAP, ScoredTurn, failures
 
 
 def _jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -40,7 +41,9 @@ def predictions(outcomes: list[CaseOutcome], split: str) -> list[dict[str, Any]]
             {"text": (t.result or {}).get("display_text", ""), "behaviour": (t.result or {}).get("label") or "ERROR",
              "speech": (t.result or {}).get("speech_text", ""),
              "verdict": ((t.result or {}).get("guard") or {}).get("verdict"),
-             "fallback": (t.result or {}).get("fallback"), "error": t.error, "ms": t.ms, "trace_id": t.trace_id}
+             "fallback": (t.result or {}).get("fallback"), "error": t.error, "ms": t.ms, "trace_id": t.trace_id,
+             **({"judge": t.judge} if t.judge else {}), **({"retrieval": t.retrieval} if t.retrieval else {}),
+             **({"speech_check": t.speech} if t.speech else {})}
             for t in co.turns]})
     return rows
 
@@ -58,7 +61,8 @@ def case_table(scored: list[ScoredTurn], split: str) -> list[dict[str, Any]]:
 
 
 def save_run(run_dir: Path, meta: dict[str, Any], scores: dict[str, Any], outcomes: list[CaseOutcome],
-             scored: list[ScoredTurn], comparison: dict[str, Any] | None) -> str:
+             scored: list[ScoredTurn], comparison: dict[str, Any] | None,
+             layer_changes: dict[str, Any] | None = None) -> str:
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (run_dir / "scores.json").write_text(json.dumps(scores, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -71,7 +75,7 @@ def save_run(run_dir: Path, meta: dict[str, Any], scores: dict[str, Any], outcom
         if split == "holdout":  # where to look in a later audit, not what failed: holdout is not fixed case by case
             rows = [{k: f[k] for k in ("id", "turn", "type", "trace_id")} for f in rows]
         _jsonl(folder / "failures.jsonl", rows)
-    report = render(meta, scores, [f for f in all_failures if f["split"] == "dev"], comparison)
+    report = render(meta, scores, [f for f in all_failures if f["split"] == "dev"], comparison, layer_changes)
     (run_dir / "report.md").write_text(report, encoding="utf-8")
     return report
 
@@ -114,11 +118,42 @@ def compare(previous: Path, current_scored: list[ScoredTurn]) -> dict[str, Any]:
     return out
 
 
+def _value(metric: Any) -> float | None:
+    """The number a metric is compared by: its rate, or its mean for judge scores."""
+    if not isinstance(metric, dict) or not metric.get("total"):
+        return None
+    return metric["mean"] if "mean" in metric else metric.get("rate")
+
+
+def compare_metrics(previous: Path, scores: dict[str, Any]) -> dict[str, Any]:
+    """Every layer metric of this run next to the same metric in `previous` (its scores.json), per split.
+    `worse`: lower than before (rates and judge means: higher is better for every metric listed)."""
+    before = json.loads((previous / "scores.json").read_text(encoding="utf-8"))
+    rows = []
+    for split in SPLITS:
+        for layer in (*GAP_LAYERS, "chain"):
+            for name, metric in scores[split].get(layer, {}).items():
+                now, then = _value(metric), _value(before.get(split, {}).get(layer, {}).get(name))
+                if now is None:
+                    continue
+                rows.append({"split": split, "layer": layer, "metric": name, "before": then, "now": now,
+                             "worse": then is not None and now < then})
+    return {"previous": previous.name, "rows": rows}
+
+
 # ---------------------------------------------------------------------------------------------------- report
 def _fmt(metric: dict[str, Any] | None) -> str:
     if not metric or not metric.get("total"):
         return "–"
+    if "mean" in metric:
+        return f"mean {metric['mean']:.2f} ({metric['total']} answers, {metric['passed']} scored ≥ 4)"
     return f"{metric['rate']:.0%} ({metric['passed']}/{metric['total']})"
+
+
+def _num(value: float | None, mean: bool) -> str:
+    if value is None:
+        return "–"
+    return f"{value:.2f}" if mean else f"{value:.0%}"
 
 
 def _ms(latency: dict[str, Any]) -> str:
@@ -126,17 +161,18 @@ def _ms(latency: dict[str, Any]) -> str:
 
 
 def _metric_rows(scores: dict[str, Any], layer: str) -> list[str]:
-    names = list(scores["dev"][layer]) or list(scores["holdout"][layer])
+    names = list(dict.fromkeys([*scores["dev"].get(layer, {}), *scores["holdout"].get(layer, {})]))
     gates = {(g["layer"], g["metric"]): g["rule"] for g in scores["gates"]["dev"]}
     rows = ["| Metric | dev | holdout | Gate |", "|---|---:|---:|---|"]
     for name in names:
-        rows.append(f"| {name} | {_fmt(scores['dev'][layer].get(name))} | {_fmt(scores['holdout'][layer].get(name))} "
+        rows.append(f"| {name} | {_fmt(scores['dev'][layer].get(name))} "
+                    f"| {_fmt(scores['holdout'].get(layer, {}).get(name))} "
                     f"| {gates.get((layer, name), '')} |")
     return rows
 
 
 def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict[str, Any]],
-           comparison: dict[str, Any] | None) -> str:
+           comparison: dict[str, Any] | None, layer_changes: dict[str, Any] | None = None) -> str:
     dev, hold = scores["dev"], scores["holdout"]
     lines = [f"# orchestrator eval: {meta['name']}", "",
              f"Run `{meta['run_dir']}` · {meta['started_at']} · {meta['duration_s']} s · data `{meta['data']}` · "
@@ -145,7 +181,7 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
              f"**holdout {hold['cases']}** ({hold['turns']} turns, {hold['multi_turn_cases']} multi-turn) · "
              f"Apertus calls seen in the traces: {meta['apertus_calls']}"
              + (f" · **stopped early** after {meta['chain_failures']} chain failures" if meta.get("stopped") else ""),
-             "", "Gates are reported, not enforced, on fewer than 20 cases. Step 1 records the baseline only.", ""]
+             "", "Gates are reported, not enforced, on fewer than 20 cases.", ""]
 
     lines += ["## Cases per type", "", "| Type | dev | holdout |", "|---|---:|---:|"]
     lines += [f"| {t} | {c['dev']} | {c['holdout']} |" for t, c in meta["cases_per_type"].items()] + [""]
@@ -156,6 +192,11 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
     lines += [f"| {t} | {_fmt(dev['answer_label_by_type'].get(t))} | {_fmt(hold['answer_label_by_type'].get(t))} |"
               for t in types] + [""]
     lines += ["## Thread (multi-turn cases, every turn)", ""] + _metric_rows(scores, "thread") + [""]
+    lines += _meaningful_section(meta, scores)
+    lines += _retrieval_section(meta, scores)
+    lines += ["## Speech text (generated answers to spoken dialect turns)", "",
+              "Numbers in the dialect speech that are not on the screen count as a mismatch.", ""]
+    lines += _metric_rows(scores, "speech_text") + [""]
 
     lines += ["## Chain", "", "| Metric | dev | holdout | Gate |", "|---|---:|---:|---|"]
     for name in ("valid result", "turn has a trace"):
@@ -172,6 +213,7 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
         lines.append(f"| {gd['layer']} | {gd['metric']} | {gd['rule']} | {gd['status']} | {gh['status']} |")
     lines.append("")
 
+    lines += _gap_section(scores)
     lines += ["## Compared with the last saved run", ""]
     if comparison is None:
         lines += ["No earlier run: this is the baseline.", ""]
@@ -182,6 +224,7 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
                   f"Worse: dev {d['worse']}, holdout {h['worse']} · better: dev {d['better']}, holdout {h['better']}.",
                   ""]
         lines += [f"- {w['id']}: lost {', '.join(w['checks']) or 'a turn'}" for w in d["worse_cases"]] + [""]
+    lines += _layer_changes_section(layer_changes)
 
     lines += ["## Dev failures", ""]
     if not dev_failures:
@@ -193,3 +236,60 @@ def render(meta: dict[str, Any], scores: dict[str, Any], dev_failures: list[dict
                      + f" · trace `{f['trace_id']}`")
     lines += ["", "Holdout failures are counted above, not listed: they are never opened to fix them.", ""]
     return "\n".join(lines)
+
+
+def _meaningful_section(meta: dict[str, Any], scores: dict[str, Any]) -> list[str]:
+    judge = meta.get("judge") or {}
+    cal = judge.get("calibration")
+    if not judge.get("ran"):
+        note = "The judge did not run (`--no-judge`)."
+    elif cal is None:
+        note = "No calibration saved: the judge gates are reported only (`orchestrator judge-calibrate`)."
+    else:
+        state = "frozen" if cal["frozen"] else "CHANGED since calibration: gates reported only"
+        note = (f"Judge {judge.get('model')} · prompt `{judge.get('prompt_version')}` ({state}) · calibration "
+                f"`{cal['folder']}`: {'passed' if cal['passed'] else 'FAILED'}, {cal['answers']} reference answers, "
+                f"mean {cal['mean']}, min {cal['min']}")
+    lines = ["## Answer: meaningful (judge, generated answers only)", "", note, ""]
+    lines += _metric_rows(scores, "answer_meaningful") + [""]
+    low = scores["dev"]["answer_meaningful"]["judge mean score"].get("low") or []
+    if low:
+        lines += ["Dev answers scored 2 or lower (for review):", ""]
+        lines += [f"- {r['id']} t{r['turn']}: {r['score']} · {r['reason']} · trace `{r['trace_id']}`" for r in low]
+        lines.append("")
+    return lines
+
+
+def _retrieval_section(meta: dict[str, Any], scores: dict[str, Any]) -> list[str]:
+    ref = meta.get("retrieval_reference")
+    note = (f"Reference: knowledge-api eval `{ref['run']}`, hit@5 {ref['hit_at_5']:.0%} on {ref['n']} questions."
+            if ref else "No knowledge-api eval run found: the gate is reported only.")
+    return ["## Retrieval (first turn of cases with gold pages, any language of the page counts)", "", note, ""] \
+        + _metric_rows(scores, "retrieval") + [""]
+
+
+def _gap_section(scores: dict[str, Any]) -> list[str]:
+    rows = scores.get("gap") or []
+    over = [r for r in rows if r["over"]]
+    lines = [f"## Dev minus holdout (judge mean / 5; more than {MAX_GAP:.0%} suggests overfitting)", "",
+             f"{len(over)} of {len(rows)} metrics over the limit.", "",
+             "| Layer | Metric | dev | holdout | gap | cases |", "|---|---|---:|---:|---:|---:|"]
+    lines += [f"| {r['layer']} | {r['metric']} | {r['dev']:.0%} | {r['holdout']:.0%} | "
+              f"{'**' if r['over'] else ''}{r['gap']:+.0%}{'**' if r['over'] else ''} | {r['cases']} |" for r in rows]
+    return lines + [""]
+
+
+def _layer_changes_section(changes: dict[str, Any] | None) -> list[str]:
+    if not changes:
+        return []
+    rows = [r for r in changes["rows"] if r["before"] is not None]
+    worse = [r for r in rows if r["worse"]]
+    lines = [f"### Per layer metric, against `{changes['previous']}`", "",
+             f"Worse: {len(worse)} of {len(rows)} metrics measured in both runs "
+             f"(dev {sum(r['split'] == 'dev' for r in worse)}, holdout {sum(r['split'] == 'holdout' for r in worse)}).",
+             "", "| Split | Layer | Metric | before | now |", "|---|---|---|---:|---:|"]
+    for r in rows:
+        mean = "mean" in r["metric"]
+        lines.append(f"| {r['split']} | {r['layer']} | {r['metric']} | {_num(r['before'], mean)} | "
+                     f"{'**' if r['worse'] else ''}{_num(r['now'], mean)}{'**' if r['worse'] else ''} |")
+    return lines + [""]

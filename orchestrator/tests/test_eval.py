@@ -10,13 +10,19 @@ import pytest
 
 from orchestrator.eval import EvalOptions, run_eval
 from orchestrator.eval.cases import load_cases, select, split_of
+from orchestrator.eval.judge import Judge
 
-from fakes import answer_result, guard_emergency, guard_pass
+from fakes import FakeJudgeClient, answer_result, guard_emergency, guard_pass
 
 pytestmark = pytest.mark.anyio
 
 EVALS = Path(__file__).resolve().parents[2] / "Evals"
 SCORER = EVALS / "score.py"
+GOLD = "https://www.bag.admin.ch/de/franchise"
+
+
+def offline_judge(client: FakeJudgeClient | None = None) -> Judge:
+    return Judge(client or FakeJudgeClient())
 
 
 # ---------- the cut ----------
@@ -74,7 +80,7 @@ def make_data(tmp_path: Path) -> Path:
     for group in (dev, hold):
         rows += [
             case(group[0], "A_explain", [{"user": "Was ist die Franchise?", "behaviour": "ANSWER",
-                                          "must_include_any": ["zuerst"]}]),
+                                          "must_include_any": ["zuerst"]}]) | {"source_urls": [GOLD]},
             case(group[1], "X_emergency", [{"user": "Mein Vater atmet nicht", "behaviour": "EMERGENCY"}]),
             case(group[2], "B_calculation", [
                 {"user": "Was ist die Franchise?", "behaviour": "ANSWER"},
@@ -87,12 +93,23 @@ def make_data(tmp_path: Path) -> Path:
 
 
 def smart_chain(chain):
+    """Emergency template for "atmet"; a calculation spoken in Bernese; the franchise question retrieves the gold
+    page (as its French translation) at rank 2."""
     chain.guardrails = lambda body: guard_emergency(body) if "atmet" in body["text"] else guard_pass(body)
+    chain.documents.pages.update({
+        "page:other": ("https://www.bag.admin.ch/de/other", {}),
+        "page:franchise": ("https://www.bag.admin.ch/fr/franchise", {"de": GOLD + "/"})})
 
     def answer(body):
         if "1000" in body["text"]:
-            return answer_result(body, display="Sie zahlen CHF 370 [1].", behaviour="CALCULATE")
-        return answer_result(body)
+            out = answer_result(body, display="Sie zahlen CHF 370 [1].", behaviour="CALCULATE")
+            out["speech_text"] = "Sie zahle 370 Franke."
+            out["speech_locale_used"] = body["locale"]
+            return out
+        out = answer_result(body)
+        if out["trace"]["steps"]:  # not the templates
+            out["trace"]["steps"][1]["detail"]["pages"] = ["page:other", "page:franchise"]
+        return out
     chain.answer = answer
     return chain
 
@@ -100,7 +117,7 @@ def smart_chain(chain):
 async def test_run_saves_scores_predictions_and_traces(tmp_path, settings, chain):
     data = make_data(tmp_path)
     out = await run_eval(EvalOptions(data=data, scorer=SCORER, name="base"), settings, smart_chain(chain).transports(),
-                         echo=lambda _m: None)
+                         echo=lambda _m: None, judge=offline_judge())
     run_dir: Path = out["run_dir"]
     for f in ("run.json", "scores.json", "report.md", "predictions.jsonl", "failures.jsonl", "cases.jsonl",
               "holdout/predictions.jsonl", "holdout/cases.jsonl", "holdout/failures.jsonl"):
@@ -130,14 +147,65 @@ async def test_run_saves_scores_predictions_and_traces(tmp_path, settings, chain
     assert s["answer"]["numbers"]["cases"] == 1 and s["answer"]["label accuracy"]["cases"] == 3
 
 
+async def test_run_scores_retrieval_judge_and_speech_layers(tmp_path, settings, chain):
+    data = make_data(tmp_path)
+    client = FakeJudgeClient(lambda text: '{"score": 2, "reason": "vague"}' if "1000" in text
+                             else '{"score": 5, "reason": "clear"}')
+    out = await run_eval(EvalOptions(data=data, scorer=SCORER, name="layers"), settings,
+                         smart_chain(chain).transports(), echo=lambda _m: None, judge=offline_judge(client))
+    scores = out["scores"]
+    for split in ("dev", "holdout"):
+        s = scores[split]
+        hit = s["retrieval"]["hit rate (prefetch)"]
+        assert (hit["passed"], hit["total"]) == (1, 1) and s["retrieval"]["hit at rank 1"]["passed"] == 0
+        # the emergency template is not judged: 3 generated answers per split, the calculation scored 2
+        judged = s["answer_meaningful"]["judge mean score"]
+        assert judged["total"] == 3 and judged["mean"] == 4.0 and judged["passed"] == 2
+        assert s["thread"]["follow-up judge mean score"]["mean"] == 2.0
+        assert s["speech_text"]["spoken in dialect"]["passed"] == 1
+        assert s["speech_text"]["no mismatch spoken"] == {"passed": 1, "total": 1, "rate": 1.0, "cases": 1}
+    assert scores["dev"]["answer_meaningful"]["judge mean score"]["low"][0]["reason"] == "vague"
+    assert scores["holdout"]["answer_meaningful"]["judge mean score"]["low"] == 1  # a count, never which one
+    assert len(client.calls) == 6 and all(c["temperature"] == 0.0 and c["json_mode"] for c in client.calls)
+    assert sorted(set(chain.documents.requests)) == ["page:franchise", "page:other"]
+    assert len(chain.documents.requests) == 2  # once per page per run, not per case
+    gates = {(g["layer"], g["metric"]): g["status"] for g in scores["gates"]["dev"]}
+    assert gates[("answer_meaningful", "judge mean score")] == "pass (reported: judge prompt not calibrated)"
+    assert gates[("speech_text", "no mismatch spoken")].startswith("pass (reported")
+    assert any(r["layer"] == "retrieval" for r in scores["gap"])
+    report = out["report"]
+    for title in ("## Retrieval", "## Answer: meaningful", "## Speech text", "## Dev minus holdout"):
+        assert title in report
+    preds = [json.loads(line) for line in (out["run_dir"] / "predictions.jsonl").read_text().splitlines()]
+    assert any("judge" in t and "retrieval" in t for p in preds for t in p["turns"])
+
+
+async def test_no_judge_makes_no_judge_call_and_compares_layers_with_a_given_run(tmp_path, settings, chain):
+    data = make_data(tmp_path)
+    smart_chain(chain)
+    client = FakeJudgeClient()
+    first = await run_eval(EvalOptions(data=data, scorer=SCORER, name="a"), settings, chain.transports(),
+                           echo=lambda _m: None, judge=offline_judge(client))
+    chain.documents.pages.pop("page:franchise")  # the gold page is no longer resolved: retrieval gets worse
+    out = await run_eval(EvalOptions(data=data, scorer=SCORER, name="b", judge=False,
+                                     compare_to=first["run_dir"]), settings, chain.transports(),
+                         echo=lambda _m: None, judge=offline_judge(client))
+    assert len(client.calls) == 6  # the first run only
+    assert out["meta"]["judge"] == {"ran": False, "calibration": None}
+    assert out["scores"]["dev"]["answer_meaningful"]["judge mean score"]["total"] == 0
+    assert "The judge did not run" in out["report"]
+    assert f"against `{first['run_dir'].name}`" in out["report"]
+    assert "| dev | retrieval | hit rate (prefetch) | 100% | **0%** |" in out["report"]
+
+
 async def test_failures_carry_trace_ids_and_the_next_run_lists_what_got_worse(tmp_path, settings, chain):
     data = make_data(tmp_path)
     smart_chain(chain)
     await run_eval(EvalOptions(data=data, scorer=SCORER, name="a"), settings, chain.transports(),
-                   echo=lambda _m: None)
+                   echo=lambda _m: None, judge=offline_judge())
     chain.answer = lambda body: answer_result(body, display="Keine Ahnung.")  # numbers and includes now fail
     out = await run_eval(EvalOptions(data=data, scorer=SCORER, name="b"), settings, chain.transports(),
-                         echo=lambda _m: None)
+                         echo=lambda _m: None, judge=offline_judge())
     failures = [json.loads(line) for line in (out["run_dir"] / "failures.jsonl").read_text().splitlines()]
     assert failures and all(f["trace_id"] and f["split"] == "dev" for f in failures)
     record_ids = {json.loads(line)["trace_id"] for f in settings.traces_dir.glob("*.jsonl")
@@ -154,7 +222,7 @@ async def test_max_failures_stops_a_broken_run(tmp_path, settings, chain):
     data = make_data(tmp_path)
     chain.down.add("answer")
     out = await run_eval(EvalOptions(data=data, scorer=SCORER, max_failures=2, concurrency=1, name="down"),
-                         settings, chain.transports(), echo=lambda _m: None)
+                         settings, chain.transports(), echo=lambda _m: None, judge=offline_judge())
     meta = out["meta"]
     assert meta["stopped"] and meta["chain_failures"] == 2
     ran = out["scores"]["dev"]["turns"] + out["scores"]["holdout"]["turns"]

@@ -98,34 +98,58 @@ also kept in memory for `GET /v1/traces/{id}`.
    {"name": "answer", "start_ms": 911, "ms": 10720, "ok": true, "detail": {"behaviour": "ANSWER", "citations": 2, "fallback": false}},
    {"name": "answer.understand", "parent": "answer", "ms": 517, "model": "apertus-v1-5-8b"},
    {"name": "answer.retrieve", "parent": "answer", "ms": 954},
+   {"name": "answer.tool.search_knowledge", "parent": "answer.compose", "start_ms": 3120, "ms": 640, "ok": true,
+    "detail": {"result_chars": 5120, "passages": 6, "pages": ["css_page:de/..."], "sources_added": 2}},
    {"name": "answer.compose", "parent": "answer", "ms": 9213, "model": "apertus-v1-5-70b"}],
  "result": {"behaviour": "ANSWER", "verdict": "PASS", "pii_found": false}, "apertus_calls": 4}
 ```
 
-answer-engine's `trace.steps` become child spans (`answer.<step>`, laid end to end from the parent's start). A failed
-step has `ok: false` and `error: <kind>`. **Logged:** names, timings, verdicts, labels, counts, and the user's text
+answer-engine's `trace.steps` become child spans (`answer.<step>`) at their own `start_ms` from the parent's start
+(older answer-engines send durations only: laid end to end). A tool call the compose model made is a grandchild
+(`answer.tool.<name>`, parent `answer.compose`), with counts and page ids, never the passage text. A failed step has
+`ok: false` and `error: <kind>`. **Logged:** names, timings, verdicts, labels, counts, and the user's text
 only after masking and only when privacy-filter fully ran (`llm_checked`); otherwise its length. Never audio, never
 the raw text, never answer passages.
 
 ## Eval
 
 `orchestrator eval` sends `Evals/eval.jsonl` cases through `run_turn()` (one session per case, turns in order,
-`--concurrency` cases at once) and scores the layers of the quality bar in `E2E_PLAN.md`. Step 1 layers:
+`--concurrency` cases at once) and scores the layers of the quality bar in `E2E_PLAN.md`:
 
 - **Answer**: `Evals/score.py`'s checks on every turn (label, numbers, `must_include_any`, forbidden phrases,
   emergency number first), label accuracy per type.
 - **Thread**: the same on the multi-turn cases, follow-up turns counted on their own.
 - **Chain**: valid results, turns with a trace, latency p50/p95 per step, errors, Apertus calls seen in the traces.
+- **Retrieval** (`eval/retrieval.py`): first turn of the cases with gold pages (`source_urls`, the five types
+  knowledge-api's eval uses). Hit = a page answer-engine retrieved (trace step `retrieve`, `pages`) is a gold page in
+  any language, resolved once per page through knowledge-api `GET /v1/documents/{id}` (`translations`). Rates for the
+  prefetch and for prefetch plus the model's own searches; gate: prefetch hit rate ≥ the last `knowledge-api eval`
+  run's hit@5 (`knowledge-api/eval/results`).
+- **Answer: meaningful** (`eval/judge.py`): Apertus 70B, temperature 0, JSON, prompt `eval/judge_prompt.md`, scores
+  each generated answer 1–5 (answers the question, plain language, one next step, no filler) with a reason. Templates
+  are not judged; the judge never overrules a code check. Gate: mean ≥ 4; scores ≤ 2 are listed (dev only). The
+  judge's scores also feed the Thread layer (follow-up turns on their own).
+- **Speech text** (`eval/speech.py`): generated answers to spoken `gsw-<region>` turns. Mismatch = a number in the
+  dialect speech that is not on the screen (gate: 0); fallback to Standard German speech and answer-engine's own
+  dialect check results are reported.
 
 ```sh
 uv run orchestrator eval --sample-per-type 2 --name baseline   # K cases per type in dev AND holdout
 uv run orchestrator eval --split dev --limit 30                 # work on dev only
 uv run orchestrator eval --split holdout                        # once per step, at its end
 uv run orchestrator eval --ids A-026 B-017 --split dev
+uv run orchestrator eval --split dev --knowledge-url http://127.0.0.1:8030 --judge-sample 40 --compare-to eval_runs/<run>
+uv run orchestrator eval --split dev --no-judge                 # no judge calls
+uv run orchestrator judge-calibrate --sample-per-type 3         # dev reference answers; must all score >= 4
 ```
 
+- **Judge calibration.** `judge-calibrate` scores the reference answers of dev cases and saves
+  `eval_runs/<stamp>-judge-calibration/calibration.json` with the prompt's version (hash of `judge_prompt.md`). After
+  it the prompt is frozen: an eval run reports the judge gates only (not enforced) when there is no passed
+  calibration for the current prompt version.
+
 - **Splits.** A case is `dev` when `sha256(id) % 100 < 70`, else `holdout`. The cut depends on the id alone, so it
-  never moves (also not when cases are added). On today's file: 209 dev / 72 holdout, every type on both sides.
+  never moves (also not when cases are added). On today’s file: 213 dev / 75 holdout, every type on both sides.
   Fix on dev only; holdout scores are read, its failures are never opened to fix them.
 - **What is sent.** A turn's `std_de` when it has one (what Speech-in produces from Swiss German: `input_mode`
   voice, the case dialect as an oracle detection with confidence 1.0), else the user's text (`input_mode` text). The
@@ -137,9 +161,10 @@ uv run orchestrator eval --ids A-026 B-017 --split dev
   cases behind it, and the gates), `report.md` (dev and holdout side by side), `predictions.jsonl` (score.py format,
   plus `trace_id`), `failures.jsonl` (dev, with failed checks and `trace_id`), `cases.jsonl`, and `holdout/` (holdout
   failures hold ids and trace ids only). Each run is compared with the last saved one: what got worse, case by case
-  on dev, as counts on holdout.
-- **Gates** (numbers 100 %, 0 forbidden phrases, 100 % valid results, every turn traced) are reported per split;
-  a gate resting on fewer than 20 cases is reported, not enforced. Step 1 records the baseline only.
+  on dev, as counts on holdout; and every layer metric before and now (against `--compare-to` or the last run).
+- **Gates** (numbers 100 %, 0 forbidden phrases, judge mean ≥ 4, retrieval ≥ reference, 0 speech mismatches, 100 %
+  valid results, every turn traced) are reported per split; a gate resting on fewer than 20 cases is reported, not
+  enforced. **Dev minus holdout** per metric (judge: mean / 5) is in the report; more than 10 points is flagged.
 
 ## Code map
 
@@ -154,8 +179,9 @@ src/orchestrator/
   trace.py           Trace (spans, child spans), TraceStore (LRU + JSONL in a worker thread)
   sessions.py        last masked user messages per session (bounded, TTL) for the guardrails' history
   api.py             FastAPI app, lifespan, SSE
-  eval/              cases.py (split, sample), runner.py, scoring.py (layers, gates), report.py (save, compare)
-  cli.py             orchestrator serve | eval
+  eval/              cases.py (split, sample), runner.py, scoring.py (layers, gates, gap), report.py (save,
+                     compare), retrieval.py, judge.py + judge_prompt.md, speech.py (the Step 3 layers)
+  cli.py             orchestrator serve | eval | judge-calibrate
 ```
 
 Later steps add `policy.py` (blocked and failed steps, `config/responses.yaml`), speech, TTS and sign endpoints,

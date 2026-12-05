@@ -43,7 +43,8 @@ class AnswerRequest(BaseModel):
     guard: GuardInfo | None = Field(None, description="The guardrails' result; missing = PASS")
     dialect: DialectInfo | None = Field(None, description="Speech-in's dialect detection (confidence is used)")
     trace_id: str | None = Field(None, max_length=128)
-    channel: Literal["voice", "text"] = "voice"
+    channel: Literal["voice", "text"] = Field(
+        "voice", description="text (typed or signed input): no dialect rendering and speech_text is empty")
 
 
 class Citation(BaseModel):
@@ -75,6 +76,8 @@ class TraceStep(BaseModel):
     ok: bool = True
     usage: dict[str, int] = Field(default_factory=dict)
     detail: dict[str, Any] = Field(default_factory=dict)
+    start_ms: int | None = Field(None, description="offset from the start of the request (None: not recorded)")
+    parent: str | None = Field(None, description="the step this one ran inside, e.g. a tool call inside compose")
 
 
 class Trace(BaseModel):

@@ -30,6 +30,17 @@ class Turn(BaseModel):
     answer: str  # display_text of our answer
     behaviour: str = ""
     at: float = Field(default_factory=time.time)
+    template: str | None = None  # the label of a standard message (guard verdict, error): remembered, never a fact
+
+    @property
+    def facts(self) -> str:
+        """What later turns may treat as said by us: the answer, or nothing for a standard message."""
+        return "" if self.template else self.answer
+
+    def as_text(self) -> str:
+        """The turn as the models see it in the memory block and the summary."""
+        answer = f"(standard message {self.template}: no facts from it may be reused)" if self.template else self.answer
+        return f"Customer: {self.user}\nAssistant: {answer}"
 
 
 class CitedSource(BaseModel):
@@ -47,6 +58,7 @@ class SessionState(BaseModel):
     summary: str = ""
     summarized_turns: int = 0  # how many turns the summary covers
     pending_question: str | None = None  # the clarifying question we asked last turn
+    last_calculation: dict[str, Any] | None = None  # the calculator's last result (a further bill adds to it)
     updated_at: float = Field(default_factory=time.time)
 
     def merge_slots(self, new: dict[str, Any]) -> dict[str, Any]:
@@ -116,36 +128,61 @@ class InMemoryStore:
 
 
 class SQLiteStore:
-    """Sessions in one SQLite file. Expired rows are removed on access."""
+    """Sessions in one SQLite file: a restart of the service keeps open conversations, and several workers on one
+    machine share them (WAL mode: readers never wait for the writer).
 
-    def __init__(self, path: str | Path, ttl_seconds: int = 1800, clock=time.time):
+    One connection per store, used by one thread at a time (a lock). The engine is synchronous and the HTTP API
+    runs it in FastAPI's worker threads, so these short calls never block the event loop. Expired sessions are
+    removed at most once per `sweep_seconds`, not on every read."""
+
+    def __init__(self, path: str | Path, ttl_seconds: int = 1800, clock=time.time, sweep_seconds: float = 60):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.ttl = ttl_seconds
         self.clock = clock
+        self.sweep_seconds = sweep_seconds
+        self._last_sweep = float("-inf")
         self._lock = threading.Lock()
-        with self._conn() as db:
-            db.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, state TEXT NOT NULL, "
-                       "updated_at REAL NOT NULL)")
+        self._db = sqlite3.connect(self.path, timeout=5, check_same_thread=False, isolation_level=None)
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA synchronous=NORMAL")
+        self._db.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, state TEXT NOT NULL, "
+                         "updated_at REAL NOT NULL)")
+        self._db.execute("CREATE INDEX IF NOT EXISTS sessions_updated_at ON sessions (updated_at)")
 
-    def _conn(self) -> sqlite3.Connection:
-        return sqlite3.connect(self.path, timeout=5)
+    def _sweep(self, now: float) -> None:
+        if now - self._last_sweep >= self.sweep_seconds:
+            self._db.execute("DELETE FROM sessions WHERE updated_at < ?", (now - self.ttl,))
+            self._last_sweep = now
 
     def load(self, session_id: str) -> SessionState:
-        with self._lock, self._conn() as db:
-            db.execute("DELETE FROM sessions WHERE updated_at < ?", (self.clock() - self.ttl,))
-            row = db.execute("SELECT state FROM sessions WHERE id = ?", (session_id,)).fetchone()
+        now = self.clock()
+        with self._lock:
+            self._sweep(now)
+            row = self._db.execute("SELECT state FROM sessions WHERE id = ? AND updated_at >= ?",
+                                   (session_id, now - self.ttl)).fetchone()
         return SessionState.model_validate_json(row[0]) if row else SessionState(session_id=session_id)
 
     def save(self, state: SessionState) -> None:
         state.updated_at = self.clock()
-        with self._lock, self._conn() as db:
-            db.execute("INSERT OR REPLACE INTO sessions (id, state, updated_at) VALUES (?, ?, ?)",
-                       (state.session_id, state.model_dump_json(), state.updated_at))
+        payload = state.model_dump_json()
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO sessions (id, state, updated_at) VALUES (?, ?, ?)",
+                             (state.session_id, payload, state.updated_at))
 
     def delete(self, session_id: str) -> bool:
-        with self._lock, self._conn() as db:
-            return db.execute("DELETE FROM sessions WHERE id = ?", (session_id,)).rowcount > 0
+        with self._lock:
+            return self._db.execute("DELETE FROM sessions WHERE id = ?", (session_id,)).rowcount > 0
+
+    def __len__(self) -> int:
+        now = self.clock()
+        with self._lock:
+            return self._db.execute("SELECT COUNT(*) FROM sessions WHERE updated_at >= ?",
+                                    (now - self.ttl,)).fetchone()[0]
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
 
 
 def make_store(backend: str, *, ttl_seconds: int, max_sessions: int, sqlite_path: Path) -> MemoryStore:

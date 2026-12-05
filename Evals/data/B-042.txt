@@ -1,0 +1,30 @@
+Fall B-042 | Typ: B_calculation | Sprache: gsw-LU (Innerschweiz (Luzern)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer with a high franchise and a later bill (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich ha e Franchise vo 1500. D Rächnig vom Spitalambulatorium isch 2000 gsi. Was mues ich zahle?
+
+Turn 1 – Standarddeutsch (erwartete STT-Ausgabe):
+Ich habe eine Franchise von 1500. Die Rechnung vom Spitalambulatorium war 2000. Was muss ich bezahlen?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=1500, selbstbehalt=50, customer=1550, insurer=450
+Turn 1 – Referenzantwort (de):
+1. Franchise: CHF 1’500. 2. 10 % Selbstbehalt auf die restlichen CHF 500 = CHF 50. 3. Sie zahlen CHF 1’550, die Krankenkasse CHF 450. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Hüt isch no eini vo 600 cho, gliich Johr. Wie vill isch das för mich?
+
+Turn 2 – Standarddeutsch (erwartete STT-Ausgabe):
+Heute ist noch eine von 600 gekommen, gleiches Jahr. Wie viel ist das für mich?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=0, selbstbehalt=60, customer=60, insurer=540
+Turn 2 – Referenzantwort (de):
+Die Franchise ist dieses Jahr schon bezahlt. Für die neue Rechnung zahlen Sie 10 % Selbstbehalt, also CHF 60; die Krankenkasse zahlt CHF 540. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, cumulative_bills
+Audio-Kandidat: ja

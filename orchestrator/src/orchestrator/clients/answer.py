@@ -70,6 +70,8 @@ class TraceStep(BaseModel):
     ok: bool = True
     usage: dict[str, int] = {}
     detail: dict[str, Any] = {}
+    start_ms: int | None = None  # offset from the start of answer-engine's request (newer answer-engine)
+    parent: str | None = None  # e.g. "compose" for a tool call made inside compose
 
 
 class AnswerTrace(BaseModel):

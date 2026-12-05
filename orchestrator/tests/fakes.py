@@ -74,6 +74,7 @@ class FakeChain:
         self.guardrails: Responder = guard_pass
         self.answer: Responder = answer_result
         self.sessions: set[str] = set()
+        self.documents = FakeDocuments({})  # knowledge-api documents, for the Retrieval layer of an eval run
         self.health: dict[str, Callable[[], httpx.Response]] = {
             "privacy": lambda: httpx.Response(200, json={"status": "ok", "llm_configured": True}),
             "guardrails": lambda: httpx.Response(200, json={"status": "ok", "llm_configured": True}),
@@ -104,10 +105,56 @@ class FakeChain:
         return handle
 
     def transports(self) -> dict[str, httpx.AsyncBaseTransport]:
-        return {name: httpx.MockTransport(self.handler(name)) for name in ("privacy", "guardrails", "answer")}
+        out: dict[str, httpx.AsyncBaseTransport] = {name: httpx.MockTransport(self.handler(name))
+                                                    for name in ("privacy", "guardrails", "answer")}
+        return out | {"knowledge": self.documents.transport()}
 
     def bodies(self, service: str, path: str | None = None) -> list[dict[str, Any]]:
         return [b for s, m, p, b in self.calls if s == service and m == "POST" and (path is None or p == path)]
 
     def order(self) -> list[str]:
         return [s for s, m, p, _ in self.calls if m == "POST"]
+
+
+# ---------- the eval layers: knowledge-api documents and the judge ----------
+
+class FakeDocuments:
+    """knowledge-api `GET /v1/documents/{id}`: `pages` maps content id -> (url, {lang: url} translations)."""
+
+    def __init__(self, pages: dict[str, tuple[str, dict[str, str]]]):
+        self.pages = pages
+        self.requests: list[str] = []
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        content_id = request.url.path.removeprefix("/v1/documents/")
+        self.requests.append(content_id)
+        if content_id not in self.pages:
+            return httpx.Response(404, json={"detail": "unknown document"})
+        url, translations = self.pages[content_id]
+        return httpx.Response(200, json={"content_id": content_id, "url": url, "translations": translations,
+                                         "text": "..."})
+
+    def transport(self) -> httpx.MockTransport:
+        return httpx.MockTransport(self.handle)
+
+
+class _Reply:
+    def __init__(self, content: str):
+        self.content = content
+
+
+class FakeJudgeClient:
+    """Stands in for ApertusClient in the judge: `score(user_message)` returns the reply text (or an exception
+    to raise)."""
+
+    def __init__(self, score: Callable[[str], str | Exception] | None = None):
+        self.score = score or (lambda _text: '{"score": 5, "reason": "clear"}')
+        self.calls: list[dict[str, Any]] = []
+
+    def complete(self, messages: list[dict[str, Any]], **options: Any) -> _Reply:
+        text = messages[-1]["content"]
+        self.calls.append({"text": text, "system": messages[0]["content"], **options})
+        reply = self.score(text)
+        if isinstance(reply, Exception):
+            raise reply
+        return _Reply(reply)

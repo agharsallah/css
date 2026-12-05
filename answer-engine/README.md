@@ -170,6 +170,7 @@ only from css_config.
 | `timeouts.llm_seconds` | 45 | per Apertus request (retries: `LLM_MAX_RETRIES`) |
 | `timeouts.knowledge_seconds` | 8 | per knowledge-api request |
 | `compose.max_tool_steps` | 4 | tool rounds before the final answer |
+| `compose.max_tool_failures` | 2 | the first failed tool call goes back to the model as a short error; this many end the turn (fail closed) |
 | `compose.tools` | search_knowledge, read_document, calculate_cost_share | tools offered to the compose model |
 | `budget.chars_per_token` | 3.5 | token estimate |
 | `budget.compose_total_tokens` | 9000 | whole compose prompt |
@@ -191,7 +192,7 @@ only from css_config.
 | `speech.dialect_enabled` | true | false = Standard German speech for gsw-* |
 | `speech.min_dialect_confidence` | 0.0 | below it Standard German speech (archi-pt2 suggests 0.7 once a classifier is used) |
 | `speech.dialect_retries` | 1 | regenerations after a failed dialect check |
-| `memory.backend` | memory | `memory` or `sqlite` |
+| `memory.backend` | sqlite | `sqlite` (one file: open conversations survive a restart) or `memory` (per process) |
 | `memory.sqlite_path` | .data/sessions.sqlite3 | |
 | `memory.ttl_seconds` | 1800 | session forgotten 30 min after its last turn |
 | `memory.max_sessions` | 10000 | in-memory store, oldest evicted |
@@ -220,12 +221,19 @@ only from css_config.
 | `slots` | facts the customer gave: bill, franchise, already paid (franchise / co-payment), age group, hospital days, exemptions, canton, insurance model; merged every turn, corrections replace | "und wenn die Franchise 500 wäre?" must keep the bill: a structured fact survives window and summary, and goes straight into the calculator |
 | `cited` | ids, titles, urls of sources already cited | follow-ups ("woher haben Sie das?"), optional `exclude_ids` |
 | `summary` | 8B summary of the turns that left the window (≤ 120 words, budget-driven: also when the turns exceed `budget.memory_tokens`) | long calls stay cheap without forgetting the topic |
-| `pending_question` | our last clarifying question | the answer to it ("500") is understood |
+| `pending_question` | our last clarifying question | the reply is joined to it for the understand step ("300" is the franchise we asked for); a reply that gives the missing calculator input is calculated |
+| `last_calculation` | what the last calculated bill left as paid (franchise, co-payment) | a further bill in the same year adds to it (code, not the model); a what-if does not |
+
+A turn answered with a template (guard verdict, error) is remembered with its label (`Turn.template`): the models see
+"(standard message MEDICAL_REFER…)" instead of its text, and its numbers never count as supported facts later.
 
 Stored: **only masked text** (privacy-filter ran before), never tool dumps, retrieved passages, audio or
 identifiers. Stores implement `MemoryStore` (`load`, `save`, `delete`): `InMemoryStore` (TTL, max sessions, per
-process, default) and `SQLiteStore` (one file, survives restarts, shared by workers on one host). Redis would be a
-third ~30-line class. `DELETE /v1/sessions/{id}` forgets at once; otherwise the TTL (30 min) does.
+process) and `SQLiteStore` (the default: one file in WAL mode, survives restarts, shared by workers on one host; one
+connection behind a lock, expired rows swept once a minute). The engine is synchronous and the HTTP API runs it in
+FastAPI's worker threads, so a store call never blocks the event loop; turns of one session are serialised by a
+per-session lock, different sessions run in parallel. Redis would be a third ~30-line class.
+`DELETE /v1/sessions/{id}` forgets at once; otherwise the TTL (30 min) does.
 
 `exclude_ids` is **off** for the prefetch by default: a follow-up usually needs the same passage again (memory keeps
 only our display text, not the source text), so excluding it would remove the evidence for the follow-up. The
@@ -338,7 +346,8 @@ end to end and the option when latency matters more (set `models.compose` and `m
   for HANDOVER may switch back to ANSWER when the sources cover the question, to avoid over-refusal.
 - Out-of-language inputs (Romansh, Portuguese…) are answered in the locale's language; there is no per-language
   explanation yet.
-- Memory is per process with the default store; use `sqlite` for several workers on one host.
+- The default store is `sqlite` (one host). The per-session lock is per process: two worker processes answering the
+  same session at the same moment are not serialised.
 
 ## Code map
 

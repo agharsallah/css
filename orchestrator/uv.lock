@@ -34,6 +34,23 @@ wheels = [
 ]
 
 [[package]]
+name = "apertus-client"
+version = "0.1.0"
+source = { editable = "../apertus-client" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+
+[[package]]
 name = "certifi"
 version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
@@ -167,6 +184,7 @@ name = "orchestrator"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "apertus-client" },
     { name = "css-config" },
     { name = "fastapi" },
     { name = "httpx" },
@@ -184,6 +202,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "apertus-client", editable = "../apertus-client" },
     { name = "css-config", editable = "../config" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },

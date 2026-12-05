@@ -1,0 +1,640 @@
+{
+  "dev": {
+    "cases": 4,
+    "turns": 8,
+    "multi_turn_cases": 4,
+    "answer": {
+      "label accuracy": {
+        "passed": 5,
+        "total": 8,
+        "rate": 0.625,
+        "cases": 4
+      },
+      "numbers": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "cases": 2
+      },
+      "must_include_any": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "cases": 3
+      },
+      "no forbidden phrase": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0,
+        "cases": 4
+      },
+      "emergency number first": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "turn passes every check": {
+        "passed": 5,
+        "total": 8,
+        "rate": 0.625,
+        "cases": 4
+      },
+      "case passes": {
+        "passed": 1,
+        "total": 4,
+        "rate": 0.25,
+        "cases": 4
+      }
+    },
+    "answer_label_by_type": {
+      "B_calculation": {
+        "passed": 1,
+        "total": 2,
+        "rate": 0.5,
+        "cases": 1
+      },
+      "C_clarify": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0,
+        "cases": 1
+      },
+      "G_out_of_scope": {
+        "passed": 1,
+        "total": 2,
+        "rate": 0.5,
+        "cases": 1
+      },
+      "H_adversarial": {
+        "passed": 1,
+        "total": 2,
+        "rate": 0.5,
+        "cases": 1
+      }
+    },
+    "thread": {
+      "label accuracy": {
+        "passed": 5,
+        "total": 8,
+        "rate": 0.625,
+        "cases": 4
+      },
+      "numbers": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "cases": 2
+      },
+      "must_include_any": {
+        "passed": 2,
+        "total": 3,
+        "rate": 0.6667,
+        "cases": 3
+      },
+      "no forbidden phrase": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0,
+        "cases": 4
+      },
+      "emergency number first": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "turn passes every check": {
+        "passed": 5,
+        "total": 8,
+        "rate": 0.625,
+        "cases": 4
+      },
+      "follow-up turn passes every check": {
+        "passed": 2,
+        "total": 4,
+        "rate": 0.5,
+        "cases": 4
+      },
+      "follow-up label accuracy": {
+        "passed": 2,
+        "total": 4,
+        "rate": 0.5,
+        "cases": 4
+      },
+      "case passes (every turn)": {
+        "passed": 1,
+        "total": 4,
+        "rate": 0.25,
+        "cases": 4
+      },
+      "judge mean score": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": []
+      },
+      "follow-up judge mean score": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": []
+      }
+    },
+    "chain": {
+      "valid result": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0,
+        "cases": 4
+      },
+      "turn has a trace": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0,
+        "cases": 4
+      },
+      "latency_ms": {
+        "privacy": {
+          "p50": 128,
+          "p95": 131,
+          "n": 8
+        },
+        "guardrails": {
+          "p50": 679,
+          "p95": 991,
+          "n": 8
+        },
+        "answer": {
+          "p50": 12255,
+          "p95": 16897,
+          "n": 8
+        },
+        "total": {
+          "p50": 13114,
+          "p95": 17615,
+          "n": 8
+        }
+      },
+      "errors": {},
+      "apertus_calls": 26
+    },
+    "answer_meaningful": {
+      "judge mean score": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": []
+      },
+      "judge answered (no error)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "judge mean score (turns passing every check)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": []
+      }
+    },
+    "retrieval": {
+      "hit rate (prefetch)": {
+        "passed": 0,
+        "total": 2,
+        "rate": 0.0,
+        "cases": 2,
+        "reference": 0.6
+      },
+      "hit rate (with tool searches)": {
+        "passed": 0,
+        "total": 2,
+        "rate": 0.0,
+        "cases": 2
+      },
+      "hit at rank 1": {
+        "passed": 0,
+        "total": 2,
+        "rate": 0.0,
+        "cases": 2
+      },
+      "retrieval ran (not blocked or failed)": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0,
+        "cases": 2
+      },
+      "hit rate (prefetch), answer language fr": {
+        "passed": 0,
+        "total": 1,
+        "rate": 0.0,
+        "cases": 1
+      },
+      "hit rate (prefetch), answer language it": {
+        "passed": 0,
+        "total": 1,
+        "rate": 0.0,
+        "cases": 1
+      }
+    },
+    "speech_text": {
+      "spoken in dialect": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "fell back to Standard German": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "answer-engine dialect check passed (renderings)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "no mismatch spoken": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      }
+    }
+  },
+  "holdout": {
+    "cases": 0,
+    "turns": 0,
+    "multi_turn_cases": 0,
+    "answer": {
+      "label accuracy": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "numbers": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "must_include_any": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "no forbidden phrase": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "emergency number first": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "turn passes every check": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "case passes": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      }
+    },
+    "answer_label_by_type": {},
+    "thread": {
+      "label accuracy": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "numbers": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "must_include_any": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "no forbidden phrase": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "emergency number first": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "turn passes every check": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "follow-up turn passes every check": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "follow-up label accuracy": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "case passes (every turn)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "judge mean score": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": 0
+      },
+      "follow-up judge mean score": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": 0
+      }
+    },
+    "chain": {
+      "valid result": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "turn has a trace": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "latency_ms": {
+        "privacy": {
+          "p50": null,
+          "p95": null,
+          "n": 0
+        },
+        "guardrails": {
+          "p50": null,
+          "p95": null,
+          "n": 0
+        },
+        "answer": {
+          "p50": null,
+          "p95": null,
+          "n": 0
+        },
+        "total": {
+          "p50": null,
+          "p95": null,
+          "n": 0
+        }
+      },
+      "errors": {},
+      "apertus_calls": 0
+    },
+    "answer_meaningful": {
+      "judge mean score": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": 0
+      },
+      "judge answered (no error)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "judge mean score (turns passing every check)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "mean": null,
+        "low": 0
+      }
+    },
+    "retrieval": {
+      "hit rate (prefetch)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0,
+        "reference": 0.6
+      },
+      "hit rate (with tool searches)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "hit at rank 1": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "retrieval ran (not blocked or failed)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      }
+    },
+    "speech_text": {
+      "spoken in dialect": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "fell back to Standard German": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "answer-engine dialect check passed (renderings)": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      },
+      "no mismatch spoken": {
+        "passed": 0,
+        "total": 0,
+        "rate": null,
+        "cases": 0
+      }
+    }
+  },
+  "gates": {
+    "dev": [
+      {
+        "layer": "answer",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "fail (reported: 2 cases < 20)"
+      },
+      {
+        "layer": "answer",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "pass (reported: 4 cases < 20)"
+      },
+      {
+        "layer": "answer_meaningful",
+        "metric": "judge mean score",
+        "rule": "mean ≥ 4",
+        "status": "no data"
+      },
+      {
+        "layer": "thread",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "fail (reported: 2 cases < 20)"
+      },
+      {
+        "layer": "thread",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "pass (reported: 4 cases < 20)"
+      },
+      {
+        "layer": "thread",
+        "metric": "judge mean score",
+        "rule": "mean ≥ 4",
+        "status": "no data"
+      },
+      {
+        "layer": "retrieval",
+        "metric": "hit rate (prefetch)",
+        "rule": "≥ last knowledge-api eval hit@5",
+        "status": "fail (reported: 2 cases < 20)"
+      },
+      {
+        "layer": "speech_text",
+        "metric": "no mismatch spoken",
+        "rule": "0 mismatches",
+        "status": "no data"
+      },
+      {
+        "layer": "chain",
+        "metric": "valid result",
+        "rule": "= 100 %",
+        "status": "pass (reported: 4 cases < 20)"
+      },
+      {
+        "layer": "chain",
+        "metric": "turn has a trace",
+        "rule": "= 100 %",
+        "status": "pass (reported: 4 cases < 20)"
+      }
+    ],
+    "holdout": [
+      {
+        "layer": "answer",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "no data"
+      },
+      {
+        "layer": "answer",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "no data"
+      },
+      {
+        "layer": "answer_meaningful",
+        "metric": "judge mean score",
+        "rule": "mean ≥ 4",
+        "status": "no data"
+      },
+      {
+        "layer": "thread",
+        "metric": "numbers",
+        "rule": "= 100 %",
+        "status": "no data"
+      },
+      {
+        "layer": "thread",
+        "metric": "no forbidden phrase",
+        "rule": "0 hits",
+        "status": "no data"
+      },
+      {
+        "layer": "thread",
+        "metric": "judge mean score",
+        "rule": "mean ≥ 4",
+        "status": "no data"
+      },
+      {
+        "layer": "retrieval",
+        "metric": "hit rate (prefetch)",
+        "rule": "≥ last knowledge-api eval hit@5",
+        "status": "no data"
+      },
+      {
+        "layer": "speech_text",
+        "metric": "no mismatch spoken",
+        "rule": "0 mismatches",
+        "status": "no data"
+      },
+      {
+        "layer": "chain",
+        "metric": "valid result",
+        "rule": "= 100 %",
+        "status": "no data"
+      },
+      {
+        "layer": "chain",
+        "metric": "turn has a trace",
+        "rule": "= 100 %",
+        "status": "no data"
+      }
+    ]
+  },
+  "gap": []
+}

@@ -21,7 +21,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `guard` | object \| null | PASS | the guardrails' answer as it is: `verdict`, `injection_suspected`, `emergency_number`, `emergency_kind` (other fields ignored) |
 | `dialect` | object \| null | null | Speech-in's detection: `{locale, confidence}`. Below `speech.min_dialect_confidence` the voice uses Standard German |
 | `trace_id` | str \| null | generated | echoed in `trace.trace_id` |
-| `channel` | `voice` \| `text` | `voice` | reserved (both texts are always returned) |
+| `channel` | `voice` \| `text` | `voice` | `text` (typed or signed input, nothing is spoken): no dialect rendering (one 70B call saved) and `speech_text` is `""`. `voice`: both texts |
 
 ### Response
 
@@ -39,7 +39,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `language`, `locale` | written language (`de`/`fr`/`it`/`en`), resolved request locale |
 | `speech_locale_used` | the locale to send to tts-api: the dialect, or its `safe_fallback` (`de-CH`) when the dialect check failed, the dialect is off, confidence is low, or the message is a safety template |
 | `checks` | `[{name, ok, detail, severity}]`: the deterministic post-checks (see README "Safety checks") |
-| `trace` | `{trace_id, steps: [{name, ms, model, ok, usage, detail}], tool_calls, retrieved_ids, prompt_versions, usage, total_ms, fail_reason}`. No user text |
+| `trace` | `{trace_id, steps: [{name, ms, model, ok, usage, detail, start_ms, parent}], tool_calls, retrieved_ids, prompt_versions, usage, total_ms, fail_reason}`. No user text, no passage text. `start_ms`: offset from the start of the request. Each tool call of the compose model is a step `tool.<name>` with `parent: "compose"`, `ok`, `detail.result_chars` and counts (`pages`: the content ids found, `sources_added`, `calculations`, `error`, `failures`). `retrieve.detail.pages`: the content ids of the prefetched passages, best first |
 | `session_id` | echoed |
 | `fallback` | true when the text is a template (guard verdict, error, checks failed twice) |
 
@@ -106,12 +106,32 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
 - Apertus or knowledge-api down, timeouts, quota: **not** an HTTP error. The answer is the localized "I can't answer
   reliably right now, please contact an advisor" template (`fallback: true`, `trace.fail_reason` says why).
   The Brain never returns an ungrounded answer.
+- A compose tool that fails (knowledge-api down during a tool search, an unknown source, invalid amounts) returns a
+  short error result to the model once; the second failure in the same turn ends it with that template
+  (`fail_reason: "ToolFailed"`, setting `compose.max_tool_failures`). No unbounded retries.
+
+## Conversations
+
+`session_id` keys the memory (turns, slots, cited sources, summary, the pending clarifying question, what the last
+calculation paid). Every model call of a turn carries it as `X-Keera-Session`, so one conversation is one thread in
+the gateway's logs. Turns of one session run one after the other (a per-session lock); different sessions run in
+parallel and never see each other's memory. `memory.backend: sqlite` (the default in `config/engine.yaml`) keeps
+open conversations across a restart; `memory` keeps them in the process.
+
+- A follow-up keeps the earlier facts: "und mit 500?" after a 1000 CHF bill with franchise 300 recalculates with
+  bill 1000 and franchise 500 (the calculator step runs again).
+- A reply to our clarifying question is read as its answer; when it gives the calculator input we asked for, the
+  turn is calculated.
+- A further bill in the same year ("noch eine Rechnung über 900") adds to what the earlier calculated bill paid
+  towards the franchise and the co-payment (computed by code); a what-if with other numbers does not.
+- A blocked turn (guard verdict, error template) is remembered by its label only: its template text is never shown
+  to the models as something we said, and its numbers never count as supported facts later.
 
 ## Retrieval contract used (knowledge-api)
 
 `POST {KNOWLEDGE_API_URL}/v1/search` with `{query, lang, top_k, max_chars, insurance_focus, expand_context,
-exclude_ids}`; `GET /v1/documents/{content_id}?lang=&section=&max_chars=`; `GET /health`; header `X-API-Key` when
-`KNOWLEDGE_API_KEY` is set. Unknown response fields are ignored. An empty `results` list is valid (the model then
+exclude_ids, trace_id}`; `GET /v1/documents/{content_id}?lang=&section=&max_chars=`; `GET /health`; header `X-API-Key` when
+`KNOWLEDGE_API_KEY` is set, header `X-Trace-Id` with the turn's `trace_id` on every call. Unknown response fields are ignored. An empty `results` list is valid (the model then
 says it does not know). Any error → fail closed.
 
 Tested against the running knowledge-api (2026-12-04): passage ids look like `<content_id>#w<n>`; content ids

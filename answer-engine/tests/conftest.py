@@ -55,11 +55,13 @@ class FakeGateway:
     def __init__(self, **script: Any):
         self.script = script
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.headers: list[dict[str, str]] = []  # request headers, in the order of `calls`
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.read())
         step = step_of(body)
         self.calls.append((step, body))
+        self.headers.append(dict(request.headers))
         item = self.script.get(step)
         if isinstance(item, list):
             item = item.pop(0) if len(item) > 1 else item[0]
@@ -98,13 +100,14 @@ class FakeKnowledge:
         self.fail = fail
         self.searches: list[dict[str, Any]] = []
 
-    def search(self, query, *, lang=None, top_k=5, max_chars=6000, exclude_ids=None) -> SearchResult:
-        self.searches.append({"query": query, "lang": lang, "exclude_ids": list(exclude_ids or [])})
+    def search(self, query, *, lang=None, top_k=5, max_chars=6000, exclude_ids=None, trace_id=None) -> SearchResult:
+        self.searches.append({"query": query, "lang": lang, "exclude_ids": list(exclude_ids or []),
+                              "trace_id": trace_id})
         if self.fail:
             raise KnowledgeError("knowledge-api unreachable: ConnectError")
         return SearchResult(query=query, passages=[p for p in self.passages if p.id not in (exclude_ids or [])])
 
-    def read_document(self, content_id, *, lang=None, section=None, max_chars=6000):
+    def read_document(self, content_id, *, lang=None, section=None, max_chars=6000, trace_id=None):
         raise KnowledgeError("not in the fake")
 
     def health(self):
@@ -131,7 +134,8 @@ def make_engine(settings) -> Callable[..., AnswerEngine]:
             section, key = dotted.split("__")
             setattr(getattr(settings, section), key, value)
         kb = FakeKnowledge() if knowledge == "default" else knowledge
-        return AnswerEngine(settings, client=gateway.client(), knowledge=kb, store=store or InMemoryStore())
+        return AnswerEngine(settings, client=gateway.client(), knowledge=kb,
+                            store=store if store is not None else InMemoryStore())
 
     return build
 

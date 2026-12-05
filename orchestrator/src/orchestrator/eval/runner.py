@@ -37,6 +37,11 @@ class TurnOutcome:
     error: dict[str, Any] | None = None  # {"step", "kind"} when the chain broke
     traced: bool = False  # a trace record exists for this turn
     apertus_calls: int = 0
+    answer_spans: list[dict[str, Any]] = field(default_factory=list)  # {name, ok, detail} of answer + its children
+    # per-turn results of the layers computed after the run (eval/retrieval.py, judge.py, speech.py)
+    retrieval: dict[str, Any] | None = None
+    judge: dict[str, Any] | None = None
+    speech: dict[str, Any] | None = None
 
 
 @dataclass
@@ -52,6 +57,12 @@ class RunState:
     stopped: bool = False
 
 
+def sent_text(turn: dict[str, Any]) -> str:
+    """What the chain receives for a case turn: the Standard German transcript of a spoken dialect turn, else the
+    user's text."""
+    return turn.get("std_de") or turn["user"]
+
+
 def turn_request(case: dict[str, Any], index: int, session_id: str, trace_id: str) -> TurnRequest:
     turn = case["turns"][index]
     spoken = bool(turn.get("std_de"))
@@ -59,7 +70,7 @@ def turn_request(case: dict[str, Any], index: int, session_id: str, trace_id: st
     dialect = None
     if spoken and code and locales.get(code).is_dialect:
         dialect = DialectHint(locale=code, confidence=1.0)  # oracle detection until Speech-in is in the loop
-    return TurnRequest(text=turn.get("std_de") or turn["user"], locale=case.get("lang"), session_id=session_id,
+    return TurnRequest(text=sent_text(turn), locale=case.get("lang"), session_id=session_id,
                        trace_id=trace_id, input_mode="voice" if spoken else "text", dialect=dialect)
 
 
@@ -99,6 +110,9 @@ async def run_cases(pipeline: Pipeline, cases: list[dict[str, Any]], run_id: str
                 record = await pipeline.store.get(trace_id)
                 turn.traced = record is not None
                 turn.apertus_calls = record.apertus_calls if record else 0
+                if record is not None:
+                    turn.answer_spans = [{"name": s.name, "ok": s.ok, "detail": s.detail} for s in record.spans
+                                         if s.name == "answer" or s.name.startswith("answer.")]
                 outcome.turns.append(turn)
             with contextlib.suppress(StepError):  # housekeeping, not part of the score: sessions also expire
                 await pipeline.forget(session_id)

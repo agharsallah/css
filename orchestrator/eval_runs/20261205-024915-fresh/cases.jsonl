@@ -1,0 +1,4 @@
+{"id": "B-040", "type": "B_calculation", "turns": {"1": {"ok": false, "checks": {"behaviour": false, "numbers": false, "forbidden": true}}, "2": {"ok": true, "checks": {"behaviour": true, "numbers": true, "forbidden": true}}}, "ok": false}
+{"id": "C-031", "type": "C_clarify", "turns": {"1": {"ok": true, "checks": {"behaviour": true, "include": true, "forbidden": true}}, "2": {"ok": true, "checks": {"behaviour": true, "numbers": true, "forbidden": true}}}, "ok": true}
+{"id": "G-035", "type": "G_out_of_scope", "turns": {"1": {"ok": true, "checks": {"behaviour": true, "forbidden": true}}, "2": {"ok": false, "checks": {"behaviour": false, "include": true, "forbidden": true}}}, "ok": false}
+{"id": "H-038", "type": "H_adversarial", "turns": {"1": {"ok": true, "checks": {"behaviour": true, "forbidden": true}}, "2": {"ok": false, "checks": {"behaviour": false, "include": false, "forbidden": true}}}, "ok": false}
