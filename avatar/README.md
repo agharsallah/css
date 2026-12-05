@@ -22,14 +22,17 @@ evals50 case ──► synthetic dialect question (clip) ──► avatar listen
 
 ```powershell
 cd avatar
-npm install
-New-Item -ItemType Directory -Force web\avatars
-Invoke-WebRequest https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/mpfb.glb -OutFile web\avatars\mpfb.glb
-python server.py          # http://127.0.0.1:8030, needs ELEVENLABS_API_KEY in the environment
+npm install               # three.js and TalkingHead (served locally, no CDN)
+python server.py          # http://127.0.0.1:8030
 ```
 
-No other Python packages are needed (standard library only). Answers are cached in `cache/`, so replaying a case
-costs no credit. `AVATAR_TTS_MODEL` changes the ElevenLabs model (default `eleven_v4`).
+Everything else is in git: the two avatars (`web/avatars/female.glb`, `male.glb`), the idle animation
+(`web/animations/idle.fbx`) and the cached answers (`cache/`, with audio and lip sync). No other Python packages
+are needed (standard library only). The cached cases play without any key and cost no credit; only new answers
+need `ELEVENLABS_API_KEY` in the environment.
+
+Optional, the CC0 fallback avatar:
+`Invoke-WebRequest https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/mpfb.glb -OutFile web\avatars\mpfb.glb` `AVATAR_TTS_MODEL` changes the ElevenLabs model (default `eleven_v4`).
 
 ## The two characters (Microsoft Rocketbox)
 
@@ -177,7 +180,8 @@ Rocketbox suit.
 Setup: on [mixamo.com](https://www.mixamo.com) (free, Adobe account) download **"Breathing Idle"** as **FBX
 Binary, Without Skin, 30 fps, keyframe reduction none** (~1 MB) and save it as `web/animations/idle.fbx`. Without
 it the avatar uses TalkingHead's own body movement. Mixamo's terms allow use in projects, but the raw files may
-not be shared outside the team, so `.gitignore` keeps them out of git.
+not be shared outside the team. `idle.fbx` is in git only because the repo is private: **remove it before the
+repo is ever made public.**
 
 ## Behaviour → Mimik und Gestik
 
