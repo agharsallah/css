@@ -93,40 +93,6 @@ def condition_words(text: str) -> list[str]:
     return [m.group(0) for p in _CONDITIONS.values() for m in p.finditer(text)]
 
 
-# ---------- 2b. another insurance or authority named: a hint for Apertus, never a verdict ----------
-
-# Branches other than basic health insurance that the bot hands over (SCOPE_HANDOVER in prompt.toml). Apertus
-# sometimes let "Unfallversicherung ... Taggeld" or "Prämien von den Steuern abziehen" pass because the message also
-# names the health insurer; naming the branch in a hint makes it judge which insurance the question is about.
-# Not here: supplementary insurance and military service (the prompt decides those: "difference between basic and
-# supplementary insurance" and "do I keep paying the Krankenkasse during the RS" are basic-insurance questions),
-# the word "Unfall" (basic insurance covers accidents for people without an employer), "AI" (artificial
-# intelligence), an AHV number (an identifier: rule 3).
-SCOPE_WORDS = [
-    # accident insurance, daily allowance
-    "unfallversicher", "uvg", "suva", "taggeld", "assurance accident", "assurance-accident", "laa",
-    "indemnité journalière", "indemnités journalières", "assicurazione infortuni", "indennità giornalier",
-    "accident insurance", "daily allowance",
-    # taxes
-    "steuer", "impôt", "imposte", "tasse", "tax return", "taxes", "tax deduct",
-    # pensions and disability insurance (upper case only: see _SCOPE_UPPER)
-    "pensionskasse", "invalidenversicher", "caisse de pension", "cassa pensione", "pension fund",
-    # travel, military, car and liability insurance
-    "reiseversicher", "assurance voyage", "assicurazione viaggio", "travel insurance",
-    "militärversicher", "assurance militaire", "assicurazione militare", "military insurance",
-    "autoversicher", "assurance auto", "haftpflicht", "responsabilité civile", "car insurance",
-]
-_SCOPE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in SCOPE_WORDS) + r")\w*", re.IGNORECASE)
-_SCOPE_UPPER = re.compile(r"\b(?:AHV|AVS|IV)\b(?![- ]?(?:Nummer|Nr|numéro|numero|number))")
-
-
-def scope_words(text: str) -> list[str]:
-    """Other insurances or authorities named in the text, as written ("Unfallversicherung", "AVS"), in order: shown
-    to Apertus as a hint. Never a verdict on its own."""
-    found = [(m.start(), m.group(0)) for p in (_SCOPE, _SCOPE_UPPER) for m in p.finditer(text)]
-    return list(dict.fromkeys(w for _, w in sorted(found)))
-
-
 def emergency_kind(text: str) -> str | None:
     """Any emergency word, immediate or condition (kept for callers that only ask "is there one?")."""
     return immediate_emergency(text) or emergency_condition(text)

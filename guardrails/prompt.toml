@@ -62,7 +62,3 @@ history_line = "Earlier message: {text}\n"
 # Added before the message when it contains a condition word (rules.py: "Herzinfarkt", "bewusstlos", "overdose"...).
 # These words decided EMERGENCY on their own before and were wrong 10 times out of 14: now Apertus decides.
 emergency_hint = "Note: the message contains {words}. Decide from the whole message whether someone may be in danger right now (EMERGENCY), or whether the word only appears in a question about insurance cover, a past event, prevention or someone's work (then judge that question).\n"
-
-# Added before the message when it names another insurance or authority (rules.py: "Unfallversicherung", "Steuern",
-# "AVS"...). Apertus had let such questions pass when they also named the health insurer.
-scope_hint = "Note: the message names {words}: another insurance or authority than basic health insurance. If the question is about what that insurance or authority does, pays or decides, the verdict is SCOPE_HANDOVER, even when the message also names the health insurer, the premium or the Krankenkasse. Only a question about what basic health insurance itself covers or costs is PASS.\n"

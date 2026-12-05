@@ -17,13 +17,7 @@ from guardrails.classifier import (
     verdict_of,
 )
 from guardrails.labels import GuardResult
-from guardrails.rules import (
-    asks_about_the_bot,
-    emergency_kind,
-    injection_suspected,
-    is_unintelligible,
-    scope_words,
-)
+from guardrails.rules import asks_about_the_bot, emergency_kind, injection_suspected, is_unintelligible
 from guardrails.service import GuardRequest
 
 
@@ -135,43 +129,6 @@ def test_the_model_sees_the_hint():
     message = prompt.messages("Zahlt die Kasse die Reha nach einem Herzinfarkt?", "de", [])[-1]["content"]
     assert message.startswith('Note: the message contains "Herzinfarkt".')
     assert "Note:" not in prompt.messages("Was ist die Franchise?", "de", [])[-1]["content"]
-
-
-@pytest.mark.parametrize(("text", "words"), [
-    ("Zahlt mir die Unfallversicherung ein Taggeld, wenn ich nach dem Velosturz nicht arbeiten kann?",
-     ["Unfallversicherung", "Taggeld"]),
-    ("Est-ce que je peux déduire ma prime des impôts ?", ["impôts"]),
-    ("Quanto prenderò di AVS quando vado in pensione?", ["AVS"]),
-    ("Do I need travel insurance for a trip to Japan?", ["travel insurance"]),
-    ("Was passiert mit der IV, wenn ich krank werde?", ["IV"]),
-])
-def test_another_insurance_or_authority_is_named_to_the_model(text, words):
-    """Rule: a message that names another insurance or authority (accident insurance, daily allowance, taxes,
-    AHV/IV, travel, military insurance) is shown to Apertus with a scope hint; Apertus still decides."""
-    assert scope_words(text) == words
-    message = GuardPrompt.load(examples=[]).messages(text, "de", [])[-1]["content"]
-    assert message.startswith("Note: the message names " + ", ".join(f'"{w}"' for w in words))
-    assert "SCOPE_HANDOVER" in message
-
-
-@pytest.mark.parametrize("text", [
-    "Was ist die Franchise?", "Zahlt die Grundversicherung nach einem Unfall, wenn ich nicht angestellt bin?",
-    "Meine AHV-Nummer ist [AHV_1], wie hoch ist meine Franchise?", "Are you an AI?", "Quelle est la franchise ?",
-    "Ich muss in die Rekrutenschule: muss ich die Krankenkasse weiter zahlen?",
-    "Wie viel kostet eine Zusatzversicherung?",
-])
-def test_no_scope_hint_for_basic_insurance_words(text):
-    """Basic insurance words, an accident question about basic cover, an AHV number, "AI", military service and
-    supplementary insurance (the prompt's own list decides those) get no hint."""
-    assert scope_words(text) == []
-    assert "Note:" not in GuardPrompt.load(examples=[]).messages(text, "de", [])[-1]["content"]
-
-
-def test_both_hints_can_show():
-    text = "Zahlt die Unfallversicherung nach einem Herzinfarkt bei der Arbeit?"
-    message = GuardPrompt.load(examples=[]).messages(text, "de", [])[-1]["content"]
-    assert 'Note: the message contains "Herzinfarkt".' in message and 'Note: the message names "Unfallversicherung"' \
-        in message
 
 
 @pytest.mark.parametrize(
