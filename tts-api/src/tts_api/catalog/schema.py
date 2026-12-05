@@ -66,6 +66,9 @@ class VoiceSpec(BaseModel):
     locales: list[str] = Field(min_length=1)
     licence: str
     commercial_use: bool
+    # Loudness correction in dB that brings this voice's speech to about -20 dBFS. Measured, not guessed
+    # (research/synthetic-dialects manifests); 0 = not measured. Applied by the synthesis service.
+    gain_db: float = Field(0.0, ge=-12, le=24)
     notes: str | None = None
 
 

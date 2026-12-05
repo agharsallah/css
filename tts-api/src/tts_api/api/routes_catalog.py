@@ -40,7 +40,8 @@ def list_voices(
             continue
         out.append(VoiceOut(id=v.id, name=v.name, provider=v.provider, gender=v.gender,
                             registers=[r.value for r in v.registers], locales=v.locales, licence=v.licence,
-                            commercial_use=v.commercial_use, available=avail))
+                            commercial_use=v.commercial_use, gain_db=v.gain_db,
+                            available=avail))
     return out
 
 

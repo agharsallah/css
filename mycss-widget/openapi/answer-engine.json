@@ -209,6 +209,7 @@
               "text"
             ],
             "title": "Channel",
+            "description": "text (typed or signed input): no dialect rendering and speech_text is empty",
             "default": "voice"
           }
         },
@@ -327,6 +328,17 @@
             "title": "Fallback",
             "description": "True when a templated message was returned instead of a generated one",
             "default": false
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResponseStyle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "tts and avatar style: the template's, else the behaviour's (config/responses.yaml)"
           }
         },
         "type": "object",
@@ -340,6 +352,24 @@
           "speech_locale_used"
         ],
         "title": "AnswerResult"
+      },
+      "AvatarStyle": {
+        "properties": {
+          "mood": {
+            "type": "string",
+            "title": "Mood"
+          },
+          "gesture": {
+            "type": "string",
+            "title": "Gesture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mood",
+          "gesture"
+        ],
+        "title": "AvatarStyle"
       },
       "CheckResult": {
         "properties": {
@@ -520,6 +550,23 @@
         },
         "type": "object",
         "title": "NextStep"
+      },
+      "ResponseStyle": {
+        "properties": {
+          "tts": {
+            "$ref": "#/components/schemas/TtsStyle"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/AvatarStyle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tts",
+          "avatar"
+        ],
+        "title": "ResponseStyle",
+        "description": "How the answer is spoken and shown (css_config.responses): tts-api fields and the avatar's mood and gesture."
       },
       "SentenceSupport": {
         "properties": {
@@ -764,6 +811,30 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Detail"
+          },
+          "start_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ms",
+            "description": "offset from the start of the request (None: not recorded)"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent",
+            "description": "the step this one ran inside, e.g. a tool call inside compose"
           }
         },
         "type": "object",
@@ -771,6 +842,29 @@
           "name"
         ],
         "title": "TraceStep"
+      },
+      "TtsStyle": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "title": "Tone"
+          },
+          "professionalism": {
+            "type": "string",
+            "title": "Professionalism"
+          },
+          "safe_mode": {
+            "type": "boolean",
+            "title": "Safe Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tone",
+          "professionalism",
+          "safe_mode"
+        ],
+        "title": "TtsStyle"
       },
       "ValidationError": {
         "properties": {

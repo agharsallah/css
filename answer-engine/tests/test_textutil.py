@@ -3,12 +3,14 @@ from pathlib import Path
 import pytest
 
 from answer_engine.settings import ROOT
+from answer_engine.steps import sanitize_slots
 from answer_engine.textutil import (
     citation_markers,
     clean_display,
     load_speech_rules,
     number_values,
     numbers,
+    spoken_number_values,
     to_speech,
     trim_speech,
 )
@@ -53,6 +55,18 @@ def test_speech_keeps_number_values():
     assert number_values(to_speech(text, "de", RULES)) == number_values(text)
 
 
+@pytest.mark.parametrize(("language", "text", "spoken"), [
+    ("en", "You pay CHF 1,500, the insurer pays CHF 0.", "You pay 1500 francs, the insurer pays 0 francs."),
+    ("en", "Your CHF 3,000.50 bill and 12,000 more.", "Your 3000.50 francs bill and 12000 more."),
+    ("de", "Eine Rechnung von CHF 2.400 und 1,50 Franken.", "Eine Rechnung von 2400 Franken und 1,50 Franken."),
+    ("fr", "Vous payez CHF 1\u202f000.", "Vous payez 1000 francs."),
+])
+def test_speech_reads_every_thousands_separator_like_the_number_check(language, text, spoken):
+    """English writes CHF 1,500: spoken it must stay 1500 (not "1 francs,500"), or parity fails closed."""
+    assert to_speech(text, language, RULES) == spoken
+    assert number_values(spoken) == number_values(text)
+
+
 def test_trim_speech_keeps_whole_sentences():
     assert trim_speech("Eins zwei. Drei vier. Fünf sechs. Sieben acht. Neun.", 60, 4) == \
         "Eins zwei. Drei vier. Fünf sechs. Sieben acht."
@@ -91,3 +105,41 @@ def test_restatement_split_over_two_sentences_is_dropped():
 
     text = "Von CHF 700 zahlen Sie 10 %, das sind CHF 70. Zusammen zahlen Sie CHF 370. Die Kasse übernimmt CHF 630."
     assert drop_restatements(text, {370.0, 630.0}) == "Von CHF 700 zahlen Sie 10 %, das sind CHF 70."
+
+
+# ---------- amounts said in words (speech-to-text writes what was said, dialect included) ----------
+
+
+@pytest.mark.parametrize(("text", "values"), [
+    ("eine Rechnung über zweitausendvierhundert Franken", {2400}),
+    ("tausendzweihundert Franken", {1200}),
+    ("e Rächnig vo tuusigzwöihundert Franke", {1200}),
+    ("mini Franchise isch drüühundertfüfzg", {350}),
+    ("füfezwänzg Tag im Spital", {25}),
+    ("einundzwanzig Tage", {21}),
+    ("zwei tausend drei hundert Franken", {2300}),
+    ("öppe 2 Tuusig Franke", {2000}),
+    ("une facture de deux mille six cents francs", {2600}),
+    ("mille deux cents francs", {1200}),
+    ("quatre-vingt-dix francs", {90}),
+    ("septante-cinq francs", {75}),
+    ("vingt et un jours", {21}),
+])
+def test_spoken_number_values(text, values):
+    assert spoken_number_values(text) == values
+
+
+@pytest.mark.parametrize("text", [
+    "Achtung, ein Arzt hat eine neue Rechnung geschickt",
+    "Elfenbein und Einzelperson",
+    "un médecin et une facture",
+    "Ich bin neu hier",
+])
+def test_ordinary_words_are_not_numbers(text):
+    assert spoken_number_values(text) == set()
+
+
+def test_a_slot_said_in_words_is_kept():
+    text = "Ich ha e Rächnig vo tuusigzwöihundert Franke übercho, mini Franchise isch drüühundert"
+    assert sanitize_slots({"bill": 1200, "franchise": 300}, [text], {}) == {"bill": 1200, "franchise": 300}
+    assert sanitize_slots({"bill": 1300}, [text], {}) == {}  # never said: still dropped

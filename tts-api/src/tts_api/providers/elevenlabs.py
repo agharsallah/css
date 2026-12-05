@@ -1,12 +1,18 @@
-"""ElevenLabs streaming TTS. Requests raw PCM so every provider produces the same format."""
+"""ElevenLabs streaming TTS. Requests raw PCM so every provider produces the same format.
 
+Two calls: `/stream` (PCM chunks as they are synthesized) and `/with-timestamps` (the whole PCM, base64, plus one
+start/end time per character, for lip sync).
+"""
+
+import base64
+import binascii
 from collections.abc import AsyncIterator
 
 import httpx
 
 from tts_api.core.errors import ProviderError, ProviderUnavailableError
 from tts_api.core.settings import Settings
-from tts_api.providers.base import SynthesisJob
+from tts_api.providers.base import SynthesisJob, TimedAudio
 
 SAMPLE_RATE = 22050  # pcm_22050 is available on every ElevenLabs plan
 
@@ -39,6 +45,8 @@ class ElevenLabsProvider:
                 "speed": p.get("speed", 1.0),
             },
         }
+        if self._settings.elevenlabs_seed is not None:
+            body["seed"] = self._settings.elevenlabs_seed
         if self._settings.elevenlabs_send_language_code:
             body["language_code"] = job.language
         return body
@@ -66,6 +74,29 @@ class ElevenLabsProvider:
                         yield data[:cut]
         except httpx.HTTPError as e:
             raise ProviderError.upstream("elevenlabs", f"{type(e).__name__}: {e}") from e
+
+    async def synthesize_timed(self, job: SynthesisJob) -> TimedAudio:
+        """The whole PCM and the character timings (`normalized_alignment`: the text as spoken, e.g. numbers
+        written out, which is what the mouth has to follow; `alignment` if that is missing)."""
+        if not self.enabled:
+            raise ProviderUnavailableError("ElevenLabs is not configured (set ELEVENLABS_API_KEY).")
+        url = f"/v1/text-to-speech/{job.provider_voice_id}/with-timestamps"
+        try:
+            resp = await self._client.post(url, params={"output_format": f"pcm_{SAMPLE_RATE}"},
+                                           headers={"xi-api-key": self._settings.elevenlabs_key()},
+                                           json=self._body(job))
+        except httpx.HTTPError as e:
+            raise ProviderError.upstream("elevenlabs", f"{type(e).__name__}: {e}") from e
+        if resp.status_code >= 400:
+            raise ProviderError.upstream("elevenlabs", f"HTTP {resp.status_code}: {resp.text[:300]}",
+                                         resp.status_code)
+        try:
+            data = resp.json()
+            pcm = base64.b64decode(data["audio_base64"], validate=True)
+            alignment = data.get("normalized_alignment") or data.get("alignment")
+        except (ValueError, KeyError, TypeError, binascii.Error) as e:
+            raise ProviderError.upstream("elevenlabs", f"bad with-timestamps body: {type(e).__name__}") from e
+        return TimedAudio(pcm=pcm[: len(pcm) - len(pcm) % 2], alignment=alignment)
 
     async def aclose(self) -> None:
         await self._client.aclose()

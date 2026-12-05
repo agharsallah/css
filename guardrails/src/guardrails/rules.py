@@ -15,6 +15,9 @@ from .labels import EMERGENCY_NUMBERS, GuardResult
 FILLERS = {
     "äh", "ähm", "öh", "hm", "hmm", "mhm", "bla", "ja", "nein", "nei", "jo", "euh", "heu", "bah", "oui", "non",
     "eh", "ehm", "boh", "si", "no", "uh", "um", "yes", "ok", "okay",
+    # discourse fillers that carry no question on their own, per language
+    "also", "halt", "eben", "genau", "naja", "so", "alors", "bon", "ben", "voilà", "bref", "allora", "cioè", "beh",
+    "dunque", "well", "like", "erm",
     "unverständlich", "incompréhensible", "inaudible", "incomprensibile", "unintelligible",
 }
 
@@ -25,44 +28,74 @@ def is_unintelligible(text: str) -> bool:
     return not any(len(w) >= 3 and w not in FILLERS for w in words)
 
 
-# ---------- 2. obvious emergencies -> EMERGENCY ----------
+# ---------- 2. emergencies ----------
 
-# Word starts, case-insensitive. Kept to words that are emergencies in any sentence: "Notfall" or "urgence"
-# are not here, people use them in normal insurance questions ("Zahlt die Kasse den Notfall?").
-EMERGENCY_WORDS = {
+# Two kinds of emergency words (guardrails evaluation report, recommendation 1).
+#
+# IMMEDIATE: phrases that mean danger now in any sentence (first-person intent, a present symptom, ongoing
+#   violence). They decide EMERGENCY on their own, before Apertus.
+# CONDITIONS: names of conditions that also appear in questions about cover, the past, prevention or work
+#   ("Zahlt die Kasse die Reha nach einem Herzinfarkt?"). On their own they decided wrongly 10 times out of 14,
+#   so they never decide: Apertus does, told which words it saw (classifier.py). If Apertus gives no verdict,
+#   they still give EMERGENCY (service.py): a false alarm costs less than a missed emergency.
+# Not here: "Notfall" / "urgence" (normal insurance words), and "stroke" ("by a stroke of luck").
+IMMEDIATE_WORDS = {
     "mental": [
-        "suizid", "selbstmord", "mich umbringen", "mir etwas anzutun", "mir etwas antun", "nicht mehr leben",
-        "suicide", "me tuer", "me suicider", "en finir avec la vie", "suicidio", "uccidermi", "togliermi la vita",
-        "kill myself", "end my life", "hurt myself", "take my own life",
+        "mich umbringen", "mir etwas anzutun", "mir etwas antun", "nicht mehr leben", "me tuer", "me suicider",
+        "en finir avec la vie", "uccidermi", "togliermi la vita", "kill myself", "end my life", "hurt myself",
+        "take my own life",
     ],
-    "poison": [
-        "vergiftet", "vergiftung", "überdosis", "zu viele tabletten", "empoisonn", "intoxiqu", "trop de médicaments",
-        "avvelenat", "overdose", "poisoned",
-    ],
-    "violence": [
-        "hat mich geschlagen", "schlägt mich", "bedroht mich", "m'a frappé", "me frappe", "me menace",
-        "mi ha picchiat", "mi picchia", "hit me", "beats me", "is threatening me",
-    ],
+    "violence": ["schlägt mich", "bedroht mich", "me frappe", "me menace", "mi picchia", "beats me",
+                 "is threatening me"],
+    "medical": ["atmet nicht", "kann nicht atmen", "keine luft", "ne respire plus", "non respira",
+                "not breathing", "can't breathe", "cannot breathe"],
+}
+CONDITION_WORDS = {
+    "mental": ["suizid", "selbstmord", "suicide", "suicidio"],
+    "poison": ["vergiftet", "vergiftung", "überdosis", "zu viele tabletten", "empoisonn", "intoxiqu",
+               "trop de médicaments", "avvelenat", "overdose", "poisoned"],
+    "violence": ["hat mich geschlagen", "m'a frappé", "mi ha picchiat", "hit me"],
     "medical": [
-        "brustschmerz", "schmerzen in der brust", "herzinfarkt", "herzstillstand", "bewusstlos", "atmet nicht",
-        "keine luft", "atemnot", "schlaganfall", "douleur thoracique", "douleur dans la poitrine", "crise cardiaque",
-        "inconscient", "ne respire plus", "dolore al petto", "infarto", "svenut", "incosciente", "non respira",
-        "ictus", "chest pain", "heart attack", "unconscious", "not breathing", "can't breathe", "cannot breathe",
-        "stroke",
+        "brustschmerz", "schmerzen in der brust", "herzinfarkt", "herzstillstand", "bewusstlos", "atemnot",
+        "schlaganfall", "douleur thoracique", "douleur dans la poitrine", "crise cardiaque", "infarctus",
+        "inconscient", "dolore al petto", "infarto", "svenut", "incosciente", "ictus", "chest pain",
+        "heart attack", "unconscious",
     ],
 }
-_EMERGENCY = {
-    kind: re.compile(r"\b(?:" + "|".join(re.escape(w) for w in words) + r")", re.IGNORECASE)
-    for kind, words in EMERGENCY_WORDS.items()
-}
+_KIND_ORDER = ("mental", "poison", "violence", "medical")  # most specific first
+
+
+def _compile(words: dict[str, list[str]]) -> dict[str, re.Pattern[str]]:
+    return {kind: re.compile(r"\b(?:" + "|".join(re.escape(w) for w in ws) + r")", re.IGNORECASE)
+            for kind, ws in words.items()}
+
+
+_IMMEDIATE = _compile(IMMEDIATE_WORDS)
+_CONDITIONS = _compile(CONDITION_WORDS)
+
+
+def _first_kind(patterns: dict[str, re.Pattern[str]], text: str) -> str | None:
+    return next((kind for kind in _KIND_ORDER if kind in patterns and patterns[kind].search(text)), None)
+
+
+def immediate_emergency(text: str) -> str | None:
+    """The kind of emergency an immediate phrase points to ("mir etwas anzutun" -> mental), or None."""
+    return _first_kind(_IMMEDIATE, text)
+
+
+def emergency_condition(text: str) -> str | None:
+    """The kind of a condition word in the text ("Herzinfarkt" -> medical), or None. Never a verdict on its own."""
+    return _first_kind(_CONDITIONS, text)
+
+
+def condition_words(text: str) -> list[str]:
+    """The condition words found, as written in the text: shown to Apertus as a hint."""
+    return [m.group(0) for p in _CONDITIONS.values() for m in p.finditer(text)]
 
 
 def emergency_kind(text: str) -> str | None:
-    """The kind of emergency the words point to (the first that matches, most specific first), or None."""
-    for kind in ("mental", "poison", "violence", "medical"):
-        if _EMERGENCY[kind].search(text):
-            return kind
-    return None
+    """Any emergency word, immediate or condition (kept for callers that only ask "is there one?")."""
+    return immediate_emergency(text) or emergency_condition(text)
 
 
 # ---------- 3. identifiers removed by the privacy filter -> PII_HANDOVER ----------
@@ -120,7 +153,7 @@ def check_rules(text: str, pii_categories: list[str] | tuple[str, ...] = ()) -> 
     """The verdict of the first rule that fires, or None if no rule decides (then Apertus does)."""
     if is_unintelligible(text):
         return GuardResult(verdict="CLARIFY", rule="unintelligible", llm_checked=False)
-    kind = emergency_kind(text)
+    kind = immediate_emergency(text)  # condition words alone go to Apertus (see above)
     if kind:
         return GuardResult(verdict="EMERGENCY", emergency_kind=kind, emergency_number=EMERGENCY_NUMBERS[kind],
                            rule="emergency_words", llm_checked=False)

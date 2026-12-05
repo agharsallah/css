@@ -10,7 +10,7 @@ in [../openapi/](../openapi/), exported from the running services, so you can ge
  ┌──────────────────────┐  /voicebot/*   ┌────────────────────────────┐  HTTPS    ┌──────────────────────────────┐
  │ <vb-chat-widget>     │ ─────────────▶ │ session + login (existing) │ ────────▶ │ answer-engine   :8040        │
  │  answers, ✓/⚠, chart │  same origin   │ maps customer -> pseudonym │  service  │ tts-api         :8000        │
- │  audio player        │ ◀───────────── │ rate limit, audit, timeout │  key/mTLS │ bill-scan  (--port 8060)     │
+ │  audio player        │ ◀───────────── │ rate limit, audit, timeout │  key/mTLS │ bill-scan  (--port 8070)     │
  └──────────────────────┘                └────────────────────────────┘           │ (speech-in, guardrails, …)   │
                                                                                    └──────────────────────────────┘
 ```

@@ -1,6 +1,7 @@
 """ElevenLabs Scribe as Speech-in's Swiss German engine, and its WER on the CSS clips.
 
     python src/server.py                              # Speech-in uses Scribe for every language (the default)
+    STT_BACKEND=scribe-only python src/server.py      # ... and for language ID too: no local model at all
     STT_BACKEND=whisper python src/server.py          # ... or whisper-large-v3 (open weights, local)
     python src/scribe_client.py eval                  # WER of Scribe on data/*.wav -> results/scribe_css.json
 
@@ -8,7 +9,8 @@ Key: ELEVENLABS_API_KEY (environment or detection-transcription/.env, which is g
 (default scribe_v1).
 
 Like the Nemotron client, it only replaces the transcription: whisper keeps language ID and dialect ID, and takes
-over when Scribe fails. Scribe gives a log-probability and timestamps per word, so the step-5 highlighting
+over when Scribe fails. With STT_BACKEND=scribe-only, Scribe's own language ID (language_code, language_probability)
+replaces whisper's too, and nothing takes over when Scribe fails (Speech-in answers 503). Scribe gives a log-probability and timestamps per word, so the step-5 highlighting
 (uncertain words) and click-to-play work as with whisper.
 
 Data: the audio goes to ElevenLabs (a US company). Use it with synthetic or consented test audio only, and say so
@@ -35,6 +37,9 @@ ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.elevenlabs.io/v1/speech-to-text"
 NAME = "elevenlabs/" + os.environ.get("SCRIBE_MODEL", "scribe_v1")
 LANGUAGES = {"de": "deu", "fr": "fra", "it": "ita", "en": "eng"}  # Scribe's ISO 639-3 codes
+FROM_SCRIBE = {v: k for k, v in LANGUAGES.items()}
+# Swiss German heard as a nearby Germanic language (the same fold as whisper's language ID), in Scribe's codes.
+GERMANIC_639_3 = {"ltz", "nld", "afr", "yid", "nno", "nob", "nor", "dan"}
 
 
 def api_key() -> str | None:
@@ -85,6 +90,28 @@ def parse(out: dict) -> tuple[str, float, list[dict]]:
     return out.get("text", "").strip(), confidence, words
 
 
+def speech_in_language(code: str | None, probability: float | None, supported: set[str],
+                       germanic: set[str]) -> tuple[str, float]:
+    """Scribe's detected language -> (Speech-in language, confidence).
+
+    deu/fra/ita/eng map to de/fr/it/en; Swiss German ("gsw", which config/locales.yaml knows as Swiss German, region
+    unknown) and Germanic look-alikes (lb, nl, ...: `germanic`, whisper's fold) count as German. A language the bot
+    does not serve keeps confidence 0, so the transcript is always confirmed by the user.
+    """
+    from css_config import locales
+
+    c = (code or "").strip().lower()
+    prob = float(probability or 0.0)
+    lang = FROM_SCRIBE.get(c) or (c if c in supported else None)
+    if lang is None and c and locales.resolve(c) == locales.unknown_dialect():
+        lang = locales.get(locales.unknown_dialect()).language
+    if lang is None and (c in GERMANIC_639_3 or c in germanic):
+        lang = "de"
+    if lang in supported:
+        return lang, prob
+    return "de", 0.0
+
+
 class ScribeClient:
     def __init__(self, key: str, model: str | None = None, timeout: float = 60):
         self.key, self.timeout = key, timeout
@@ -110,6 +137,13 @@ class ScribeClient:
     def transcribe(self, audio: np.ndarray, lang: str = "de") -> tuple[str, float, list[dict]]:
         """Same shape as SpeechIn.transcribe: (text, confidence, words with probability p)."""
         return parse(self._post(wav_bytes(audio), lang))
+
+    def transcribe_detect(self, audio: np.ndarray, lang: str | None = None
+                          ) -> tuple[str, float, list[dict], str | None, float]:
+        """transcribe() plus Scribe's language ID: (text, confidence, words, language_code, language_probability).
+        Without `lang`, Scribe detects the language itself."""
+        out = self._post(wav_bytes(audio), lang)
+        return (*parse(out), out.get("language_code"), float(out.get("language_probability") or 0.0))
 
     def transcribe_file(self, path: Path, lang: str | None) -> dict:
         return self._post(path.read_bytes(), lang, path.name)

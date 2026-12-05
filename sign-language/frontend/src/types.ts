@@ -39,6 +39,14 @@ export interface SignInResponse {
   warnings: string[];
 }
 
+export interface ComposeResponse {
+  locale: string;
+  glosses: string[];
+  text_de: string;
+  composer: string;
+  warnings: string[];
+}
+
 export interface VocabularyEntry {
   gloss: string;
   text: string;
@@ -60,6 +68,16 @@ export interface SampleInfo {
   frames: number;
   signer: string | null;
   created: string;
+  source: string | null;
+  reference_url: string | null;
+}
+
+export interface SampleDetail extends SampleInfo {
+  text: string | null;
+  aspect: number;
+  start: number;
+  end: number;
+  clip: Frame[];
 }
 
 export interface EvalResponse {

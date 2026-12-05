@@ -1,0 +1,27 @@
+{
+  "name": "css-voicebot-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "WEB_MOCK_TRANSCRIBE=1 vite",
+    "build": "pnpm run lint:tokens && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint:tokens": "node scripts/check-tokens.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@css-voicebot/ui-design-token": "workspace:*",
+    "css-avatar": "workspace:*",
+    "sign-language-frontend": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "yaml": "^2.8.1"
+  }
+}

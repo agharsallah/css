@@ -1,0 +1,24 @@
+Fall B-040 | Typ: B_calculation | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer with a second bill in the same year (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ma franchise est de 500 francs. J’ai reçu une première facture de 300 francs cette année. Combien je paie ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): customer=300, insurer=0
+Turn 1 – Referenzantwort (fr):
+Les CHF 300 sont entièrement dans votre franchise de CHF 500 : vous les payez vous-même, la caisse paie CHF 0. Il vous reste CHF 200 de franchise pour cette année. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Maintenant une deuxième facture de 700 francs est arrivée. Qu’est-ce que je paie pour celle-ci ?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=200, selbstbehalt=50, customer=250, insurer=450
+Turn 2 – Referenzantwort (fr):
+Je reprends vos données : 1. D’abord le reste de la franchise : CHF 200. 2. Quote-part de 10 % sur les CHF 500 restants = CHF 50. 3. Pour cette facture, vous payez CHF 250 et la caisse CHF 450. Votre franchise est maintenant atteinte pour cette année. Source : OFSP.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, cumulative_bills
+Audio-Kandidat: ja

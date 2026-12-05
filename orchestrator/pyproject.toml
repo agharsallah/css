@@ -1,0 +1,51 @@
+[project]
+name = "orchestrator"
+version = "0.1.0"
+description = "Wires the voicebot's services into one traced turn: privacy-filter -> guardrails -> answer-engine."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "httpx>=0.28",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.4",
+    "css-config",  # locale codes (../config)
+    "apertus-client",  # the eval judge (../apertus-client); the turn itself never calls Apertus from here
+    # fastapi 0.165's built-in telemetry calls the pre-1.46 logs API (TypeError on every request with 1.46)
+    "opentelemetry-api<1.46",
+    "python-multipart>=0.0.20",
+]
+
+[project.scripts]
+orchestrator = "orchestrator.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.9"]
+
+[tool.uv.sources]
+css-config = { path = "../config", editable = true }
+apertus-client = { path = "../apertus-client", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orchestrator"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-local-folder = ["fakes"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+# starlette's TestClient still runs on httpx; harmless here
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

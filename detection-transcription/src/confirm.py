@@ -30,12 +30,9 @@ UNITS = {
 # Words that say what an amount is; matched as a prefix or suffix ("Arztrechnung", "Jahresfranchise").
 # Shared vocabulary: config/glossary.yaml, key amount_labels.
 TERMS = glossary.all_amount_labels()
-NEGATIONS = {
-    "de": {"nicht", "kein", "keine", "keinen", "keinem", "keiner", "keines", "nie", "niemals", "nichts"},
-    "fr": {"pas", "jamais", "rien", "aucun", "aucune", "non"},
-    "it": {"non", "mai", "niente", "nessun", "nessuno", "nessuna"},
-    "en": {"not", "no", "never", "nothing", "n't"},
-}
+# Words that flip a sentence. Shared vocabulary: config/glossary.yaml, key negations (the orchestrator's Speech-in
+# eval counts the same words).
+NEGATIONS = {lang: set(glossary.negations(lang)) for lang in ("de", "fr", "it", "en")}
 PROMPTS = {
     "de": ("Zur Kontrolle: {facts}.", "Sie sagten: «{quote}».", "Stimmt das so?"),
     "fr": ("Pour vérifier : {facts}.", "Vous avez dit : « {quote} ».", "C'est bien cela ?"),

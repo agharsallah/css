@@ -26,8 +26,34 @@ Optional, for a proper German sentence instead of the word-by-word gist: start s
 | 2 | Chips appear with confidences | "Each sign is recognised against Signsuisse, the national DSGS dictionary, including regional variants (4 signs for WECHSELN)." |
 | 3 | The sentence box | "The bot never acts on a guess: it shows what it understood. The customer corrects it or confirms it." Click the suggestion, then **Stimmt so · Antwort holen**. |
 | 4 | The answer panel | "Same Brain as the voice channel: grounded in BAG and CSS sources, with citations, as text." |
-| 5 | **Übersetzen** tab, live | Sign the easy question **NOTFALL · (lower hands) · BEZAHLEN** yourself. Learn both from the links under the "Einfach" scenario (BEZAHLEN = variant 4). "Recording starts when the hands come up and ends when they go down." |
+| 4b | Click a sign, show 0.25× with the path and hand zoom | "Anyone can learn the exact sign: slow motion, the hand's path, the hand shape." Then **Jetzt du** and sign it. |
+| 5 | **Wort für Wort** tab, live | Sign **NOTFALL**, lower your hands, tap it among the 4 choices; sign **BEZAHLEN**, tap it; **Satz bilden** → "Bezahlt die Krankenkasse einen Notfall?" → confirm. "A new user never needs perfect recognition: they pick the word, and each pick teaches the system their signing." (Whole sentences in one take: **Übersetzen** tab.) Sign the easy question yourself. Learn both from the links under the "Einfach" scenario (BEZAHLEN = variant 4). "Recording starts when the hands come up and ends when they go down." |
 | 6 | **Trainieren** tab | "Adding a sign: pick it and record 5 takes, or import it from the dictionary. It works immediately; nothing is retrained." |
+
+## Learning the signs (Demo tab player)
+
+Pick a scenario. The signs play as an avatar with a caption (gloss, German word, sign 2/4) and a progress bar
+where each block is one sign.
+
+| Control | What it does |
+|---|---|
+| 0.25× · 0.5× · 0.75× · 1× (↑ ↓) | Slow motion. In-between frames are interpolated, so 0.25× stays fluid |
+| ◀\| \|▶ (← →), slider | Step frame by frame, or scrub |
+| ⏮ ⏭ ([ ]), sign buttons | Jump to a sign. Clicking a sign loops it at 0.5× |
+| Spiegelbild (on) | Mirror view: copy it like a mirror, your right hand is on the right |
+| Bewegungsspur | The hand's recent trail, plus the whole sign's path: ring = start, arrow = end |
+| Handform gross | The hand shapes enlarged (top right) with their name (e.g. "Faust, Daumen gestreckt"). Each finger has its own colour: thumb red, index yellow, middle green, ring blue, little finger violet |
+| Glätten | Removes tracking jitter and one-off false hand detections |
+| **Jetzt du: GLOSS** | Practice: the sign loops slowly in the corner, the camera records you (hands up, sign, hands down) and says if it recognised the sign, or which sign it saw instead |
+
+Under the controls, **So geht „…“** describes the current sign in steps, generated from the landmarks: which
+hand, hand shape, palm direction, start position, movement (direction, circle, back and forth, how often), end.
+The step for the current phase lights up while it plays; click a step or a Start / Mitte / Ende picture to jump
+there. Faint hands mark where the sign starts and ends. The text is a heuristic: when in doubt, the animation
+or the Signsuisse video is right. The same player and guide appear in Wort für Wort (▶ next to a word) and in
+Trainieren (▶ ansehen).
+
+Rehearse the live part with **Jetzt du** on the easy scenario until both signs come back with ✓.
 
 ## Scenarios (backend/config/demo.yaml)
 

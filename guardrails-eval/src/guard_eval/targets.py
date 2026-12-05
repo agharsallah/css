@@ -27,7 +27,7 @@ from apertus_client import ApertusSettings
 from guardrails import GuardRequest, GuardResult
 from guardrails import config as guard_config
 from guardrails import service as guard_service
-from guardrails.classifier import ApertusClassifier, GuardPrompt, load_examples
+from guardrails.classifier import MAX_TOKENS, ApertusClassifier, GuardPrompt, load_examples
 
 from .cases import REPO_DIR
 from .metering import AnswerCache, Meter, MeteredClient
@@ -36,7 +36,7 @@ GUARDRAILS_DIR = REPO_DIR / "guardrails"
 GUARDRAILS_SRC = GUARDRAILS_DIR / "src" / "guardrails"
 
 # The guardrails ask Apertus with these options (classifier.py): the estimator rebuilds the same request.
-CLASSIFIER_OPTIONS = {"json_mode": True, "temperature": 0, "max_tokens": 60, "system": None}
+CLASSIFIER_OPTIONS = {"json_mode": True, "temperature": 0, "max_tokens": MAX_TOKENS, "system": None}
 
 
 @dataclasses.dataclass

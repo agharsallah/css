@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from apertus_client import ApertusClient, Usage, extract_json, system, user
@@ -21,7 +21,7 @@ from .memory import SessionState
 from .models import BEHAVIOURS, Trace, TraceStep
 from .prompts import PromptLibrary
 from .settings import Settings
-from .textutil import number_values
+from .textutil import number_values, spoken_number_values
 
 LANGUAGE_NAMES = {"de": "Swiss Standard German", "fr": "French", "it": "Italian", "en": "English"}
 
@@ -40,12 +40,16 @@ class StepRunner:
     prompts: PromptLibrary
     trace: Trace
     budget: Budgeter
-    session: str | None = None
+    session: str | None = None  # the conversation: sent to the gateway as X-Keera-Session (one thread in its logs)
+    started: float = field(default_factory=time.perf_counter)  # the request's start: steps record their offset
+
+    def offset_ms(self, at: float | None = None) -> int:
+        return int(((time.perf_counter() if at is None else at) - self.started) * 1000)
 
     @contextmanager
     def step(self, name: str, model: str | None = None, **detail: Any):
-        record = TraceStep(name=name, model=model, detail=dict(detail))
         started = time.perf_counter()
+        record = TraceStep(name=name, model=model, detail=dict(detail), start_ms=self.offset_ms(started))
         try:
             yield record
         except Exception as exc:
@@ -73,7 +77,7 @@ def _usage(u: Usage) -> dict[str, int]:
 
 def memory_block(state: SessionState, budget: Budgeter, max_tokens: int) -> str:
     """Summary + recent turns + known facts, newest kept when the budget is tight. Masked text only."""
-    turns = [f"Customer: {t.user}\nAssistant: {t.answer}" for t in state.turns]
+    turns = [t.as_text() for t in state.turns]
     kept = budget.fit_items(turns, max(0, max_tokens - budget.tokens(state.summary)), keep="last")
     parts = []
     if state.summary:
@@ -85,6 +89,15 @@ def memory_block(state: SessionState, budget: Budgeter, max_tokens: int) -> str:
     return "\n".join(parts)
 
 
+def joined_message(text: str, pending_question: str | None) -> str:
+    """The new message, joined to the question we asked last turn when there is one: a short reply ("300",
+    "no, nothing yet") only makes sense as the answer to that question."""
+    message = f"<message>\n{text}\n</message>"
+    if pending_question:
+        return f"<answer_to_our_question question=\"{pending_question}\">\n{message}\n</answer_to_our_question>"
+    return message
+
+
 # ---------- 2. understand ----------
 
 
@@ -94,6 +107,12 @@ class Understanding(BaseModel):
     slots: dict[str, Any] = Field(default_factory=dict)
     queries: list[str] = Field(default_factory=list)
     simplify: bool = False
+    additional_bill: bool = False  # this turn's bill comes on top of the bill(s) already calculated (same year)
+
+    @field_validator("additional_bill", mode="before")
+    @classmethod
+    def _flag(cls, v: Any) -> bool:
+        return v is True
 
     @field_validator("behaviour", mode="before")
     @classmethod
@@ -111,12 +130,12 @@ class Understanding(BaseModel):
 
 def sanitize_slots(raw: dict[str, Any], evidence_texts: list[str], known: dict[str, Any],
                    allowed_extra: set[float] | None = None) -> dict[str, Any]:
-    """Keep only slot values the customer really gave: a number must appear in their messages, be already known, or
-    be an official parameter (e.g. "I reached the co-payment cap" -> 700). Protects the calculator from numbers the
-    small model invented."""
+    """Keep only slot values the customer really gave: a number must appear in their messages (digits or words), be
+    already known, or be an official parameter (e.g. "I reached the co-payment cap" -> 700). Protects the calculator
+    from numbers the small model invented."""
     said = set(allowed_extra or ())
     for text in evidence_texts:
-        said |= number_values(text)
+        said |= number_values(text) | spoken_number_values(text)  # "tuusigzwöihundert" was said too
     said |= {round(float(v), 2) for v in known.values() if isinstance(v, int | float) and not isinstance(v, bool)}
     out: dict[str, Any] = {}
     for key in NUMERIC_SLOTS:
@@ -153,7 +172,7 @@ def understand(run: StepRunner, text: str, state: SessionState, language: str,
     memory = memory_block(state, run.budget, s.budget.understand_memory_tokens)
     content = (f"CONVERSATION (data):\n{memory or '(none)'}\n\n"
                f"KNOWN FACTS (data): {json.dumps(state.slots, ensure_ascii=False)}\n\n"
-               f"NEW MESSAGE (data):\n<message>\n{text}\n</message>")
+               f"NEW MESSAGE (data):\n{joined_message(text, state.pending_question)}")
     opts = run.options("understand")
     with run.step("understand", opts["model"]) as rec:
         response = run.client.complete([system(prompt), user(content)], json_mode=True, **opts)
@@ -167,7 +186,8 @@ def understand(run: StepRunner, text: str, state: SessionState, language: str,
         result.queries = result.queries[: s.retrieval.max_queries] or [result.standalone_question or text]
         if not result.standalone_question:
             result.standalone_question = text
-        rec.detail.update(behaviour=result.behaviour, slots=sorted(result.slots), queries=len(result.queries))
+        rec.detail.update(behaviour=result.behaviour, slots=sorted(result.slots), queries=len(result.queries),
+                          additional_bill=result.additional_bill, pending_question=bool(state.pending_question))
     return result
 
 
@@ -221,11 +241,13 @@ def compose_content(*, memory: str, slots: dict[str, Any], sources: str, calcula
     return "\n\n".join(parts)
 
 
-def compose(run: StepRunner, prompt: str, content: str, tools: list[Any]) -> tuple[Any, list[str]]:
-    """The answer as parsed JSON (or the raw text if it is not JSON), and the tools called."""
+def compose(run: StepRunner, prompt: str, content: str, tools: Any) -> tuple[Any, list[str]]:
+    """The answer as parsed JSON (or the raw text if it is not JSON), and the tools called.
+    `tools`: a list of Tool or a Toolbox with `.names` (evidence.TracedToolbox: traced calls, failure budget)."""
     opts = run.options("compose")
     messages = [system(prompt), user(content)]
-    with run.step("compose", opts["model"], tools=[t.name for t in tools]) as rec:
+    names = list(getattr(tools, "names", None) or [t.name for t in tools or []])
+    with run.step("compose", opts["model"], tools=names) as rec:
         if tools:
             result = run.client.run_tools(messages, tools, max_steps=run.settings.compose.max_tool_steps,
                                           json_mode=True, **opts)

@@ -58,6 +58,8 @@ class CostShare:
     assumptions: list[str] = field(default_factory=list)  # machine-readable assumption codes
     warnings: list[str] = field(default_factory=list)
     year: int = 0
+    co_payment_base: float = 0  # the rest of the bill after the franchise part: the co-payment is a share of it
+    hospital_contribution_per_day: float = 0  # the daily rate applied (0: no inpatient days, or exempt)
 
     def as_dict(self) -> dict[str, Any]:
         out = {k: _clean(v) for k, v in self.__dict__.items()}
@@ -86,8 +88,9 @@ def for_model(result: dict[str, Any]) -> dict[str, Any]:
         "customer_pays": result["customer"],
         "insurer_pays": result["insurer"],
         "steps": {"1_franchise_part": result["franchise_part"],
-                  "2_co_payment": result["co_payment"],
-                  "3_hospital_contribution": result["hospital_contribution"]},
+                  "2_rest_of_bill_after_franchise": result.get("co_payment_base", 0),
+                  "3_co_payment": result["co_payment"],
+                  "4_hospital_contribution": result["hospital_contribution"]},
         "co_payment_rate_percent": round(result["co_payment_rate"] * 100),
         "co_payment_yearly_cap": cap,
         "co_payment_cap_status": (
@@ -164,7 +167,8 @@ def cost_share(
         customer=customer, insurer=bill - customer, co_payment_cap=cap, co_payment_rate=rate,
         franchise_remaining_after=max(franchise - franchise_already_paid - franchise_part, 0),
         co_payment_cap_remaining_after=max(cap - co_payment_already_paid - co_payment, 0),
-        assumptions=assumptions, warnings=warnings, year=params.year,
+        assumptions=assumptions, warnings=warnings, year=params.year, co_payment_base=rest,
+        hospital_contribution_per_day=params.hospital_contribution_per_day if hospital else 0,
     )
 
 

@@ -19,14 +19,17 @@ Any Apertus or knowledge-api failure -> the localized "cannot answer reliably" t
 from __future__ import annotations
 
 import logging
+import threading
 import time
 import uuid
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
 from apertus_client import ApertusClient, ApertusError, ApertusSettings
-from css_config import glossary
+from css_config import glossary, responses
 
 from . import calculator as calc
 from .budget import Budgeter
@@ -45,16 +48,17 @@ from .checks import (
     run_checks,
     unsupported_numbers,
 )
-from .evidence import Evidence, ToolLog, build_tools
+from .evidence import Evidence, ToolFailed, ToolLog, TracedToolbox, build_tools, page_ids
 from .knowledge import HttpKnowledge, Knowledge, KnowledgeError, StaticKnowledge
 from .locale import LocaleContext
 from .locale import resolve as resolve_locale
 from .memory import CitedSource, MemoryStore, SessionState, Turn, make_store
-from .models import AnswerRequest, AnswerResult, CheckResult, NextStep, Trace, TraceStep
+from .models import AnswerRequest, AnswerResult, CheckResult, NextStep, ResponseStyle, Trace, TraceStep
 from .prompts import PromptLibrary
 from .settings import Settings, get_settings
 from .steps import (
     StepRunner,
+    Understanding,
     compose,
     compose_content,
     compose_prompt,
@@ -99,6 +103,37 @@ class _CheckInputs:
     result_sentence: dict[str, Any] | None = None
 
 
+class SessionLocks:
+    """One lock per conversation: the turns of one session run one after the other (a turn loads the memory, then
+    saves it; two at once would lose one), turns of different sessions run in parallel. Locks are dropped when
+    no turn holds or waits for them."""
+
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._locks: dict[str, tuple[threading.Lock, list[int]]] = {}
+
+    @contextmanager
+    def hold(self, session_id: str | None) -> Iterator[None]:
+        if not session_id:
+            yield
+            return
+        with self._guard:
+            lock, users = self._locks.setdefault(session_id, (threading.Lock(), [0]))
+            users[0] += 1
+        try:
+            with lock:
+                yield
+        finally:
+            with self._guard:
+                users[0] -= 1
+                if users[0] == 0:
+                    self._locks.pop(session_id, None)
+
+    def __len__(self) -> int:
+        with self._guard:
+            return len(self._locks)
+
+
 @dataclass
 class _Turn:
     """Working state of one request."""
@@ -128,6 +163,7 @@ class AnswerEngine:
         self.protected_terms = protected_terms()
         c = settings.cache
         self.cache = AnswerCache(c.ttl_seconds, c.max_entries) if c.enabled else None
+        self.sessions = SessionLocks()
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None) -> AnswerEngine:
@@ -143,12 +179,17 @@ class AnswerEngine:
     # ---------- the one public call ----------
 
     def answer(self, request: AnswerRequest) -> AnswerResult:
+        with self.sessions.hold(request.session_id):  # one turn per conversation at a time
+            return self._answer(request)
+
+    def _answer(self, request: AnswerRequest) -> AnswerResult:
         started = time.perf_counter()
         loc = resolve_locale(request.locale, self.settings.locale.default)
         trace = Trace(trace_id=request.trace_id or uuid.uuid4().hex[:12])
         session_id = request.session_id
         state = self.store.load(session_id) if session_id else SessionState(session_id="")
-        run = StepRunner(self.client, self.settings, self.prompts, trace, self.budget, session=session_id)
+        run = StepRunner(self.client, self.settings, self.prompts, trace, self.budget, session=session_id,
+                         started=started)
         turn = _Turn(request, loc, state, run, started)
         if not loc.resolved:
             trace.steps.append(TraceStep(name="locale", ok=False, detail={"fallback": loc.code}))
@@ -169,7 +210,7 @@ class AnswerEngine:
             result = self._pipeline(turn)
             if key is not None:
                 self.cache.put(key, result)
-        except (ApertusError, KnowledgeError) as exc:
+        except (ApertusError, KnowledgeError, ToolFailed) as exc:
             log.warning("fail closed: %s", type(exc).__name__)
             trace.fail_reason = f"{type(exc).__name__}"
             result = self._template(turn, "error", label="HANDOVER")
@@ -197,19 +238,31 @@ class AnswerEngine:
                          self.params.co_payment_cap_multimed_adult,
                          *self.params.franchise_options_adult, *self.params.franchise_options_child}
         u = understand(run, req.text, state, loc.language, {float(v) for v in params_values})
+        if u.additional_bill and state.last_calculation and u.slots.get("bill") is not None:
+            # a further bill in the same year: what the earlier bills paid counts (code, not the model)
+            u.slots.update(state.last_calculation["paid"])
         slots = dict(state.slots)
         slots.update(u.slots)
 
         # behaviour + deterministic calculator
         behaviour, missing, calculations = u.behaviour, [], []
+        if behaviour in ("ANSWER", "CLARIFY") and _completes_pending_calculation(state, u.slots, slots):
+            behaviour = "CALCULATE"  # the reply gave what our clarifying question asked for
+        elif behaviour == "CLARIFY" and _gives_valid_calculator_input(self.params, state, u.slots, slots):
+            behaviour = "CALCULATE"  # nothing missing, nothing impossible: no reason left to ask (code decides)
+        elif behaviour in ("ANSWER", "GUIDE") and _continues_calculation(self.params, state, u, slots):
+            behaviour = "CALCULATE"  # a what-if or a simpler wording of the calculation just made (code decides)
+        paid_after = None
         if behaviour == "CALCULATE":
             missing = calc.missing_slots(slots)
             if missing:
                 behaviour = "CLARIFY"
             else:
-                with run.step("calculator", None, inputs=sorted(k for k in slots if k in calc.SLOT_TO_ARG)) as rec:
+                with run.step("calculator", None, inputs=sorted(k for k in slots if k in calc.SLOT_TO_ARG),
+                              additional_bill=u.additional_bill) as rec:
                     try:
                         calculations.append(calc.from_slots(self.params, slots).as_dict())
+                        paid_after = _paid_after(slots, calculations[0])
                     except ValueError as exc:
                         rec.ok, rec.detail["error"] = False, str(exc)
                         behaviour, missing = "CLARIFY", ["valid amounts"]
@@ -223,12 +276,16 @@ class AnswerEngine:
             evidence.add(self._prefetch(run, u.queries, loc.language, exclude))
         run.trace.retrieved_ids = evidence.ids
 
-        # 4. compose with tools
+        # 4. compose with tools (each call traced; a second failing call ends the turn: ToolFailed)
         tool_log = ToolLog(calculations=calculations)
-        tools = build_tools(knowledge=self.knowledge if s.retrieval.enabled else None, evidence=evidence,
-                            params=self.params, lang=loc.language, top_k=s.retrieval.top_k,
-                            max_chars=s.retrieval.max_chars, budget=self.budget,
-                            source_tokens=s.budget.evidence_tokens // 2, log=tool_log, enabled=s.compose.tools)
+        tools = TracedToolbox(
+            build_tools(knowledge=self.knowledge if s.retrieval.enabled else None, evidence=evidence,
+                        params=self.params, lang=loc.language, top_k=s.retrieval.top_k,
+                        max_chars=s.retrieval.max_chars, budget=self.budget,
+                        source_tokens=s.budget.evidence_tokens // 2, log=tool_log, enabled=s.compose.tools,
+                        trace_id=run.trace.trace_id),
+            tool_log, record=run.trace.steps.append, offset_ms=run.offset_ms,
+            max_failures=s.compose.max_tool_failures)
         injection = bool(req.guard and req.guard.injection_suspected)
         dialect_name = loc.name if loc.is_dialect else None
         prompt_args = dict(behaviour=behaviour, language=loc.language, written_locale=loc.written_locale,
@@ -271,7 +328,7 @@ class AnswerEngine:
 
         # speech is already TTS-friendly and within limits (see _check); now the dialect
         speech, speech_locale = answer.speech_text, loc.written_locale
-        if loc.is_dialect:
+        if loc.is_dialect and req.channel == "voice":  # typed or signed input is not spoken: no dialect call
             speech, speech_locale, dialect_checks = self._dialect(turn, speech)
             results += dialect_checks
 
@@ -291,6 +348,8 @@ class AnswerEngine:
         label = "SCOPE_HANDOVER" if final_behaviour == "HANDOVER" else final_behaviour
         next_step = NextStep.model_validate(_next_step(answer.next_step))
         state.merge_slots(u.slots)
+        if paid_after is not None:
+            state.last_calculation = {"paid": paid_after}
         state.remember_sources([CitedSource(id=c.id, content_id=c.content_id, title=c.title, url=c.url)
                                 for c in citations], s.memory.max_cited)
         return AnswerResult(
@@ -306,7 +365,8 @@ class AnswerEngine:
         s = self.settings.retrieval
         with run.step("retrieve", None, queries=len(queries), backend=s.backend) as rec:
             def one(q: str):
-                return self.knowledge.search(q, lang=lang, top_k=s.top_k, max_chars=s.max_chars, exclude_ids=exclude)
+                return self.knowledge.search(q, lang=lang, top_k=s.top_k, max_chars=s.max_chars, exclude_ids=exclude,
+                                             trace_id=run.trace.trace_id)
 
             with ThreadPoolExecutor(max_workers=max(1, len(queries))) as pool:
                 results = list(pool.map(one, queries))
@@ -316,7 +376,7 @@ class AnswerEngine:
                     if p.score >= s.min_score and (p.id not in best or p.score > best[p.id].score):
                         best[p.id] = p
             passages = sorted(best.values(), key=lambda p: p.score, reverse=True)[: s.max_sources]
-            rec.detail.update(found=len(best), kept=len(passages),
+            rec.detail.update(found=len(best), kept=len(passages), pages=page_ids(passages),
                               warnings=sorted({w for r in results for w in r.warnings}))
         return passages
 
@@ -367,7 +427,7 @@ class AnswerEngine:
         return CheckContext(
             source_numbers=x.evidence.numbers, source_texts=[p.text for p in x.evidence.passages],
             calculator=x.tool_log.calculations,
-            user_texts=[x.request.text, *(t.user for t in x.state.turns), *(t.answer for t in x.state.turns)],
+            user_texts=[x.request.text, *(t.user for t in x.state.turns), *(t.facts for t in x.state.turns)],
             slot_values=x.slots, behaviour=answer.behaviour, small_numbers_allowed=s.checks.small_numbers_allowed,
             max_words=s.speech.max_words, max_sentences=s.speech.max_sentences,
             display_max_words=s.speech.display_max_words, enabled=tuple(s.checks.enabled),
@@ -431,23 +491,21 @@ class AnswerEngine:
 
     def _template(self, turn: _Turn, key: str, *, label: str, emergency_number: str = "144") -> AnswerResult:
         loc = turn.loc
-        entry = self.prompts.fallbacks.get(key) or self.prompts.fallbacks["error"]
-        text = self.prompts.fallback(key, loc.language)
-        fill = {"emergency_number": emergency_number}
-        display = text["display"].format(**fill)
-        speech = text["speech"].format(**fill)
-        next_step = {k: str(v).format(**fill) for k, v in (text.get("next_step") or {}).items()}
-        behaviour = entry.get("behaviour", "HANDOVER")
+        key = responses.key_for(key)  # a verdict without its own entry: the catalogue's fallback (fail closed)
+        r = responses.get(key, loc.language, emergency_number=emergency_number)
         turn.run.trace.steps.append(TraceStep(name="template", detail={"key": key}))
         return AnswerResult(
-            behaviour=behaviour, label=label, speech_text=speech, display_text=display,
-            numbers=_numbers(display, []), follow_up_question=speech if behaviour == "CLARIFY" else None,
-            next_step=NextStep.model_validate(_next_step(next_step)), language=loc.language, locale=loc.code,
-            speech_locale_used=loc.written_locale, session_id=turn.request.session_id, fallback=True,
+            behaviour=r.behaviour, label=label, speech_text=r.speech, display_text=r.display,
+            numbers=_numbers(r.display, []), follow_up_question=r.speech if r.behaviour == "CLARIFY" else None,
+            next_step=NextStep(type=r.next_step.type, label=r.next_step.label), language=loc.language,
+            locale=loc.code, speech_locale_used=loc.written_locale, session_id=turn.request.session_id,
+            fallback=True, style=ResponseStyle.of(r.style),
         )
 
     def _finish(self, turn: _Turn, result: AnswerResult) -> AnswerResult:
         run = turn.run
+        if turn.request.channel == "text":
+            result.speech_text = ""  # typed or signed input: shown, not spoken
         if turn.request.session_id:
             self._remember(turn, result)
         run.trace.total_ms = int((time.perf_counter() - turn.started) * 1000)
@@ -456,7 +514,9 @@ class AnswerEngine:
 
     def _remember(self, turn: _Turn, result: AnswerResult) -> None:
         m, state = self.settings.memory, turn.state
-        state.turns.append(Turn(user=turn.request.text, answer=result.display_text, behaviour=result.behaviour))
+        # a standard message (guard verdict, error) is remembered by its label, never as a source of facts
+        state.turns.append(Turn(user=turn.request.text, answer=result.display_text, behaviour=result.behaviour,
+                                template=result.label if result.fallback else None))
         state.pending_question = result.follow_up_question
         overflow = len(state.turns) - m.window_turns
         too_long = self.budget.tokens(memory_block(state, self.budget, 10**9)) > self.settings.budget.memory_tokens
@@ -464,14 +524,62 @@ class AnswerEngine:
             cut = max(overflow, 1)
             old = state.turns[:cut]
             try:
-                state.summary = summarize(turn.run, state.summary,
-                                          [f"Customer: {t.user}\nAssistant: {t.answer}" for t in old])
+                state.summary = summarize(turn.run, state.summary, [t.as_text() for t in old])
                 state.turns = state.turns[cut:]
                 state.summarized_turns += len(old)
             except ApertusError as exc:  # keep the turns; the summary is tried again next turn
                 turn.run.trace.steps.append(TraceStep(name="memory", ok=False, detail={"error": type(exc).__name__}))
                 del state.turns[: max(0, len(state.turns) - 2 * m.window_turns)]  # hard cap meanwhile
         self.store.save(state)
+
+
+def _completes_pending_calculation(state: SessionState, new_slots: dict[str, Any], slots: dict[str, Any]) -> bool:
+    """Our last turn asked for a missing calculator input, and this reply gives it: the turn is that calculation."""
+    if not state.pending_question or not state.turns or state.turns[-1].behaviour != "CLARIFY":
+        return False
+    was_missing = set(calc.missing_slots(state.slots))
+    return bool(was_missing & set(new_slots)) and not calc.missing_slots(slots)
+
+
+def _gives_valid_calculator_input(params: calc.CostParams, state: SessionState, new_slots: dict[str, Any],
+                                  slots: dict[str, Any]) -> bool:
+    """This message gives or changes a calculator input, every required input is now known and the calculator finds
+    nothing impossible in them (a standard franchise level, no more paid than the franchise). A clarifying question
+    is only for a missing or impossible input."""
+    changed = any(k in calc.SLOT_TO_ARG or k == "insurance_model" for k, v in new_slots.items()
+                  if state.slots.get(k) != v)
+    if not changed or calc.missing_slots(slots):
+        return False
+    try:
+        return not calc.from_slots(params, slots).warnings
+    except ValueError:
+        return False
+
+
+def _continues_calculation(params: calc.CostParams, state: SessionState, u: Understanding,
+                           slots: dict[str, Any]) -> bool:
+    """Our last turn was a calculation and this message changes one of its inputs ("and in the Multimed model?",
+    "and if I worked?") or asks for it in simpler words: it is that calculation again, whatever the small model
+    called it. A question that changes nothing and asks for no rewording keeps its label."""
+    if not state.turns or state.turns[-1].behaviour != "CALCULATE":
+        return False
+    if u.simplify and not calc.missing_slots(slots):
+        return True
+    return _gives_valid_calculator_input(params, state, u.slots, slots)
+
+
+def _paid_after(slots: dict[str, Any], calculation: dict[str, Any]) -> dict[str, float]:
+    """What counts as already paid this year once this bill is paid (for a further bill in the conversation)."""
+    def num(value: Any) -> float:
+        return float(value or 0)
+
+    def clean(value: float) -> float:
+        return int(value) if value == int(value) else round(value, 2)
+
+    return {"franchise_already_paid": clean(num(slots.get("franchise_already_paid"))
+                                            + num(calculation["franchise_part"])),
+            "co_payment_already_paid": clean(num(slots.get("co_payment_already_paid"))
+                                             + num(calculation["co_payment"]))}
 
 
 def _lang(req: AnswerRequest, settings: Settings) -> str:

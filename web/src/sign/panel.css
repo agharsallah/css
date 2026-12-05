@@ -1,0 +1,212 @@
+/* The sign panel: sign-language/frontend's stage and translate view, restyled with the tokens and scoped to the
+   dialog (its own style.css is global, so it is not loaded here). */
+
+.sign {
+  inline-size: min(calc(100vw - var(--css-space-8)), calc(var(--css-space-24) * 11));
+  max-block-size: calc(100dvh - var(--css-space-8));
+  padding: 0;
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-lg);
+  background: var(--css-color-surface-page);
+  color: var(--css-color-text-primary);
+  box-shadow: var(--css-shadow-xl);
+}
+
+.sign::backdrop {
+  background: var(--css-color-surface-overlay);
+}
+
+.sign__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--css-space-4);
+  padding: var(--css-space-4) var(--css-space-6);
+  border-block-end: 1px solid var(--css-color-border-default);
+}
+
+.sign__title {
+  margin: 0;
+  font-size: var(--css-typo-large-size);
+  line-height: var(--css-typo-large-lh-heading);
+}
+
+.sign__close {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--css-space-10);
+  block-size: var(--css-space-10);
+  border: 0;
+  border-radius: var(--css-radius-full);
+  background: transparent;
+  color: var(--css-color-text-primary);
+  cursor: pointer;
+}
+
+.sign__close:hover {
+  background: var(--css-color-surface-subtle);
+}
+
+.sign__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--css-space-6);
+  padding: var(--css-space-6);
+  overflow: auto;
+}
+
+@media (max-width: 52.5em) { /* --css-breakpoint-md (custom properties cannot be used in media queries) */
+  .sign__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- sign-language/frontend's classes, inside the dialog --- */
+
+.sign .stage {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--css-radius-md);
+  background: var(--css-color-surface-inverse);
+}
+
+.sign .stage-video,
+.sign .stage-overlay {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.sign .stage-badge {
+  position: absolute;
+  inset-block-start: var(--css-space-3);
+  inset-inline-start: var(--css-space-3);
+  z-index: var(--css-layer-raised);
+  padding: var(--css-space-1) var(--css-space-3);
+  border-radius: var(--css-radius-full);
+  background: var(--css-color-surface-card);
+  color: var(--css-color-text-primary);
+  font-size: var(--css-typo-tiny-size);
+  font-weight: var(--css-font-weight-medium);
+}
+
+.sign .stage-badge[data-tone="armed"] { color: var(--css-color-status-warning); }
+.sign .stage-badge[data-tone="rec"] { background: var(--css-color-status-error); color: var(--css-color-text-inverse); }
+.sign .stage-badge[data-tone="error"] { color: var(--css-color-status-error); }
+
+.sign .panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-3);
+}
+
+.sign .panel h2 {
+  margin: 0;
+  font-size: var(--css-typo-medium-size);
+  font-weight: var(--css-font-weight-medium);
+}
+
+.sign .panel h3 {
+  margin: var(--css-space-2) 0 0;
+  font-size: var(--css-typo-regular-size);
+  font-weight: var(--css-font-weight-medium);
+}
+
+.sign .panel button {
+  align-self: flex-start;
+  min-block-size: var(--css-space-10);
+  padding: var(--css-space-2) var(--css-space-4);
+  border: 1px solid var(--css-color-action-secondary-border);
+  border-radius: var(--css-radius-button-sm);
+  background: var(--css-color-surface-card);
+  color: var(--css-color-action-secondary-text);
+  font: inherit;
+  font-weight: var(--css-font-weight-medium);
+  cursor: pointer;
+}
+
+.sign .panel button.primary {
+  border-color: transparent;
+  background: var(--css-gradient-ai-sia);
+  color: var(--css-color-text-inverse);
+}
+
+.sign .panel button.big {
+  min-inline-size: calc(var(--css-space-24) * 1.5);
+  min-block-size: var(--css-space-12);
+}
+
+.sign .segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  overflow: hidden;
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-md);
+}
+
+.sign .segmented button {
+  border: 0;
+  border-radius: 0;
+}
+
+.sign .segmented button[aria-checked="true"] {
+  background: var(--css-color-ai-surface);
+  color: var(--css-color-ai-primary);
+}
+
+.sign .hint,
+.sign .muted {
+  margin: 0;
+  color: var(--css-color-text-secondary);
+}
+
+.sign .small { font-size: var(--css-typo-tiny-size); }
+.sign .status { min-block-size: 1.4em; margin: 0; }
+.sign .warning { margin: 0; color: var(--css-color-status-warning); }
+.sign .check { display: flex; gap: var(--css-space-2); align-items: center; color: var(--css-color-text-secondary); }
+.sign .row { display: flex; flex-wrap: wrap; gap: var(--css-space-2); }
+.sign .result { display: flex; flex-direction: column; gap: var(--css-space-3); }
+.sign .chips { display: flex; flex-wrap: wrap; gap: var(--css-space-2); }
+
+.sign .chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--css-space-2);
+  padding: var(--css-space-1) var(--css-space-3);
+  border: 1px solid var(--css-color-border-default);
+  border-radius: var(--css-radius-sm);
+  background: var(--css-color-surface-card);
+}
+
+.sign .chip small { color: var(--css-color-text-muted); }
+.sign .chip.unsure { border-color: var(--css-color-status-warning); }
+.sign .chip.unknown { border-color: var(--css-color-status-error); color: var(--css-color-status-error); }
+
+.sign .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--css-space-1);
+  color: var(--css-color-text-secondary);
+}
+
+.sign textarea {
+  inline-size: 100%;
+  padding: var(--css-space-3) var(--css-space-4);
+  border: 1px solid var(--css-color-border-input);
+  border-radius: var(--css-radius-md);
+  background: var(--css-color-surface-card);
+  color: var(--css-color-text-primary);
+  font: inherit;
+  resize: vertical;
+}
+
+.sign .history {
+  margin: 0;
+  padding-inline-start: var(--css-space-5);
+  color: var(--css-color-text-secondary);
+}

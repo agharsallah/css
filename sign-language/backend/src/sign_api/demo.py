@@ -17,7 +17,7 @@ import yaml
 from . import segment
 from .features import clip_features
 from .models import Frame
-from .samples import StoredSample
+from .samples import StoredSample, reference_url
 from .service import SignService
 
 FRAME_MS = 40.0  # 25 fps
@@ -36,18 +36,13 @@ def _pick(samples: list[StoredSample], gloss: str, signer: str | None,
     return (pinned or preferred or pool or [None])[0]
 
 
-def reference_url(source: str | None) -> str | None:
-    """Where a presenter can watch the sign: the Signsuisse page for imported samples."""
-    if source and source.startswith("signsuisse:"):
-        return f"https://signsuisse.sgb-fss.ch/lexikon/{source.split(':', 1)[1]}"
-    return None
-
 
 def build_clip(service: SignService, glosses: list[str], signer: str | None = "signsuisse",
                jitter: float = 0.0, seed: int = 0, variants: dict[str, str] | None = None,
                used: list[dict] | None = None) -> tuple[list[Frame], float, list[str]]:
     """-> (frames, aspect, glosses without a sample). jitter > 0 adds small landmark noise (0.002 = realistic).
-    variants: gloss -> sample source to use. used: if given, gets {gloss, source, url} per sign."""
+    variants: gloss -> sample source to use. used: if given, gets per sign {gloss, text, source, url, start, end}
+    (start/end: frame indices of the sign in the clip, end exclusive), for the player's captions and loops."""
     samples = service.store.all()
     rng = np.random.default_rng(seed)
     frames: list[Frame] = []
@@ -70,6 +65,9 @@ def build_clip(service: SignService, glosses: list[str], signer: str | None = "s
         part = s.frames[start:end]
         rest_pose = (s.frames[0].pose if s.frames else None)
         frames += _rest(rest_pose, REST_FRAMES if frames else 4)
+        if used is not None:
+            entry = service.vocabulary.get(gloss)
+            used[-1].update(text=entry.text if entry else gloss, start=len(frames), end=len(frames) + len(part))
         for f in part:
             d = f.model_dump()
             if jitter:
@@ -101,7 +99,7 @@ def write_demo_clips(service: SignService, scenarios_file: Path, out_dir: Path, 
                  "german": sc.get("german", ""), "signs": used, "missing": missing, "frames": len(frames),
                  "file": f"{sc['id']}.json"}
         if frames and not missing:
-            clip = {**entry, "aspect": aspect, "fps": 1000 / FRAME_MS,
+            clip = {**entry, "aspect": aspect, "fps": 1000 / FRAME_MS, "segments": used,
                     "clip": [f.model_dump(exclude_none=True) for f in frames]}
             (out_dir / entry["file"]).write_text(json.dumps(clip, separators=(",", ":")), encoding="utf-8")
         index.append(entry)

@@ -43,6 +43,7 @@ the frontend's Demo tab (`../frontend/public/demo/`). See [../DEMO.md](../DEMO.m
 | Method | Path | What |
 |---|---|---|
 | `POST` | `/v1/sign-in` | landmarks of a clip → `glosses`, `signs[]` (with alternatives and times), `text_de` |
+| `POST` | `/v1/compose` | glosses the user picked one by one → `text_de` (Apertus, or the template) |
 | `GET` | `/v1/vocabulary` | signs, with their sample counts |
 | `GET` / `POST` | `/v1/samples` | list samples / record one sample for a gloss |
 | `DELETE` | `/v1/samples/{id}` | remove a bad sample |
@@ -58,6 +59,9 @@ the frontend's Demo tab (`../frontend/public/demo/`). See [../DEMO.md](../DEMO.m
   "confidence": 0.71, "needs_confirmation": true, "signs": [...], "warnings": [] }
 ```
 
+- `POST /v1/sign-in` also takes `glosses` (only consider these signs: fewer choices, fewer mistakes) and `top_n`
+  (alternatives per sign). The frontend's "Wort für Wort" tab sends `mode: "single"`, the demo words and
+  `top_n: 4`, lets the user pick, then calls `POST /v1/compose`.
 - The API takes **landmarks, not video**. The frontend runs MediaPipe in the browser, so the picture of the
   person never leaves their device. Any client that produces MediaPipe Pose (33 points) and Hand (21 points)
   landmarks can call it: a mobile app, a kiosk, or offline video processed with MediaPipe in Python.

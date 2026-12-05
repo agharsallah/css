@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -122,3 +124,30 @@ def test_python_client_round_trip(client):
     with pytest.raises(KnowledgeAPIError) as e:
         kc.read_document("page:nope")
     assert e.value.status == 404
+
+
+def test_trace_id_in_the_search_body_is_echoed_and_logged_without_the_query(client, caplog):
+    caplog.set_level(logging.INFO, logger="knowledge_api.http")
+    r = client.post("/v1/search", json={"query": "Unterschied Franchise Selbstbehalt", "lang": "de",
+                                        "trace_id": "20261205-B-017-t2"})
+    assert r.status_code == 200
+    assert r.json()["trace_id"] == "20261205-B-017-t2" and r.headers["X-Trace-Id"] == "20261205-B-017-t2"
+    lines = [rec.getMessage() for rec in caplog.records]
+    assert any("trace=20261205-B-017-t2" in line and line.startswith("search ") for line in lines)
+    assert any("POST /v1/search 200" in line and "trace=20261205-B-017-t2" in line for line in lines)
+    assert not any("Unterschied" in line for line in lines)  # the query is never logged
+
+
+def test_trace_id_header_works_on_every_endpoint(client):
+    r = client.get("/v1/documents/page:premiums_de", headers={"X-Trace-Id": "turn-7"})
+    assert r.status_code == 200 and r.headers["X-Trace-Id"] == "turn-7"
+    s = client.post("/v1/search", json={"query": "Franchise"}, headers={"X-Trace-Id": "turn-8"})
+    assert s.json()["trace_id"] == "turn-8"
+    assert client.post("/v1/search", json={"query": "Franchise"}).json()["trace_id"] is None
+
+
+def test_a_trace_id_that_is_not_a_plain_id_is_refused_or_ignored(client):
+    bad = client.post("/v1/search", json={"query": "Franchise", "trace_id": "a b\nc"})
+    assert bad.status_code == 422
+    r = client.get("/v1/documents/page:premiums_de", headers={"X-Trace-Id": "x" * 200})
+    assert r.status_code == 200 and "X-Trace-Id" not in r.headers

@@ -56,7 +56,7 @@ result.speech_text, result.speech_locale_used, result.display_text, result.citat
 ```mermaid
 flowchart TD
   IN["Request: masked text, locale, session_id, guard"] --> G{"guard verdict<br/>PASS?"}
-  G -- "no" --> T["Localized template per verdict<br/>(fallbacks.yaml, no generation)"]
+  G -- "no" --> T["Localized template per verdict<br/>(config/responses.yaml, no generation)"]
   G -- "yes" --> M["1. Load session memory<br/>turns, slots, cited sources, summary"]
   M --> U["2. Understand · 8B · JSON<br/>standalone question, behaviour hint,<br/>slots, 1-3 search queries"]
   U --> S{"CALCULATE and<br/>bill + franchise known?"}
@@ -87,7 +87,7 @@ flowchart TD
 | Step | Component | Model | Why this way |
 |---|---|---|---|
 | 0 | `engine._template` | none | A blocked verdict must not depend on generation; the template is reviewed text in 4 languages |
-| 2 | `steps.understand` | 8B, JSON | Fast (~1.2 s) routing and extraction; numbers it extracts are **dropped unless the customer said them** (or they are official parameters like the CHF 700 cap) |
+| 2 | `steps.understand` | 8B, JSON | Fast (~1.2 s) routing and extraction; numbers it extracts are **dropped unless the customer said them** (or they are official parameters like the CHF 700 cap). Said in words counts too: Speech-in writes "tuusigzwöihundert", "deux mille six cents" (`textutil.spoken_number_values`, German, Swiss German spellings, French). The prompt reads Swiss German dialect for its meaning (never a reason to CLARIFY), keeps CLARIFY for a personal amount it cannot compute and GUIDE for a choice; how/when questions are ANSWER |
 | 3 | `engine._prefetch` | none | Grounding must never depend on the model deciding to search; queries run in parallel, results merged by best score |
 | — | `calculator.cost_share` | none | The model never does arithmetic (70B did, in tests); parameters per year in `config/cost_sharing.yaml`, tested against all 44 calculation turns of the eval set |
 | 4 | `steps.compose` | 70B, tools + JSON in one call (measured: the gateway supports both together) | Better German/French; tools only for *more* evidence or other scenarios |
@@ -151,7 +151,10 @@ Everything the models read is in [`prompts/`](prompts), editable without code:
 | `locales/gsw-*.md` | dialect | polite form, spelling, typical words, 3 example pairs per dialect (**AI-written, to be checked by native speakers**) |
 | `tools.md`, `output_schema.md` | compose | when to call tools; the JSON to return |
 | `understand.md`, `summarize.md`, `repair.md`, `dialect.md` | their step | |
-| [`fallbacks.yaml`](prompts/fallbacks.yaml) | templates | localized messages per guard verdict, `error`, `checks_failed` (de/fr/it/en) |
+
+The templated messages (per guard verdict, `error`, `checks_failed`, in de/fr/it/en, with their tts and avatar style) are
+not prompts: they live in [`config/responses.yaml`](../config/responses.yaml), read through `css_config.responses` and
+shared with the orchestrator.
 
 Sections are Jinja2 templates (variables: `behaviour`, `language_name`, `missing`, `examples`, `max_words`,
 `injection_suspected`, …). Each step's prompt version (`manifest version + hash of the files used`) is in
@@ -175,6 +178,7 @@ only from css_config.
 | `timeouts.llm_seconds` | 45 | per Apertus request (retries: `LLM_MAX_RETRIES`) |
 | `timeouts.knowledge_seconds` | 8 | per knowledge-api request |
 | `compose.max_tool_steps` | 4 | tool rounds before the final answer |
+| `compose.max_tool_failures` | 2 | the first failed tool call goes back to the model as a short error; this many end the turn (fail closed) |
 | `compose.tools` | search_knowledge, read_document, calculate_cost_share | tools offered to the compose model |
 | `budget.chars_per_token` | 3.5 | token estimate |
 | `budget.compose_total_tokens` | 9000 | whole compose prompt |
@@ -196,7 +200,7 @@ only from css_config.
 | `speech.dialect_enabled` | true | false = Standard German speech for gsw-* |
 | `speech.min_dialect_confidence` | 0.0 | below it Standard German speech (archi-pt2 suggests 0.7 once a classifier is used) |
 | `speech.dialect_retries` | 1 | regenerations after a failed dialect check |
-| `memory.backend` | memory | `memory` or `sqlite` |
+| `memory.backend` | sqlite | `sqlite` (one file: open conversations survive a restart) or `memory` (per process) |
 | `memory.sqlite_path` | .data/sessions.sqlite3 | |
 | `memory.ttl_seconds` | 1800 | session forgotten 30 min after its last turn |
 | `memory.max_sessions` | 10000 | in-memory store, oldest evicted |
@@ -224,15 +228,22 @@ only from css_config.
 | Part | What | Why |
 |---|---|---|
 | `turns` | last `window_turns` turns: masked user text + our `display_text` | "einfacher bitte", "und das zweite?" need the wording; display text (not speech, not sources) is short and checked |
-| `slots` | facts the customer gave: bill, franchise, already paid (franchise / co-payment), age group, hospital days, exemptions, canton, insurance model; merged every turn, corrections replace | "und wenn die Franchise 500 wäre?" must keep the bill: a structured fact survives window and summary, and goes straight into the calculator |
+| `slots` | facts the customer gave: bill, franchise, already paid (franchise / co-payment), age group, hospital days, exemptions, canton, insurance model; merged every turn, corrections replace | "und wenn die Franchise 500 wäre?" must keep the bill: a structured fact survives window and summary, and goes straight into the calculator. A turn the understand step labels CLARIFY although it gives or changes an input, with bill and franchise known and valid (standard franchise level, not more paid than the franchise), is calculated: the code, not the 8B, decides that nothing is missing |
 | `cited` | ids, titles, urls of sources already cited | follow-ups ("woher haben Sie das?"), optional `exclude_ids` |
 | `summary` | 8B summary of the turns that left the window (≤ 120 words, budget-driven: also when the turns exceed `budget.memory_tokens`) | long calls stay cheap without forgetting the topic |
-| `pending_question` | our last clarifying question | the answer to it ("500") is understood |
+| `pending_question` | our last clarifying question | the reply is joined to it for the understand step ("300" is the franchise we asked for); a reply that gives the missing calculator input is calculated |
+| `last_calculation` | what the last calculated bill left as paid (franchise, co-payment) | a further bill in the same year adds to it (code, not the model); a what-if does not |
+
+A turn answered with a template (guard verdict, error) is remembered with its label (`Turn.template`): the models see
+"(standard message MEDICAL_REFER…)" instead of its text, and its numbers never count as supported facts later.
 
 Stored: **only masked text** (privacy-filter ran before), never tool dumps, retrieved passages, audio or
 identifiers. Stores implement `MemoryStore` (`load`, `save`, `delete`): `InMemoryStore` (TTL, max sessions, per
-process, default) and `SQLiteStore` (one file, survives restarts, shared by workers on one host). Redis would be a
-third ~30-line class. `DELETE /v1/sessions/{id}` forgets at once; otherwise the TTL (30 min) does.
+process) and `SQLiteStore` (the default: one file in WAL mode, survives restarts, shared by workers on one host; one
+connection behind a lock, expired rows swept once a minute). The engine is synchronous and the HTTP API runs it in
+FastAPI's worker threads, so a store call never blocks the event loop; turns of one session are serialised by a
+per-session lock, different sessions run in parallel. Redis would be a third ~30-line class.
+`DELETE /v1/sessions/{id}` forgets at once; otherwise the TTL (30 min) does.
 
 `exclude_ids` is **off** for the prefetch by default: a follow-up usually needs the same passage again (memory keeps
 only our display text, not the source text), so excluding it would remove the evidence for the follow-up. The
@@ -345,7 +356,8 @@ end to end and the option when latency matters more (set `models.compose` and `m
   for HANDOVER may switch back to ANSWER when the sources cover the question, to avoid over-refusal.
 - Out-of-language inputs (Romansh, Portuguese…) are answered in the locale's language; there is no per-language
   explanation yet.
-- Memory is per process with the default store; use `sqlite` for several workers on one host.
+- The default store is `sqlite` (one host). The per-session lock is per process: two worker processes answering the
+  same session at the same moment are not serialised.
 
 ## Code map
 
@@ -361,7 +373,7 @@ end to end and the option when latency matters more (set `models.compose` and `m
 | [textutil.py](src/answer_engine/textutil.py) | number parsing, TTS normalisation, display cleanup |
 | [knowledge.py](src/answer_engine/knowledge.py) | knowledge-api client (contract), static fact-sheet backend |
 | [memory.py](src/answer_engine/memory.py) | `SessionState`, `MemoryStore`, in-memory and SQLite stores |
-| [prompts.py](src/answer_engine/prompts.py) | manifest, Jinja2 sections, versions, few-shot, fallbacks |
+| [prompts.py](src/answer_engine/prompts.py) | manifest, Jinja2 sections, versions, few-shot |
 | [budget.py](src/answer_engine/budget.py) | token estimate and fitting |
 | [locale.py](src/answer_engine/locale.py) | locale resolution via css_config |
 | [models.py](src/answer_engine/models.py) | request / response models |

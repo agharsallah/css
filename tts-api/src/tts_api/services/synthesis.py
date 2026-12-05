@@ -1,18 +1,30 @@
 """Orchestration: request -> plan (voice, provider, parameters) -> PCM stream. No HTTP here."""
 
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field, replace
+from typing import TypeVar
 
+from tts_api.audio.gain import apply_gain, with_gain
 from tts_api.catalog.schema import Catalog
 from tts_api.core.errors import ProviderError, ProviderUnavailableError, TTSError, VoiceNotFoundError
 from tts_api.core.models import ProviderChoice, SpeechRequest
 from tts_api.core.settings import Settings
-from tts_api.providers.base import SynthesisJob, TTSProvider
+from tts_api.providers.base import SynthesisJob, TimedAudio, TTSProvider
 from tts_api.providers.registry import ProviderRegistry
+from tts_api.services.alignment import WordTimings, words_from_alignment
 from tts_api.services.style import style_params
 from tts_api.services.text import prepare_text, warnings_for
 from tts_api.services.voice_resolver import Resolution, VoiceResolver
+
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class TimedSpeech:
+    pcm: bytes  # little-endian int16 mono, loudness-corrected
+    sample_rate: int
+    timings: WordTimings | None  # None: the provider has no timings (Piper)
 
 
 @dataclass
@@ -22,6 +34,7 @@ class SynthesisPlan:
     provider: TTSProvider
     job: SynthesisJob
     warnings: list[str] = field(default_factory=list)
+    gain_db: float = 0.0  # loudness correction applied to the PCM (catalog gain_db of the voice)
 
     @property
     def headers(self) -> dict[str, str]:
@@ -57,27 +70,74 @@ class SynthesisService:
             params=style_params(self.catalog, res.voice.provider, req),
         )
         warnings = warnings_for(text, res.locale, req.input_variety, req.safe_mode)
-        return SynthesisPlan(req, res, provider, job, warnings)
+        gain = res.voice.gain_db if self.settings.loudness_normalization else 0.0
+        return SynthesisPlan(req, res, provider, job, warnings, gain)
 
     async def open_stream(self, plan: SynthesisPlan) -> tuple[SynthesisPlan, AsyncIterator[bytes]]:
         """Start synthesis and wait for the first chunk, so errors surface before HTTP headers go out.
 
-        Runtime failover: if the provider fails before producing audio and the caller did not force a provider
-        or voice, the next eligible provider for the locale is tried (licence policy still applies). The
-        returned plan is the one that actually produced audio; failed providers appear in its fallbacks.
+        The returned plan is the one that actually produced audio (see `_with_failover`). The stream carries the
+        voice's loudness correction (plan.gain_db), so every voice plays at one level.
         """
+
+        async def first_chunk(p: SynthesisPlan) -> tuple[AsyncIterator[bytes], bytes]:
+            stream = p.provider.stream_pcm(p.job)
+            try:
+                return stream, await anext(stream)
+            except StopAsyncIteration:
+                await stream.aclose()
+                raise ProviderError.upstream(p.provider.name, "provider returned no audio") from None
+            except BaseException:
+                await stream.aclose()
+                raise
+
+        plan, (stream, first) = await self._with_failover(plan, first_chunk)
+
+        async def rest() -> AsyncIterator[bytes]:
+            try:
+                yield first
+                async for chunk in stream:
+                    yield chunk
+            finally:
+                await stream.aclose()  # close the provider (HTTP stream / worker) even on client disconnect
+
+        return plan, with_gain(rest(), plan.gain_db)
+
+    async def synthesize_timed(self, plan: SynthesisPlan) -> tuple[SynthesisPlan, TimedSpeech]:
+        """The whole PCM (loudness-corrected) and, when the provider gives character timings, the word timings.
+        Providers without timings (Piper) are read through their stream: `timings` is then None."""
+
+        async def timed(p: SynthesisPlan) -> TimedAudio:
+            synthesize = getattr(p.provider, "synthesize_timed", None)
+            if synthesize is not None:
+                audio = await synthesize(p.job)
+            else:
+                stream = p.provider.stream_pcm(p.job)
+                try:
+                    audio = TimedAudio(pcm=b"".join([chunk async for chunk in stream]))
+                finally:
+                    await stream.aclose()
+            if not audio.pcm:
+                raise ProviderError.upstream(p.provider.name, "provider returned no audio")
+            return audio
+
+        plan, audio = await self._with_failover(plan, timed)
+        pcm = apply_gain(audio.pcm, 10 ** (plan.gain_db / 20)) if plan.gain_db else audio.pcm
+        timings = words_from_alignment(audio.alignment) if audio.alignment else None
+        return plan, TimedSpeech(pcm=pcm, sample_rate=plan.provider.sample_rate, timings=timings)
+
+    async def _with_failover(self, plan: SynthesisPlan, attempt: Callable[[SynthesisPlan], Awaitable[T]]
+                             ) -> tuple[SynthesisPlan, T]:
+        """Run `attempt` (which must fail before producing audio) with runtime failover: if the provider fails and
+        the caller did not force a provider or voice, the next eligible provider for the locale is tried (licence
+        policy still applies). Failed providers appear in the returned plan's fallbacks."""
         failed: list[str] = []
         first_error: ProviderError | None = None
         while True:
-            stream = plan.provider.stream_pcm(plan.job)
             try:
-                first = await anext(stream)
-                break
-            except StopAsyncIteration:
-                err = ProviderError.upstream(plan.provider.name, "provider returned no audio")
+                return plan, await attempt(plan)
             except ProviderError as e:
                 err = e
-            await stream.aclose()
             first_error = first_error or err
             failed.append(plan.provider.name)
             if plan.request.provider != ProviderChoice.auto or plan.request.voice_id:
@@ -88,16 +148,6 @@ class SynthesisService:
                 raise first_error from None  # nothing left to try: report the original failure
             notes = [f"provider_failed:{p}" for p in failed]
             plan = replace(retry, resolution=replace(retry.resolution, fallbacks=notes + retry.resolution.fallbacks))
-
-        async def rest() -> AsyncIterator[bytes]:
-            try:
-                yield first
-                async for chunk in stream:
-                    yield chunk
-            finally:
-                await stream.aclose()  # close the provider (HTTP stream / worker) even on client disconnect
-
-        return plan, rest()
 
 
 def describe(exc: BaseException) -> str:

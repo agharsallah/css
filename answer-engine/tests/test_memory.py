@@ -60,3 +60,26 @@ def test_remember_sources_dedupes_and_caps():
     state.remember_sources([CitedSource(id=str(i)) for i in range(5)], limit=3)
     state.remember_sources([CitedSource(id="4"), CitedSource(id="9")], limit=3)
     assert [c.id for c in state.cited] == ["3", "4", "9"]
+
+
+def test_sqlite_counts_live_sessions_and_hides_expired_ones_before_the_sweep(tmp_path):
+    clock = Clock()
+    store = SQLiteStore(tmp_path / "s.sqlite3", ttl_seconds=60, clock=clock, sweep_seconds=3600)
+    for sid in ("a", "b"):
+        store.save(SessionState(session_id=sid, slots={"bill": 1000}))
+    assert len(store) == 2
+    clock.now += 61  # expired, not yet swept: never served
+    assert store.load("a").slots == {} and len(store) == 0
+    store.close()
+
+
+def test_sqlite_uses_wal_so_readers_do_not_wait(tmp_path):
+    store = SQLiteStore(tmp_path / "s.sqlite3")
+    assert store._db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+
+
+def test_template_turns_are_not_facts():
+    turn = Turn(user="Kopfweh, was nehmen?", answer="Im Notfall rufen Sie die 144 an.", template="MEDICAL_REFER")
+    assert turn.facts == "" and "144" not in turn.as_text() and "MEDICAL_REFER" in turn.as_text()
+    plain = Turn(user="Franchise?", answer="CHF 300 [1].")
+    assert plain.facts == "CHF 300 [1]." and plain.as_text() == "Customer: Franchise?\nAssistant: CHF 300 [1]."

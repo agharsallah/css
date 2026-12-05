@@ -6,6 +6,8 @@
 A manifest entry is a file name, or {file: ..., fallback: ...}; file names may hold {placeholders} filled from
 the render context (e.g. "locales/{written_locale}.md"). A missing optional file is skipped. Every rendered step
 gets a version: the manifest version plus a short hash of the section files used, recorded in the trace.
+The templated messages (blocked verdicts, failures) are not prompts: they live in config/responses.yaml
+(css_config.responses), shared with the orchestrator.
 """
 
 from __future__ import annotations
@@ -25,7 +27,6 @@ class PromptLibrary:
     root: Path
     version: str
     steps: dict[str, list[Any]]
-    fallbacks: dict[str, Any] = field(default_factory=dict)
     fewshot: list[dict[str, Any]] = field(default_factory=list)
     calc_result: dict[str, Any] = field(default_factory=dict)
 
@@ -33,10 +34,8 @@ class PromptLibrary:
     def load(cls, manifest: Path, fewshot_file: Path | None = None) -> PromptLibrary:
         data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
         root = manifest.parent
-        fallbacks = yaml.safe_load((root / data.get("fallbacks", "fallbacks.yaml")).read_text(encoding="utf-8"))
         calc_result = yaml.safe_load((root / data.get("calc_result", "calc_result.yaml")).read_text(encoding="utf-8"))
-        lib = cls(root=root, version=str(data["version"]), steps=data["steps"], fallbacks=fallbacks,
-                  calc_result=calc_result)
+        lib = cls(root=root, version=str(data["version"]), steps=data["steps"], calc_result=calc_result)
         if fewshot_file and fewshot_file.is_file():
             if fewshot_file.name == "eval.jsonl":  # the held-out split must never reach a prompt
                 raise ValueError("few-shot examples may not come from eval.jsonl")
@@ -73,11 +72,6 @@ class PromptLibrary:
             digest.update(name.encode() + b"\0" + source.encode())
             parts.append(self._env.get_template(name).render(**context).strip())
         return "\n\n".join(p for p in parts if p), f"{self.version}+{digest.hexdigest()[:8]}"
-
-    def fallback(self, key: str, language: str) -> dict[str, Any]:
-        """A localized templated message (fallbacks.yaml): {display, speech, next_step}."""
-        entry = self.fallbacks.get(key) or self.fallbacks["error"]
-        return entry.get(language) or entry["de"]
 
     def examples(self, behaviour: str, language: str, n: int = 1) -> list[dict[str, str]]:
         """Few-shot answers from Evals/fewshot.jsonl for one behaviour, same answer language first."""

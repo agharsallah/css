@@ -4,6 +4,7 @@
 
     glossary.protected_words()      # every word privacy-filter must never mask (terms, organisations, places)
     glossary.amount_labels("fr")    # ("franchise", "quote-part", ...) for the Speech-in read-back
+    glossary.negations("de")        # frozenset({"nicht", "kein", ...}): words that flip a sentence
     glossary.stt_prompt("de")       # whisper's initial prompt, exact string
     glossary.places()               # places, including every locale label and alias from locales.yaml
 
@@ -35,6 +36,7 @@ class Glossary:
     places: frozenset[str]
     amount_labels: dict[str, tuple[str, ...]]
     stt_prompt: dict[str, str]
+    negations: dict[str, frozenset[str]]
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], locales: _locales.Locales | None = None) -> Glossary:
@@ -50,6 +52,7 @@ class Glossary:
             places=_lower([*data.get("places", []), *region_words]),
             amount_labels={lang: tuple(w.lower() for w in ws) for lang, ws in data.get("amount_labels", {}).items()},
             stt_prompt=dict(data.get("stt_prompt", {})),
+            negations={lang: _lower(ws) for lang, ws in data.get("negations", {}).items()},
         )
 
     @classmethod
@@ -96,3 +99,8 @@ def all_amount_labels() -> dict[str, tuple[str, ...]]:
 
 def stt_prompt(language: str) -> str | None:
     return load().stt_prompt.get(language)
+
+
+def negations(language: str) -> frozenset[str]:
+    """Words that flip a sentence in `language` (de, fr, it, en); empty for other languages."""
+    return load().negations.get(language, frozenset())

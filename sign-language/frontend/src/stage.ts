@@ -19,7 +19,8 @@ export class Stage {
   private running = false;
   private lastVideoTime = -1;
   recording = false;
-  private playing = false;
+  /** Space under the picture for the active view's controls (e.g. the player's). */
+  readonly slot = document.createElement("div");
 
   constructor() {
     this.root = document.createElement("div");
@@ -67,29 +68,17 @@ export class Stage {
     return this.video.videoWidth && this.video.videoHeight ? this.video.videoWidth / this.video.videoHeight : undefined;
   }
 
-  /** Replay a recorded clip as a skeleton on the stage (demo). Resolves when done. Live tracking pauses. */
-  async play(frames: Frame[], aspect = 4 / 3, label = "Demo"): Promise<void> {
-    this.playing = true;
-    this.root.classList.add("replay");
-    this.canvas.width = 960;
-    this.canvas.height = Math.round(960 / aspect);
-    const t0 = performance.now();
-    try {
-      for (const f of frames) {
-        const wait = f.t - (performance.now() - t0);
-        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        drawOverlay(this.canvas, f, Boolean(f.left_hand || f.right_hand));
-        this.setBadge(`${label} · ${(f.t / 1000).toFixed(1)} s`, "rec");
-      }
-    } finally {
-      this.playing = false;
-      this.root.classList.remove("replay");
-      if (this.running) {
-        this.canvas.width = this.video.videoWidth;
-        this.canvas.height = this.video.videoHeight;
-      }
-      this.setBadge(this.running ? "Bereit" : "Kamera aus");
-    }
+  /** Show a player canvas over the camera picture (demo). pip: shrink it into the corner so the live camera
+   * is visible too (practice: watch the sign and copy it). */
+  showPlayer(canvas: HTMLCanvasElement, pip = false) {
+    if (canvas.parentElement !== this.root) this.root.append(canvas);
+    this.root.classList.add("has-player");
+    this.root.classList.toggle("pip", pip);
+  }
+
+  hidePlayer() {
+    this.root.querySelector(".player-canvas")?.remove();
+    this.root.classList.remove("has-player", "pip");
   }
 
   subscribe(fn: FrameListener): () => void {
@@ -99,7 +88,7 @@ export class Stage {
 
   private loop = () => {
     if (!this.running) return;
-    if (!this.playing && this.video.currentTime !== this.lastVideoTime && this.video.readyState >= 2) {
+    if (this.video.currentTime !== this.lastVideoTime && this.video.readyState >= 2) {
       this.lastVideoTime = this.video.currentTime;
       const now = performance.now();
       const f = this.tracker.detect(this.video, now);

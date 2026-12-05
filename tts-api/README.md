@@ -8,8 +8,28 @@ audio cache: [docs/API.md](docs/API.md#async-jobs-and-the-audio-cache)). Voices,
 locale codes themselves are shared repo-wide (`../config/locales.yaml`). Two
 providers sit behind one interface: ElevenLabs `eleven_v4` (recommended, all locales) and Piper SwissDial
 (local, offline, dialects only, non-commercial licence). The provider choice is based on the measurements in
-`../research/testing-tts/REPORT.md`. Every compromise the service makes, such as a different gender or a
-safer locale, is reported in `X-TTS-*` response headers.
+`../research/testing-tts/REPORT.md`; the per-dialect voice choice and the loudness correction come from
+the 200 clips of `../research/synthetic-dialects` (see the notes in `config/catalog.yaml`). Every compromise
+the service makes, such as a different gender or a safer locale, is reported in `X-TTS-*` response headers.
+
+### Voices per dialect (ElevenLabs)
+
+The first voice that fits a request wins. "WER" is the word error rate when the clip is transcribed back and
+rewritten to Standard German (lower = more intelligible), 10 clips per voice and dialect.
+
+| Locale | Female | Male |
+|---|---|---|
+| `gsw-BS` | Heidi K.I. (standard, professional; 14.8%), Lea (casual; 16.3%) | Amir (casual, standard; 17.4%), Joel (professional; 20.2%) |
+| `gsw-BE` | Mia (13.8%), Heidi clear (professional; 15.5%) | Simon (13.8%) |
+| `gsw-VS` | Seraina (15.8%) | Sims (6.8%) |
+| `gsw-LU` | Heidi K.I. (12.5%), Lea (casual; 13.7%) | Sims (10.0%), Joel (professional; 15.5%) |
+| `gsw-ZH`, `-AG`, `-GR`, `-SG` | Mia, Heidi clear (not measured) | Simon (not measured) |
+| `de-CH` | Mia, Heidi clear | Simon, Thomas (professional) |
+| `fr-CH` | Nathalie (1.7%) | Benoit (standard, professional; 1.3%), Thierry (casual; 0.7%) |
+
+With `gender: any` a dialect request gets the most intelligible measured voice (Sims for Wallis and Luzern).
+Thomas now speaks only `de-CH`: reading Bern dialect he had the highest WER (28.5%) and got a number wrong.
+Every voice's audio is loudness-matched with its measured `gain_db` (`TTS_LOUDNESS_NORMALIZATION`).
 
 ## Supported locales
 
@@ -120,6 +140,14 @@ curl -s http://localhost:8000/v1/speech -D - -o privacy.mp3 \
 # X-TTS-Fallbacks: safe_mode:gsw-BS->de-CH
 ```
 
+Get PCM plus word timings for an avatar's lip sync (`words: null` when Piper spoke):
+
+```bash
+curl -s http://localhost:8000/v1/speech/timed \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Si zahle 370 Franke.", "locale": "gsw-BS"}' | jq '{sample_rate, duration_ms, words, wtimes}'
+```
+
 More examples (JavaScript, Python, error handling): [docs/API.md](docs/API.md).
 
 ## Response headers
@@ -148,7 +176,7 @@ tts-api/
 ├── src/tts_api/
 │   ├── main.py                     app factory: wires settings, catalog, providers, middleware and routes
 │   ├── api/
-│   │   ├── routes_speech.py        POST /v1/speech/stream and POST /v1/speech; writes the audit record
+│   │   ├── routes_speech.py        POST /v1/speech/stream, /v1/speech, /v1/speech/timed; writes the audit record
 │   │   ├── routes_jobs.py          POST /v1/speech/jobs, GET …/{id}, GET …/{id}/audio (async + audio cache)
 │   │   ├── routes_catalog.py       GET /v1/locales, /v1/voices, /v1/styles
 │   │   ├── routes_health.py        GET /healthz (no auth)
@@ -156,16 +184,18 @@ tts-api/
 │   │   ├── middleware.py           X-Request-ID handling
 │   │   └── problems.py             RFC 9457 problem+json error responses
 │   ├── services/
-│   │   ├── synthesis.py            request -> plan -> PCM stream, with provider failover
+│   │   ├── synthesis.py            request -> plan -> PCM stream (or PCM + timings), with provider failover
+│   │   ├── alignment.py            character timings -> word timings (words, wtimes, wdurations, wchars)
 │   │   ├── voice_resolver.py       picks the voice and records every fallback
 │   │   ├── style.py                tone + professionalism + speed -> provider parameters
 │   │   └── text.py                 text normalization, length limit, dialect and negation warnings
 │   ├── providers/
 │   │   ├── base.py                 TTSProvider protocol and SynthesisJob
-│   │   ├── elevenlabs.py           ElevenLabs streaming client (raw PCM)
+│   │   ├── elevenlabs.py           ElevenLabs client: streaming (raw PCM) and with-timestamps (PCM + timings)
 │   │   ├── piper.py                Piper SwissDial voices, local, pinned revision, 2 worker threads
 │   │   └── registry.py             the one place that lists provider classes
 │   ├── audio/encoders.py           PCM -> MP3 (LAME, 64 kbps) or WAV, streaming and file modes
+│   ├── audio/gain.py               per-voice loudness correction (catalog gain_db)
 │   ├── catalog/schema.py           catalog schema and startup cross-checks
 │   ├── governance/
 │   │   ├── audit.py                JSON-lines audit log (no spoken text by default)

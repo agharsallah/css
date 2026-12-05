@@ -1,0 +1,16 @@
+Fall B-045 | Typ: B_calculation | Sprache: en (English (expat)) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Expat with a long treatment, ordinary deductible
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+I have the 300 deductible and my doctor's bills this year add up to 12,000 francs. I haven't paid anything yet. What is my share in total?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=700, customer=1000, insurer=11000
+Turn 1 – Referenzantwort (en):
+Simplified example (adult): 1. Deductible: CHF 300. 2. 10% of the remaining CHF 11,700 would be CHF 1,170, but the co-payment is capped at CHF 700 per year for adults. You pay CHF 1,000 in total and the insurer pays CHF 11,000 of covered basic-insurance benefits. Source: FOPH.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: expat, annual_cap, thousands_separator
+Audio-Kandidat: nein

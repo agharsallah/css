@@ -1,17 +1,18 @@
-"""Speech endpoints: stream (low latency) and download (complete file)."""
+"""Speech endpoints: stream (low latency), download (complete file) and timed (PCM + word timings)."""
 
 import asyncio
+import base64
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from tts_api.api.deps import client_id, container
 from tts_api.api.problems import PROBLEM_RESPONSES
 from tts_api.audio.encoders import MEDIA_TYPES, encode_file, encode_stream
 from tts_api.core.errors import TTSError
-from tts_api.core.models import SpeechRequest
+from tts_api.core.models import SpeechRequest, TimedSpeechOut
 from tts_api.services.synthesis import SynthesisPlan, Timer, describe
 
 router = APIRouter(prefix="/v1/speech", tags=["Speech"])
@@ -43,7 +44,7 @@ def _audit(request: Request, plan: SynthesisPlan, mode: str, status: str, timer:
         text=plan.job.text,
         request_id=request.state.request_id, client=request.state.client_id, mode=mode, status=status,
         locale_requested=r.requested_locale, locale_spoken=r.spoken_locale, provider=plan.provider.name,
-        voice=r.voice.id, voice_licence=r.voice.licence, gender=plan.request.gender.value,
+        voice=r.voice.id, voice_licence=r.voice.licence, gain_db=plan.gain_db or None, gender=plan.request.gender.value,
         tone=plan.request.tone.value, professionalism=plan.request.professionalism.value,
         format=plan.request.format.value, chars=len(plan.job.text), bytes=nbytes, duration_ms=timer.ms,
         fallbacks=r.fallbacks or None, warnings=len(plan.warnings) or None, error=error,
@@ -126,3 +127,44 @@ async def download_speech(body: SpeechRequest, request: Request, _: str = Depend
     filename = f"tts-{plan.resolution.spoken_locale}-{request.state.request_id[:8]}.{body.format.value}"
     headers = {**plan.headers, "Content-Disposition": f'attachment; filename="{filename}"'}
     return Response(data, media_type=MEDIA_TYPES[body.format], headers=headers)
+
+
+TIMED_RESPONSE = {
+    200: {
+        "description": "PCM audio (base64) with word timings. Same X-TTS-* headers as the audio endpoints.",
+        "headers": {k: v for k, v in AUDIO_RESPONSE[200]["headers"].items() if k != "Content-Disposition"},
+    },
+    **PROBLEM_RESPONSES,
+}
+
+
+@router.post(
+    "/timed",
+    summary="Speech with word timings (for lip sync)",
+    description="Synthesizes the whole text and returns JSON: 16-bit mono PCM as base64, its sample rate, and the "
+    "start and length of every word (ElevenLabs character timings grouped into words). Providers without timings "
+    "(Piper) return `words: null`. `format` is ignored (always PCM). Voice choice, failover, loudness correction, "
+    "`X-TTS-*` headers and the audit record are the same as for the other speech endpoints (audit mode `timed`).",
+    response_model=TimedSpeechOut,
+    responses=TIMED_RESPONSE,
+)
+async def timed_speech(body: SpeechRequest, request: Request, _: str = Depends(client_id), c=Depends(container)):
+    timer = Timer()
+    plan = _plan_or_audit(request, c, body, "timed", timer)
+    try:
+        plan, speech = await c.synthesis.synthesize_timed(plan)
+    except (asyncio.CancelledError, GeneratorExit):
+        _audit(request, plan, "timed", "aborted", timer, 0)
+        raise
+    except Exception as e:
+        _audit(request, plan, "timed", "error", timer, 0, describe(e))
+        raise
+    _audit(request, plan, "timed", "ok", timer, len(speech.pcm))
+    t = speech.timings
+    out = TimedSpeechOut(
+        audio_b64=base64.b64encode(speech.pcm).decode("ascii"), sample_rate=speech.sample_rate,
+        duration_ms=round(len(speech.pcm) / 2 / speech.sample_rate * 1000),
+        words=t.words if t else None, wtimes=t.wtimes if t else None, wdurations=t.wdurations if t else None,
+        wchars=t.wchars if t else None,
+    )
+    return JSONResponse(out.model_dump(), headers=plan.headers)

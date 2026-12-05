@@ -8,6 +8,7 @@ import pytest
 
 from conftest import PCM, PCM_CHUNKS, FailingProvider, FakeProvider
 from tts_api.audio.encoders import wav_header
+from tts_api.audio.gain import apply_gain
 from tts_api.main import create_app
 from tts_api.providers.registry import ProviderRegistry
 
@@ -25,8 +26,8 @@ def audit_lines(settings) -> list[dict]:
     return [json.loads(line) for line in settings.audit_log_path.read_text(encoding="utf-8").splitlines()]
 
 
-def test_download_returns_wav_attachment_with_exact_header_and_tts_headers(make_client):
-    client = make_client()
+def test_download_returns_wav_attachment_with_exact_header_and_tts_headers(make_settings, make_client):
+    client = make_client(make_settings(loudness_normalization=False))
 
     r = client.post("/v1/speech", json={"text": "Grüezi", "locale": "de-CH", "gender": "male",
                                         "professionalism": "professional", "format": "wav"})
@@ -44,6 +45,28 @@ def test_download_returns_wav_attachment_with_exact_header_and_tts_headers(make_
     assert "x-tts-fallbacks" not in r.headers
 
 
+
+def test_voice_gain_is_applied_to_the_audio_and_audited(make_settings, make_client):
+    settings = make_settings()
+    client = make_client(settings)
+
+    r = client.post("/v1/speech", json={"text": "Grüezi", "locale": "gsw-BS", "gender": "female",
+                                        "professionalism": "casual", "format": "wav"})
+
+    assert r.headers["x-tts-voice"] == "el-lea-ch"  # catalog gain_db 17.2
+    assert r.content == wav_header(22050, len(PCM)) + apply_gain(PCM, 10 ** (17.2 / 20))
+    assert audit_lines(settings)[-1]["gain_db"] == 17.2
+
+
+def test_loudness_normalization_can_be_switched_off(make_settings, make_client):
+    settings = make_settings(loudness_normalization=False)
+
+    r = make_client(settings).post("/v1/speech", json={"text": "Grüezi", "locale": "gsw-BS", "gender": "female",
+                                                       "professionalism": "casual", "format": "wav"})
+
+    assert r.content == wav_header(22050, len(PCM)) + PCM
+    assert audit_lines(settings)[-1]["gain_db"] is None
+
 def test_download_defaults_to_mp3(make_client):
     r = make_client().post("/v1/speech", json={"text": "Grüezi"})
 
@@ -59,7 +82,7 @@ def test_provider_receives_normalised_text_voice_language_and_style(make_client)
                                     "tone": "calm", "professionalism": "professional"})
 
     [job] = el.jobs
-    assert (job.text, job.provider_voice_id, job.language) == ("Bonjour à tous", "GgV5QStPLpmkN7FOHJtY", "fr")
+    assert (job.text, job.provider_voice_id, job.language) == ("Bonjour à tous", "UrmXiS7SMCsG30833AQb", "fr")
     assert job.params == {"stability": 0.9, "style": 0.0, "similarity_boost": 0.75, "speed": 0.892}
 
 
@@ -76,8 +99,8 @@ def test_dialect_fallbacks_and_warnings_are_reported_in_headers(make_settings, m
     assert r.headers["x-tts-warnings"].startswith("negation-in-dialect:")
 
 
-def test_stream_returns_wav_header_then_pcm_with_tts_headers(make_client):
-    client = make_client()
+def test_stream_returns_wav_header_then_pcm_with_tts_headers(make_settings, make_client):
+    client = make_client(make_settings(loudness_normalization=False))
 
     with client.stream("POST", "/v1/speech/stream",
                        json={"text": "Grüezi", "locale": "gsw-BE", "safe_mode": True, "format": "wav"}) as r:

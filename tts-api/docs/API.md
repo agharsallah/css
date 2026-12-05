@@ -13,6 +13,7 @@ contract is [openapi.json](openapi.json).
 | `POST /v1/speech/jobs` | yes | Start synthesis in the background: `202` with `{id, status, cached, audio_url}` and a `Location` header. The same text and settings come from the audio cache at once (`cached: true`). |
 | `GET /v1/speech/jobs/{id}` | key, not rate-limited | Job status: `queued`, `running`, `done` (with `audio_url`) or `error`. Jobs are kept 10 minutes. |
 | `GET /v1/speech/jobs/{id}/audio` | key, not rate-limited | The audio of a finished job, with the same `X-TTS-*` headers as `/v1/speech`. |
+| `POST /v1/speech/timed` | yes | Synthesize everything, return JSON: 16-bit PCM (base64) plus word timings for lip sync. See [Timed speech](#timed-speech-word-timings). |
 | `GET /v1/locales` | yes | Locales with kind, providers, `safe_fallback` and the number of voices usable now. |
 | `GET /v1/voices` | yes | Voices. Query filters: `locale`, `gender`, `professionalism`, `available_only` (default `false`). |
 | `GET /v1/styles` | yes | Tone and professionalism names with descriptions. |
@@ -62,7 +63,8 @@ configuration always give the same voice.
    provider. Providers that are not enabled are removed and recorded as `provider_skipped:<names>`. If none
    is left, the request fails with `503 provider-unavailable`.
 5. **Candidate pool.** All voices of the remaining providers that cover the spoken locale and are allowed by
-   the licence policy, in provider order, then catalog order. An empty pool returns `422 voice-not-found`;
+   the licence policy, in provider order, then catalog order (the catalog lists the best-measured voice for
+   each dialect first, so the order is a quality ranking). An empty pool returns `422 voice-not-found`;
    the message says whether the provider has no voice for the locale or its voices are disabled by the
    licence policy.
 6. **Preference.** The first voice in the pool that matches:
@@ -171,6 +173,29 @@ curl -s -X POST localhost:8000/v1/speech/jobs -H 'Content-Type: application/json
 curl -s localhost:8000/v1/speech/jobs/3f…          # … "status": "done", "audio_url": "/v1/speech/jobs/3f…/audio"
 curl -s -o answer.mp3 localhost:8000/v1/speech/jobs/3f…/audio
 ```
+
+## Timed speech (word timings)
+
+`POST /v1/speech/timed` takes the same `SpeechRequest` (`format` is ignored) and answers once the whole text
+is synthesized, as JSON (`TimedSpeechOut`), for an avatar that moves its mouth with the words:
+
+```json
+{"audio_b64": "<base64 of little-endian 16-bit mono PCM>", "encoding": "pcm_s16le", "sample_rate": 22050,
+ "duration_ms": 2380,
+ "words": ["Si", "zahle", "370", "Franke."], "wtimes": [0, 300, 900, 1300], "wdurations": [200, 500, 300, 700],
+ "wchars": [[0, 100], [300, 400, 500, 600, 700], [900, 1000, 1100], [1300, 1400, 1500, 1600, 1700, 1800, 1900]]}
+```
+
+- `words`, `wtimes` (start, ms), `wdurations` (ms) and `wchars` (each letter's start, ms) come from ElevenLabs'
+  `with-timestamps` call: its character timings (the normalized ones, i.e. the text as spoken) are grouped
+  into words at whitespace (`services/alignment.py`). Punctuation stays with its word.
+- **Piper has no timings:** `words`, `wtimes`, `wdurations` and `wchars` are `null`. Spread the words evenly over
+  `duration_ms` instead.
+- Voice choice, failover (a failover to Piper gives `words: null`), the per-voice loudness correction, the
+  `X-TTS-*` headers and the audit record (`mode: "timed"`) are the same as for the other speech endpoints.
+  Errors are the same problem+json responses.
+- The body is about 1.4 times the size of a WAV file of the same audio; use the stream endpoint when no word
+  timings are needed.
 
 ## Errors
 

@@ -47,6 +47,14 @@ LLM_BASE_URL — endpoint base URL
 LLM_API_KEY — your API key
 ```
 
+## Speech-in engine (this module)
+
+`STT_BACKEND` picks the engine (`.env.example`): `scribe` (default: ElevenLabs Scribe transcribes, local whisper
+does language and dialect ID), `scribe-only` (ElevenLabs Scribe for transcription **and** language ID, no local
+model: for a laptop; the dialect region comes from the UI picker, else `gsw`; ElevenLabs down = 503), `whisper`,
+`nemotron`. Details, run and test commands: [technical_report.md](technical_report.md) (*Choosing the transcription
+engine*, *Reproducibility*).
+
 ## 📦 Submission Requirements & Deliverables
 
 The submission must:

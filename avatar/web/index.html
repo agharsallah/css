@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS Voicebot – Avatar-Prototyp</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/",
+    "talkinghead": "/node_modules/@met4citizen/talkinghead/modules/talkinghead.mjs",
+    "talkinghead/": "/node_modules/@met4citizen/talkinghead/modules/"
+  }
+}
+</script>
+</head>
+<body>
+<main>
+  <section class="stage">
+    <div id="avatar"></div>
+    <div id="loading">Avatar wird geladen …</div>
+    <div class="bubbles">
+      <div id="question" class="bubble user" hidden></div>
+      <div id="answer" class="bubble bot" hidden></div>
+    </div>
+    <div id="state" class="state">bereit</div>
+  </section>
+
+  <aside class="panel">
+    <h1>Avatar-Prototyp</h1>
+    <p class="hint">Wähle einen Fall aus evals50. Die synthetische Dialekt-Frage wird abgespielt, der Avatar hört zu
+      und antwortet dann mit der Referenzantwort – Mimik und Gestik folgen dem Verhalten (behaviour).</p>
+
+    <div class="controls">
+      <label>Avatar
+        <select id="who"><option value="f">Frau</option><option value="m">Mann</option></select>
+      </label>
+      <label>Fragestimme
+        <select id="qvoice"><option value="f">weiblich</option><option value="m">männlich</option></select>
+      </label>
+      <label><input type="checkbox" id="skipq"> Frage überspringen</label>
+      <button id="greet">👋 Begrüssen</button>
+      <button id="stop">■ Stopp</button>
+    </div>
+
+    <div id="error" class="error" hidden></div>
+    <div id="cases" class="cases"></div>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

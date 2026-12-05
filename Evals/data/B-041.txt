@@ -1,0 +1,24 @@
+Fall B-041 | Typ: B_calculation | Sprache: de-CH (Standard German) | Schwierigkeit: edge | Split: eval | Synthetisch
+Persona: Customer whose franchise is already used up (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Franchise 300 Franken, erste Rechnung dieses Jahr 800 Franken. Wie viel zahle ich?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=300, selbstbehalt=50, customer=350, insurer=450
+Turn 1 – Referenzantwort (de):
+1. Franchise: CHF 300. 2. 10 % Selbstbehalt auf die restlichen CHF 500 = CHF 50. 3. Sie zahlen CHF 350, die Krankenkasse CHF 450. Annahme: erwachsene Person, Grundversicherung. Quelle: BAG.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Jetzt kam noch eine Rechnung über 400 Franken dazu. Was zahle ich dafür?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=0, selbstbehalt=40, customer=40, insurer=360
+Turn 2 – Referenzantwort (de):
+Ihre Franchise ist mit der ersten Rechnung schon erreicht. Für die neue Rechnung zahlen Sie nur 10 % Selbstbehalt: CHF 40. Die Krankenkasse zahlt CHF 360. Quelle: BAG.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, cumulative_bills
+Audio-Kandidat: nein

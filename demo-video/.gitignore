@@ -1,0 +1,7 @@
+# Raw screen recordings, their 1080p copies and review sheets: large, and re-recorded when the interface changes.
+work/rec/
+work/clips/
+work/review/
+# Audio clips cut by work/cut_audio.py from work/gen and the challenge recordings (the .json files are kept).
+work/cut/*.wav
+__pycache__/

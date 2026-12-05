@@ -7,10 +7,16 @@ import { Stage } from "./stage";
 import { DemoView } from "./views/demo";
 import { TrainView } from "./views/train";
 import { TranslateView, type SignConfirmedDetail } from "./views/translate";
+import { WordByWordView } from "./views/wordbyword";
 
 const api = new SignApi();
 const stage = new Stage();
-const views = { translate: new TranslateView(stage, api), demo: new DemoView(stage, api), train: new TrainView(stage, api) };
+const views = {
+  words: new WordByWordView(stage, api),
+  translate: new TranslateView(stage, api),
+  demo: new DemoView(stage, api),
+  train: new TrainView(stage, api),
+};
 const answer = new AnswerPanel();
 type ViewName = keyof typeof views;
 
@@ -28,7 +34,7 @@ function show(name: ViewName) {
   void views[name].activate();
 }
 
-for (const [name, label] of [["translate", "Übersetzen"], ["demo", "Demo"], ["train", "Trainieren"]] as [ViewName, string][]) {
+for (const [name, label] of [["words", "Wort für Wort"], ["translate", "Übersetzen"], ["demo", "Demo"], ["train", "Trainieren"]] as [ViewName, string][]) {
   const b = h("button", { type: "button", role: "tab", "data-view": name }, label);
   b.addEventListener("click", () => show(name));
   tabs.append(b);
@@ -47,10 +53,10 @@ camToggle.addEventListener("click", async () => {
 
 document.querySelector("#app")!.append(
   h("header", {}, h("h1", {}, "Gebärden-Eingabe"), tabs, health),
-  h("main", {}, h("div", { class: "stage-wrap" }, stage.root, camToggle, answer.root), side),
+  h("main", {}, h("div", { class: "stage-wrap" }, stage.root, stage.slot, camToggle, answer.root), side),
   h("footer", {}, "Bild bleibt im Browser · nur Körper- und Handpunkte werden gesendet · Ergebnis immer bestätigen"),
 );
-show("translate");
+show("words");
 
 api
   .health()

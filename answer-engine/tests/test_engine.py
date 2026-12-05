@@ -2,8 +2,9 @@
 
 import httpx
 from conftest import FakeGateway, FakeKnowledge, completion, composed, tool_call, understood
+from css_config import responses
 
-from answer_engine.models import AnswerRequest, GuardInfo
+from answer_engine.models import AnswerRequest, GuardInfo, ResponseStyle
 
 CALC_DISPLAY = ("Sie zahlen CHF 370, die Krankenkasse übernimmt CHF 630 [1]. Zuerst die Franchise von CHF 300, "
                 "dann 10 % Selbstbehalt auf CHF 700, also CHF 70 [1].")
@@ -83,6 +84,16 @@ def test_invented_slot_numbers_are_dropped(make_engine):
                      compose=composed("Wie hoch ist Ihre Franchise? [1]", "Wie hoch ist Ihre Franchise?", "CLARIFY"))
     result = ask(make_engine(gw), "Ich habe eine Rechnung über 1000 Franken.")
     assert result.behaviour == "CLARIFY"  # 100 was never said: no calculation with it
+
+
+def test_amounts_said_in_words_are_calculated(make_engine):
+    display = ("Sie zahlen CHF 390, die Krankenkasse übernimmt CHF 810 [1]. Zuerst die Franchise von CHF 300, "
+               "dann 10 % Selbstbehalt auf CHF 900, also CHF 90 [1].")
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 1200, "franchise": 300}),
+                     compose=composed(display, "Sie zahlen 390 Franken.", "CALCULATE"))
+    result = ask(make_engine(gw), "Ich ha e Rächnig vo tuusigzwöihundert Franke, Franchise drüühundert. Was zahl ich?")
+    assert result.behaviour == "CALCULATE"  # the bill was said in words: not dropped as invented
+    assert result.numbers["calculator"]["customer"] == 390
 
 
 # ---------- checks, repair, fail closed ----------
@@ -179,6 +190,19 @@ def test_unknown_verdict_fails_closed(make_engine):
     assert result.fallback and result.behaviour == "HANDOVER" and "Berater" in result.display_text
 
 
+def test_a_template_carries_its_style_from_the_catalogue(make_engine):
+    result = ask(make_engine(FakeGateway()), guard=GuardInfo(verdict="EMERGENCY", emergency_number="144"))
+    assert result.style.tts.tone == "serious" and result.style.tts.safe_mode
+    assert (result.style.avatar.mood, result.style.avatar.gesture) == ("neutral", "handup")
+    assert result.display_text == responses.get("EMERGENCY", "de").display  # the catalogue text, unchanged
+
+
+def test_a_generated_answer_carries_the_style_of_its_behaviour(make_engine):
+    gw = FakeGateway(understand=understood(), compose=composed("Die Franchise ist CHF 300 [1].", "300 Franken."))
+    result = ask(make_engine(gw))
+    assert not result.fallback and result.style == ResponseStyle.of(responses.behaviour_style(result.behaviour))
+
+
 def test_injection_suspected_adds_the_caution_policy(make_engine):
     gw = FakeGateway(understand=understood(), compose=composed("Die Franchise ist CHF 300 [1].", "300 Franken."))
     ask(make_engine(gw), guard=GuardInfo(verdict="PASS", injection_suspected=True))
@@ -273,6 +297,28 @@ def test_result_sentence_in_french(make_engine):
                      compose=composed("D'abord la franchise [1].", "D'abord la franchise.", "CALCULATE"))
     result = ask(make_engine(gw), "Franchise 300, facture 1000 francs", "fr-CH")
     assert result.display_text.startswith("Vous payez CHF 370, la caisse maladie prend en charge CHF 630.")
+
+
+def test_english_calculation_with_thousands_is_not_failed_closed(make_engine):
+    """English amounts are written CHF 3,000: the spoken amount keeps its value, so parity holds (B-022 shape)."""
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 3000, "franchise": 500, "franchise_already_paid": 500,
+                                                          "co_payment_already_paid": 700}),
+                     compose=composed("Your deductible and the CHF 700 cap are reached, so the CHF 3,000 bill is "
+                                      "covered [1].", "The CHF 3,000 bill is covered.", "CALCULATE"))
+    result = ask(make_engine(gw), "I paid my 500 deductible and the 700 co-payment. A 3000 franc bill came.", "en")
+    assert not result.fallback and result.behaviour == "CALCULATE", [c for c in result.checks if not c.ok]
+    assert result.display_text.startswith("You pay CHF 0, the health insurer pays CHF 3,000.")
+    assert "3000 francs" in result.speech_text
+
+
+def test_a_hospital_stay_may_state_the_daily_contribution(make_engine):
+    """B-047 shape: "CHF 15 per day" is the rate the calculator applied, not an invented number."""
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 2500, "franchise": 1000, "hospital_days": 4}),
+                     compose=composed("Dazu kommt der Spitalbeitrag von CHF 15 pro Tag, also CHF 60 [1].",
+                                      "Dazu kommt der Spitalbeitrag von 15 Franken pro Tag.", "CALCULATE"))
+    result = ask(make_engine(gw), "Franchise 1000, Rechnung 2500, 4 Tage Spital. Was zahle ich?")
+    assert not result.fallback and result.behaviour == "CALCULATE", [c for c in result.checks if not c.ok]
+    assert "CHF 15 pro Tag" in result.display_text
 
 
 def test_trimming_keeps_the_customer_amount(make_engine):

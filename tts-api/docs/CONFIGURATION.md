@@ -41,6 +41,13 @@ prefix `TTS_` (matching is case-insensitive). Start from `.env.example`.
 | `TTS_ELEVENLABS_BASE_URL` | `https://api.elevenlabs.io` | API base URL. |
 | `TTS_ELEVENLABS_TIMEOUT_S` | `60.0` | HTTP read, write and pool timeout in seconds. The connect timeout is fixed at 10 s. |
 | `TTS_ELEVENLABS_SEND_LANGUAGE_CODE` | `true` | Send `language_code` (`de`, `fr`, `it`, `en`, from the spoken locale) with each request. Set to `false` if a model rejects it. |
+| `TTS_ELEVENLABS_SEED` | not set | Fixed seed sent with each request (0 to 4294967295), so the same text, voice and settings give nearly the same audio. Useful for demos, cached prompts and regression listening. research/synthetic-dialects used `42`. |
+
+### Audio
+
+| Variable | Default | Description |
+|---|---|---|
+| `TTS_LOUDNESS_NORMALIZATION` | `true` | Apply each voice's catalog `gain_db` to its PCM, so every voice plays at about -20 dBFS speech level. Without it, ElevenLabs voices differ by up to 20 dB ("Lea" is about 17 dB quieter than "Thomas"). The gain is a constant per voice, so streaming is not delayed. Peaks the gain pushes past full scale are clipped. |
 
 ### Piper (local)
 

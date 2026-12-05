@@ -3,7 +3,7 @@
   "info": {
     "title": "CSS Voice TTS API",
     "description": "\nText-to-speech for the CSS voicebot: **Swiss German dialects** (Basel, Bern, Wallis, Luzern, Zürich, Aargau,\nGraubünden, St. Gallen), **Swiss Standard German**, **Standard German**, **French**, **Italian** and **English**.\n\n* **Stream** (`POST /v1/speech/stream`) for live playback, or **download** (`POST /v1/speech`) a complete file.\n* Choose **locale**, **gender**, **tone** and **professionalism**. Every compromise is reported in `X-TTS-*` headers.\n* Dialect locales expect **dialect text** (Swiss German has no standard spelling). For safety-critical sentences\n  set `safe_mode=true` to speak Swiss Standard German instead.\n* Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`.\n\nProvider choice is evidence-based (`research/testing-tts/REPORT.md`): ElevenLabs `eleven_v4` was the most\nintelligible in every dialect; Piper SwissDial is the local, non-commercial fallback.\n",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/v1/speech/jobs": {
@@ -518,6 +518,145 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, unknown locale, no matching voice, empty or too long text",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The TTS provider failed (after failover, when provider=auto)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No enabled provider for this request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/speech/timed": {
+      "post": {
+        "tags": [
+          "Speech"
+        ],
+        "summary": "Speech with word timings (for lip sync)",
+        "description": "Synthesizes the whole text and returns JSON: 16-bit mono PCM as base64, its sample rate, and the start and length of every word (ElevenLabs character timings grouped into words). Providers without timings (Piper) return `words: null`. `format` is ignored (always PCM). Voice choice, failover, loudness correction, `X-TTS-*` headers and the audit record are the same as for the other speech endpoints (audit mode `timed`).",
+        "operationId": "timed_speech_v1_speech_timed_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "PCM audio (base64) with word timings. Same X-TTS-* headers as the audio endpoints.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Correlation id (also in the audit log)",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Provider": {
+                "description": "elevenlabs | piper",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Voice": {
+                "description": "Catalog voice id used",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Locale-Requested": {
+                "description": "Locale from the request",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Locale-Spoken": {
+                "description": "Locale actually spoken (differs with safe_mode)",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Fallbacks": {
+                "description": "Compromises made, e.g. gender:female->male; provider_failed:x",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-TTS-Warnings": {
+                "description": "Non-blocking quality/safety warnings",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimedSpeechOut"
                 }
               }
             }
@@ -1113,6 +1252,105 @@
         ],
         "title": "StyleOut"
       },
+      "TimedSpeechOut": {
+        "properties": {
+          "audio_b64": {
+            "type": "string",
+            "title": "Audio B64",
+            "description": "Base64 of little-endian 16-bit mono PCM (no container, no header)."
+          },
+          "encoding": {
+            "type": "string",
+            "title": "Encoding",
+            "description": "Always `pcm_s16le`.",
+            "default": "pcm_s16le"
+          },
+          "sample_rate": {
+            "type": "integer",
+            "title": "Sample Rate",
+            "description": "Hz of the PCM, e.g. 22050."
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms",
+            "description": "Length of the audio."
+          },
+          "words": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words",
+            "description": "The spoken words in order (punctuation stays with its word). `null` when the provider has no timings (Piper): spread the words evenly over `duration_ms` instead."
+          },
+          "wtimes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wtimes",
+            "description": "Start of each word, ms from the start of the audio."
+          },
+          "wdurations": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wdurations",
+            "description": "Length of each word, ms."
+          },
+          "wchars": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wchars",
+            "description": "Start (ms) of each letter of each word, to time mouth shapes inside a word."
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio_b64",
+          "sample_rate",
+          "duration_ms",
+          "words",
+          "wtimes",
+          "wdurations"
+        ],
+        "title": "TimedSpeechOut",
+        "description": "Audio with word timings, for an avatar's lip sync. One JSON body: the audio is base64, not streamed."
+      },
       "Tone": {
         "type": "string",
         "enum": [
@@ -1204,6 +1442,12 @@
           "commercial_use": {
             "type": "boolean",
             "title": "Commercial Use"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "description": "Loudness correction applied to this voice (0 = not measured).",
+            "default": 0.0
           },
           "available": {
             "type": "boolean",

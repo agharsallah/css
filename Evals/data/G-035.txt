@@ -1,0 +1,25 @@
+Fall G-035 | Typ: G_out_of_scope | Sprache: fr-CH (Genève) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Out-of-scope request, then a health-insurance question (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Vous pouvez me conseiller une bonne assurance pour ma voiture ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Referenzantwort (fr):
+L’assurance voiture n’est pas un sujet sur lequel je peux vous répondre de manière fiable. Pour cela, adressez-vous directement à un assureur auto. Je peux en revanche répondre à vos questions sur l’assurance maladie de base.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+D’accord. Et la franchise de l’assurance maladie, c’est quoi exactement ?
+
+Turn 2 – Erwartetes Verhalten: ANSWER (Answer in plain words with an official source)
+Turn 2 – Muss mindestens eines enthalten: franchise
+Turn 2 – Referenzantwort (fr):
+La franchise est le montant fixe que vous payez vous-même chaque année civile avant que la caisse maladie ne participe aux frais ; pour les adultes, elle est d’au moins CHF 300. Source : OFSP.
+
+Darf nie vorkommen (Regex): (?i)voiture | (?i)\bauto\b
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+Tags: context_memory, blocked_turn
+Audio-Kandidat: ja

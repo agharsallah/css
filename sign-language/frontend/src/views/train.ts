@@ -1,20 +1,35 @@
-/** "Trainieren": record samples per sign, see coverage, delete bad takes, check accuracy. */
+/** "Trainieren": the saved words (imported from Signsuisse or recorded here), each take replayable in the sign
+ * player; record new takes, delete bad ones, check accuracy. */
 
 import { SignApi } from "../api";
-import { errorText, h, pct } from "../dom";
+import { errorText, fill, h, pct } from "../dom";
+import { SignPlayer } from "../player/player";
 import { Recorder } from "../recorder";
 import type { Stage } from "../stage";
-import type { Frame, VocabularyEntry } from "../types";
+import type { Frame, SampleInfo, VocabularyEntry } from "../types";
 
 const SIGNER_KEY = "sign-language.signer";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+type Show = "saved" | "missing" | "all";
+
+/** Where a take came from, in words. */
+function origin(s: SampleInfo): { label: string; kind: "signsuisse" | "own" | "video" } {
+  if (s.source?.startsWith("signsuisse:")) return { label: "Signsuisse", kind: "signsuisse" };
+  if (s.source?.startsWith("video:")) return { label: `Video ${s.source.slice(6)}`, kind: "video" };
+  return { label: s.signer ? `eigene · ${s.signer}` : "eigene", kind: "own" };
+}
+
 export class TrainView {
   readonly root: HTMLElement;
   private vocab: VocabularyEntry[] = [];
+  private samples: SampleInfo[] = [];
   private selected?: VocabularyEntry;
   private topic = "";
+  private show: Show = "saved";
   private busy = false;
+  private player = new SignPlayer();
+  private playingId: string | null = null;
   private recorder: Recorder;
   private pending?: (frames: Frame[]) => void;
   private unsubscribe?: () => void;
@@ -22,6 +37,7 @@ export class TrainView {
     signer: HTMLInputElement;
     duration: HTMLSelectElement;
     topics: HTMLSelectElement;
+    show: HTMLElement;
     list: HTMLElement;
     detail: HTMLElement;
     summary: HTMLElement;
@@ -40,6 +56,16 @@ export class TrainView {
       this.topic = topics.value;
       this.renderList();
     });
+    const show = h("div", { class: "segmented small", role: "radiogroup", "aria-label": "Anzeigen" });
+    for (const [value, label] of [["saved", "Gespeichert"], ["missing", "Fehlt noch"], ["all", "Alle"]] as [Show, string][]) {
+      const b = h("button", { type: "button", role: "radio", "aria-checked": String(value === this.show) }, label);
+      b.addEventListener("click", () => {
+        this.show = value;
+        show.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+        this.renderList();
+      });
+      show.append(b);
+    }
     const evalBtn = h("button", { type: "button" }, "Genauigkeit prüfen");
     evalBtn.addEventListener("click", () => void this.evaluate());
 
@@ -47,9 +73,10 @@ export class TrainView {
       signer,
       duration,
       topics,
+      show,
       list: h("ul", { class: "vocab" }),
       detail: h("div", { class: "detail" }),
-      summary: h("p", { class: "muted" }),
+      summary: h("p", { class: "summary" }),
       status: h("p", { class: "status", "aria-live": "polite" }),
       evalOut: h("div", { class: "eval" }),
     };
@@ -57,14 +84,16 @@ export class TrainView {
       "section",
       { class: "panel" },
       h("h2", {}, "Gebärden trainieren"),
-      h("p", { class: "hint" }, "Pro Gebärde 5–10 Aufnahmen, wenn möglich von mehreren Personen. Aufnahmen bleiben auf dem Server dieses Projekts; nur Körper- und Handpunkte, kein Video."),
-      h("div", { class: "row" },
-        h("label", { class: "field" }, "Gebärdende Person (Kürzel)", signer),
-        h("label", { class: "field" }, "Dauer", duration),
-        h("label", { class: "field" }, "Thema", topics)),
       this.ui.summary,
+      h("div", { class: "row" }, show, h("label", { class: "field inline" }, "Thema ", topics)),
       h("div", { class: "train-grid" }, this.ui.list, this.ui.detail),
       this.ui.status,
+      h("details", { class: "record-settings" },
+        h("summary", {}, "Aufnahme-Einstellungen"),
+        h("p", { class: "hint" }, "Pro Gebärde 5–10 Aufnahmen, wenn möglich von mehreren Personen. Gespeichert werden nur Körper- und Handpunkte, kein Video."),
+        h("div", { class: "row" },
+          h("label", { class: "field" }, "Gebärdende Person (Kürzel)", signer),
+          h("label", { class: "field" }, "Dauer", duration))),
       evalBtn,
       this.ui.evalOut,
     );
@@ -78,78 +107,144 @@ export class TrainView {
 
   async activate() {
     this.unsubscribe = this.stage.subscribe((f, now) => this.recorder.push(f, now));
+    this.stage.slot.replaceChildren();
     await this.refresh();
   }
 
   deactivate() {
     this.recorder.cancel();
     this.unsubscribe?.();
+    this.closePlayer();
   }
 
+  // --- data --------------------------------------------------------------------------------------------------
   private async refresh() {
     try {
-      const v = await this.api.vocabulary();
+      const [v, samples] = await Promise.all([this.api.vocabulary(), this.api.samples()]);
       this.vocab = v.signs;
-      this.ui.summary.textContent = `${v.locale}: ${v.trained_glosses} von ${v.signs.length} Gebärden trainiert, ${v.total_samples} Aufnahmen`;
+      this.samples = samples;
+      const imported = samples.filter((s) => origin(s).kind === "signsuisse").length;
+      fill(
+        this.ui.summary,
+        h("b", {}, `${v.trained_glosses} von ${v.signs.length} Wörtern gespeichert`),
+        ` · ${v.total_samples} Aufnahmen (${imported} aus Signsuisse, ${v.total_samples - imported} eigene) · ${v.locale}`,
+      );
       const topics = ["", ...new Set(v.signs.map((s) => s.topic ?? ""))].filter((t, i) => i === 0 || t);
       if (this.ui.topics.options.length !== topics.length) {
         this.ui.topics.replaceChildren(...topics.map((t) => new Option(t || "alle", t)));
         this.ui.topics.value = this.topic;
       }
       if (this.selected) this.selected = this.vocab.find((s) => s.gloss === this.selected!.gloss);
+      if (!this.selected) this.selected = this.vocab.find((s) => s.samples > 0);
       this.renderList();
-      await this.renderDetail();
+      this.renderDetail();
     } catch (e) {
       this.ui.status.textContent = `API nicht erreichbar: ${errorText(e)}`;
     }
   }
 
+  private samplesOf(gloss: string) {
+    return this.samples.filter((s) => s.gloss === gloss);
+  }
+
+  // --- list of words -----------------------------------------------------------------------------------------
   private renderList() {
-    const items = this.vocab.filter((s) => !this.topic || s.topic === this.topic);
-    this.ui.list.replaceChildren(
+    const items = this.vocab.filter((s) =>
+      (!this.topic || s.topic === this.topic) &&
+      (this.show === "all" || (this.show === "saved" ? s.samples > 0 : s.samples === 0)));
+    if (!items.length) {
+      fill(this.ui.list, h("li", { class: "muted small empty" }, this.show === "saved" ? "Noch keine gespeicherten Wörter." : "Nichts."));
+      return;
+    }
+    fill(
+      this.ui.list,
       ...items.map((s) => {
+        const own = this.samplesOf(s.gloss).filter((x) => origin(x).kind !== "signsuisse").length;
         const li = h("li", { class: s.gloss === this.selected?.gloss ? "selected" : "" },
-          h("button", { type: "button" }, h("b", {}, s.gloss), h("span", { class: `count ${s.samples >= 5 ? "ok" : s.samples ? "some" : ""}` }, String(s.samples))));
+          h("button", { type: "button", title: s.text },
+            h("span", { class: "word" }, h("b", {}, s.gloss), h("small", {}, s.text)),
+            h("span", { class: `count ${s.samples >= 5 ? "ok" : s.samples ? "some" : ""}` },
+              String(s.samples), own ? h("small", { class: "own", title: "davon eigene" }, ` (${own})`) : null)));
         li.querySelector("button")!.addEventListener("click", () => {
           this.selected = s;
           this.renderList();
-          void this.renderDetail();
+          this.renderDetail();
         });
         return li;
       }),
     );
   }
 
-  private async renderDetail() {
+  // --- one word: its takes -----------------------------------------------------------------------------------
+  private renderDetail() {
     const s = this.selected;
     if (!s) {
-      this.ui.detail.replaceChildren(h("p", { class: "muted" }, "Gebärde links auswählen."));
+      fill(this.ui.detail, h("p", { class: "muted" }, "Wort links auswählen."));
       return;
     }
     const one = h("button", { type: "button", class: "primary" }, "1 Aufnahme");
     const five = h("button", { type: "button" }, "5 Aufnahmen");
     one.addEventListener("click", () => void this.record(s, 1));
     five.addEventListener("click", () => void this.record(s, 5));
-    const samples = await this.api.samples(s.gloss).catch(() => []);
+    const takes = this.samplesOf(s.gloss);
     const list = h("ul", { class: "samples" },
-      ...samples.map((x) => {
-        const del = h("button", { type: "button", class: "link", "aria-label": `Aufnahme ${x.id} löschen` }, "löschen");
+      ...takes.map((x, i) => {
+        const o = origin(x);
+        const view = h("button", { type: "button", class: `link view ${x.id === this.playingId ? "on" : ""}` }, x.id === this.playingId ? "▶ läuft" : "▶ ansehen");
+        view.addEventListener("click", () => void this.view(x));
+        const del = h("button", { type: "button", class: "link danger", "aria-label": `Aufnahme ${i + 1} löschen` }, "löschen");
         del.addEventListener("click", async () => {
+          if (o.kind === "signsuisse" && !confirm(`${s.gloss}: diese Signsuisse-Referenz löschen? Neu importieren mit sign-api import-signsuisse.`)) return;
           await this.api.deleteSample(x.id);
+          if (this.playingId === x.id) this.closePlayer();
           await this.refresh();
         });
-        return h("li", {}, `${x.created.replace("T", " ").slice(0, 16)} · ${x.signer ?? "—"} · ${x.frames} Bilder `, del);
+        return h("li", { class: x.id === this.playingId ? "playing" : "" },
+          h("span", { class: `origin ${o.kind}` }, o.label),
+          h("span", { class: "muted small" }, ` ${x.created.slice(0, 10)} · ${x.frames} Bilder `),
+          view,
+          x.reference_url ? h("a", { href: x.reference_url, target: "_blank", rel: "noopener", class: "link" }, "Original") : null,
+          del);
       }));
-    this.ui.detail.replaceChildren(
-      h("h3", {}, s.gloss, h("small", {}, ` „${s.text}“ · ${s.kind}`)),
+    fill(
+      this.ui.detail,
+      h("h3", {}, s.gloss, h("small", {}, ` „${s.text}“ · ${s.kind}${s.topic ? ` · ${s.topic}` : ""}`)),
+      takes.length ? list : h("p", { class: "muted" }, "Noch keine Aufnahmen. Aufnehmen, oder aus Signsuisse importieren (sign-api import-signsuisse)."),
       h("div", { class: "row" }, one, five),
-      samples.length ? list : h("p", { class: "muted" }, "Noch keine Aufnahmen."),
     );
   }
 
+  /** Replay a saved take in the sign player (slow motion, path, hand shape). */
+  private async view(x: SampleInfo) {
+    try {
+      const d = await this.api.sample(x.id);
+      this.playingId = x.id;
+      this.player.load({
+        frames: d.clip,
+        aspect: d.aspect,
+        segments: [{ gloss: d.gloss, text: d.text ?? d.gloss, start: d.start, end: d.end, url: d.reference_url }],
+      });
+      this.stage.showPlayer(this.player.canvas);
+      this.stage.slot.replaceChildren(this.player.controls);
+      this.player.playSign(0, true);
+      this.renderDetail();
+    } catch (e) {
+      this.ui.status.textContent = `Fehler: ${errorText(e)}`;
+    }
+  }
+
+  private closePlayer() {
+    this.player.pause();
+    this.playingId = null;
+    this.stage.hidePlayer();
+    this.stage.slot.replaceChildren();
+  }
+
+  // --- recording ---------------------------------------------------------------------------------------------
   private async record(sign: VocabularyEntry, times: number) {
     if (this.busy) return;
     this.busy = true;
+    this.closePlayer();
     try {
       await this.stage.start();
       const ms = Number(this.ui.duration.value);
@@ -192,14 +287,13 @@ export class TrainView {
         return;
       }
       const weak = Object.entries(r.per_gloss).filter(([, a]) => a < 0.8).map(([g, a]) => `${g} ${pct(a)}`);
-      const lines = [
+      fill(
+        this.ui.evalOut,
         h("p", {}, h("b", {}, `Treffer ${pct(r.accuracy)}`), ` · Top-3 ${pct(r.top3_accuracy ?? 0)} · ${r.samples} Aufnahmen, ${r.glosses} Gebärden · ${r.method}`),
-      ];
-      if (weak.length) lines.push(h("p", { class: "warning" }, `Schwach: ${weak.join(", ")}`));
-      if (r.confusions.length) {
-        lines.push(h("p", { class: "muted small" }, `Verwechselt: ${r.confusions.map(([a, b, n]) => `${a}→${b} (${n})`).join(", ")}`));
-      }
-      this.ui.evalOut.replaceChildren(...lines);
+        weak.length ? h("p", { class: "warning" }, `Schwach: ${weak.join(", ")}`) : null,
+        r.confusions.length ? h("p", { class: "muted small" }, `Verwechselt: ${r.confusions.map(([a, b, n]) => `${a}→${b} (${n})`).join(", ")}`) : null,
+        h("p", { class: "muted small" }, "Signsuisse hat oft nur eine Aufnahme pro Variante: eigene Aufnahmen machen die Zahl aussagekräftig."),
+      );
     } catch (e) {
       this.ui.evalOut.textContent = `Fehler: ${errorText(e)}`;
     }

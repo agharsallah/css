@@ -26,6 +26,13 @@ class StoredSample:
     source: str | None = None
 
 
+def reference_url(source: str | None) -> str | None:
+    """Where the original can be watched: the Signsuisse page for imported samples."""
+    if source and source.startswith("signsuisse:"):
+        return f"https://signsuisse.sgb-fss.ch/lexikon/{source.split(':', 1)[1]}"
+    return None
+
+
 class SampleStore:
     def __init__(self, root: Path):
         self.root = root
@@ -38,6 +45,7 @@ class SampleStore:
     def add(self, sample: SampleIn) -> SampleInfo:
         sid = uuid.uuid4().hex[:12]
         info = SampleInfo(id=sid, gloss=sample.gloss, frames=len(sample.frames), signer=sample.signer,
+                          source=sample.source, reference_url=reference_url(sample.source),
                           created=datetime.now(UTC).isoformat(timespec="seconds"))
         folder = self._dir(sample.gloss)
         folder.mkdir(parents=True, exist_ok=True)
@@ -62,10 +70,16 @@ class SampleStore:
         for path in sorted(self.root.glob("*/*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             info = SampleInfo(id=data["id"], gloss=data["gloss"], frames=len(data["frames"]),
+                              source=data.get("source"), reference_url=reference_url(data.get("source")),
                               signer=data.get("signer"), created=data.get("created", ""))
             out.append(StoredSample(info=info, frames=[Frame(**f) for f in data["frames"]],
                                     aspect=data.get("aspect"), source=data.get("source")))
         return out
+
+    def get(self, sample_id: str) -> StoredSample | None:
+        if not re.fullmatch(r"[0-9a-f]{12}", sample_id):
+            return None
+        return next((s for s in self.all() if s.info.id == sample_id), None)
 
     def list(self, gloss: str | None = None) -> list[SampleInfo]:
         return [s.info for s in self.all() if gloss is None or s.info.gloss == gloss]

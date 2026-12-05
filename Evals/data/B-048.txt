@@ -1,0 +1,25 @@
+Fall B-048 | Typ: B_calculation | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer compares the Multimed model after a calculation (multi-turn)
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+J’ai la franchise de 500 francs et cette année j’ai 9000 francs de frais, rien payé encore. Combien je paie ?
+
+Turn 1 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 1 – Erwartete Beträge (CHF): franchise=500, selbstbehalt=700, customer=1200, insurer=7800
+Turn 1 – Referenzantwort (fr):
+Exemple simplifié (adulte) : 1. Franchise : CHF 500. 2. 10 % de CHF 8’500 = CHF 850, mais la quote-part est plafonnée à CHF 700 par an. Vous payez CHF 1’200, la caisse maladie prend en charge CHF 7’800. Source : OFSP.
+
+Turn 2 – Kundin/Kunde (Wortlaut):
+Et avec le modèle Multimed de la CSS, ça ferait combien ?
+
+Turn 2 – Erwartetes Verhalten: CALCULATE (Compute the split step by step (code, not the LLM), state assumptions, cite the source)
+Turn 2 – Erwartete Beträge (CHF): franchise=500, selbstbehalt=400, customer=900, insurer=8100
+Turn 2 – Referenzantwort (fr):
+Dans le modèle Multimed, la quote-part annuelle est plafonnée à CHF 400 au lieu de CHF 700 : vous payez CHF 500 de franchise + CHF 400 de quote-part = CHF 900, la caisse maladie prend en charge CHF 8’100. Source : CSS.
+
+Quellen:
+- https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+- https://www.css.ch/en/private-customers/properly-insured/health-insurance/basic-insurance/multimed.html
+
+Tags: context_memory, what_if, multimed
+Audio-Kandidat: nein

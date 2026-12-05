@@ -22,7 +22,7 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `guard` | object \| null | PASS | the guardrails' answer as it is: `verdict`, `injection_suspected`, `emergency_number`, `emergency_kind` (other fields ignored) |
 | `dialect` | object \| null | null | Speech-in's detection: `{locale, confidence}`. Below `speech.min_dialect_confidence` the voice uses Standard German |
 | `trace_id` | str \| null | generated | echoed in `trace.trace_id` |
-| `channel` | `voice` \| `text` | `voice` | reserved (both texts are always returned) |
+| `channel` | `voice` \| `text` | `voice` | `text` (typed or signed input, nothing is spoken): no dialect rendering (one 70B call saved) and `speech_text` is `""`. `voice`: both texts |
 
 ### Response
 
@@ -41,9 +41,10 @@ Python: `AnswerEngine.from_settings().answer(AnswerRequest(...)) -> AnswerResult
 | `speech_locale_used` | the locale to send to tts-api: the dialect, or its `safe_fallback` (`de-CH`) when the dialect check failed, the dialect is off, confidence is low, or the message is a safety template |
 | `sentences` | `[{text, status, sources, passage, overlap}]`: `display_text` split into sentences (markers removed), each with how it is backed. `sourced`: it carries a citation marker, or at least half of its content words are in a cited passage; `sources` are the citation numbers, `passage` the excerpt to show on click. `calculated`: its amounts are all calculator values. `general`: neither, i.e. general or simplified wording (show ⚠) |
 | `checks` | `[{name, ok, detail, severity}]`: the deterministic post-checks (see README "Safety checks") |
-| `trace` | `{trace_id, steps: [{name, ms, model, ok, usage, detail}], tool_calls, retrieved_ids, prompt_versions, usage, total_ms, fail_reason}`. No user text |
+| `trace` | `{trace_id, steps: [{name, ms, model, ok, usage, detail, start_ms, parent}], tool_calls, retrieved_ids, prompt_versions, usage, total_ms, fail_reason}`. No user text, no passage text. `start_ms`: offset from the start of the request. Each tool call of the compose model is a step `tool.<name>` with `parent: "compose"`, `ok`, `detail.result_chars` and counts (`pages`: the content ids found, `sources_added`, `calculations`, `error`, `failures`). `retrieve.detail.pages`: the content ids of the prefetched passages, best first |
 | `session_id` | echoed |
 | `fallback` | true when the text is a template (guard verdict, error, checks failed twice) |
+| `style` | `{tts: {tone, professionalism, safe_mode}, avatar: {mood, gesture}}`: how to speak and show the answer. A template's own style, else the style of the `behaviour` (both in `config/responses.yaml`). Always set |
 
 ### Example 1: calculation in Basel German
 
@@ -60,7 +61,7 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
   "display_text": "Sie zahlen CHF 370, die Krankenkasse übernimmt CHF 630 [1]. Zuerst zahlen Sie die Franchise von CHF 300, danach 10 % Selbstbehalt auf die restlichen CHF 700, also CHF 70 [1].",
   "citations": [{"n": 1, "title": "Health insurance: Premiums and co-payment", "url": "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment", "publisher": "BAG", "section": "Cost sharing (basic insurance, KVG)", "id": "…", "content_id": "…"}],
   "numbers": {"amounts": [70, 300, 370, 630, 700], "percentages": [10],
-              "calculator": {"bill": 1000, "franchise_part": 300, "co_payment": 70, "hospital_contribution": 0, "customer": 370, "insurer": 630, "co_payment_cap": 700, "assumptions": ["nothing_paid_yet_this_year", "outpatient_no_hospital_days"], "…": "…"},
+              "calculator": {"bill": 1000, "franchise_part": 300, "co_payment": 70, "hospital_contribution": 0, "customer": 370, "insurer": 630, "co_payment_cap": 700, "co_payment_base": 700, "assumptions": ["nothing_paid_yet_this_year", "outpatient_no_hospital_days"], "…": "…"},
               "calculations": []},
   "follow_up_question": null,
   "next_step": {"type": "advisor", "label": "CSS Beratung"},
@@ -100,7 +101,8 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
 {"text": "…", "locale": "gsw-BE", "guard": {"verdict": "EMERGENCY", "emergency_number": "144"}}
 ```
 → `behaviour: HANDOVER`, `label: EMERGENCY`, `display_text: "Bitte rufen Sie sofort die Notrufnummer 144 an. …"`,
-`speech_locale_used: de-CH` (safety messages are never spoken in dialect), `next_step: {type: emergency}`, `fallback: true`.
+`speech_locale_used: de-CH` (safety messages are never spoken in dialect), `next_step: {type: emergency}`, `fallback: true`,
+`style: {tts: {tone: serious, professionalism: professional, safe_mode: true}, avatar: {mood: neutral, gesture: handup}}`.
 
 ### Errors
 
@@ -108,6 +110,26 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
 - Apertus or knowledge-api down, timeouts, quota: **not** an HTTP error. The answer is the localized "I can't answer
   reliably right now, please contact an advisor" template (`fallback: true`, `trace.fail_reason` says why).
   The Brain never returns an ungrounded answer.
+- A compose tool that fails (knowledge-api down during a tool search, an unknown source, invalid amounts) returns a
+  short error result to the model once; the second failure in the same turn ends it with that template
+  (`fail_reason: "ToolFailed"`, setting `compose.max_tool_failures`). No unbounded retries.
+
+## Conversations
+
+`session_id` keys the memory (turns, slots, cited sources, summary, the pending clarifying question, what the last
+calculation paid). Every model call of a turn carries it as `X-Keera-Session`, so one conversation is one thread in
+the gateway's logs. Turns of one session run one after the other (a per-session lock); different sessions run in
+parallel and never see each other's memory. `memory.backend: sqlite` (the default in `config/engine.yaml`) keeps
+open conversations across a restart; `memory` keeps them in the process.
+
+- A follow-up keeps the earlier facts: "und mit 500?" after a 1000 CHF bill with franchise 300 recalculates with
+  bill 1000 and franchise 500 (the calculator step runs again).
+- A reply to our clarifying question is read as its answer; when it gives the calculator input we asked for, the
+  turn is calculated.
+- A further bill in the same year ("noch eine Rechnung über 900") adds to what the earlier calculated bill paid
+  towards the franchise and the co-payment (computed by code); a what-if with other numbers does not.
+- A blocked turn (guard verdict, error template) is remembered by its label only: its template text is never shown
+  to the models as something we said, and its numbers never count as supported facts later.
 
 ## POST /v1/timeline
 
@@ -144,8 +166,8 @@ failures are stored, never templates or calculations with the customer's own amo
 ## Retrieval contract used (knowledge-api)
 
 `POST {KNOWLEDGE_API_URL}/v1/search` with `{query, lang, top_k, max_chars, insurance_focus, expand_context,
-exclude_ids}`; `GET /v1/documents/{content_id}?lang=&section=&max_chars=`; `GET /health`; header `X-API-Key` when
-`KNOWLEDGE_API_KEY` is set. Unknown response fields are ignored. An empty `results` list is valid (the model then
+exclude_ids, trace_id}`; `GET /v1/documents/{content_id}?lang=&section=&max_chars=`; `GET /health`; header `X-API-Key` when
+`KNOWLEDGE_API_KEY` is set, header `X-Trace-Id` with the turn's `trace_id` on every call. Unknown response fields are ignored. An empty `results` list is valid (the model then
 says it does not know). Any error → fail closed.
 
 Tested against the running knowledge-api (2026-12-04): passage ids look like `<content_id>#w<n>`; content ids

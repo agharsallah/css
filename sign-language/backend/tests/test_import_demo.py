@@ -87,5 +87,9 @@ def test_demo_variant_pins_the_sample_and_reports_its_reference(service):
     service.refit()
     used: list[dict] = []
     frames, aspect, _ = build_clip(service, ["WANN"], variants={"WANN": "signsuisse:42"}, used=used)
-    assert used == [{"gloss": "WANN", "source": "signsuisse:42", "url": "https://signsuisse.sgb-fss.ch/lexikon/42"}]
+    assert [(u["gloss"], u["source"], u["url"], u["text"]) for u in used] == [
+        ("WANN", "signsuisse:42", "https://signsuisse.sgb-fss.ch/lexikon/42", "wann")]
+    start, end = used[0]["start"], used[0]["end"]
+    assert 0 < start < end <= len(frames)
+    assert all(f.right_hand for f in frames[start:end])  # the segment is the sign, not the rest around it
     assert service.recognize(SignInRequest(frames=frames, aspect=aspect)).glosses == ["WANN"]

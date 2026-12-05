@@ -2,8 +2,9 @@ import json
 import shutil
 
 import pytest
-from css_config import locales
+from css_config import locales, responses
 
+from answer_engine.models import NextStepType
 from answer_engine.prompts import PromptLibrary
 from answer_engine.settings import ROOT
 
@@ -74,6 +75,22 @@ def test_understand_has_slot_examples_from_fewshot_only(lib):
     assert fewshot_ids
 
 
+def test_understand_reads_swiss_german_for_its_meaning(lib):
+    """Speech-in writes dialect as spoken: the small understand model must read it, not ask again because of it."""
+    text, _ = lib.render("understand", language_name="Swiss Standard German", max_queries=3, examples=[])
+    assert "Swiss German dialect" in text and "never a reason to CLARIFY" in text
+    assert "standalone_question" in text and "Standard German" in text
+
+
+def test_understand_keeps_clarify_and_guide_narrow(lib):
+    """CLARIFY only for a personal amount we cannot compute; GUIDE only for a choice. How/when questions are ANSWER."""
+    text, _ = lib.render("understand", language_name="Swiss Standard German", max_queries=3, examples=[])
+    clarify = next(line for line in text.splitlines() if line.startswith("- CLARIFY"))
+    guide = next(line for line in text.splitlines() if line.startswith("- GUIDE"))
+    assert "only" in clarify and "only" in guide
+    assert "how or when" in text and "is ANSWER" in text
+
+
 def test_fewshot_never_from_the_eval_split(tmp_path):
     shutil.copy(ROOT.parent / "Evals" / "eval.jsonl", tmp_path / "eval.jsonl")
     with pytest.raises(ValueError):
@@ -95,8 +112,14 @@ def test_version_changes_when_a_section_changes(tmp_path):
 
 @pytest.mark.parametrize("key", VERDICTS)
 @pytest.mark.parametrize("language", ["de", "fr", "it", "en"])
-def test_fallbacks_are_complete(lib, key, language):
-    entry = lib.fallback(key, language)
-    assert entry["display"] and entry["speech"] and entry["next_step"]["type"]
-    assert lib.fallbacks[key]["behaviour"] in ("HANDOVER", "CLARIFY")
-    assert "[" not in entry["speech"] and "http" not in entry["speech"]
+def test_templates_are_complete(key, language):
+    """The templates the Brain uses come from config/responses.yaml (css_config.responses), not from prompts/."""
+    entry = responses.get(key, language)
+    assert entry.display and entry.speech and entry.next_step.type
+    assert entry.behaviour in ("HANDOVER", "CLARIFY")
+    assert "[" not in entry.speech and "http" not in entry.speech
+    assert entry.next_step.type in NextStepType.__args__  # type: ignore[attr-defined]
+
+
+def test_templates_are_not_prompts():
+    assert not (ROOT / "prompts" / "fallbacks.yaml").exists()

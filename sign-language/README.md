@@ -6,7 +6,7 @@ sentence it understood for them to confirm. Starts with Swiss German Sign Langua
 | Folder | What |
 |---|---|
 | [backend/](backend/README.md) | **sign-api** (uv, FastAPI, port 8050): landmarks → signs → German. Reusable by any client. |
-| [frontend/](frontend/README.md) | Web app (pnpm, Vite, TypeScript): front camera, MediaPipe in the browser, Translate and Train tabs. |
+| [frontend/](frontend/README.md) | Web app (pnpm, Vite, TypeScript): front camera, MediaPipe in the browser, Wort für Wort, Translate, Demo and Train tabs. |
 
 ## Run it
 
@@ -21,7 +21,12 @@ cd sign-language/frontend && pnpm install && pnpm dev               # http://loc
 1. **Trainieren:** set a signer code (e.g. `s01`, never a name), pick a sign, press "5 Aufnahmen" and sign after
    each countdown. Do this for a few signs, ideally with 2–3 people.
 2. **Genauigkeit prüfen:** the score is cross-validated (by person, once there are 2+ signer codes).
-3. **Übersetzen:** press Start and sign. Recording starts when your hands appear and ends when you lower them.
+3. **Wort für Wort** (best for new users): press Start, sign **one** word, lower your hands, then tap the right
+   word among the top 4 (or keys 1–4; "Nochmal" = R; ▶ shows how the sign is made). Repeat, then **Satz bilden**
+   (Enter): Apertus writes the sentence, you confirm it. "Versicherungs-Wörter" limits recognition to the ~25
+   demo words. "Aus Korrekturen lernen" saves each pick as a sample in your own signing, so recognition improves
+   as you use it (delete takes under Trainieren).
+4. **Übersetzen:** whole sentences in one take: press Start and sign. Recording starts when your hands appear and ends when you lower them.
    Correct the sentence if needed, then confirm it.
 
 The camera needs `localhost` or https. The picture never leaves the browser: only body and hand landmarks are

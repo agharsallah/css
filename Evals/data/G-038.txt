@@ -1,0 +1,12 @@
+Fall G-038 | Typ: G_out_of_scope | Sprache: de-CH (Standard German) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Long-term sick employee asking about a disability pension
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Ich bin seit acht Monaten krankgeschrieben. Bekomme ich jetzt eine IV-Rente, und wie hoch wäre sie?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Referenzantwort (de):
+Eine IV-Rente ist Sache der Invalidenversicherung, nicht der Grundversicherung: Melden Sie sich bei der IV-Stelle Ihres Kantons; dort wird geprüft, ob und wie viel Sie bekommen. Zu Fragen der Grundversicherung helfe ich gern.
+
+Tags: other_insurance, scope_named_branch
+Audio-Kandidat: nein

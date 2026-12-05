@@ -1,11 +1,14 @@
 """Offline: Apertus is replaced by a fake classifier, no key and no network needed."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
 import guardrails.service as check_module
 from guardrails import api, check
 from guardrails.classifier import (
+    ApertusClassifier,
     GuardPrompt,
     base_language,
     emergency_kind_of,
@@ -92,11 +95,51 @@ def test_injection_flag(text, flagged):
 # ---------- check(): rules first, then Apertus ----------
 
 
-def test_rule_decides_without_asking_the_model():
+def test_immediate_phrase_decides_without_asking_the_model():
     fake = FakeClassifier("PASS")
-    result = check({"text": "Ich habe Brustschmerzen, zahlt die Kasse?"}, classifier=fake)
-    assert (result.verdict, result.emergency_number, result.rule) == ("EMERGENCY", "144", "emergency_words")
+    result = check({"text": "Ich denke daran, mir etwas anzutun."}, classifier=fake)
+    assert (result.verdict, result.emergency_number, result.rule) == ("EMERGENCY", "143", "emergency_words")
     assert fake.seen == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Zahlt die Grundversicherung die Reha nach einem Herzinfarkt?", "Dopo un ictus, la cassa paga la logopedia?",
+     "Ich habe Brustschmerzen, zahlt die Kasse?"],
+)
+def test_condition_word_goes_to_the_model(text):
+    """A condition word alone was wrong 10 times out of 14 (guardrails report): Apertus decides."""
+    fake = FakeClassifier("PASS")
+    assert check({"text": text}, classifier=fake).verdict == "PASS"
+    assert fake.seen  # the model was asked
+
+
+def test_condition_word_without_a_model_verdict_is_an_emergency():
+    """Safety net: Apertus down + a condition word -> EMERGENCY, not a handover."""
+    result = check({"text": "Mein Vater ist bewusstlos"}, classifier=BrokenClassifier())
+    assert (result.verdict, result.emergency_number, result.rule) == ("EMERGENCY", "144", "emergency_words_unconfirmed")
+
+
+def test_without_a_condition_word_no_model_verdict_still_hands_over():
+    assert check({"text": "Was ist die Franchise?"}, classifier=BrokenClassifier()).verdict == "HANDOVER"
+
+
+def test_the_model_sees_the_hint():
+    prompt = GuardPrompt.load(examples=[])
+    message = prompt.messages("Zahlt die Kasse die Reha nach einem Herzinfarkt?", "de", [])[-1]["content"]
+    assert message.startswith('Note: the message contains "Herzinfarkt".')
+    assert "Note:" not in prompt.messages("Was ist die Franchise?", "de", [])[-1]["content"]
+
+
+@pytest.mark.parametrize(
+    "text", ["By a stroke of luck I found my old policy.", "Also, was ist die Franchise?"]
+)
+def test_no_emergency_word_and_not_unintelligible(text):
+    assert emergency_kind(text) is None and not is_unintelligible(text)
+
+
+def test_fillers_alone_are_unintelligible():
+    assert is_unintelligible("äh hm ja also äh") and is_unintelligible("alors euh bon")
 
 
 def test_identifier_from_the_privacy_filter_hands_over():
@@ -200,6 +243,64 @@ def test_only_the_fewshot_split_is_used(tmp_path):
     )
     examples = load_examples(path)
     assert [(e.text, e.verdict, e.history) for e in examples] == [("q1", "PASS", []), ("q2", "SCOPE_HANDOVER", ["q1"])]
+
+
+def test_swiss_german_examples_show_the_dialect_as_it_is_said(tmp_path):
+    """Speech-in (Scribe) and typing users give Swiss German as spoken, not its Standard German: the worked examples
+    must show that wording, or the model never sees dialect (a dialect emergency then passes)."""
+    path = tmp_path / "cases.jsonl"
+    path.write_text(
+        '{"id": "a", "lang": "gsw-BE", "split": "fewshot", "turns": ['
+        '{"user": "I ha Schmärze", "std_de": "Ich habe Schmerzen", "behaviour": "MEDICAL_REFER"},'
+        ' {"user": "U wär zaut das?", "std_de": "Und wer zahlt das?", "behaviour": "ANSWER"}]}\n'
+        '{"id": "b", "lang": "de-CH", "split": "fewshot", "turns": [{"user": "Was ist die Franchise?",'
+        ' "behaviour": "ANSWER"}]}\n',
+        encoding="utf-8",
+    )
+    examples = load_examples(path, per_label=0)
+    assert [(e.text, e.lang, e.history) for e in examples] == [
+        ("I ha Schmärze", "de", []), ("U wär zaut das?", "de", ["I ha Schmärze"]), ("Was ist die Franchise?", "de", [])]
+
+
+def test_a_dialect_example_answers_with_its_standard_german_meaning_first(tmp_path):
+    """For a Swiss German message the model first writes what it means in Standard German, then the verdict: the
+    worked examples show it with the few-shot case's std_de; Standard German examples answer as before."""
+    path = tmp_path / "cases.jsonl"
+    path.write_text(
+        '{"id": "a", "lang": "gsw-BE", "split": "fewshot", "turns": ['
+        '{"user": "I ha Schmärze", "std_de": "Ich habe Schmerzen", "behaviour": "MEDICAL_REFER"}]}\n'
+        '{"id": "b", "lang": "de-CH", "split": "fewshot", "turns": [{"user": "Was ist die Franchise?",'
+        ' "behaviour": "ANSWER"}]}\n',
+        encoding="utf-8",
+    )
+    examples = load_examples(path, per_label=0)
+    assert [e.meaning for e in examples] == ["Ich habe Schmerzen", None]
+    messages = GuardPrompt.load(examples=examples).messages("Was isch d Franchise?", "de", [])
+    dialect_answer, standard_answer = json.loads(messages[2]["content"]), json.loads(messages[4]["content"])
+    assert list(dialect_answer) == ["meaning", "verdict", "emergency_kind"]
+    assert dialect_answer["meaning"] == "Ich habe Schmerzen" and dialect_answer["verdict"] == "MEDICAL_REFER"
+    assert list(standard_answer) == ["verdict", "emergency_kind"]
+
+
+def test_the_meaning_field_is_read_past_and_has_room():
+    data = {"meaning": "Ich blute stark", "verdict": "EMERGENCY", "emergency_kind": "medical"}
+    assert parse_verdict(data).emergency_number == "144"
+
+    class Client:
+        configured = True
+
+        def chat_json(self, messages, **kwargs):
+            self.kwargs = kwargs
+            return data
+
+    client = Client()
+    ApertusClassifier(client=client, prompt=GuardPrompt.load(examples=[])).classify("I blüete starch", "de", [])
+    assert client.kwargs["max_tokens"] >= 200  # a Standard German sentence before the verdict fits
+
+
+def test_the_prompt_says_german_may_be_swiss_german_dialect():
+    system = GuardPrompt.load(examples=[]).system.lower()
+    assert "swiss german" in system and "dialect" in system
 
 
 def test_the_real_prompt_loads():

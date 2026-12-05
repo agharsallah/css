@@ -21,7 +21,7 @@ def test_every_shipped_dialect_falls_back_to_a_standard_locale(catalog):
 def test_schema_rejects_duplicate_voice_ids(catalog_data):
     catalog_data["voices"].append(dict(catalog_data["voices"][0]))
 
-    with pytest.raises(ValidationError, match="duplicate voice ids: \\['el-mia-ch'\\]"):
+    with pytest.raises(ValidationError, match="duplicate voice ids: \\['el-sims-ch'\\]"):
         Catalog.model_validate(catalog_data)
 
 
