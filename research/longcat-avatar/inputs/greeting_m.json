@@ -1,0 +1,5 @@
+{
+  "prompt": "A real photograph of a professional male customer adviser in a dark navy business suit with a light grey shirt and a dark tie, standing in front of a plain light grey studio background. He looks into the camera and warmly greets the customer and introduces himself, smiling, friendly and welcoming, with small natural hand movements in front of his waist. Realistic skin and hair, soft studio light.",
+  "cond_image": "/work/inputs/man_photo.png",
+  "cond_audio": { "person1": "/work/inputs/greeting_m.wav" }
+}

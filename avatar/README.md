@@ -236,8 +236,8 @@ happy, angry, sad, fear, disgust, love, sleep).
 
 The switch "Darstellung: Video (fotorealistisch)" (or `?view=video`) replaces the 3D avatar with a photoreal
 video, for answers that have one. While idle or listening the page shows the person's still
-(`web/videos/f.jpg`, `m.jpg`). When an answer has a video, it plays with its own sound. Answers without one,
-and the greeting, are spoken by the 3D avatar, and the still comes back afterwards.
+(`web/videos/f.jpg`, `m.jpg`). When an answer has a video, it plays with its own sound. Answers without one
+(every live answer) are spoken by the 3D avatar, and the still comes back afterwards.
 
 - The videos are made with LongCat-Video-Avatar 1.6 (MIT) on a Hugging Face Job from a portrait and the cached
   answer audio: see [research/longcat-avatar](../research/longcat-avatar/README.md). About 3.5 min on an H200
@@ -245,7 +245,8 @@ and the greeting, are spoken by the 3D avatar, and the still comes back afterwar
 - The people are invented: the woman is our Rocketbox woman turned into a photo (Qwen-Image-Edit), the man is
   generated from a description (Qwen-Image). No photos of real people.
 - `web/videos/<answer key>.mp4`: the key is the answer's cache key (`cache/<key>.json`); `server.py` adds
-  `"video"` to `/api/tts` when the file exists. Now: A-038 for the woman and the man.
+  `"video"` to `/api/tts` when the file exists. Now: A-038 and the greeting ("Begrüssen"), for the woman and
+  the man. One video per answer is enough; no more are planned.
 
 ## Next steps
 

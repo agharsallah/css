@@ -17,6 +17,7 @@ rendered once, compared side by side.
 | `a038_480p` | 3D still (`woman.png`) | 544×736, 22.9 s | 11 min |
 | `a038_photo_720p` | photoreal (`woman_photo.png`, from `make_photoreal.py`, Qwen-Image-Edit) | 832×1088, 22.9 s | 27 min |
 | `a038_m_photo_720p` | photoreal man (`man_photo.png`, Qwen-Image from a description), Thomas's voice | 832×1088, 22.9 s | 28 min |
+| `greeting_f_720p`, `greeting_m_720p` | both photoreal portraits, the "Begrüssen" greetings, one job (`INPUT="greeting_f greeting_m" SEGMENTS=3`) | 832×1088, 10.1 s each | 25 min |
 
 The man: editing the 3D still kept its East Asian-looking face whatever the prompt said; the team wanted a
 Central European adviser, so `make_photoreal.py man` generates him from a description instead.
