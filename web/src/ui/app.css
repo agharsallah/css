@@ -178,9 +178,13 @@ button {
 .hoeren__figure {
   position: relative;
   display: grid;
+  /* one cell the size of the figure, never of its content: the 3D canvas has a pixel size, and an auto row would
+     grow with it and run over the caption below */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   flex: 1 1 auto;
   min-block-size: 0;
+  overflow: hidden;
 }
 
 @media (min-width: 64em) {
@@ -200,8 +204,16 @@ button {
 }
 
 .avatar-3d {
+  position: relative;
   inline-size: 100%;
   block-size: 100%;
+  overflow: hidden;
+}
+
+/* the renderer's canvas (or video) fills the box and adds nothing to its size, so the box follows the layout */
+.avatar-3d > :is(canvas, video, div) {
+  position: absolute;
+  inset: 0;
 }
 
 .hoeren__text {
