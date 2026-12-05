@@ -120,6 +120,31 @@ def select_clips(audio_dir: Path, cases: list[dict[str, Any]], split: str = "all
     return AudioRun(clips[:limit] if limit else clips, run.skipped)
 
 
+def cap_clips(run: AudioRun, cap: int | None) -> AudioRun:
+    """`--audio-limit N`: at most N clips (each one Speech-in call, i.e. paid ElevenLabs credits with Scribe), taken
+    round-robin over (split, variety) so a small cap still hears every variety on both sides; one voice of a
+    sentence before its second voice. Order within a group is kept, so the cap is deterministic. None = no cap."""
+    if cap is None or cap >= len(run.clips):
+        return run
+    seen: dict[tuple[str, str], int] = defaultdict(int)
+    rank: dict[int, int] = {}
+    for clip in run.clips:  # 0 for the first voice of a case in a variety, 1 for its second voice
+        key = (clip.case["id"], clip.spoken)
+        rank[id(clip)] = seen[key]
+        seen[key] += 1
+    groups: dict[tuple[str, str], list[Clip]] = defaultdict(list)
+    for clip in sorted(run.clips, key=lambda c: rank[id(c)]):  # stable: the selection order within a rank
+        groups[(clip.split, clip.spoken)].append(clip)
+    queues = [groups[k] for k in sorted(groups)]
+    picked: list[Clip] = []
+    while len(picked) < cap and any(queues):
+        for queue in queues:
+            if queue and len(picked) < cap:
+                picked.append(queue.pop(0))
+    keep = {id(c) for c in picked}
+    return AudioRun([c for c in run.clips if id(c) in keep], run.skipped)
+
+
 async def run_clips(pipeline: Pipeline, voice: VoiceService, clips: list[Clip], checker: Checker, run_id: str,
                     concurrency: int = 4, max_failures: int = 5, echo: Callable[[str], None] = print,
                     chain: bool = True) -> tuple[list[CaseOutcome], list[ClipOutcome], RunState]:

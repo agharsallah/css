@@ -7,7 +7,8 @@ it, its style), then heard by Speech-in with the spoken locale as hint. Checked:
 of the speech_text is heard again (eval/heard.py).
 
 Sample: per split, the first K answered turns (run order) whose speech_text holds an amount or an emergency
-number, then other answered turns if fewer. Deterministic for a given run.
+number, then other answered turns if fewer; `--speech-out-limit M` then keeps at most M in all, the splits in turn.
+Deterministic for a given run.
 
 Layer "speech_out", per split: "amounts heard (Standard German)" is the GATE (= 100 %); dialects and other
 languages are reported. Errors per code (tts_unavailable, speech_in_unavailable, ...).
@@ -55,8 +56,11 @@ class RoundTrip:
         return "dialect" if loc.is_dialect else "standard_de" if loc.language == "de" else "other"
 
 
-def sample(outcomes: list[CaseOutcome], k: int, checker: Checker) -> list[tuple[CaseOutcome, TurnOutcome, Heard]]:
-    picked: list[tuple[CaseOutcome, TurnOutcome, Heard]] = []
+def sample(outcomes: list[CaseOutcome], k: int, checker: Checker,
+           total: int | None = None) -> list[tuple[CaseOutcome, TurnOutcome, Heard]]:
+    """K per split; `total` (`--speech-out-limit M`) then keeps at most M in all, taking the splits in turn
+    (dev, holdout, dev, ...), each in its own order (answers with an amount first)."""
+    per_split: list[list[tuple[CaseOutcome, TurnOutcome, Heard]]] = []
     for split in SPLITS:
         candidates = []
         for co in outcomes:
@@ -68,14 +72,21 @@ def sample(outcomes: list[CaseOutcome], k: int, checker: Checker) -> list[tuple[
                     language = (t.result or {}).get("language") or "de"
                     candidates.append((co, t, checker.check(text, "", language)))
         candidates.sort(key=lambda c: not c[2].critical)  # stable: run order within each group
-        picked += candidates[:k]
+        per_split.append(candidates[:k])
+    if total is None:
+        return [c for group in per_split for c in group]
+    picked: list[tuple[CaseOutcome, TurnOutcome, Heard]] = []
+    while len(picked) < total and any(per_split):
+        for group in per_split:
+            if group and len(picked) < total:
+                picked.append(group.pop(0))
     return picked
 
 
 async def run(voice: VoiceService, checker: Checker, outcomes: list[CaseOutcome], k: int, concurrency: int = 4,
-              echo: Callable[[str], None] = print) -> list[RoundTrip]:
+              echo: Callable[[str], None] = print, total: int | None = None) -> list[RoundTrip]:
     gate = asyncio.Semaphore(concurrency)
-    chosen = sample(outcomes, k, checker)
+    chosen = sample(outcomes, k, checker, total)
 
     async def one(co: CaseOutcome, turn: TurnOutcome, ref: Heard) -> RoundTrip:
         result = turn.result or {}

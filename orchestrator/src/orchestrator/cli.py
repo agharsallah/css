@@ -41,7 +41,8 @@ def cmd_eval(args: argparse.Namespace) -> None:
                           concurrency=args.concurrency, name=args.name, judge=not args.no_judge,
                           judge_sample=args.judge_sample,
                           compare_to=Path(args.compare_to).resolve() if args.compare_to else None,
-                          audio=args.audio, speech_out=args.speech_out,
+                          audio=args.audio, speech_out=args.speech_out, audio_limit=args.audio_limit,
+                          speech_out_limit=args.speech_out_limit,
                           full=args.full, robustness=args.robustness, noise_seed=args.noise_seed,
                           max_calls=args.max_calls, dry_run=args.dry_run,
                           compare=Path(args.compare).resolve() if args.compare else None,
@@ -135,6 +136,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--speech-out", type=int, metavar="K",
                    help="layer Speech-out: round trip (tts-api -> Speech-in) on K answers per split "
                         "(default: 10 with --audio, else 0)")
+    p.add_argument("--audio-limit", type=_non_negative, metavar="N",
+                   help="at most N Speech-in clips in all (each a paid call with ElevenLabs Scribe), round-robin over "
+                        "split and variety; 0 = no clip (default: every clip of the selection)")
+    p.add_argument("--speech-out-limit", type=_non_negative, metavar="M",
+                   help="at most M speech-out round trips in all (each a TTS + a Speech-in call), the splits in "
+                        "turn; 0 = none (default: --speech-out K per split)")
     p.add_argument("--full", action="store_true",
                    help="every layer of the quality bar, one report: robustness on every case, the judge on every "
                         "answer, Speech-in and Speech-out when their services answer /health (else 'not run')")

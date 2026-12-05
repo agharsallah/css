@@ -230,6 +230,73 @@ async def test_full_runs_speech_in_and_speech_out_when_they_answer(tmp_path, her
     assert {"speech_in", "speech_out (round trip)"} <= set(scores["dev"]["latency_by_step"])
 
 
+# ------------------------------------------------------------------------------- voice caps (ElevenLabs credits)
+def test_audio_limit_spreads_the_clips_over_split_and_variety(tmp_path):
+    from orchestrator.eval import audio as audio_layer
+
+    dev, hold = ids(3)
+    data = robust_data(tmp_path)
+    audio = tmp_path / "audio"
+    audio.mkdir()
+    for cid in dev + hold:  # every case spoken in two varieties, both voices: 24 clips
+        for variety in ("basel", "romandie"):
+            for voice in "fm":
+                (audio / f"{variety}_{cid}_{voice}.wav").write_bytes(b"RIFF")
+    cases = load_cases(data)
+    every = audio_layer.select_clips(audio, cases)
+    assert len(every.clips) == 24 and audio_layer.cap_clips(every, None) is every
+    capped = audio_layer.cap_clips(every, 6)
+    groups = Counter((c.split, c.spoken) for c in capped.clips)
+    assert len(groups) == 4 and set(groups.values()) == {1, 2}  # round-robin over (split, variety)
+    assert len({(c.case["id"], c.spoken) for c in capped.clips}) == 6  # one voice of a sentence before the other
+    assert audio_layer.cap_clips(every, 6).clips == capped.clips  # deterministic
+    assert audio_layer.cap_clips(every, 0).clips == []
+
+
+async def test_full_with_voice_caps_makes_at_most_n_clips_and_m_round_trips(tmp_path, hermetic, chain):
+    data = robust_data(tmp_path)
+    dev, hold = ids()
+    audio = tmp_path / "audio"
+    audio.mkdir()
+    for cid in (dev[0], hold[0]):
+        for voice in "fm":
+            (audio / f"basel_{cid}_{voice}.wav").write_bytes(clip_bytes("Ich habe eine Rechnung von 1000 Franken, "
+                                                                        "Franchise 300.", "gsw-BS"))
+    digits_only_chain(chain).speech_in = hears_the_clip
+    spoken: list[dict] = []
+
+    def tts_audio(body):
+        spoken.append(body)
+        return [clip_bytes(body["text"], body["locale"])]
+
+    chain.tts_audio = tts_audio
+    lines: list[str] = []
+    out = await run_eval(EvalOptions(data=data, scorer=SCORER, name="capped", full=True, robustness=0,
+                                     audio_dir=audio, speech_out=5, audio_limit=3, speech_out_limit=3, judge=False),
+                         hermetic, chain.transports(), echo=lines.append)
+    meta = out["meta"]
+    assert meta["audio"]["clips"] == 3 and meta["audio"]["limit"] == 3
+    assert len(spoken) <= 3 and meta["voice_calls"] == 3 + 2 * len(spoken)
+    trips = {s: out["scores"][s]["speech_out"]["round trips"]["total"] for s in ("dev", "holdout")}
+    assert sum(trips.values()) == len(spoken) and trips["dev"] >= trips["holdout"]  # dev, holdout, dev
+    assert any(line.startswith("voice: 3 Speech-in clips + at most 3 speech-out round trips") for line in lines)
+    none = await run_eval(EvalOptions(data=data, scorer=SCORER, name="novoice", full=True, robustness=0,
+                                      audio_dir=audio, audio_limit=0, speech_out_limit=0, judge=False),
+                          hermetic, chain.transports(), echo=lambda _m: None)
+    assert {k: none["meta"]["not_run"][k] for k in ("speech_in", "speech_out")} == {
+        "speech_in": "--audio-limit 0", "speech_out": "--speech-out-limit 0"}
+    assert len(spoken) == trips["dev"] + trips["holdout"]  # no new TTS call
+
+
+def test_voice_cap_flags_reach_the_options(monkeypatch):
+    import orchestrator.eval as eval_package
+
+    fake = _fake_run({"report": "", "run_dir": None, "strict_failures": [], "compare": None})
+    monkeypatch.setattr(eval_package, "run_eval", fake)
+    cli.main(["eval", "--full", "--audio-limit", "10", "--speech-out-limit", "3", "--dry-run"])
+    assert (fake.options.audio_limit, fake.options.speech_out_limit) == (10, 3)
+
+
 async def test_max_calls_refuses_the_run_before_any_model_call(tmp_path, hermetic, chain):
     data = robust_data(tmp_path)
     options = EvalOptions(data=data, scorer=SCORER, name="big", robustness=3, max_calls=50)

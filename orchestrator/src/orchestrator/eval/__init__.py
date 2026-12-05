@@ -76,6 +76,8 @@ class EvalOptions:
     audio: bool = False  # the evals50 clips through Speech-in instead of the cases' text (layer speech_in)
     audio_dir: Path = audio_layer.DEFAULT_AUDIO_DIR
     speech_out: int | None = None  # round trips per split (layer speech_out); default: 10 with --audio, else 0
+    audio_limit: int | None = None  # at most N Speech-in clips (each a paid Scribe call), spread over split/variety
+    speech_out_limit: int | None = None  # at most M round trips in all (each a TTS + a Scribe call)
     full: bool = False  # every layer: robustness on every case, voice layers when their services answer /health
     robustness: int | None = None  # cases per split for the Robustness layer; default: all with --full, else 0
     noise_seed: int = 0  # the noisy-transcript variant's seed (eval/noise.py)
@@ -119,8 +121,9 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
     text_run = options.full or not options.audio  # --audio alone: the clips replace the text cases
     clips: audio_layer.AudioRun | None = None
     if not text_run:
-        clips = audio_layer.select_clips(options.audio_dir, all_cases, options.split, options.sample_per_type,
-                                         options.limit, options.ids)
+        clips = audio_layer.cap_clips(audio_layer.select_clips(options.audio_dir, all_cases, options.split,
+                                                               options.sample_per_type, options.limit, options.ids),
+                                      options.audio_limit)
         if clips.skipped:
             echo(f"skipped {len(clips.skipped)} clips whose case is not in {options.data.name} (few-shot cases)")
         cases = [c.as_case() for c in clips.clips]
@@ -158,19 +161,27 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
         if down:
             echo(f"warning: down before the run: {', '.join(down)}")
         speech_out_k = options.speech_out if options.speech_out is not None else (10 if options.audio else 0)
+        if options.speech_out_limit == 0:
+            speech_out_k = 0
         if options.full:  # the voice layers run only when their services answer, else they say why not
-            if _up(health, "speech_in"):
-                clips = audio_layer.select_clips(options.audio_dir, all_cases, options.split, options.sample_per_type,
-                                                 options.limit, options.ids)
+            if options.audio_limit == 0:
+                not_run["speech_in"] = "--audio-limit 0"
+            elif _up(health, "speech_in"):
+                clips = audio_layer.cap_clips(audio_layer.select_clips(
+                    options.audio_dir, all_cases, options.split, options.sample_per_type, options.limit, options.ids),
+                    options.audio_limit)
                 if not clips.clips:
                     not_run["speech_in"] = f"no clips in {options.audio_dir}"
             else:
                 not_run["speech_in"] = "speech_in unavailable (no answer on /health)"
             if options.speech_out is None:
                 speech_out_k = 10 if _up(health, "speech_in") and _up(health, "tts") else 0
+            if options.speech_out_limit == 0:
+                speech_out_k = 0
             if not speech_out_k:
                 missing = [n for n in ("tts", "speech_in") if not _up(health, n)]
                 not_run["speech_out"] = (f"{' and '.join(missing)} unavailable (no answer on /health)" if missing
+                                         else "--speech-out-limit 0" if options.speech_out_limit == 0
                                          else "--speech-out 0")
         else:
             if clips is None:
@@ -185,6 +196,8 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
         budget = full.Budget(turns, robustness.planned_turns(robust_cases, options.noise_seed),
                              full.judge_estimate(cases, options.judge_sample, options.judge))
         echo(budget.line())
+        if (clips is not None and clips.clips) or speech_out_k:
+            echo(voice_line(len(clips.clips) if clips is not None else 0, speech_out_k, options.speech_out_limit))
         full.check_budget(budget, options.max_calls)
         if options.dry_run:
             lines = ["dry run: only /health was called"] + [f"{layer}: not run: {why}" for layer, why in
@@ -206,7 +219,8 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
             outcomes, clip_outcomes, state = await audio_layer.run_clips(
                 pipeline, voice, clips.clips, checker, stamp, options.concurrency, options.max_failures, echo)
         if speech_out_k and not state.stopped:
-            trips = await speech_out_layer.run(voice, checker, outcomes, speech_out_k, options.concurrency, echo)
+            trips = await speech_out_layer.run(voice, checker, outcomes, speech_out_k, options.concurrency, echo,
+                                               total=options.speech_out_limit)
     finally:
         await store.flush()
         await services.aclose()
@@ -242,8 +256,10 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
             "commit": _git_commit(), "services": {k: v.url for k, v in settings.services().items()},
             "service_health": {k: v.model_dump() for k, v in health.items()},
             "cases_per_type": per_type, "turns_selected": turns, "full": options.full,
-            "audio": {"dir": str(options.audio_dir), "clips": len(clips.clips), "skipped": clips.skipped}
-            if clips is not None else None, "speech_out_per_split": speech_out_k,
+            "audio": {"dir": str(options.audio_dir), "clips": len(clips.clips), "skipped": clips.skipped,
+                      "limit": options.audio_limit} if clips is not None else None,
+            "speech_out_per_split": speech_out_k, "speech_out_limit": options.speech_out_limit,
+            "voice_calls": len(clip_outcomes) + 2 * len(trips),  # Speech-in + TTS calls made
             "robustness": {"per_split": robust_k, "cases": len(robust_cases), "variants": len(variants),
                            "noise_seed": options.noise_seed},
             "budget": budget.as_dict(), "max_calls": options.max_calls, "not_run": not_run,
@@ -271,6 +287,14 @@ async def run_eval(options: EvalOptions, settings: Settings | None = None,
         (run_dir / "report.md").write_text(report, encoding="utf-8")
     return {"run_dir": run_dir, "scores": scores, "report": report, "meta": meta, "budget": budget.as_dict(),
             "strict_failures": strict, "compare": worse}
+
+
+def voice_line(clips: int, per_split: int, total: int | None) -> str:
+    """The voice layers' paid calls, printed with the Apertus budget: one Speech-in call per clip, a TTS and a
+    Speech-in call per round trip (ElevenLabs credits when tts-api and Speech-in use it)."""
+    trips = min(per_split * len(SPLITS), total) if total is not None else per_split * len(SPLITS)
+    return (f"voice: {clips} Speech-in clips + at most {trips} speech-out round trips -> at most {clips + 2 * trips} "
+            f"TTS/Speech-in calls (ElevenLabs credits)")
 
 
 def compare_saved(before: Path, now: Path) -> dict[str, Any]:
