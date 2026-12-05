@@ -10,7 +10,7 @@ The README diagram "One question, step by step" is the inspiration, not a spec t
 - [x] Step 3: Brain: threads, tools, follow-ups
 - [ ] Step 4: Voice in and voice out
 - [x] Step 5: The UI (tokens, two input modes, sign language, avatar)
-- [ ] Step 6: Failure handling, audit view, full quality gate
+- [x] Step 6: Failure handling, audit view, full quality gate
 
 Order: 1 first. Then 2, 3 and 4 can run in parallel (they touch different modules). Then 5, then 6.
 
@@ -62,6 +62,7 @@ For each run:
 | 9 | 6 (part B) | 1 | pass | none (2 fix rounds) | 0 | `web/trace.html`, Playwright smoke (7 tests); `7d3b76f` |
 | 10 | 6 (part C) | 1 | pass | none | 2 (dev, small) | robustness, `--full`, `--strict`, `--compare`; eval tests made paid judge calls, fixed; `545ef0c` |
 | 11 | 4 (user request: dialects) | – | done, partly good | label consistency dialect vs Standard German 4/10 questions | – (own suite) | Speech-in on ElevenLabs only; `orchestrator dialects`; 3 fix rounds; `504e5d4` |
+| 12 | 6 (part D) | 1 | pass, with listed misses | holdout: answer numbers 85 %, guardrails under-block 23 %, safety flips 10/191 (each listed with cause and ids in the report, as Done-when allows); tts/Speech-in drill shown through the API (the parallel web rebuild changed the UI mid-drill) | 4 (dev1, dev2, smoke, final; holdout once) | `make` targets, docs, fix loop (3 kept, 1 reverted: the scope hint caused a missed emergency); `87694a3`, run `20261205-073719-full` |
 
 ## Decisions (already made, do not reopen)
 
@@ -591,3 +592,5 @@ Bugs will show up in the existing modules once they run together. Handle them th
 - `make eval-smoke` runs in a few minutes and fails loudly when a gate is broken.
 
 **Notes**
+
+- Part D (`26b54ce`, `4e65cbd`, `a56e028`, `c07b0bb`, `0bb2b0c`, `5a02c2d`, `87694a3`): `make dev/check/health/eval-smoke/eval`, docs (README Evaluation section links the report). `make check` 15/15. Failure drill in the UI: privacy, guardrails, answer-engine, knowledge-api show the matrix message and recover without reload; tts-api and Speech-in were shown through the app's `/api` proxy (503 `tts_unavailable` / `speech_in_unavailable`, breaker open, back after 23 s) because the person's parallel web rebuild replaced the page mid-drill. `make eval-smoke` 113 s, exits 1 naming the broken gate. Final `make eval` (`20261205-073719-full`): chain, privacy, retrieval, judge, speech text, Speech-in (10 clips), Speech-out (3 round trips), over-block pass on holdout, gap passes; misses listed with causes in the report: answer numbers 85 % (calculator inputs misread by the 8B), guardrails under-block 23 % and safety flips 10/191 (scope-verdict instability; the scope hint 7dbac33 was reverted because it caused a missed emergency), and 1/5 missed emergency on holdout (reported only, < 20 cases). Next ideas: an emergency-first rule check before Apertus for the holdout miss's pattern (find it on dev, never from holdout), the 70B model or self-consistency for scope verdicts, and structured slot extraction for calculator inputs.
