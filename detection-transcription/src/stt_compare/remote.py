@@ -31,9 +31,10 @@ TERMS = {  # the Speech-in prompts (config/glossary.yaml), passed to the whisper
     "de": "Franchise, Selbstbehalt, Prämie, Krankenkasse, CSS, Leistungsabrechnung, Franken, Hausarzt",
     "fr": "franchise, quote-part, prime, caisse maladie, CSS, décompte de prestations, francs, médecin",
 }
-# torch brings the CUDA 12 libraries (libcublas.so.12, cuDNN) that CTranslate2 needs; the bare nvidia wheels
-# were not found on the job's library path.
-WHISPER_DEPS = ["faster-whisper==1.2.1", "ctranslate2==4.9.1", "av==19.0.2", "numpy", "torch"]
+# CTranslate2 4.x links against CUDA 12 (libcublas.so.12, cuDNN 9). Current torch wheels ship CUDA 13, so the
+# CUDA 12 wheels are installed directly and preloaded from their package folder (cuda_libs()).
+WHISPER_DEPS = ["faster-whisper==1.2.1", "ctranslate2==4.9.1", "av==19.0.2", "numpy",
+                "nvidia-cublas-cu12", "nvidia-cudnn-cu12==9.*"]
 MODELS = {
     # name: (repo, runtime, extra deps)
     "base": ("Systran/faster-whisper-large-v3", "ct2", WHISPER_DEPS),
@@ -64,18 +65,26 @@ def lang_of(name: str) -> str:
 
 
 def cuda_libs() -> None:
-    """faster-whisper finds cuBLAS/cuDNN from the pip wheels only if they are on the library path."""
+    """faster-whisper finds cuBLAS/cuDNN from the pip wheels only if they are on the library path: load them
+    globally first, from wherever the `nvidia` namespace package was installed (uv's --with overlay included)."""
     import ctypes
     import glob
-    import site
+    import importlib.util
 
-    for pattern in ("nvidia/cublas/lib/libcublas*.so*", "nvidia/cudnn/lib/libcudnn*.so*"):
-        for sp in site.getsitepackages():
-            for lib in sorted(glob.glob(f"{sp}/{pattern}")):
+    spec = importlib.util.find_spec("nvidia")
+    roots = list(spec.submodule_search_locations) if spec and spec.submodule_search_locations else []
+    loaded = []
+    # dependencies first: cublasLt before cublas, cudnn's sub-libraries before libcudnn
+    for pattern in ("cublas/lib/libcublasLt.so*", "cublas/lib/libcublas.so*", "cudnn/lib/libcudnn_*.so*",
+                    "cudnn/lib/libcudnn.so*"):
+        for root in roots:
+            for lib in sorted(glob.glob(f"{root}/{pattern}")):
                 try:
                     ctypes.CDLL(lib, mode=ctypes.RTLD_GLOBAL)
+                    loaded.append(lib.rsplit("/", 1)[-1])
                 except OSError:
                     pass
+    print(f"cuda libs preloaded: {', '.join(loaded) or 'none'}", flush=True)
 
 
 def run_one(name: str, clips: Path, out: Path) -> None:
@@ -85,8 +94,6 @@ def run_one(name: str, clips: Path, out: Path) -> None:
     texts: dict[str, str] = {}
 
     if runtime.startswith("ct2") or runtime == "convert":
-        import torch  # noqa: F401  (loads the CUDA libraries CTranslate2 links against)
-
         cuda_libs()
         from faster_whisper import WhisperModel
         from huggingface_hub import snapshot_download

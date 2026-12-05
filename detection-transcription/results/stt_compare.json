@@ -1,19 +1,45 @@
 {
   "source": [
-    "Achraf54/speech-in-nemotron-eval/results/compare-20261204T213146.json"
+    "Achraf54/speech-in-nemotron-eval/results/compare-20261204T213146.json",
+    "Achraf54/speech-in-nemotron-eval/results/compare-20261204T234345.json",
+    "Achraf54/speech-in-nemotron-eval/results/compare-20261204T234607.json"
   ],
   "table": {
     "base": {
       "model": "Systran/faster-whisper-large-v3",
-      "error": "exit code 1"
+      "wer": {
+        "fr-CH": 0.0686,
+        "gsw-BE": 0.17,
+        "gsw-BS": 0.2115,
+        "gsw-LU": 0.1579,
+        "gsw-VS": 0.1333,
+        "Swiss German": 0.1718
+      },
+      "seconds": 18.9
     },
     "flix": {
       "model": "malaxy/flix-swissgerman-ct2",
-      "error": "exit code 1"
+      "wer": {
+        "fr-CH": 0.0686,
+        "gsw-BE": 0.21,
+        "gsw-BS": 0.2019,
+        "gsw-LU": 0.1184,
+        "gsw-VS": 0.1333,
+        "Swiss German": 0.1718
+      },
+      "seconds": 19.4
     },
     "gcoli": {
       "model": "gcoli/whisper-large-v3-swiss-german-mit",
-      "error": "exit code 1"
+      "wer": {
+        "fr-CH": 0.0686,
+        "gsw-BE": 0.18,
+        "gsw-BS": 0.2019,
+        "gsw-LU": 0.1711,
+        "gsw-VS": 0.2,
+        "Swiss German": 0.1887
+      },
+      "seconds": 22.4
     },
     "matildecs": {
       "model": "matildecs/whisper-large-stt4sg",

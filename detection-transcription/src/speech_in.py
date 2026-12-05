@@ -184,8 +184,10 @@ def load_audio(source: str | Path | bytes | BinaryIO) -> np.ndarray:
 
 class SpeechIn:
     def __init__(self, device: str | None = None, dialect_classifier: DialectClassifier | bool | None = None):
-        device = device or ("cuda" if ctranslate2.get_cuda_device_count() else "cpu")
-        self.model = WhisperModel(MODEL_CT2, device=device, compute_type="float16" if device == "cuda" else "int8")
+        # STT_DEVICE / STT_COMPUTE_TYPE: e.g. cpu + int8 when a local LLM holds the GPU (offline/README.md)
+        device = device or os.environ.get("STT_DEVICE") or ("cuda" if ctranslate2.get_cuda_device_count() else "cpu")
+        compute_type = os.environ.get("STT_COMPUTE_TYPE") or ("float16" if device == "cuda" else "int8")
+        self.model = WhisperModel(MODEL_CT2, device=device, compute_type=compute_type)
         if dialect_classifier is None or dialect_classifier is True:
             dialect_classifier = DialectClassifier.load()
         self.dialects: DialectClassifier | None = dialect_classifier or None

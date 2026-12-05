@@ -64,6 +64,8 @@ language ID 10/10, WER 15.8% overall (Swiss German 18.3%, French 6.9%).
 
 ### Dialect ID
 
+Recognition quality per dialect, and what the bot does where it is weaker: [DIALECT_FAIRNESS.md](DIALECT_FAIRNESS.md).
+
 **The first version did not work on new speakers.** It compared each clip with the 10 CSS clips,
 one speaker per region, and scored 8/8 leave-one-out. On 80 Bernese speakers from the Swiss
 Parliaments Corpus it then answered Bern only twice and Innerschweiz 77 times, mostly with
@@ -134,6 +136,9 @@ Swiss GPUs.
 Set it in the environment or in `detection-transcription/.env` (`STT_DE_BACKEND`, the old name, still works).
 Whatever the engine, whisper does language ID and dialect ID, and transcribes itself when the engine is not
 configured or fails; `stt.model` in the response and `/health` say which model wrote the text.
+`STT_DEVICE` (`cuda`/`cpu`) and `STT_COMPUTE_TYPE` (e.g. `int8`) place whisper. For example, put it on the CPU
+when a local LLM holds the GPU ([../offline](../offline/README.md)). Recognition quality per dialect and engine:
+[DIALECT_FAIRNESS.md](DIALECT_FAIRNESS.md).
 
 **Why Scribe for the hackathon:** the audio is test data and black-box speech-to-text is allowed, so the team
 works with Scribe now and keeps whisper one setting away for a sovereign deployment (`STT_BACKEND=whisper`).
