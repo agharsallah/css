@@ -1,0 +1,43 @@
+# /etc/systemd/system/knowledge-api.service, installed by knowledge-api/deploy/deploy.sh (css repo).
+# The voicebot's retrieval API on 127.0.0.1:8030, behind nginx (deploy/nginx-knowledge-api.conf).
+[Unit]
+Description=knowledge-api: retrieval over the bag.admin.ch + css.ch corpus (CSS voicebot)
+After=network-online.target bagcorpus-qdrant.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=knowledgeapi
+Group=knowledgeapi
+WorkingDirectory=/srv/knowledge-api/home
+# the corpus' read-only login and Qdrant (Ansible-managed; start.sh keeps only those), then this service's own file
+EnvironmentFile=/etc/bagcorpus/bagcorpus.env
+EnvironmentFile=/etc/knowledge-api/knowledge-api.env
+Environment=HOME=/srv/knowledge-api/home
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/knowledge-api/app/knowledge-api/deploy/start.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+# e5-large int8 + IDF statistics: about 1.5 GB resident. Two cores at most: the corpus jobs keep theirs.
+MemoryMax=3G
+CPUQuota=200%
+
+ReadOnlyPaths=/srv/knowledge-api/app /srv/knowledge-api/venv
+ReadWritePaths=/srv/knowledge-api/home /srv/knowledge-api/models
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
