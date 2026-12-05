@@ -221,7 +221,7 @@ only from css_config.
 | Part | What | Why |
 |---|---|---|
 | `turns` | last `window_turns` turns: masked user text + our `display_text` | "einfacher bitte", "und das zweite?" need the wording; display text (not speech, not sources) is short and checked |
-| `slots` | facts the customer gave: bill, franchise, already paid (franchise / co-payment), age group, hospital days, exemptions, canton, insurance model; merged every turn, corrections replace | "und wenn die Franchise 500 wäre?" must keep the bill: a structured fact survives window and summary, and goes straight into the calculator |
+| `slots` | facts the customer gave: bill, franchise, already paid (franchise / co-payment), age group, hospital days, exemptions, canton, insurance model; merged every turn, corrections replace | "und wenn die Franchise 500 wäre?" must keep the bill: a structured fact survives window and summary, and goes straight into the calculator. A turn the understand step labels CLARIFY although it gives or changes an input, with bill and franchise known and valid (standard franchise level, not more paid than the franchise), is calculated: the code, not the 8B, decides that nothing is missing |
 | `cited` | ids, titles, urls of sources already cited | follow-ups ("woher haben Sie das?"), optional `exclude_ids` |
 | `summary` | 8B summary of the turns that left the window (≤ 120 words, budget-driven: also when the turns exceed `budget.memory_tokens`) | long calls stay cheap without forgetting the topic |
 | `pending_question` | our last clarifying question | the reply is joined to it for the understand step ("300" is the franchise we asked for); a reply that gives the missing calculator input is calculated |

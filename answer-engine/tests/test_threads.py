@@ -89,6 +89,65 @@ def test_a_reply_without_the_missing_amount_stays_a_clarification(make_engine):
     assert second["behaviour"] == "CLARIFY" and "calculator" not in step_names(second)
 
 
+def test_a_changed_input_with_bill_and_franchise_known_is_calculated_not_clarified(make_engine):
+    # clarify -> calculate -> what-if: the small model labels the what-if CLARIFY (it wants the optional "already
+    # paid"), but nothing the calculator needs is missing, so the turn is calculated with the new franchise
+    question = "Wie hoch ist die Rechnung und Ihre Franchise?"
+    gw = FakeGateway(
+        understand=[understood("CLARIFY", {}), understood("CALCULATE", {"bill": 900, "franchise": 300}),
+                    understood("CLARIFY", {"bill": 900, "franchise": 500})],
+        compose=[composed(f"Zuerst zahlen Sie die Franchise [1]. {question}", question, "CLARIFY",
+                          follow_up_question=question),
+                 composed("Zuerst die Franchise, dann 10 % [1].", "Zuerst die Franchise.", "CALCULATE"),
+                 composed("Zuerst die Franchise, dann 10 % [1].", "Zuerst die Franchise.", "CALCULATE")])
+    client = app_client(make_engine(gw))
+    post(client, "Wie viel zahle ich bei meiner Arztrechnung?", "conv-8")
+    assert post(client, "Rechnung 900, Franchise 300.", "conv-8")["numbers"]["calculator"]["customer"] == 360
+    third = post(client, "Und wenn die Franchise 500 wäre?", "conv-8")
+    assert third["behaviour"] == "CALCULATE" and "calculator" in step_names(third)
+    assert (third["numbers"]["calculator"]["bill"], third["numbers"]["calculator"]["customer"]) == (900, 540)
+
+
+def test_a_clarification_without_a_new_input_is_not_turned_into_a_calculation(make_engine):
+    # the model repeats the known facts but this message gives no new calculator input: its CLARIFY stands
+    gw = FakeGateway(
+        understand=[understood("CALCULATE", {"bill": 900, "franchise": 300}),
+                    understood("CLARIFY", {"bill": 900, "franchise": 300})],
+        compose=[composed("Zuerst die Franchise, dann 10 % [1].", "Zuerst die Franchise.", "CALCULATE"),
+                 composed("Meinen Sie die Franchise oder den Selbstbehalt [1]?", "Welchen Teil meinen Sie?",
+                          "CLARIFY", follow_up_question="Welchen Teil meinen Sie?")])
+    client = app_client(make_engine(gw))
+    post(client, "Rechnung 900, Franchise 300. Was zahle ich?", "conv-9")
+    second = post(client, "Das verstehe ich nicht ganz.", "conv-9")
+    assert second["behaviour"] == "CLARIFY" and "calculator" not in step_names(second)
+
+
+def test_the_rest_of_the_bill_after_the_franchise_is_a_calculator_number(make_engine):
+    # the natural explanation names the part of the bill the 10 % applies to; it comes from the calculator, so the
+    # number check keeps it (before: "number not found", the sentence was cut or the turn failed closed)
+    display = ("Zuerst zahlen Sie die Franchise von CHF 1'500 [1]. Auf die restlichen CHF 1'700 zahlen Sie 10 % "
+               "Selbstbehalt, also CHF 170 [1].")
+    gw = FakeGateway(understand=understood("CALCULATE", {"bill": 3200, "franchise": 1500}),
+                     compose=composed(display, "Zuerst die Franchise, dann 10 Prozent auf den Rest.", "CALCULATE"))
+    result = post(app_client(make_engine(gw)), "Rechnung 3200 Franken, Franchise 1500. Was zahle ich?", "conv-11")
+    assert result["numbers"]["calculator"]["co_payment_base"] == 1700
+    assert "CHF 1'700" in result["display_text"]
+    assert not [c["name"] for c in result["checks"] if c["name"] in ("numbers", "sentences_removed") and not c["ok"]]
+    calc_input = gw.bodies("compose")[0]["messages"][1]["content"]
+    assert '"2_rest_of_bill_after_franchise": 1700' in calc_input
+
+
+def test_an_impossible_input_stays_a_clarification(make_engine):
+    # a franchise level that does not exist: the calculator flags it, so the clarifying question stands
+    question = "Eine Franchise von CHF 400 gibt es nicht. Welche haben Sie?"
+    gw = FakeGateway(understand=understood("CLARIFY", {"bill": 900, "franchise": 400}),
+                     compose=composed(f"Die Franchise ist CHF 300 oder mehr [1]. {question}", question, "CLARIFY",
+                                      follow_up_question=question))
+    client = app_client(make_engine(gw))
+    first = post(client, "Rechnung 900, Franchise 400. Was zahle ich?", "conv-10")
+    assert first["behaviour"] == "CLARIFY" and "calculator" not in step_names(first)
+
+
 def test_a_further_bill_adds_to_what_the_earlier_bill_paid(make_engine):
     gw = FakeGateway(
         understand=[understood("CALCULATE", {"bill": 600, "franchise": 1000}),

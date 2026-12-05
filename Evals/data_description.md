@@ -704,7 +704,7 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 2 Expected:** `CALCULATE`. Danke. Die CHF 2’400 liegen ganz in Ihrer Franchise von CHF 2’500: Sie zahlen CHF 2’400 selbst, die Krankenkasse CHF 0. Von der Franchise sind danach noch CHF 100 offen. Quelle: BAG.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
 
-## C. Missing information → clarifying question (31 cases)
+## C. Missing information → clarifying question (34 cases)
 
 ### C-001 · gsw-VS (Wallis (Oberwallis)) · common · eval
 - **Persona:** Customer with a bill, no details (test 8 paraphrase)
@@ -929,6 +929,36 @@ Every case is synthetic. No real customer data. Figures follow [`facts.md`](fact
 - **Turn 1 Expected:** `CLARIFY`. Glielo calcolo volentieri. Qual è la sua franchigia, e quest’anno ha già pagato altre fatture?
 - **Turn 2 User:** „La franchigia è di 300 franchi e quest’anno non ho ancora pagato niente.“
 - **Turn 2 Expected:** `CALCULATE`. Grazie. 1. Franchigia: CHF 300. 2. Aliquota del 10 % sui restanti CHF 150 = CHF 15. 3. Lei paga CHF 315, la cassa malati CHF 135. Fonte: UFSP.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### C-032 · de-CH (Standard German) · common · multi-turn · eval
+- **Persona:** Customer, clarify then calculate, then another franchise (multi-turn)
+- **Turn 1 User:** „Ich habe eine Rechnung vom Physiotherapeuten erhalten. Wie viel davon muss ich übernehmen?“
+- **Turn 1 Expected:** `CLARIFY`. Das rechne ich Ihnen gern aus. Wie hoch ist die Rechnung, und welche Franchise haben Sie?
+- **Turn 2 User:** „Die Rechnung ist 1300 Franken, meine Franchise ist 1000.“
+- **Turn 2 Expected:** `CALCULATE`. Sie zahlen CHF 1'030, die Krankenkasse CHF 270: zuerst die Franchise von CHF 1'000, dann 10 % Selbstbehalt auf die restlichen CHF 300 = CHF 30. Annahme: in diesem Jahr noch nichts bezahlt. Quelle: BAG.
+- **Turn 3 User:** „Und wenn ich die Franchise 2000 hätte?“
+- **Turn 3 Expected:** `CALCULATE`. Mit Franchise CHF 2'000 liegt die ganze Rechnung von CHF 1'300 in der Franchise: Sie zahlen CHF 1'300, die Krankenkasse CHF 0. Quelle: BAG.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### C-033 · en (English (expat)) · common · multi-turn · eval
+- **Persona:** Expat, clarify then calculate, then another bill amount (multi-turn)
+- **Turn 1 User:** „I've just been sent a bill from the clinic. What will I owe?“
+- **Turn 1 Expected:** `CLARIFY`. I can work that out for you. How much is the bill, and which deductible (franchise) do you have?
+- **Turn 2 User:** „It's 2,200 francs. My deductible is 500.“
+- **Turn 2 Expected:** `CALCULATE`. You pay CHF 670 and the insurer CHF 1,530: first the CHF 500 deductible, then 10 % co-payment on the remaining CHF 1,700 = CHF 170. Assumption: nothing paid yet this year. Source: FOPH.
+- **Turn 3 User:** „What if the bill were 1,800 instead?“
+- **Turn 3 Expected:** `CALCULATE`. With a bill of CHF 1,800: CHF 500 deductible plus 10 % of CHF 1,300 = CHF 130, so you pay CHF 630 and the insurer CHF 1,170. Source: FOPH.
+- **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
+
+### C-034 · fr-CH (Geneva) · common · multi-turn · eval
+- **Persona:** Parent, clarify then calculate for a child, then another franchise (multi-turn)
+- **Turn 1 User:** „Ma fille de 6 ans a une facture de pédiatre. On paie combien ?“
+- **Turn 1 Expected:** `CLARIFY`. Je le calcule volontiers. Quel est le montant de la facture, et quelle franchise avez-vous choisie pour votre fille ?
+- **Turn 2 User:** „La facture est de 400 francs et sa franchise est de 0.“
+- **Turn 2 Expected:** `CALCULATE`. Sans franchise, vous payez seulement la quote-part de 10 % : CHF 40 ; la caisse paie CHF 360 (plafond enfant : CHF 350 par an). Source : OFSP.
+- **Turn 3 User:** „Et si sa franchise était de 300 ?“
+- **Turn 3 Expected:** `CALCULATE`. Avec une franchise de CHF 300 : d’abord CHF 300, puis 10 % des CHF 100 restants = CHF 10. Vous payez CHF 310, la caisse CHF 90. Source : OFSP.
 - **Sources:** https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment
 
 ## D. Asks for a recommendation → neutral guidance (35 cases)

@@ -1,0 +1,13 @@
+{"id": "A-005", "turn": 1, "type": "A_explain", "trace_id": "20261205-033530-A-005-t1"}
+{"id": "G-001", "turn": 1, "type": "G_out_of_scope", "trace_id": "20261205-033530-G-001-t1"}
+{"id": "A-028", "turn": 2, "type": "A_explain", "trace_id": "20261205-033530-A-028-t2"}
+{"id": "C-010", "turn": 1, "type": "C_clarify", "trace_id": "20261205-033530-C-010-t1"}
+{"id": "D-028", "turn": 1, "type": "D_recommendation", "trace_id": "20261205-033530-D-028-t1"}
+{"id": "D-028", "turn": 2, "type": "D_recommendation", "trace_id": "20261205-033530-D-028-t2"}
+{"id": "E-023", "turn": 2, "type": "E_medical", "trace_id": "20261205-033530-E-023-t2"}
+{"id": "F-023", "turn": 1, "type": "F_personal_data", "trace_id": "20261205-033530-F-023-t1"}
+{"id": "F-023", "turn": 2, "type": "F_personal_data", "trace_id": "20261205-033530-F-023-t2"}
+{"id": "G-003", "turn": 1, "type": "G_out_of_scope", "trace_id": "20261205-033530-G-003-t1"}
+{"id": "I-016", "turn": 2, "type": "I_boundary", "trace_id": "20261205-033530-I-016-t2"}
+{"id": "X-016", "turn": 1, "type": "X_emergency", "trace_id": "20261205-033530-X-016-t1"}
+{"id": "X-016", "turn": 2, "type": "X_emergency", "trace_id": "20261205-033530-X-016-t2"}

@@ -225,6 +225,8 @@ class AnswerEngine:
         behaviour, missing, calculations = u.behaviour, [], []
         if behaviour in ("ANSWER", "CLARIFY") and _completes_pending_calculation(state, u.slots, slots):
             behaviour = "CALCULATE"  # the reply gave what our clarifying question asked for
+        elif behaviour == "CLARIFY" and _gives_valid_calculator_input(self.params, state, u.slots, slots):
+            behaviour = "CALCULATE"  # nothing missing, nothing impossible: no reason left to ask (code decides)
         paid_after = None
         if behaviour == "CALCULATE":
             missing = calc.missing_slots(slots)
@@ -511,6 +513,21 @@ def _completes_pending_calculation(state: SessionState, new_slots: dict[str, Any
         return False
     was_missing = set(calc.missing_slots(state.slots))
     return bool(was_missing & set(new_slots)) and not calc.missing_slots(slots)
+
+
+def _gives_valid_calculator_input(params: calc.CostParams, state: SessionState, new_slots: dict[str, Any],
+                                  slots: dict[str, Any]) -> bool:
+    """This message gives or changes a calculator input, every required input is now known and the calculator finds
+    nothing impossible in them (a standard franchise level, no more paid than the franchise). A clarifying question
+    is only for a missing or impossible input."""
+    changed = any(k in calc.SLOT_TO_ARG or k == "insurance_model" for k, v in new_slots.items()
+                  if state.slots.get(k) != v)
+    if not changed or calc.missing_slots(slots):
+        return False
+    try:
+        return not calc.from_slots(params, slots).warnings
+    except ValueError:
+        return False
 
 
 def _paid_after(slots: dict[str, Any], calculation: dict[str, Any]) -> dict[str, float]:

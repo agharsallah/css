@@ -59,7 +59,7 @@ curl -s localhost:8040/v1/answer -H 'Content-Type: application/json' -d '{
   "display_text": "Sie zahlen CHF 370, die Krankenkasse übernimmt CHF 630 [1]. Zuerst zahlen Sie die Franchise von CHF 300, danach 10 % Selbstbehalt auf die restlichen CHF 700, also CHF 70 [1].",
   "citations": [{"n": 1, "title": "Health insurance: Premiums and co-payment", "url": "https://www.bag.admin.ch/en/health-insurance-premiums-and-co-payment", "publisher": "BAG", "section": "Cost sharing (basic insurance, KVG)", "id": "…", "content_id": "…"}],
   "numbers": {"amounts": [70, 300, 370, 630, 700], "percentages": [10],
-              "calculator": {"bill": 1000, "franchise_part": 300, "co_payment": 70, "hospital_contribution": 0, "customer": 370, "insurer": 630, "co_payment_cap": 700, "assumptions": ["nothing_paid_yet_this_year", "outpatient_no_hospital_days"], "…": "…"},
+              "calculator": {"bill": 1000, "franchise_part": 300, "co_payment": 70, "hospital_contribution": 0, "customer": 370, "insurer": 630, "co_payment_cap": 700, "co_payment_base": 700, "assumptions": ["nothing_paid_yet_this_year", "outpatient_no_hospital_days"], "…": "…"},
               "calculations": []},
   "follow_up_question": null,
   "next_step": {"type": "advisor", "label": "CSS Beratung"},
