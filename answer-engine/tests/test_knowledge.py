@@ -79,3 +79,14 @@ def test_read_document_quotes_content_ids_with_slashes_and_hashes():
 
     kb(handler).read_document("css/de/faq page#w2")
     assert seen[0].startswith("/v1/documents/css/de/faq%20page%23w2")
+
+
+def test_citation_keeps_the_passage_page_when_the_url_is_a_translation():
+    from answer_engine.evidence import Evidence
+    from answer_engine.knowledge import Passage
+
+    ev = Evidence()
+    [n] = ev.add([Passage(id="c1", content_id="page:1", title="Prämien", section="Prämien > FAQ",
+                          url="https://x/de/p", url_in_lang="https://x/en/p", text="t")])
+    c = ev.citation(n)
+    assert (c.url, c.passage_url, c.section) == ("https://x/en/p", "https://x/de/p", "Prämien > FAQ")

@@ -57,6 +57,8 @@ class Citation(BaseModel):
     section: str = ""
     id: str = ""  # knowledge-api chunk id
     content_id: str = ""
+    passage_url: str = ""  # the page the passage (its title, section, text) was taken from; `url` may be its
+    #                        translation in the answer's language, where `section` is not a heading
 
 
 class NextStep(BaseModel):

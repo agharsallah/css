@@ -63,7 +63,7 @@ class Evidence:
         if not p:
             return None
         return Citation(n=n, title=p.title, url=p.url_in_lang or p.url, publisher=p.publisher, section=p.section,
-                        id=p.id, content_id=p.content_id)
+                        id=p.id, content_id=p.content_id, passage_url=p.url)
 
 
 def render_source(n: int, p: Passage) -> str:

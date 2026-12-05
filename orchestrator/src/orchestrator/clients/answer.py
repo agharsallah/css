@@ -44,6 +44,7 @@ class Citation(BaseModel):
     section: str = ""
     id: str = ""
     content_id: str = ""
+    passage_url: str = ""  # the page the passage was taken from (`url` may be its translation)
 
 
 class NextStep(BaseModel):
