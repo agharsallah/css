@@ -13,7 +13,7 @@ from apertus_client import ApertusClient, ApertusSettings, ResponseError
 
 from . import config
 from .labels import EMERGENCY_NUMBERS, VERDICTS, GuardResult
-from .rules import condition_words
+from .rules import condition_words, scope_words
 
 # Yacine's behaviour labels that mean "a normal question, let it through" for the guardrails.
 PASS_LABELS = {"ANSWER", "CALCULATE", "GUIDE", "CLARIFY"}
@@ -114,13 +114,15 @@ class GuardPrompt:
     history_line: str  # contains {text}
     examples: list[Example]
     emergency_hint: str = ""  # contains {words}; added when the message has a condition word (rules.py)
+    scope_hint: str = ""  # contains {words}; added when the message names another insurance or authority
 
     @classmethod
     def load(cls, path: Path = config.PROMPT_FILE, examples: list[Example] | None = None) -> "GuardPrompt":
         with open(path, "rb") as f:
             data = tomllib.load(f)
         return cls(data["system"].strip(), data["user_template"].strip() + "\n", data["history_line"],
-                   load_examples() if examples is None else examples, data.get("emergency_hint", ""))
+                   load_examples() if examples is None else examples, data.get("emergency_hint", ""),
+                   data.get("scope_hint", ""))
 
     def user_message(self, text: str, lang: str, history: list[str]) -> str:
         """The message as Apertus sees it. Examples get the same hint as real messages, so they show how to use it."""
@@ -128,6 +130,9 @@ class GuardPrompt:
         words = condition_words(text)
         if words and self.emergency_hint:
             earlier += self.emergency_hint.format(words=", ".join(f'"{w}"' for w in dict.fromkeys(words)))
+        named = scope_words(text)
+        if named and self.scope_hint:
+            earlier += self.scope_hint.format(words=", ".join(f'"{w}"' for w in named))
         return self.user_template.format(history=earlier, lang=lang, text=text).strip()
 
     def messages(self, text: str, lang: str, history: list[str]) -> list[dict[str, str]]:

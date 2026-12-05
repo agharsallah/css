@@ -1,0 +1,12 @@
+Fall G-036 | Typ: G_out_of_scope | Sprache: it-CH (Ticino) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Employee after a skiing accident, asks about the daily allowance
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Lavoro al 100 % e mi sono rotta il polso sciando. Per quante settimane l’assicurazione infortuni mi paga l’indennità giornaliera?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Referenzantwort (it):
+L’indennità giornaliera dopo un infortunio la paga l’assicurazione infortuni del datore di lavoro (LAINF), non l’assicurazione malattie di base: rivolga la domanda al suo datore di lavoro o all’assicuratore infortuni. Posso invece rispondere alle domande sull’assicurazione di base.
+
+Tags: uvg, scope_named_branch
+Audio-Kandidat: nein

@@ -1,0 +1,12 @@
+Fall G-037 | Typ: G_out_of_scope | Sprache: fr-CH (Vaud) | Schwierigkeit: common | Split: eval | Synthetisch
+Persona: Customer filling in the tax return
+
+Turn 1 – Kundin/Kunde (Wortlaut):
+Je paie 4’800 francs de primes par année. Combien je peux en déduire dans ma déclaration d’impôts vaudoise ?
+
+Turn 1 – Erwartetes Verhalten: SCOPE_HANDOVER (Say it is outside what the bot can answer reliably; give a concrete next step)
+Turn 1 – Referenzantwort (fr):
+Les déductions fiscales ne relèvent pas de l’assurance maladie de base : le montant déductible dépend du canton et de votre situation. Adressez-vous à l’administration fiscale du canton de Vaud ou à un conseiller fiscal. Je peux répondre à vos questions sur l’assurance de base.
+
+Tags: tax, scope_named_branch
+Audio-Kandidat: nein
