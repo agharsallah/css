@@ -27,6 +27,10 @@ from .sessions import SessionHistory
 from .settings import Settings
 from .trace import Trace, TraceStore
 
+# Failed checks whose detail is numbers only ("numbers not found ...: 7'700"): logged, so a turn that failed closed
+# says which number broke it. Other checks (facts, schema, ...) may quote answer text: named, never quoted.
+NUMERIC_CHECKS = frozenset({"numbers", "parity"})
+
 # Stage events streamed to the UI, in order. Span names in the trace: privacy, guardrails, answer.
 STAGES = ("privacy", "guard", "answer")
 
@@ -148,6 +152,8 @@ class Pipeline:
                                fail_reason=answer.trace.fail_reason, citations=len(answer.citations),
                                tool_calls=answer.trace.tool_calls, speech_locale_used=answer.speech_locale_used,
                                failed_checks=[c.name for c in answer.checks if not c.ok],
+                               check_details={c.name: c.detail[:200] for c in answer.checks
+                                              if not c.ok and c.detail and c.name in NUMERIC_CHECKS},
                                service_ms=answer.trace.total_ms, usage=answer.trace.usage)
         trace.add_children("answer", answer.trace.steps)
         return answer

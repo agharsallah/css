@@ -8,7 +8,7 @@ from css_config import responses
 
 from orchestrator.models import TurnRequest
 
-from fakes import guard_emergency, masked
+from fakes import answer_result, guard_emergency, masked
 
 pytestmark = pytest.mark.anyio
 
@@ -82,6 +82,27 @@ async def test_trace_spans_children_and_masked_text_only(pipeline, chain):
     await pipeline.store.flush()
     written = "".join(f.read_text() for f in pipeline.settings.traces_dir.glob("*.jsonl"))
     assert "Lea" not in written and "Brunner" not in written and "t9" in written
+
+
+async def test_failed_numeric_checks_are_traced_with_their_numbers_only(pipeline, chain):
+    """A turn that failed closed says which numbers broke it (numbers, parity: values only); a check whose detail
+    quotes answer text (facts) is named, never quoted."""
+    def failed_closed(body):
+        out = answer_result(body)
+        out["checks"] = [{"name": "schema", "ok": True},
+                         {"name": "numbers", "ok": False, "detail": "numbers not found in sources, calculator or "
+                                                                     "user input: 7'700"},
+                         {"name": "parity", "ok": False, "detail": "speech must say the amount the customer pays "
+                                                                    "(1'000)"},
+                         {"name": "facts", "ok": False, "detail": '"Eine tiefe Franchise ..." breaks the rule'}]
+        return out
+    chain.answer = failed_closed
+    result = await pipeline.run_turn(TurnRequest(text="Rechnung 8000, Franchise 300", locale="de-CH"))
+    answer = next(s for s in (await pipeline.store.get(result.trace_id)).spans if s.name == "answer")
+    assert answer.detail["failed_checks"] == ["numbers", "parity", "facts"]
+    assert answer.detail["check_details"] == {
+        "numbers": "numbers not found in sources, calculator or user input: 7'700",
+        "parity": "speech must say the amount the customer pays (1'000)"}
 
 
 async def test_regex_only_masking_logs_no_text(pipeline, chain):
