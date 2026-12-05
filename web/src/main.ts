@@ -15,6 +15,7 @@ import "@css-voicebot/ui-design-token/css";
 import "@css-voicebot/ui-design-token/css/base";
 import "@css-voicebot/ui-design-token/css/components";
 import "./ui/app.css";
+import "./ui/editorial.css";
 
 import faviconUrl from "@css-voicebot/ui-design-token/assets/brand/css-favicon.svg?url";
 

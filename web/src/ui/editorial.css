@@ -1,0 +1,421 @@
+/* The look: Swiss editorial, on top of app.css (which keeps the structure, states and behaviour). Large light type
+   on a strict grid, hairlines instead of boxes, white space, numbered rows, the 2D avatar on a soft light stage,
+   one floating input dock, calm motion (an entrance once, hover and press). Tokens only (scripts/check-tokens.mjs).
+   The 3D avatar and the voice orb keep the dark blue stage they are drawn for. */
+
+:root {
+  --ed-rule: 1px solid var(--css-color-border-default);
+  --ed-rule-strong: 2px solid var(--css-color-text-primary);
+  --ed-gutter: var(--css-space-6);
+}
+
+@media (min-width: 64em) {
+  :root {
+    --ed-gutter: var(--css-space-12);
+  }
+}
+
+body {
+  background: var(--css-color-surface-page);
+}
+
+/* from 64em: the stage runs the full height on the left; the dock sits under the reading column only */
+@media (min-width: 64em) {
+  #app {
+    grid-template-areas: "header header" "hoeren lesen" "hoeren dock";
+  }
+}
+
+/* --- header: the page's top rule ---------------------------------------------------------------------- */
+
+.header {
+  border-block-end: var(--ed-rule);
+  background: var(--css-color-surface-page);
+}
+
+.header__name {
+  letter-spacing: var(--css-letter-spacing-tight);
+}
+
+.header__ai {
+  padding-block: var(--css-space-0);
+  padding-inline: var(--css-space-2);
+  border: var(--ed-rule);
+  border-radius: var(--css-radius-full);
+  font-size: var(--css-typo-tiny-size);
+  letter-spacing: var(--css-letter-spacing-btn-lg);
+  text-transform: uppercase;
+}
+
+.header__new {
+  border-radius: var(--css-radius-full);
+}
+
+/* --- Hören: the 2D avatar on a soft light stage --------------------------------------------------------- */
+
+.hoeren[data-figure="2d"] {
+  background:
+    radial-gradient(90% 70% at 50% 38%, var(--css-color-surface-card) 0%, transparent 70%),
+    linear-gradient(180deg, var(--css-color-surface-tint-blue) 0%, var(--css-color-surface-subtle) 100%);
+  color: var(--css-color-text-primary);
+}
+
+@media (min-width: 64em) {
+  .hoeren[data-figure="2d"] {
+    padding: var(--css-space-8) var(--ed-gutter) var(--css-space-8);
+    border-inline-end: var(--ed-rule);
+  }
+}
+
+.hoeren[data-figure="2d"] :focus-visible {
+  outline-color: var(--css-color-border-focus);
+}
+
+/* the state: a small uppercase line with a dot (it pulses while listening or recording) */
+.hoeren[data-figure="2d"] .hoeren__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--css-space-2);
+  padding: 0;
+  background: none;
+  color: var(--css-color-text-secondary);
+  font-size: var(--css-typo-tiny-size);
+  letter-spacing: var(--css-letter-spacing-btn-lg);
+  text-transform: uppercase;
+}
+
+.hoeren[data-figure="2d"] .hoeren__status::before {
+  content: "";
+  inline-size: var(--css-space-2);
+  block-size: var(--css-space-2);
+  flex: none;
+  border-radius: var(--css-radius-full);
+  background: var(--css-color-brand-accent);
+}
+
+body[data-state="recording"] .hoeren[data-figure="2d"] .hoeren__status {
+  background: none;
+  color: var(--css-color-text-primary);
+}
+
+body:is([data-state="recording"], [data-state="sending"], [data-state="answering"], [data-state="speaking"]) .hoeren[data-figure="2d"] .hoeren__status::before {
+  animation: ed-pulse calc(var(--css-duration-slow) * 3) var(--css-easing-standard) infinite;
+}
+
+body[data-state="recording"] .hoeren[data-figure="2d"] .hoeren__status::before {
+  background: var(--css-color-status-error);
+}
+
+@keyframes ed-pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+}
+
+/* what the avatar says: a large light quotation */
+@media (min-width: 64em) {
+  .hoeren[data-figure="2d"] .hoeren__caption {
+    --lines: 4;
+    font-size: var(--css-typo-large-size);
+    line-height: var(--css-typo-large-lh-text);
+    letter-spacing: var(--css-letter-spacing-tight);
+  }
+}
+
+.hoeren[data-figure="2d"] :is(.hoeren__btn, .voice__chip) {
+  border: 1px solid var(--css-color-border-input);
+  background: var(--css-color-surface-card);
+  color: var(--css-color-text-primary);
+  transition:
+    background-color var(--css-duration-fast) var(--css-easing-standard),
+    border-color var(--css-duration-fast) var(--css-easing-standard),
+    transform var(--css-duration-fast) var(--css-easing-standard);
+}
+
+.hoeren[data-figure="2d"] :is(.hoeren__btn, .voice__chip):hover,
+.hoeren[data-figure="2d"] .hoeren__btn[aria-pressed="true"] {
+  border-color: var(--css-color-border-strong);
+  background: var(--css-color-surface-tint-blue);
+}
+
+.hoeren[data-figure="2d"] :is(.hoeren__btn, .voice__chip):active {
+  transform: scale(0.97);
+}
+
+.hoeren[data-figure="2d"] .hoeren__stop {
+  border-color: transparent;
+  background: var(--css-color-action-primary-bg);
+  color: var(--css-color-action-primary-text);
+}
+
+.hoeren[data-figure="2d"] .hoeren__stop:hover {
+  background: var(--css-color-action-primary-bg-hover);
+}
+
+/* --- Lesen: the editorial column -------------------------------------------------------------------- */
+
+@media (min-width: 64em) {
+  .lesen {
+    padding-block: var(--css-space-12);
+    padding-inline: var(--ed-gutter);
+  }
+
+  .lesen__inner {
+    max-inline-size: calc(var(--measure) + var(--css-space-24));
+    margin-inline: 0;
+  }
+}
+
+/* the empty state: one very large line, a short intro, the starters as numbered rows */
+.empty {
+  gap: var(--css-space-5);
+  padding-block: var(--css-space-2) var(--css-space-6);
+}
+
+.empty__title {
+  max-inline-size: 18ch;
+  font-size: var(--css-typo-huge-size);
+  line-height: var(--css-line-height-display);
+  font-weight: var(--css-font-weight-light);
+  letter-spacing: var(--css-letter-spacing-tight);
+  text-wrap: balance;
+}
+
+@media (min-width: 64em) {
+  .empty__title {
+    font-size: clamp(var(--css-typo-huge-size), 5vw, var(--css-typo-campaign-size));
+  }
+}
+
+.empty__intro {
+  max-inline-size: 34em;
+  font-size: var(--css-typo-medium-size);
+  line-height: var(--css-typo-medium-lh-text);
+  color: var(--css-color-text-secondary);
+}
+
+.empty__disclosure {
+  max-inline-size: 40em;
+  font-weight: var(--css-font-weight-regular);
+}
+
+.empty__starters-title {
+  margin-block-start: var(--css-space-6);
+  font-size: var(--css-typo-tiny-size);
+  letter-spacing: var(--css-letter-spacing-btn-lg);
+  text-transform: uppercase;
+}
+
+.empty__starters {
+  gap: 0;
+  counter-reset: starter;
+  border-block-end: var(--ed-rule);
+}
+
+.empty__starters > li {
+  counter-increment: starter;
+}
+
+.starter {
+  display: grid;
+  grid-template-columns: var(--css-space-12) minmax(0, 1fr) var(--css-space-8);
+  align-items: baseline;
+  padding-block: var(--css-space-5);
+  padding-inline: 0;
+  border: 0;
+  border-block-start: var(--ed-rule);
+  border-radius: 0;
+  background:
+    linear-gradient(var(--css-color-text-primary), var(--css-color-text-primary)) no-repeat 0 0 / 0 2px;
+  font-size: var(--css-typo-large-size);
+  line-height: var(--css-typo-large-lh-heading);
+  font-weight: var(--css-font-weight-light);
+  letter-spacing: var(--css-letter-spacing-tight);
+  transition:
+    background-size var(--css-duration-medium) var(--css-easing-decelerate),
+    color var(--css-duration-fast) var(--css-easing-standard);
+}
+
+.starter::before {
+  content: counter(starter, decimal-leading-zero);
+  color: var(--css-color-text-muted);
+  font-size: var(--css-typo-small-size);
+  font-weight: var(--css-font-weight-medium);
+  letter-spacing: var(--css-letter-spacing-normal);
+}
+
+.starter::after {
+  content: "→";
+  justify-self: end;
+  color: var(--css-color-text-muted);
+  transition:
+    transform var(--css-duration-medium) var(--css-easing-decelerate),
+    color var(--css-duration-fast) var(--css-easing-standard);
+}
+
+/* hover: the top rule draws across, the arrow moves on */
+.starter:hover {
+  border-color: var(--css-color-border-default);
+  box-shadow: none;
+  background-size: 100% 2px;
+  color: var(--css-color-text-link-hover);
+}
+
+.starter:hover::after {
+  transform: translateX(var(--css-space-2));
+  color: var(--css-color-text-link-hover);
+}
+
+.starter:active {
+  transform: none;
+  color: var(--css-color-action-primary-bg-active);
+}
+
+/* the entrance, once: the lines rise in turn */
+@media (prefers-reduced-motion: no-preference) {
+  .empty > * {
+    animation: ed-rise var(--css-duration-long) var(--css-easing-decelerate) both;
+  }
+
+  .empty > :nth-child(2) { animation-delay: calc(var(--css-duration-fast) * 1); }
+  .empty > :nth-child(3) { animation-delay: calc(var(--css-duration-fast) * 2); }
+  .empty > :nth-child(4) { animation-delay: calc(var(--css-duration-fast) * 3); }
+  .empty > :nth-child(5) { animation-delay: calc(var(--css-duration-fast) * 4); }
+  .empty > :nth-child(n + 6) { animation-delay: calc(var(--css-duration-fast) * 5); }
+}
+
+@keyframes ed-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--css-space-4));
+  }
+}
+
+/* --- the turns: numbered, ruled sheets instead of cards ----------------------------------------------- */
+
+.turns {
+  counter-reset: turn;
+}
+
+.turn {
+  counter-increment: turn;
+}
+
+.sheet {
+  position: relative;
+  padding: var(--css-space-6) 0 var(--css-space-4);
+  border: 0;
+  border-block-start: var(--ed-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (min-width: 37.5em) {
+  .sheet {
+    padding: var(--css-space-8) 0 var(--css-space-6);
+  }
+}
+
+.sheet::before {
+  content: counter(turn, decimal-leading-zero);
+  color: var(--css-color-text-muted);
+  font-size: var(--css-typo-small-size);
+  font-weight: var(--css-font-weight-medium);
+}
+
+.sheet__question {
+  font-size: var(--css-typo-large-size);
+  line-height: var(--css-typo-large-lh-heading);
+  font-weight: var(--css-font-weight-light);
+  letter-spacing: var(--css-letter-spacing-tight);
+}
+
+.answer__text {
+  font-size: var(--css-typo-medium-size);
+  line-height: var(--css-typo-medium-lh-text);
+}
+
+.sheet__sources h3 {
+  font-size: var(--css-typo-tiny-size);
+  letter-spacing: var(--css-letter-spacing-btn-lg);
+  text-transform: uppercase;
+}
+
+.sheet[data-tone="emergency"] {
+  border-block-start-color: var(--css-color-status-error);
+}
+
+.sheet[data-tone="failed"] {
+  border-block-start-color: var(--css-color-status-warning);
+}
+
+.sheet[data-tone="blocked"] {
+  border-block-start-color: var(--css-color-border-strong);
+}
+
+/* the earlier turns: one ruled row each, the number in front */
+.fold--flat,
+.fold > .fold__summary {
+  padding-inline: 0;
+  border: 0;
+  border-block-start: var(--ed-rule);
+  border-radius: 0;
+  background: transparent;
+  transition: color var(--css-duration-fast) var(--css-easing-standard);
+}
+
+.fold > .fold__summary:hover {
+  color: var(--css-color-text-link-hover);
+}
+
+/* --- the dock: one floating field ------------------------------------------------------------------- */
+
+.dock {
+  border-block-start: 0;
+  background: linear-gradient(180deg, transparent 0%, var(--css-color-surface-page) 40%);
+}
+
+.dock__inner {
+  padding: var(--css-space-2);
+  border: var(--ed-rule);
+  border-radius: var(--css-radius-xl);
+  background: var(--css-color-surface-card);
+  box-shadow: var(--css-shadow-lg);
+  transition: box-shadow var(--css-duration-fast) var(--css-easing-standard);
+}
+
+.dock__inner:focus-within {
+  border-color: var(--css-color-border-focus);
+}
+
+@media (min-width: 64em) {
+  .dock {
+    display: block;
+    padding-block: var(--css-space-2) var(--css-space-6);
+    padding-inline: var(--ed-gutter);
+  }
+
+  .dock__inner {
+    grid-column: auto;
+    inline-size: auto;
+    max-inline-size: calc(var(--measure) + var(--css-space-24));
+    margin-inline: 0;
+    padding: var(--css-space-2);
+  }
+}
+
+.dock__text {
+  border-color: transparent;
+  background: transparent;
+}
+
+.dock__text:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dock__btn {
+  border-radius: var(--css-radius-full);
+}

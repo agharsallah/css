@@ -164,6 +164,9 @@ src/
   api/               client.ts (typed orchestrator client, AbortSignal everywhere), sse.ts (SSE parser over
                      fetch), errors.ts (ApiFailure: one place for failures), messages.ts (localized failure texts),
                      types.ts (the contract)
+  ui/editorial.css   the look (Swiss editorial) on top of app.css: large light type, hairlines, numbered rows and
+                     sheets, the 2D avatar's light stage (full height from 64em), one floating dock, an entrance
+                     once; app.css keeps the structure and the states
   ui/                header (brand, KI, Neu beginnen), hoeren (avatar, state, caption, spoken variety, Stopp, mute),
                      voice-panel (Sprache, Mundart, Figur, Spracheingabe), conversation (Lesen: empty state, sheets,
                      folding), answer-card (the sheet: stages, parts, sources, tones, visual card), input-bar (the dock: field,
