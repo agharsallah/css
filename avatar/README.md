@@ -249,6 +249,13 @@ video, for answers that have one. While idle or listening the page shows the per
 - `web/videos/<answer key>.mp4`: the key is the answer's cache key (`cache/<key>.json`); `server.py` adds
   `"video"` to `/api/tts` when the file exists. Now: A-038 and the greeting ("Begrüssen"), for the woman and
   the man. One video per answer is enough; no more are planned.
+- **Every answer, in the voicebot app** (`../web`, "Darstellung: Video", the default): a video per answer is too
+  slow and too dear to render live, so the app plays a talking loop under the voice of any answer instead.
+  Between answers it shows `web/videos/idle_<f|m>.mp4` (the person listening, rendered once from silence: see
+  research/longcat-avatar, "Waiting loops"; the same script makes it) or, until then, the still, breathing.
+  `python make_video_loops.py` (ffmpeg only) cuts each figure's A-038 video into `web/videos/talk_<f|m>.mp4`
+  (the first 10 s forward, then backward: a seamless 20 s loop, ~1 MB) and `still_<f|m>.jpg` (its first frame:
+  hands clasped, mouth closed). The mouth moves with speech, but not word by word.
 
 ## Next steps
 

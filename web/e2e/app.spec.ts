@@ -733,7 +733,7 @@ test("the avatar gets each answer's style and label; Figur Mann shows m and spea
   expect(fake.unexpected).toEqual([]);
 });
 
-test("Darstellung Video (default): the photoreal person speaks every answer, the 3D avatar is seen between answers", async ({ page }) => {
+test("Darstellung Video (default): the photoreal person waits and speaks every answer; the 3D avatar is not seen", async ({ page }) => {
   // one second of silence as the answer's voice (16-bit PCM)
   const timed = { audio_b64: Buffer.alloc(32000).toString("base64"), sample_rate: 16000, duration_ms: 1000,
                   words: ["Bitte"], wtimes: [0], wdurations: [300] };
@@ -749,19 +749,25 @@ test("Darstellung Video (default): the photoreal person speaks every answer, the
   await page.keyboard.press("Escape");
   await expect(page.locator(".hoeren__figure")).toHaveAttribute("data-display", "video");
   await expect(page.locator(".avatar-video__still")).toHaveAttribute("src", "/videos/still_f.jpg");
-  // between answers the 3D avatar is seen (the person is faded out)
+  // waiting: the person's waiting loop (idle_f.mp4, rendered listening in silence), not the 3D avatar
   const figure = page.locator(".avatar-video");
-  await expect(figure).toHaveAttribute("data-talking", "false");
-  await expect(figure).toHaveCSS("opacity", "0");
+  const talking = page.locator(".avatar-video__loop");
+  await expect(figure).toBeVisible();
+  await expect(figure).toHaveAttribute("data-waiting", "video");
+  await expect.poll(() => page.locator(".avatar-video__idle")
+    .evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0)).toBe(true);
+  await expect(page.locator(".avatar-3d")).toHaveCSS("visibility", "hidden");
+  await expect(talking).toHaveCSS("opacity", "0");
 
   await ask(page, "Rechnung 1000 Franken, Franchise 300: wie viel zahle ich?");
   await expect(figure).toHaveAttribute("data-talking", "true");
-  await expect(figure).toHaveCSS("opacity", "1");
+  await expect(talking).toHaveCSS("opacity", "1");
   await expect.poll(() => page.locator(".avatar-video__loop")
     .evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0)).toBe(true);
-  // the voice is over: the person fades out, the 3D avatar listens again; it spoke nothing
+  // the voice is over: the person waits again; the 3D avatar spoke nothing
   await expect(figure).toHaveAttribute("data-talking", "false");
-  await expect(figure).toHaveCSS("opacity", "0");
+  await expect(talking).toHaveCSS("opacity", "0");
+  await expect(figure).toBeVisible();
   expect((await calls()).filter((c) => c[0] === "speak")).toHaveLength(0);
   expect(fake.speeches).toHaveLength(1);
   expect(fake.unexpected).toEqual([]);

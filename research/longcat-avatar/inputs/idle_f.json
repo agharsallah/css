@@ -1,0 +1,7 @@
+{
+  "prompt": "A real photograph of a professional female customer adviser in a dark pinstripe business suit, standing in front of a plain light grey studio background. She is listening attentively to a customer, silent, with her mouth closed and a friendly, calm expression; she breathes calmly, blinks naturally, now and then nods slightly, her hands loosely clasped in front of her waist. Realistic skin and hair, soft studio light.",
+  "cond_image": "/work/inputs/woman_photo.png",
+  "cond_audio": {
+    "person1": "/work/inputs/idle.wav"
+  }
+}

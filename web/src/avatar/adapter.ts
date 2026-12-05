@@ -86,8 +86,9 @@ async function load3d(el: HTMLElement, character: string | null, onProgress: (p:
 }
 
 /** The figure on Hören: the orb, then the 3D avatar. With "Darstellung: Video" (the default, for the characters
- * that have its files) the photoreal person (video.ts) speaks every answer: it fades in over the 3D avatar for the
- * answer's voice and out after it. Between answers the 3D avatar is seen and listens, thinks and signs as usual. */
+ * that have its files) the photoreal person (video.ts) is seen instead: waiting (its waiting loop, or its breathing
+ * still) and speaking every answer (a talking loop under the voice). The 3D avatar stays loaded under it: it signs the
+ * answers to signed questions (shown for that, then the person is back), and it is the fallback. */
 export class AvatarHost implements AvatarView {
   readonly root: HTMLElement;
   private view: AvatarView;
@@ -157,8 +158,9 @@ export class AvatarHost implements AvatarView {
   }
 
   private applyDisplay(): void {
-    this.root.dataset.display = this.videoOn ? "video" : "3d";
-    if (!this.videoOn) this.video?.stop();
+    const on = this.videoOn;
+    this.root.dataset.display = on ? "video" : "3d";
+    this.video?.setVisible(on);
   }
 
   get kind() { return this.view.kind; }
@@ -179,10 +181,12 @@ export class AvatarHost implements AvatarView {
   }
   stop() { this.video?.stop(); this.view.stop(); }
   wave() { this.view.wave(); }
-  /** Signed answers: the 3D avatar signs (the photoreal person is only seen while a voice plays). */
+  /** The photoreal person has no signing: the 3D avatar signs the answer, then the person is back. */
   sign(text: string) {
-    this.video?.stop();
-    return this.view.sign(text);
+    if (!this.videoOn) return this.view.sign(text);
+    this.root.dataset.display = "3d";
+    this.video?.setVisible(false);
+    return this.view.sign(text).finally(() => this.applyDisplay());
   }
   async show(id: string) {
     this.video?.stop();

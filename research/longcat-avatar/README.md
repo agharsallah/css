@@ -47,4 +47,19 @@ hf download "$user/css-longcat-test" --repo-type dataset --include "outputs/*" -
 ```
 
 If the credits belong to an organisation, add `--namespace <org>` to `hf jobs run` so the job is billed there.
+
+### Waiting loops (the voicebot app between answers)
+
+`inputs/idle_f.json`, `inputs/idle_m.json`: each portrait listening in silence (`inputs/idle.wav`, 10.2 s of faint
+noise; the prompt asks for a closed mouth, calm breathing, blinks, a slight nod). One job, both people, 3 segments
+(10.1 s) at 720p: ~25 min on the H200, about $2-3 with setup. Upload the folder again first (the new inputs), then:
+
+```powershell
+hf jobs run --detach --flavor h200 --timeout 60m --secrets HF_TOKEN -e REPO="$user/css-longcat-test" `
+  -e INPUT="idle_f idle_m" -e SEGMENTS=3 -e RESOLUTION=720p `
+  pytorch/pytorch:2.6.0-cuda12.4-cudnn9-devel `
+  bash -c 'pip install -q huggingface_hub && hf download $REPO --repo-type dataset --local-dir /work > /dev/null && bash /work/job.sh'
+hf download "$user/css-longcat-test" --repo-type dataset --include "outputs/idle_*" --local-dir research/longcat-avatar
+python avatar/make_video_loops.py     # -> avatar/web/videos/idle_f.mp4, idle_m.mp4: the app uses them at once
+```
 `SEGMENTS` (default 7) and `RESOLUTION` (`480p` / `720p`) can be passed with `-e`.

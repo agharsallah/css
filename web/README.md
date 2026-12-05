@@ -107,10 +107,11 @@ what is queued and the recordings received (size and type).
   end on a serious face. States: listen, think, speak, idle.
   **Darstellung: Video (fotorealistisch)**, the default (voice panel, offered when
   `avatar/web/videos/talk_<id>.mp4` and `still_<id>.jpg` exist, served at `/videos/`; made by
-  `avatar/make_video_loops.py`; setting `view`): every answer is spoken by the photoreal person from
-  LongCat-Video-Avatar (`src/avatar/video.ts`): it fades in over the 3D avatar, the same timed PCM plays with a talking
-  loop under it (no render, no extra call; the mouth is not word-accurate), and it fades out after. Between answers
-  the 3D avatar is seen: it listens, thinks and signs as usual. "3D" in the panel: the 3D avatar speaks too.
+  `avatar/make_video_loops.py`; setting `view`): the photoreal person from LongCat-Video-Avatar
+  (`src/avatar/video.ts`) instead of the 3D avatar. Waiting (listening, thinking): its waiting loop `idle_<id>.mp4`
+  when it has been rendered (research/longcat-avatar, "Waiting loops"), else its still, breathing. Speaking: the same
+  timed PCM plays with a talking loop faded in (no render, no extra call; the mouth is not word-accurate). Signed
+  answers are signed by the 3D avatar, then the person is back. "3D" in the panel: the 3D avatar throughout.
 - **Barge-in**: a new recording or Send aborts whatever is in flight (the turn's fetch, the audio, the avatar).
 - **Errors**: every failure shows a message from `config/responses.yaml` (in the `TurnResult`, or
   `virtual:responses` when the orchestrator is unreachable), with "Nochmal" where trying again can help. The input

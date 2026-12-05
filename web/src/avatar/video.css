@@ -1,22 +1,20 @@
-/* The photoreal person (video.ts): in the figure's grid cell, over the 3D avatar, the same size. Seen only while an
-   answer is spoken: it fades in over the 3D avatar and out again, so between answers the 3D avatar listens as usual.
-   The person stands in a portrait frame: in a wide pane it is cut to the upper body, the face kept in view. */
+/* The photoreal person (video.ts): in the figure's grid cell, over the 3D avatar, the same size. Layers: the still,
+   the waiting loop (when rendered), the talking loop (faded in while a voice plays). The person stands in a portrait
+   frame: in a wide pane it is cut to the upper body, the face kept in view. */
 
 .avatar-video {
   position: relative;
   inline-size: 100%;
   block-size: 100%;
   overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--css-duration-short) var(--css-easing-standard);
 }
 
-.avatar-video[data-talking="true"] {
-  opacity: 1;
+.avatar-video[hidden] {
+  display: none;
 }
 
 .avatar-video__still,
+.avatar-video__idle,
 .avatar-video__loop {
   position: absolute;
   inset: 0;
@@ -26,8 +24,48 @@
   object-position: 50% 12%;
 }
 
+/* waiting without a waiting loop: the still breathes (a slow rise of the chest and shoulders) */
+.avatar-video[data-waiting="still"] .avatar-video__still {
+  transform-origin: 50% 100%;
+  animation: avatar-video-breathe 4.8s ease-in-out infinite;
+}
+
+.avatar-video[data-waiting="still"] .avatar-video__idle {
+  display: none;
+}
+
+@keyframes avatar-video-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.012);
+  }
+}
+
+/* the talking loop over the waiting state, faded in while a voice plays, out after */
+.avatar-video__loop {
+  opacity: 0;
+  transition: opacity var(--css-duration-short) var(--css-easing-standard);
+}
+
+.avatar-video[data-talking="true"] .avatar-video__loop {
+  opacity: 1;
+}
+
+/* "Darstellung: Video": the 3D avatar stays laid out (TalkingHead measures its box) but is not seen */
+[data-display="video"] > .avatar-3d {
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .avatar-video {
+  .avatar-video[data-waiting="still"] .avatar-video__still {
+    animation: none;
+  }
+
+  .avatar-video__loop {
     transition: none;
   }
 }
